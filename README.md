@@ -161,6 +161,12 @@ reachable from a routed scanner.
 
 An endpoint that could not be measured is reported as **not measured**, never as a pass.
 
+## Contact
+
+PQScan is built by Nayef Alharbi. For questions, feedback, or to share what you found, connect
+on [LinkedIn](https://www.linkedin.com/in/nayefalharbi). For bugs and feature requests, open a
+[GitHub issue](https://github.com/NFH26/pqscan/issues).
+
 ## Licence and attribution
 
 Apache-2.0. Copyright 2026 Nayef Alharbi. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
