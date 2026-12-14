@@ -4773,7 +4773,7 @@
    "| Endpoint | Service | Key exchange | Readiness | Band | Conf | Auth | Findings |",
    "|---|---|---|---|---:|---:|---:|---|",
    "| `tls13-classical-chacha20.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 42 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved |",
-   "| `tls13-mlkem512.golden.example:443` | tls | MLKEM512 | classical_only | 3 PQ capable | 100 | 65 | capability_exceeds_default_negotiation, key_exchange_not_approved (ISM-0471), key_size_below_preferred (informational) |",
+   "| `tls13-mlkem512.golden.example:443` | tls | MLKEM512 | classical_only | 1 Dated | 100 | 65 | capability_exceeds_default_negotiation, key_exchange_not_approved (ISM-0471), key_size_below_preferred (informational) |",
    "| `tls12-ecdhe-cbc.golden.example:443` | tls | secp256r1 | classical_only | 1 Dated | 100 | 65 | tls_version_not_approved (ISM-1139), cipher_not_aes_gcm (ISM-1369), symmetric_not_approved_after_2030 |",
    "| `tls12-static-rsa.golden.example:443` | tls | rsa_kx | classical_only | 1 Dated | 100 | 65 | tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471) |",
    "| `tls12-weak-suites-accepted.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 2 suite(s), static_rsa_key_transport_accepted (ISM-1372, ISM-1453) |",
@@ -5074,7 +5074,7 @@
         "authentication_score": 65,
         "confidentiality_score": 100,
         "pq_readiness": "classical_only",
-        "readiness_band": 3
+        "readiness_band": 1
        },
        "ruleId": "capability_exceeds_default_negotiation"
       },
@@ -5099,7 +5099,7 @@
         "authentication_score": 65,
         "confidentiality_score": 100,
         "pq_readiness": "classical_only",
-        "readiness_band": 3
+        "readiness_band": 1
        },
        "ruleId": "key_exchange_not_approved"
       },
@@ -5124,7 +5124,7 @@
         "authentication_score": 65,
         "confidentiality_score": 100,
         "pq_readiness": "classical_only",
-        "readiness_band": 3
+        "readiness_band": 1
        },
        "ruleId": "key_size_below_preferred"
       },
@@ -7557,7 +7557,7 @@
    " Endpoint                            Version    Key exchange                     Status               Conf risk   Auth risk   Chain                    Probe",
    " ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
    " tls13-classical-chacha20.golden.…   TLSv1.3    x25519                           1 Dated                    100          42   NOT_APPROVED_AFTER_20…   native",
-   " tls13-mlkem512.golden.example:44…   TLSv1.3    MLKEM512 (can: x25519)           3 PQ capable               100          65   NOT_APPROVED_AFTER_20…   native",
+   " tls13-mlkem512.golden.example:44…   TLSv1.3    MLKEM512 (can: x25519)           1 Dated                    100          65   NOT_APPROVED_AFTER_20…   native",
    " tls12-ecdhe-cbc.golden.example:4…   TLSv1.2    secp256r1                        1 Dated                    100          65   NOT_APPROVED_AFTER_20…   native",
    " tls12-static-rsa.golden.example:…   TLSv1.2    rsa_kx                           1 Dated                    100          65   NOT_APPROVED_AFTER_20…   native",
    " tls12-weak-suites-accepted.golde…   TLSv1.2    secp384r1                        1 Dated                    100          70   NOT_APPROVED_AFTER_20…   native",
@@ -7686,11 +7686,11 @@
    " tls12-weak-suites-accepted.golden.examp…   Not ready             Enable TLS 1.3 and disable TLS 1.2 and earlier.",
    " tls13-classical-chacha20.golden.example    Not ready             Enable a post-quantum key exchange.",
    " tls13-expired-wrong-host.golden.example    Not ready             Enable a post-quantum key exchange.",
+   " tls13-mlkem512.golden.example              Not ready             Enable a post-quantum key exchange.",
    " tls13-secret-p384.golden.example           Not ready             Enable a post-quantum key exchange.",
    " tls13-self-signed-ed25519.golden.example   Not ready             Enable a post-quantum key exchange.",
    " tls13-top-secret-p256.golden.example       Not ready             Reissue using a curve permitted at this data classification.",
    " tls13-classical-pq-capable.golden.examp…   Quick fix             Reorder the server's group preference so the stronger group is negotiated by default.",
-   " tls13-mlkem512.golden.example              Quick fix             Reorder the server's group preference so the stronger group is negotiated by default.",
    " ike-mlkem768.golden.example:500 (ipsec)    Almost ready          Plan the move to pure ML-KEM-1024.",
    " ssh-approved-only.golden.example:22 (ss…   Almost ready          Plan the move to pure ML-KEM-1024.",
    " ssh-openssh-hybrid.golden.example:22 (s…   Almost ready          Remove the listed algorithms from the service configuration.",
@@ -7711,7 +7711,7 @@
    " tls-dns-failure.golden.example             Not measured          Could not find this host (DNS).",
    " tls12-static-rsa-no-named-curve.golden.…   Not measured          Could not measure this endpoint.",
    "",
-   "44 endpoints checked: 6 unsafe today, 17 not ready, 2 quick fix, 6 almost ready, 2 ready, 4 email/web, 7 not measured",
+   "44 endpoints checked: 6 unsafe today, 18 not ready, 1 quick fix, 6 almost ready, 2 ready, 4 email/web, 7 not measured",
    "Unsafe today = weak or no encryption now, before any quantum computer",
    "Not ready = classical crypto only",
    "Quick fix = supports post-quantum but does not use it, usually one setting",
@@ -8342,8 +8342,8 @@
     "pq_readiness": "classical_only",
     "pq_status": "supported",
     "probe_method": "native",
-    "readiness_band": 3,
-    "readiness_band_name": "PQ capable",
+    "readiness_band": 1,
+    "readiness_band_name": "Dated",
     "rule_findings": [
      "capability_exceeds_default_negotiation",
      "key_exchange_not_approved (ISM-0471)",

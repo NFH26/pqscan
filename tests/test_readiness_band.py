@@ -150,3 +150,41 @@ def test_the_band_does_not_claim_to_be_the_pqcmm():
         (rules or {}).get("name") for rules in Scorer().weights["readiness_band"]["levels"].values()
     }
     assert not names & {"Initial", "Foundational", "Advanced", "Managed", "Optimized"}
+
+
+# --------------------------------------------------------------------------------------
+# "PQ capable" means capable of a group the profile counts
+# --------------------------------------------------------------------------------------
+
+def test_a_rejected_post_quantum_group_is_not_a_capability():
+    """ML-KEM-512 is post-quantum, and the ISM does not approve it. A server whose only
+    post-quantum group is that one used to land in band 3, 'supports post-quantum but does
+    not use it, usually one setting'. No setting on that server gets it to an approved key
+    exchange."""
+    result = band(
+        "classical_only", 100, 60, groups_supported=["MLKEM512", "x25519"],
+        rule_findings=["key_exchange_not_approved (ISM-0471)"],
+    )
+    assert (result.readiness_band, result.readiness_band_name) == (1, "Dated")
+
+
+def test_a_rejected_post_quantum_group_alone_does_not_lift_a_sound_server():
+    result = band("classical_only", 70, 60, groups_supported=["x25519"], pq_groups_supported=["MLKEM512"])
+    assert (result.readiness_band, result.readiness_band_name) == (2, "Sound classical")
+
+
+@pytest.mark.parametrize("group", ["X25519MLKEM768", "MLKEM768", "SecP384r1MLKEM1024", "MLKEM1024"])
+def test_an_accepted_post_quantum_group_is_still_a_capability(group):
+    result = band("classical_only", 70, 60, groups_supported=["x25519"], pq_groups_supported=[group])
+    assert (result.readiness_band, result.readiness_band_name) == (3, "PQ capable")
+
+
+def test_one_accepted_group_among_rejected_ones_is_enough():
+    result = band("classical_only", 70, 60, pq_groups_supported=["MLKEM512", "X25519MLKEM768"])
+    assert result.readiness_band == 3
+
+
+def test_a_post_quantum_group_the_profile_does_not_know_is_not_a_capability():
+    """Unknown is not accepted. It is reported for review, and never counted as a pass."""
+    result = band("classical_only", 70, 60, pq_groups_supported=["X25519Kyber768Draft00"])
+    assert result.readiness_band == 2

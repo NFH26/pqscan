@@ -54,6 +54,11 @@ compared on every test run.
 - **Three warnings now name the algorithm they are about.** The lines for an unknown key
   exchange group, signature algorithm and public key printed the text `{algorithm}` instead
   of the name.
+- **A post-quantum group the profile rejects no longer counts as "PQ capable".** A server
+  that negotiated ML-KEM-512, which the ISM does not approve, was placed in band 3, "Quick
+  fix: supports post-quantum but does not use it". It is now band 1, "Dated", because of the
+  `key_exchange_not_approved` finding it already had. A group counts as a capability only
+  when the profile gives it a post-quantum state. Scores do not move.
 
 ### Rule profile
 

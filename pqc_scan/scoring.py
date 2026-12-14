@@ -261,16 +261,18 @@ class Scorer:
             return
         if finding.pq_readiness == "unknown":
             return
+        # The rules at this target's level, since a level may accept different groups.
+        engine = self.engine.at(self.engine.resolve_level(finding.target.classification))
 
         for level in sorted(levels, reverse=True):
             rules = levels[level] or {}
             readiness = rules.get("requires_readiness")
             if readiness and finding.pq_readiness not in readiness:
                 continue
-            if rules.get("requires_pq_capability") and not self._offers_post_quantum(finding):
+            if rules.get("requires_pq_capability") and not self._offers_post_quantum(finding, engine):
                 continue
             blocked_by = rules.get("blocked_by_findings")
-            if blocked_by and self._unapproved_today(finding, blocked_by, self.engine):
+            if blocked_by and self._unapproved_today(finding, blocked_by, engine):
                 continue
             finding.readiness_band = int(level)
             finding.readiness_band_name = rules.get("name")
@@ -307,16 +309,26 @@ class Scorer:
         return found
 
     @staticmethod
-    def _offers_post_quantum(finding: HostFinding) -> bool:
-        """Does this endpoint accept a post-quantum key exchange it is not choosing to use?
+    def _offers_post_quantum(finding: HostFinding, engine: RuleEngine) -> bool:
+        """Does this endpoint accept a post-quantum key exchange the profile would count,
+        which it is not choosing to use?
 
         This is the whole point of the capability probe. A server with X25519MLKEM768 in its
         group list but x25519 in its ServerHello is one preference line away from compliant,
         and telling those apart from a server with no support at all is the difference
         between a morning's work and a procurement cycle.
+
+        Being post-quantum is not enough. The group must be one the profile gives a
+        post-quantum state to, the same test the negotiated group gets. A server whose only
+        post-quantum group is one the profile rejects, such as ML-KEM-512 under the ISM, is
+        not one setting away from anything: preferring that group changes nothing.
         """
         candidates = list(finding.groups_supported or []) + list(finding.pq_groups_supported or [])
-        return any(is_post_quantum(name) for name in candidates)
+        return any(
+            is_post_quantum(name)
+            and engine.is_post_quantum_state(engine.readiness_of(engine.classify_key_exchange(name)))
+            for name in candidates
+        )
 
     def calculate_scores(self, finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine) -> None:
         # From here on `engine` is the rules at this target's level, and the target carries
