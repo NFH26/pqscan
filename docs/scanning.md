@@ -79,25 +79,78 @@ Lines beginning with `#` are comments.
 
 ## Which standard a scan uses
 
-A scan is judged by one rule profile. Today that is `asd_ism`, the Australian ISM. The profile
-is chosen in this order, and the first that applies wins:
+A scan is judged by one rule profile: one published standard, as data. PQScan ships with
+`asd_ism`, the Australian ISM. `pqc selftest --offline` lists the profiles installed.
 
-1. `--profile NAME`, by name or short name (`--profile ism`). It always wins.
-2. `PQSCAN_PROFILE`, or the answer you saved the first time PQScan asked.
-3. A hint from the targets: when every target is under a top-level domain a profile claims
-   (`.au` for the ISM), that profile is used.
-4. The default, `asd_ism`.
+### `--profile`
 
-Every scan prints the profile it used and why, for example
-`Profile: asd_ism (ASD ISM), the default`. When a hint chose it, the line says so and names
-the domain. A name that is not an installed profile stops the scan with the list of valid
-names; it never falls back to another profile.
+```bash
+pqc example.gov.au --profile asd_ism     # by name
+pqc example.gov.au --profile ism         # by short name
+PQSCAN_PROFILE=ism pqc example.gov.au    # for every run in this shell
+```
 
-Where a server is hosted is never used to choose. A standard follows the organisation, not
-the data centre.
+The profile is chosen in this order, and the first that applies wins:
 
-`--level NAME` sets the level for targets that name none in the host file. Without it the
-profile's default applies (`OS` under the ISM).
+1. `--profile NAME`. It always wins.
+2. The `PQSCAN_PROFILE` environment variable.
+3. Your saved choice. PQScan asks once, the first time more than one profile is installed and
+   a person is at the terminal, and saves the answer. With one profile installed it never asks.
+4. A domain hint, described below.
+5. The default, `asd_ism`.
+
+Every scan prints the profile it used and why, before any result:
+
+| Line printed | Meaning |
+|---|---|
+| `Profile: asd_ism (ASD ISM), set with --profile` | You chose it for this run |
+| `Profile: asd_ism (ASD ISM), set with PQSCAN_PROFILE` | The environment variable chose it |
+| `Profile: asd_ism (ASD ISM), your saved choice (<path>)` | The answer you gave the first time |
+| `Profile: asd_ism (ASD ISM), picked by a domain hint: every target is under .au. --profile overrides it` | Nothing was chosen, and the targets pointed to it. With one target the line reads "the target is under .au" |
+| `Profile: asd_ism (ASD ISM), the default` | Nothing was chosen and nothing pointed anywhere |
+
+A name that is not an installed profile stops the scan with exit code 2 and the list of valid
+names. This holds for `--profile`, for `PQSCAN_PROFILE` and for a saved choice. PQScan never
+falls back to another profile: results under the wrong standard would look like results.
+
+### The domain hint
+
+A profile may claim top-level domains. The ISM profile claims `.au`. When you have chosen
+nothing (no `--profile`, no `PQSCAN_PROFILE`, no saved choice) and **every** target is under
+a domain one profile claims, that profile is used, and the printed line says a hint picked it.
+
+- One target under another domain, or under none (an IP address, `localhost`), and there is
+  no hint: the default is used. A mixed list says nothing clear about which standard applies.
+- Where a server is hosted is never used. A standard follows the organisation, not the data
+  centre.
+- The hint only suggests. `--profile asd_ism` always gives ISM results, whatever the targets.
+
+With only the ISM profile installed the hint changes no result: `.au` points to `asd_ism`,
+which is also the default. It matters once a second profile is installed. If your reports must
+be under one standard whatever is scanned, set `--profile` or `PQSCAN_PROFILE` and the hint is
+never consulted.
+
+### `--level`
+
+A standard may set different rules for different levels. The ISM does, by data classification:
+`NC`, `OS`, `P`, `S` and `TS`. At `S` and `TS` it limits the curves a certificate may use and
+raises the RSA and DH minimum to 3072 bits.
+
+```bash
+pqc --input hosts.csv --level S     # hosts that name no level are judged at SECRET
+```
+
+A target's level is taken from, in order:
+
+1. The host file: the `classification` column, which may also be called `level`.
+2. `--level NAME`, for targets whose row names none.
+3. The profile's default: `OS` under the ISM.
+
+Each report shows the level every endpoint was judged at. A level the profile does not have
+stops the scan before anything is measured, with exit code 2 and the host named. Judging a
+`TS` system by the rules for a lower level would read as a pass.
+
+The self-test takes the same flag for its live cases: `pqc selftest --profile ism`.
 
 ## Flags
 

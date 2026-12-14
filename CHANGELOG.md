@@ -10,8 +10,27 @@ without any code changing.
 
 The engine no longer has the ISM built in. A standard is now a rule profile: data in
 `pqc_scan/rules/`, following [docs/profile-spec.md](docs/profile-spec.md). The ISM is the one
-profile shipped, and no ISM result changed: an offline golden file of 44 observations is
-compared on every test run.
+profile shipped. Moving the ISM into a profile changed no result: an offline golden file of 44
+observations was compared after every step. The fixes made afterwards do change results, and
+each one is listed first, below.
+
+### Results that change
+
+What a scan of the same endpoint reports differently from 0.5.2. Anything not in this table
+gives the same score, band and findings as before. "Now" is under the ISM profile.
+
+| What is scanned | 0.5.2 | Now |
+|---|---|---|
+| TLS 1.2 server on RSA key transport, scanned from a Python that offers RSA key transport (many Linux system builds) | Not measured: no confidentiality score, no band | Key exchange `rsa_kx`, `key_exchange_not_approved (ISM-0471)`, confidentiality scored, band 1 "Dated" |
+| TLS 1.2 server on finite-field DHE, prime of 2048 bits or more | Not measured | Key exchange `dhe-<bits>`, classed like the `ffdhe` group of that size, confidentiality scored, band 1 |
+| Host found by the legacy probe (3DES, RC4 or NULL over RSA key transport) | Key exchange `unknown` | Key exchange `rsa_kx`. Score and band unchanged |
+| Server that negotiates ML-KEM-512 | Band 3 "PQ capable", verdict "Quick fix" | Band 1 "Dated", verdict "Not ready". Score unchanged |
+| Certificate with an ML-DSA key | Key shown as `MLDSA87PublicKey`, classed REVIEW, counted as a classical certificate | `ML-DSA-87` APPROVED, `ML-DSA-65` TRANSITIONAL, `ML-DSA-44` NOT_APPROVED, not counted as classical. Scores unchanged |
+| RSA certificate under 3072 bits, at level `S` or `TS` | `key_size_below_preferred (informational)` | `key_size_below_minimum (ISM-1759, ISM-1765)`, a higher authentication score, band 1 |
+| `ffdhe2048` negotiated in TLS, at level `S` or `TS` | NOT_APPROVED_AFTER_2030 | NOT_APPROVED, `key_exchange_not_approved (ISM-0471)`, band 1 |
+| TLS endpoint that resets the connection | Not measured, no reason given. `--require-hybrid-kex` counted it as a failure | Not measured, reason `connection_reset`. `--require-hybrid-kex` skips it, as it skips a timeout. The self-test reports it as unreachable |
+| STARTTLS refused, IKEv1, IKE with no integrity, SSH version 1 | The finding listed twice, once without its control; `ssh_version_not_approved` without ISM-1506; one SARIF result for each copy | Listed once, with the control. One SARIF result fewer for each of the first three. Scores and bands unchanged |
+| README and coverage page | 44 controls measured | 42. ISM-1373 and ISM-1553 were listed and never checked |
 
 ### Added
 
