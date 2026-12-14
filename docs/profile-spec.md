@@ -188,10 +188,24 @@ levels:
   "TS":
     certificates:
       "leaf": {allowed_curves: ["secp384r1", "p-521"]}
+    key_sizes:
+      "RSA": {minimum_bits: 3072, preferred_bits: 3072}
+    controls:
+      "key_size_below_minimum": "ISM-1759, ISM-1765"
 ```
 
 - A level replaces **whole tables**, never single entries. The unit is a top-level block,
-  or one key down inside `tls`, `ssh`, `ipsec`, `certificates` and `key_sizes`.
+  or one key down inside `tls`, `ssh`, `ipsec`, `certificates` and `key_sizes`. So
+  `key_sizes: {"RSA": {...}}` in a level replaces the RSA entry and keeps the others.
+- **A level may replace single `controls` entries.** `controls` in a level lists only the
+  findings whose reference is different at that level. Each entry replaces the base
+  reference for that one finding; every other finding keeps its base reference. This is
+  for a limit that one control sets at the base level and another control sets higher up,
+  where the finding is the same: under the ISM, `key_size_below_minimum` cites ISM-0476 and
+  ISM-0472 at the base level and ISM-1765 and ISM-1759 at S and TS.
+- `controls` is the only block a level may touch that is not a table of algorithms. A level
+  cannot switch a check on or off, and cannot change `remediation`, `text` or the scoring
+  file.
 - **Levels do not inherit from each other.** Some standards let a lower level use the higher
   level's items too (NCS-2 1-2: a basic target may use basic or advanced components). The
   engine does not work that out. The lower level's table must list both sets itself.

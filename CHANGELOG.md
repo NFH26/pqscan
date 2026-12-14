@@ -67,6 +67,11 @@ compared on every test run.
   bits is not approved (ISM-0472) and anything else stands with the `ffdhe` group of its
   size. Hosts found through the legacy probe (3DES, RC4, NULL) show `rsa_kx` in the group
   column instead of `unknown`; their scores do not move.
+- **Key sizes at SECRET and TOP SECRET are now enforced.** The base minimums (RSA 2048,
+  DH 2048) were applied at every level. At `S` and `TS` the ISM profile now sets RSA 3072
+  (ISM-1765) and DH 3072 (ISM-1759), and the finding cites those controls. A 2048-bit RSA
+  certificate at `S` or `TS` gets `key_size_below_minimum`, and a 2048-bit DH group in TLS,
+  named or measured, is not approved there. Nothing changes below SECRET.
 
 ### Rule profile
 

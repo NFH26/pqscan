@@ -178,7 +178,7 @@ public_key_algorithms:
 key_sizes:
   "RSA":
     minimum_bits: 2048                  # ISM-0476 (NC, OS, P)
-    preferred_bits: 3072                # ISM-0476 preference; ISM-1765 minimum for S and TS
+    preferred_bits: 3072                # ISM-0476 preference. S and TS: see levels (ISM-1765)
   "ECDSA":
     minimum_bits: 224                   # ISM-0475 (NC, OS, P)
     preferred_curve: "secp384r1"          # ISM-0475 "preferably the P-384 curve"
@@ -187,21 +187,48 @@ key_sizes:
     preferred_curve: "secp384r1"          # ISM-0474 "preferably the NIST P-384 curve"
   "DH":
     minimum_bits: 2048                  # ISM-0472 (NC, OS, P)
-    preferred_bits: 3072                # ISM-0472 preference; ISM-1759 minimum for S and TS
+    preferred_bits: 3072                # ISM-0472 preference. S and TS: see levels (ISM-1759)
 
 # What changes at a higher data classification. A level replaces whole tables; a level that
 # changes nothing is left out. Below SECRET the ISM does not restrict the curve, so the base
 # profile has no `certificates` block at all.
 # ISM-1446: when using elliptic curve cryptography, a suitable curve from NIST SP 800-186 is used.
+#
+# Key sizes at SECRET and TOP SECRET. Inside key_sizes a level replaces one algorithm at a
+# time, so ECDSA and ECDH keep their base entries.
+# ISM-1765: "When using RSA for digital signatures, and transporting encryption session keys
+#  (and similar keys), a modulus of at least 3072 bits is used, preferably 3072 bits."
+# ISM-1759: "When using DH for agreeing on encryption session keys, a modulus of at least
+#  3072 bits is used, preferably 3072 bits."
+# The reference shown beside key_size_below_minimum changes with them: at these levels the
+# controls that set the minimum are these two, not ISM-0472 and ISM-0476.
 levels:
   "S":                                    # ISM-1761 (ECDH), ISM-1763 (ECDSA)
     certificates:
       "leaf":
         allowed_curves: ["secp256r1", "secp384r1", "p-521"]
+    key_sizes:
+      "RSA":
+        minimum_bits: 3072                # ISM-1765
+        preferred_bits: 3072
+      "DH":
+        minimum_bits: 3072                # ISM-1759
+        preferred_bits: 3072
+    controls:
+      "key_size_below_minimum": "ISM-1759, ISM-1765"
   "TS":                                   # ISM-1762 (ECDH), ISM-1764 (ECDSA)
     certificates:
       "leaf":
         allowed_curves: ["secp384r1", "p-521"]
+    key_sizes:
+      "RSA":
+        minimum_bits: 3072                # ISM-1765
+        preferred_bits: 3072
+      "DH":
+        minimum_bits: 3072                # ISM-1759
+        preferred_bits: 3072
+    controls:
+      "key_size_below_minimum": "ISM-1759, ISM-1765"
 
 # ---------------------------------------------------------------------------
 # Hashing

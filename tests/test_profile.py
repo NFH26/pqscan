@@ -5,6 +5,7 @@ TLS group is called, its codepoint, what a real client offers. These tests pin t
 because it is what stops a second profile from moving the first one's results.
 """
 import asyncio
+import datetime
 
 import pytest
 
@@ -383,7 +384,7 @@ def test_a_level_replaces_only_the_tables_it_names():
     # Everything the level did not name is the base table itself.
     assert secret.rules["hashes"] is engine.rules["hashes"]
     assert secret.scoring is engine.scoring
-    assert secret.replaced == frozenset({"certificates"})
+    assert secret.replaced == frozenset({"certificates", "key_sizes", "controls"})
 
 
 def test_a_level_that_changes_nothing_is_the_base_rules():
@@ -946,3 +947,102 @@ def test_the_report_lists_checks_that_did_not_run(rules_copy, tmp_path):
     _switch(rules_copy, "domain.spf", "tls.capability")
     html, _, _, _ = _one_finding_report(RuleEngine("asd_ism"), tmp_path / "some")
     assert "<b>Not assessed under this profile:</b> tls.capability, domain.spf." in html
+
+
+# --------------------------------------------------------------------------------------
+# Key sizes at SECRET and TOP SECRET (ISM-1765, ISM-1759)
+# --------------------------------------------------------------------------------------
+
+def _scored_leaf(level: str, algorithm: str, bits: int):
+    """A TLS 1.3 endpoint with one certificate, scored at a level."""
+    from pqc_scan.models import CertificateData, HostFinding, Target
+    from pqc_scan.scoring import Scorer
+
+    engine = RuleEngine("asd_ism")
+    certificate = CertificateData(
+        subject_cn="leaf.example", issuer="CN=ca.example", sans=["leaf.example"],
+        not_before=datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+        not_after=datetime.datetime(2027, 1, 1, tzinfo=datetime.UTC),
+        pub_key_algo=algorithm, pub_key_size=bits, pub_key_curve=None,
+        sig_algo="sha384WithRSAEncryption", sig_hash="sha384", is_self_signed=False,
+        fingerprint_sha256="ab" * 32,
+        pub_key_classification=engine.classify_public_key(algorithm),
+        sig_classification=engine.classify_signature("sha384WithRSAEncryption"),
+    )
+    finding = HostFinding(
+        target=Target(hostname="leaf.example", classification=level), service="tls",
+        tls_version="TLSv1.3", cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+        pq_status="not_supported", certificate_fingerprints=[certificate.fingerprint_sha256],
+    )
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, {certificate.fingerprint_sha256: certificate}, engine)
+    scorer.assign_readiness_band(finding)
+    return finding
+
+
+@pytest.mark.parametrize("level", ["S", "TS"])
+def test_an_rsa_2048_certificate_is_below_the_minimum_at_secret_and_top_secret(level):
+    """ISM-1765: at least 3072 bits. The base minimum of 2048 (ISM-0476) was applied at every
+    level, so a 2048-bit certificate on a SECRET system passed the key size check."""
+    finding = _scored_leaf(level, "RSA", 2048)
+    assert "key_size_below_minimum (ISM-1759, ISM-1765)" in finding.rule_findings
+    assert finding.readiness_band == 1
+
+
+@pytest.mark.parametrize("level", ["NC", "OS", "P"])
+def test_an_rsa_2048_certificate_still_meets_the_minimum_below_secret(level):
+    finding = _scored_leaf(level, "RSA", 2048)
+    assert not any(item.startswith("key_size_below_minimum") for item in finding.rule_findings)
+    assert "key_size_below_preferred (informational)" in finding.rule_findings
+    assert finding.readiness_band == 2
+
+
+@pytest.mark.parametrize("level", ["S", "TS"])
+def test_an_rsa_3072_certificate_meets_the_minimum_at_secret_and_top_secret(level):
+    finding = _scored_leaf(level, "RSA", 3072)
+    assert not any(item.startswith("key_size_below") for item in finding.rule_findings)
+
+
+def test_below_the_base_minimum_the_reference_is_the_base_control():
+    finding = _scored_leaf("OS", "RSA", 1024)
+    assert "key_size_below_minimum (ISM-0472/0474/0475/0476)" in finding.rule_findings
+
+
+@pytest.mark.parametrize(("level", "group", "classification"), [
+    ("OS", "ffdhe2048", "NOT_APPROVED_AFTER_2030"),
+    ("S", "ffdhe2048", "NOT_APPROVED"),
+    ("TS", "ffdhe2048", "NOT_APPROVED"),
+    ("S", "ffdhe3072", "NOT_APPROVED_AFTER_2030"),
+    ("TS", "ffdhe4096", "NOT_APPROVED_AFTER_2030"),
+    ("OS", "dhe-2048", "NOT_APPROVED_AFTER_2030"),
+    ("S", "dhe-2048", "NOT_APPROVED"),
+    ("TS", "dhe-3071", "NOT_APPROVED"),
+    ("TS", "dhe-3072", "NOT_APPROVED_AFTER_2030"),
+    ("TS", "secp384r1", "NOT_APPROVED_AFTER_2030"),
+    ("TS", "MLKEM1024", "APPROVED"),
+])
+def test_a_dh_modulus_is_held_to_the_minimum_of_its_level(level, group, classification):
+    """ISM-1759: at least 3072 bits at SECRET and TOP SECRET, for a named group and for a
+    prime the server made itself. Groups that are not finite-field DH are untouched."""
+    assert RuleEngine("asd_ism").at(level).classify_key_exchange(group) == classification
+
+
+def test_a_level_keeps_the_key_sizes_and_references_it_does_not_replace():
+    engine = RuleEngine("asd_ism")
+    base, secret = engine.rules, engine.at("S").rules
+    assert secret["key_sizes"]["ECDSA"] == base["key_sizes"]["ECDSA"]
+    assert secret["key_sizes"]["ECDH"] == base["key_sizes"]["ECDH"]
+    assert secret["key_sizes"]["RSA"] == {"minimum_bits": 3072, "preferred_bits": 3072}
+    changed = {key for key in base["controls"] if base["controls"][key] != secret["controls"][key]}
+    assert changed == {"key_size_below_minimum"}
+    assert set(secret["controls"]) == set(base["controls"])
+
+
+def test_a_level_cannot_give_a_reference_that_is_not_text(rules_copy):
+    _rewrite(
+        rules_copy / "asd_ism.yaml",
+        '      "key_size_below_minimum": "ISM-1759, ISM-1765"\n  "TS":',
+        '      "key_size_below_minimum": 1765\n  "TS":',
+    )
+    with pytest.raises(profile.ProfileError, match="key_size_below_minimum"):
+        RuleEngine("asd_ism")

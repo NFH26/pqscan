@@ -113,6 +113,12 @@ class RuleEngine:
             for classification_str, group_list in key_groups.items():
                 for g in group_list:
                     if g.strip().lower() == t_lower:
+                        # A named finite-field group has a size, and a level may set a
+                        # higher DH minimum than the base. The table says where the group
+                        # stands; the minimum can still rule it out.
+                        size = profile.finite_field_group_bits().get(t_lower)
+                        if size is not None and self._below_dh_minimum(size):
+                            return self._rejected_class()
                         return classification_str
 
         measured = profile.MEASURED_DHE.fullmatch(g_clean)
@@ -131,9 +137,8 @@ class RuleEngine:
         profile names no group that small, nothing in it speaks for this modulus, and the
         answer is the unknown classification, never a pass.
         """
-        minimum = ((self.rules.get("key_sizes") or {}).get("DH") or {}).get("minimum_bits")
-        if minimum is not None and bits < minimum:
-            return max(self._not_accepted, key=self.severity, default=self.worst_class)
+        if self._below_dh_minimum(bits):
+            return self._rejected_class()
         sizes = profile.finite_field_group_bits()
         listed = {
             str(name).strip().lower(): str(classification)
@@ -143,6 +148,17 @@ class RuleEngine:
         if no_bigger:
             return max(no_bigger)[1]
         return self.unknown_class
+
+    def _below_dh_minimum(self, bits: int) -> bool:
+        """Is a DH modulus of this size under the profile's minimum at this level? A profile
+        that sets no minimum rules nothing out here."""
+        minimum = ((self.rules.get("key_sizes") or {}).get("DH") or {}).get("minimum_bits")
+        return minimum is not None and bits < minimum
+
+    def _rejected_class(self) -> str:
+        """The classification for something the profile rules out: the most severe one it
+        declares as not accepted."""
+        return max(self._not_accepted, key=self.severity, default=self.worst_class)
 
     def resolve_level(self, level: str | None) -> str:
         """The level a target is judged at: its own, or the profile's default when it names

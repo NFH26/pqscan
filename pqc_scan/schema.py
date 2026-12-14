@@ -230,7 +230,7 @@ _REQUIRED_TABLES = ("key_exchange_groups", "public_key_algorithms", "signature_p
 
 # Inside these blocks a level replaces one key at a time (one table); every other block is
 # replaced whole. See docs/profile-spec.md, section 4.4.
-REPLACED_ONE_KEY_DOWN = ("tls", "ssh", "ipsec", "certificates", "key_sizes")
+REPLACED_ONE_KEY_DOWN = ("tls", "ssh", "ipsec", "certificates", "key_sizes", "controls")
 
 PROFILE = Struct(
     required={
@@ -288,7 +288,9 @@ PROFILE = Struct(
     optional={
         **{name: table for name, table in _TABLES.items() if name not in _REQUIRED_TABLES},
         # Level name -> the tables that level puts in place of the base ones.
-        "levels": Map(Struct({}, _TABLES)),
+        # A level may also give its own reference for a finding, one finding at a time: the
+        # control that sets a limit can differ by level even where the finding is the same.
+        "levels": Map(Struct({}, {**_TABLES, "controls": Map(STR)})),
     },
 )
 
