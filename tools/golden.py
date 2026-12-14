@@ -1,0 +1,615 @@
+"""The offline golden file: what the scanner concludes about a fixed set of observations.
+
+Why it exists. Making the engine profile-neutral must not move a single ISM result, and live
+hosts cannot prove that because they change between runs. So the network is taken out: every
+probe is handed a canned observation, and everything after the wire runs for real. That is
+the code the profile work touches - the probe layer that turns an observation into a
+HostFinding, the scorer, the readiness band, remediation, and every output format.
+
+    python tools/golden.py            compare with the stored file, exit 1 on any difference
+    python tools/golden.py --write    rewrite the stored file (only when a change is agreed)
+
+tests/test_golden.py runs the comparison in the normal test run, so `./pqc test` fails the
+moment a result moves.
+
+What is NOT covered: the wire parsers and the live handshakes. The unit tests and
+`pqc selftest` cover those. Nothing here opens a socket.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import contextlib
+import csv
+import datetime
+import difflib
+import io
+import json
+import sys
+import tempfile
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from rich.console import Console  # noqa: E402
+
+from pqc_scan import collectors, probes, reporters, tls_probe  # noqa: E402
+from pqc_scan.cbom import build_cbom  # noqa: E402
+from pqc_scan.collectors import HostObservation  # noqa: E402
+from pqc_scan.domain_probe import DomainObservation  # noqa: E402
+from pqc_scan.exporters import write_markdown, write_sarif  # noqa: E402
+from pqc_scan.ike_probe import IKEObservation  # noqa: E402
+from pqc_scan.models import CertificateData, HostFinding, Target  # noqa: E402
+from pqc_scan.parsers import RuleEngine  # noqa: E402
+from pqc_scan.remediation import actions_for, consolidate  # noqa: E402
+from pqc_scan.scoring import Scorer  # noqa: E402
+from pqc_scan.ssh_probe import SSHObservation  # noqa: E402
+from pqc_scan.verify import independent_scores  # noqa: E402
+
+GOLDEN_DIR = ROOT / "tests" / "golden"
+CERTS = GOLDEN_DIR / "certs"
+PROFILE = "asd_ism"
+
+# Fixed, so no output carries today's date, this machine's user or the installed version.
+METADATA = {
+    "scan_time": "2026-12-14T00:00:00+00:00",
+    "tool_version": "golden",
+    "openssl_version": "golden",
+    "operator": "golden",
+    "engagement": "golden",
+    "authorised": True,
+    "scope_file": None,
+    "probe_method": "native",
+}
+
+
+def _pems(name: str) -> list[str]:
+    """The certificates in one fixture file, leaf first, as the collector hands them over."""
+    text = (CERTS / f"{name}.pem").read_text(encoding="ascii")
+    end = "-----END CERTIFICATE-----"
+    return [block.strip() + "\n" + end for block in text.split(end) if block.strip()]
+
+
+# --------------------------------------------------------------------------------------
+# Samples. Each one is what a low-level probe would have returned for one endpoint.
+# --------------------------------------------------------------------------------------
+
+def _tls_samples() -> list[dict[str, Any]]:
+    modern_groups = ["X25519MLKEM768", "x25519", "secp256r1", "secp384r1"]
+    return [
+        {"id": "tls13-hybrid-rsa-chain", "target": {},
+         "observation": HostObservation(
+             pems=_pems("rsa2048-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="X25519MLKEM768",
+             supported_groups=list(modern_groups))},
+        {"id": "tls13-hybrid-stronger-group-available",
+         "target": {"criticality": "high", "data_lifetime_years": 7},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p256-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_128_GCM_SHA256", negotiated_group="X25519MLKEM768",
+             supported_groups=["X25519MLKEM768", "MLKEM1024", "x25519", "secp256r1"])},
+        {"id": "tls13-pure-mlkem1024-mldsa87", "target": {},
+         "observation": HostObservation(
+             pems=_pems("mldsa87-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="MLKEM1024",
+             supported_groups=["MLKEM1024", "SecP384r1MLKEM1024", "secp384r1"])},
+        {"id": "tls13-secp384r1mlkem1024-mldsa65", "target": {},
+         "observation": HostObservation(
+             pems=_pems("mldsa65-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="SecP384r1MLKEM1024",
+             supported_groups=["SecP384r1MLKEM1024", "secp384r1"])},
+        {"id": "tls13-classical-pq-capable", "target": {},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="x25519",
+             supported_groups=["x25519", "secp256r1", "X25519MLKEM768"])},
+        {"id": "tls13-classical-chacha20",
+         "target": {"criticality": "low", "data_lifetime_years": 15},
+         "observation": HostObservation(
+             pems=_pems("rsa3072-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_CHACHA20_POLY1305_SHA256", negotiated_group="x25519",
+             supported_groups=["x25519", "secp256r1", "secp384r1"])},
+        {"id": "tls13-mlkem512", "target": {},
+         "observation": HostObservation(
+             pems=_pems("rsa2048-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="MLKEM512",
+             supported_groups=["MLKEM512", "x25519"])},
+        {"id": "tls12-ecdhe-cbc", "target": {"data_lifetime_years": 5},
+         "observation": HostObservation(
+             pems=_pems("rsa2048-chain"), tls_version="TLSv1.2",
+             cipher_suite="ECDHE-RSA-AES128-SHA256", negotiated_group="secp256r1")},
+        {"id": "tls12-static-rsa", "target": {},
+         "observation": HostObservation(
+             pems=_pems("rsa2048-chain"), tls_version="TLSv1.2",
+             cipher_suite="AES256-GCM-SHA384", negotiated_group="rsa_kx")},
+        # What the collector really returns for RSA key transport or finite-field DHE on
+        # TLS 1.2: no named curve in the handshake, so the group is "unknown". The sample
+        # above uses the profile's rsa_kx name, which no probe produces today.
+        {"id": "tls12-static-rsa-no-named-curve", "target": {},
+         "observation": HostObservation(
+             pems=_pems("rsa2048-chain"), tls_version="TLSv1.2",
+             cipher_suite="AES256-GCM-SHA384", negotiated_group="unknown")},
+        {"id": "tls12-weak-suites-accepted", "target": {}, "deep": True,
+         "accepted": [
+             "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA",
+             "TLS_RSA_WITH_AES_128_CBC_SHA", "TLS_RSA_WITH_3DES_EDE_CBC_SHA", "TLS_RSA_WITH_RC4_128_SHA",
+         ],
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.2",
+             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1")},
+        {"id": "tls10-only-3des", "target": {},
+         "observation": HostObservation(
+             cipher_suite="TLS_RSA_WITH_3DES_EDE_CBC_SHA", obsolete_tls_only=True,
+             max_supported_tls="TLSv1", validation_failures=["obsolete_cipher"])},
+        {"id": "tls12-null-cipher", "target": {},
+         "observation": HostObservation(
+             cipher_suite="TLS_RSA_WITH_NULL_SHA256", obsolete_tls_only=True,
+             max_supported_tls="TLSv1.2", validation_failures=["null_or_export_cipher"])},
+        {"id": "tls12-rc4", "target": {},
+         "observation": HostObservation(
+             cipher_suite="TLS_RSA_WITH_RC4_128_SHA", obsolete_tls_only=True,
+             max_supported_tls="TLSv1.2", validation_failures=["broken_stream_cipher"])},
+        {"id": "starttls-refused", "target": {"port": 21, "protocol": "starttls:ftp"},
+         "observation": HostObservation(
+             validation_failures=["no_tls_offered"],
+             errors=["the server does not offer AUTH TLS"])},
+        {"id": "tls13-expired-wrong-host", "target": {},
+         "observation": HostObservation(
+             pems=_pems("rsa2048-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="x25519",
+             supported_groups=["x25519", "secp256r1"],
+             validation_failures=["expired", "hostname_mismatch"])},
+        {"id": "tls13-self-signed-ed25519", "target": {},
+         "observation": HostObservation(
+             pems=_pems("ed25519-selfsigned"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="x25519",
+             supported_groups=["x25519"], validation_failures=["self_signed"])},
+        {"id": "tls13-secret-p384", "target": {"classification": "S"},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1", "x25519"])},
+        {"id": "tls13-top-secret-p256", "target": {"classification": "TS"},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p256-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1"])},
+        {"id": "tls-connection-reset", "target": {},
+         "observation": HostObservation(errors=["ConnectionResetError: TLS connection failed"])},
+        {"id": "tls-dns-failure", "target": {},
+         "observation": HostObservation(
+             errors=["gaierror: [Errno -2] Name or service not known"])},
+        {"id": "tls-connect-timeout", "target": {},
+         "observation": HostObservation(errors=["timed out after 10.0s during TCP connect"])},
+    ]
+
+
+def _ssh_samples() -> list[dict[str, Any]]:
+    return [
+        {"id": "ssh-openssh-hybrid", "target": {},
+         "observation": SSHObservation(
+             banner="SSH-2.0-OpenSSH_10.0", protocol_version="2.0", software="OpenSSH_10.0",
+             kex_algorithms=[
+                 "mlkem768x25519-sha256", "sntrup761x25519-sha512",
+                 "sntrup761x25519-sha512@openssh.com", "curve25519-sha256",
+                 "curve25519-sha256@libssh.org", "ecdh-sha2-nistp256", "ecdh-sha2-nistp384",
+                 "ecdh-sha2-nistp521", "ext-info-s", "kex-strict-s-v00@openssh.com",
+             ],
+             host_key_algorithms=["rsa-sha2-512", "rsa-sha2-256", "ecdsa-sha2-nistp256", "ssh-ed25519"],
+             ciphers=["chacha20-poly1305@openssh.com", "aes256-gcm@openssh.com",
+                      "aes128-gcm@openssh.com", "aes256-ctr", "aes192-ctr", "aes128-ctr"],
+             macs=["umac-128-etm@openssh.com", "hmac-sha2-256-etm@openssh.com",
+                   "hmac-sha2-512-etm@openssh.com", "hmac-sha2-512"])},
+        {"id": "ssh-legacy", "target": {"data_lifetime_years": 12},
+         "observation": SSHObservation(
+             banner="SSH-2.0-OpenSSH_6.6", protocol_version="2.0", software="OpenSSH_6.6",
+             kex_algorithms=["diffie-hellman-group14-sha1", "diffie-hellman-group1-sha1",
+                             "ecdh-sha2-nistp256"],
+             host_key_algorithms=["ssh-rsa", "ssh-dss"],
+             ciphers=["aes128-cbc", "3des-cbc", "aes128-ctr"],
+             macs=["hmac-sha1", "hmac-md5"])},
+        {"id": "ssh-version-1", "target": {},
+         "observation": SSHObservation(
+             banner="SSH-1.99-OpenSSH_3.9", protocol_version="1.99", software="OpenSSH_3.9",
+             kex_algorithms=["diffie-hellman-group14-sha256"],
+             host_key_algorithms=["rsa-sha2-256"],
+             ciphers=["aes256-ctr"], macs=["hmac-sha2-256"])},
+        {"id": "ssh-approved-only", "target": {"criticality": "high"},
+         "observation": SSHObservation(
+             banner="SSH-2.0-golden", protocol_version="2.0", software="golden",
+             kex_algorithms=["mlkem1024nistp384-sha384"],
+             host_key_algorithms=["ssh-mldsa-87"],
+             ciphers=["aes256-gcm@openssh.com"], macs=["hmac-sha2-512-etm@openssh.com"])},
+        {"id": "ssh-unknown-names", "target": {},
+         "observation": SSHObservation(
+             banner="SSH-2.0-golden", protocol_version="2.0", software="golden",
+             kex_algorithms=["curve25519-sha256", "new-kex@example.org"],
+             host_key_algorithms=["ssh-ed25519-cert-v01@openssh.com", "new-key@example.org"],
+             ciphers=["aes256-ctr"], macs=["hmac-sha2-512"])},
+        {"id": "ssh-no-kexinit", "target": {},
+         "observation": SSHObservation(
+             banner="SSH-2.0-golden", protocol_version="2.0",
+             errors=["timed out after 10.0s during SSH key exchange init"],
+             not_testable_reason="timeout")},
+    ]
+
+
+def _ipsec_samples() -> list[dict[str, Any]]:
+    def ike(**kwargs: Any) -> IKEObservation:
+        return IKEObservation(responded=True, version_major=2, **kwargs)
+
+    return [
+        {"id": "ike-ecp384-gcm", "target": {},
+         "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_384", integrity="NONE", dh_group="ECP_384")},
+        {"id": "ike-modp2048-cbc", "target": {"data_lifetime_years": 6},
+         "observation": ike(encryption="ENCR_AES_CBC", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_256", integrity="AUTH_HMAC_SHA2_256_128",
+                            dh_group="MODP_2048", notify_errors=["INVALID_KE_PAYLOAD:MODP_2048"])},
+        {"id": "ike-modp1024-3des", "target": {},
+         "observation": ike(encryption="ENCR_3DES", prf="PRF_HMAC_SHA1",
+                            integrity="AUTH_HMAC_SHA1_96", dh_group="MODP_1024")},
+        {"id": "ike-mlkem1024", "target": {},
+         "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ML_KEM_1024")},
+        {"id": "ike-mlkem768", "target": {},
+         "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ML_KEM_768")},
+        {"id": "ike-cbc-without-integrity", "target": {},
+         "observation": ike(encryption="ENCR_AES_CBC", encryption_key_bits=128,
+                            prf="PRF_HMAC_SHA2_256", integrity="NONE", dh_group="ECP_256")},
+        {"id": "ike-version-1", "target": {},
+         "observation": IKEObservation(
+             responded=True, version_major=1, encryption="ENCR_AES_CBC", encryption_key_bits=256,
+             prf="PRF_HMAC_SHA2_256", integrity="AUTH_HMAC_SHA2_256_128", dh_group="MODP_2048")},
+        {"id": "ike-no-response", "target": {},
+         "observation": IKEObservation(
+             errors=["no IKE response from ike-no-response.golden.example:500 after 10.0s "
+                     "(no responder, or UDP filtered in between)"],
+             not_testable_reason="no_ike_response")},
+    ]
+
+
+def _domain_samples() -> list[dict[str, Any]]:
+    everything = {"spf", "dmarc", "mta_sts", "hsts"}
+    return [
+        {"id": "domain-all-controls-met", "target": {},
+         "observation": DomainObservation(
+             spf="v=spf1 include:_spf.golden.example -all", spf_hard_fail=True,
+             dmarc="v=DMARC1; p=reject; rua=mailto:dmarc@golden.example", dmarc_policy="reject",
+             dkim_selector="selector1", mta_sts_dns=True, mta_sts_policy_mode="enforce",
+             hsts="max-age=31536000; includeSubDomains", hsts_max_age=31536000,
+             observed=set(everything))},
+        {"id": "domain-nothing-published", "target": {},
+         "observation": DomainObservation(observed=set(everything))},
+        {"id": "domain-soft-settings", "target": {"criticality": "high"},
+         "observation": DomainObservation(
+             spf="v=spf1 include:_spf.golden.example ~all", spf_hard_fail=False,
+             dmarc="v=DMARC1; p=quarantine", dmarc_policy="quarantine",
+             mta_sts_dns=True, mta_sts_policy_mode="testing",
+             hsts="max-age=300", hsts_max_age=300, observed=set(everything))},
+        {"id": "domain-partly-observed", "target": {},
+         "observation": DomainObservation(
+             spf="v=spf1 -all", spf_hard_fail=True,
+             errors=["DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError: ",
+                     "could not fetch https://domain-partly-observed.golden.example/ to read security headers"],
+             observed={"spf", "dmarc"})},
+        {"id": "domain-lookups-failed", "target": {},
+         "observation": DomainObservation(
+             errors=["DNS domain-lookups-failed.golden.example: TimeoutError: "],
+             not_testable_reason="dns_failure")},
+    ]
+
+
+def _direct_samples() -> list[dict[str, Any]]:
+    """Scored without a probe: certificates this library cannot create or parse.
+
+    The cryptography library refuses to sign with SHA-1 and has no SLH-DSA, so these
+    certificates are described by hand, the way the unit tests do it.
+    """
+    def certificate(fingerprint: str, **kwargs: Any) -> CertificateData:
+        return CertificateData(
+            fingerprint_sha256=fingerprint * 64,
+            not_before=datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+            not_after=datetime.datetime(2027, 6, 1, tzinfo=datetime.UTC), **kwargs,
+        )
+
+    def tls13(hostname: str, fingerprints: list[str]) -> HostFinding:
+        return HostFinding(
+            target=Target(hostname=hostname, port=443, protocol="tls"), service="tls",
+            version="TLSv1.3", tls_version="TLSv1.3", cipher_suite="TLS_AES_256_GCM_SHA384",
+            negotiated_group="x25519", pq_status="not_supported",
+            groups_supported=["x25519"], best_supported_group="x25519",
+            certificate_fingerprints=[item * 64 for item in fingerprints],
+        )
+
+    return [
+        {"id": "direct-sha1-intermediate",
+         "finding": tls13("direct-sha1-intermediate.golden.example", ["1", "2"]),
+         "certificates": [
+             certificate("1", subject_cn="direct-sha1-intermediate.golden.example",
+                         issuer="CN=Old CA", pub_key_algo="RSA", pub_key_size=2048,
+                         sig_algo="sha256WithRSAEncryption", sig_hash="sha256",
+                         pub_key_classification="NOT_APPROVED_AFTER_2030",
+                         sig_classification="NOT_APPROVED_AFTER_2030"),
+             certificate("2", subject_cn="Old CA", issuer="CN=Old Root", is_ca=True,
+                         pub_key_algo="RSA", pub_key_size=2048,
+                         sig_algo="sha1WithRSAEncryption", sig_hash="sha1",
+                         pub_key_classification="NOT_APPROVED_AFTER_2030",
+                         sig_classification="NOT_APPROVED"),
+         ]},
+        {"id": "direct-rsa1024-leaf",
+         "finding": tls13("direct-rsa1024-leaf.golden.example", ["3", "4"]),
+         "certificates": [
+             certificate("3", subject_cn="direct-rsa1024-leaf.golden.example",
+                         issuer="CN=Small CA", pub_key_algo="RSA", pub_key_size=1024,
+                         sig_algo="sha256WithRSAEncryption", sig_hash="sha256",
+                         pub_key_classification="NOT_APPROVED_AFTER_2030",
+                         sig_classification="NOT_APPROVED_AFTER_2030"),
+             certificate("4", subject_cn="Small CA", issuer="CN=Small Root", is_ca=True,
+                         pub_key_algo="RSA", pub_key_size=4096,
+                         sig_algo="sha384WithRSAEncryption", sig_hash="sha384",
+                         pub_key_classification="NOT_APPROVED_AFTER_2030",
+                         sig_classification="NOT_APPROVED_AFTER_2030"),
+         ]},
+        {"id": "direct-slh-dsa-chain",
+         "finding": tls13("direct-slh-dsa-chain.golden.example", ["5", "6"]),
+         "certificates": [
+             certificate("5", subject_cn="direct-slh-dsa-chain.golden.example",
+                         issuer="CN=Hash CA", pub_key_algo="SLH-DSA",
+                         sig_algo="SLH-DSA-SHA2-128s", pub_key_classification="NOT_APPROVED",
+                         sig_classification="NOT_APPROVED"),
+             certificate("6", subject_cn="Hash CA", issuer="CN=Hash CA", is_ca=True,
+                         is_self_signed=True, pub_key_algo="SLH-DSA",
+                         sig_algo="SLH-DSA-SHA2-128s", pub_key_classification="NOT_APPROVED",
+                         sig_classification="NOT_APPROVED"),
+         ]},
+    ]
+
+
+# --------------------------------------------------------------------------------------
+# Running them
+# --------------------------------------------------------------------------------------
+
+@contextlib.contextmanager
+def _replaced(owner: Any, name: str, value: Any) -> Iterator[None]:
+    """Swap one attribute and always put it back, so a test run is left as it was found."""
+    original = getattr(owner, name)
+    setattr(owner, name, value)
+    try:
+        yield
+    finally:
+        setattr(owner, name, original)
+
+
+def _target(sample: dict[str, Any], protocol: str, port: int) -> Target:
+    fields = {"hostname": f"{sample['id']}.golden.example", "port": port, "protocol": protocol}
+    fields.update(sample["target"])
+    return Target(**fields)
+
+
+def _finish(finding: HostFinding, certificates: dict[str, CertificateData],
+            scorer: Scorer, engine: RuleEngine) -> HostFinding:
+    """Everything the scan loop does to a finding after the probe returns."""
+    scorer.calculate_scores(finding, certificates, engine)
+    scorer.assign_readiness_band(finding)
+    finding.rule_findings.extend(
+        item for item in finding.validation_failures if item not in finding.rule_findings
+    )
+    return finding
+
+
+async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]], dict[str, CertificateData]]:
+    certificates: dict[str, CertificateData] = {}
+    produced: list[tuple[str, HostFinding]] = []
+    by_host: dict[str, dict[str, Any]] = {}
+
+    async def collect_tls(self: Any, target: Target) -> HostObservation:
+        return by_host[target.hostname]["observation"]
+
+    async def enumerate_suites(hostname: str, *args: Any, **kwargs: Any) -> tuple[list[str], list[str]]:
+        return list(by_host[hostname].get("accepted", [])), []
+
+    async def observe_ssh(hostname: str, *args: Any, **kwargs: Any) -> SSHObservation:
+        return by_host[hostname]["observation"]
+
+    async def observe_ike(hostname: str, *args: Any, **kwargs: Any) -> IKEObservation:
+        return by_host[hostname]["observation"]
+
+    async def observe_domain(hostname: str, *args: Any, **kwargs: Any) -> DomainObservation:
+        return by_host[hostname]["observation"]
+
+    groups = (
+        ("tls", 443, _tls_samples()),
+        ("ssh", 22, _ssh_samples()),
+        ("ipsec", 500, _ipsec_samples()),
+        ("domain", 0, _domain_samples()),
+    )
+    with (
+        _replaced(collectors.NativeTLSCollector, "collect_tls", collect_tls),
+        _replaced(probes, "enumerate_cipher_suites", enumerate_suites),
+        _replaced(probes, "probe_ssh", observe_ssh),
+        _replaced(probes, "probe_ike", observe_ike),
+        _replaced(probes, "probe_domain", observe_domain),
+    ):
+        for protocol, port, samples in groups:
+            for sample in samples:
+                target = _target(sample, protocol, port)
+                by_host[target.hostname] = sample
+                context = probes.ProbeContext(
+                    engine=engine, certificates=certificates,
+                    enumerate_ciphers=bool(sample.get("deep")),
+                )
+                finding = await probes.probe_for(target.protocol)(target, context)
+                produced.append((sample["id"], finding))
+    return produced, certificates
+
+
+def build(profile: str = PROFILE) -> tuple[dict[str, Any], str]:
+    """The golden payload and the HTML report, for one profile."""
+    engine = RuleEngine(profile)
+    scorer = Scorer()
+
+    produced, certificates = asyncio.run(_probe_all(engine))
+    for sample in _direct_samples():
+        for certificate in sample["certificates"]:
+            certificates[certificate.fingerprint_sha256] = certificate
+        produced.append((sample["id"], sample["finding"]))
+    findings = [_finish(finding, certificates, scorer, engine) for _, finding in produced]
+
+    metadata = {
+        **METADATA,
+        "profile": engine.profile_name,
+        "rules_version": engine.rules.get("profile", {}).get("rules_version"),
+    }
+
+    def reporter(**kwargs: Any) -> reporters.Reporter:
+        return reporters.Reporter(
+            findings, certificates, engine.profile_name, engine=engine, metadata=metadata, **kwargs
+        )
+
+    def terminal(**kwargs: Any) -> list[str]:
+        buffer = io.StringIO()
+
+        def console(*args: Any, **options: Any) -> Console:
+            return Console(file=buffer, width=160, no_color=True, force_terminal=False,
+                           legacy_windows=False, emoji=False)
+
+        with _replaced(reporters, "Console", console):
+            reporter(**kwargs).write_terminal()
+        return [line.rstrip() for line in buffer.getvalue().splitlines()]
+
+    with tempfile.TemporaryDirectory() as directory:
+        base = Path(directory)
+        reporter().write_csv(str(base / "findings.csv"))
+        with (base / "findings.csv").open(newline="", encoding="utf-8") as handle:
+            csv_rows = list(csv.reader(handle))
+        write_markdown(base / "summary.md", findings, certificates, engine, metadata)
+        markdown = (base / "summary.md").read_text(encoding="utf-8").splitlines()
+        write_sarif(base / "findings.sarif", findings, certificates, engine, metadata)
+        sarif = json.loads((base / "findings.sarif").read_text(encoding="utf-8"))
+        reporter().write_html(str(base / "report.html"))
+        html = (base / "report.html").read_text(encoding="utf-8")
+
+    cbom = build_cbom(
+        findings, certificates, rules_version=str(metadata["rules_version"]),
+        operator=metadata["operator"], engagement=metadata["engagement"],
+    )
+    cbom["metadata"]["timestamp"] = METADATA["scan_time"]
+
+    def action(item: Any) -> dict[str, Any]:
+        return {"priority": item.priority, "effort": item.effort, "action": item.action,
+                "why": item.why, "trigger": item.trigger, "hosts": item.hosts}
+
+    verify_cases = {
+        "hybrid, RSA chain": (
+            {"group": "X25519MLKEM768", "pq_groups": ["X25519MLKEM768"], "tls_version": "TLSv1.3",
+             "cipher_suite": "TLS_AES_256_GCM_SHA384", "leaf_signature": "sha256WithRSAEncryption",
+             "intermediate_signatures": ["sha256WithRSAEncryption"], "leaf_hash": "sha256",
+             "intermediate_hashes": ["sha256"], "leaf_key": "RSA 2048",
+             "leaf_not_after": "Jun  1 00:00:00 2027 GMT"},
+            {"criticality": "medium", "data_lifetime_years": 0}),
+        "classical TLS 1.2, P-256 leaf past 2030": (
+            {"group": "secp256r1", "pq_groups": [], "tls_version": "TLSv1.2",
+             "cipher_suite": "ECDHE-ECDSA-AES128-SHA256", "leaf_signature": "ecdsa-with-SHA256",
+             "intermediate_signatures": ["ecdsa-with-SHA384"], "leaf_hash": "sha256",
+             "intermediate_hashes": ["sha384"], "leaf_key": "EC 256", "leaf_curve": "secp256r1",
+             "leaf_not_after": "Jun  1 00:00:00 2032 GMT",
+             "validation_failures": ["expired"]},
+            {"criticality": "high", "data_lifetime_years": 12, "classification": "TS"}),
+        "not measured": (
+            {"group": "unknown", "leaf_signature": "sha1WithRSAEncryption", "leaf_hash": "sha1",
+             "leaf_key": "RSA 1024"},
+            {"criticality": "low"}),
+    }
+
+    payload = {
+        "about": "Offline golden file. Rewrite with `python tools/golden.py --write` only "
+                 "when a change in results has been agreed.",
+        "profile": {"name": engine.profile_name, "rules_version": metadata["rules_version"]},
+        "tls_probe": {
+            "tls_groups": tls_probe.tls_groups(),
+            "default_client_groups": tls_probe.default_client_groups(),
+            "pq_groups_offered": collectors.NativeTLSCollector().pq_groups,
+        },
+        "samples": [
+            {
+                "id": sample_id,
+                "finding": json.loads(finding.model_dump_json()),
+                "actions": [action(item) for item in actions_for(finding, engine)],
+            }
+            for (sample_id, _), finding in zip(produced, findings, strict=True)
+        ],
+        "certificates": {
+            key: json.loads(value.model_dump_json()) for key, value in sorted(certificates.items())
+        },
+        "consolidated_actions": [action(item) for item in consolidate(findings, engine)],
+        "independent_scores": {
+            name: list(independent_scores(actual, target, profile))
+            for name, (actual, target) in verify_cases.items()
+        },
+        "outputs": {
+            "csv": csv_rows,
+            "markdown": markdown,
+            "sarif": sarif,
+            "cbom": cbom,
+            "terminal_simple": terminal(simple=True),
+            # No --explain view: it prints the two explanation fields every sample already
+            # carries, and tripled the size of this file to say them again.
+            "terminal_details": terminal(wide=True),
+        },
+    }
+    return payload, html
+
+
+def render(payload: dict[str, Any]) -> str:
+    return json.dumps(payload, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def paths(profile: str = PROFILE) -> tuple[Path, Path]:
+    return GOLDEN_DIR / f"{profile}.json", GOLDEN_DIR / f"{profile}.report.html"
+
+
+def differences(profile: str = PROFILE) -> list[str]:
+    """Unified diff lines between the stored files and a fresh build. Empty means identical."""
+    payload, html = build(profile)
+    lines: list[str] = []
+    for path, fresh in zip(paths(profile), (render(payload), html), strict=True):
+        stored = path.read_text(encoding="utf-8") if path.exists() else ""
+        lines.extend(difflib.unified_diff(
+            stored.splitlines(), fresh.splitlines(),
+            fromfile=f"stored/{path.name}", tofile=f"fresh/{path.name}", lineterm="", n=2,
+        ))
+    return lines
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--profile", default=PROFILE)
+    parser.add_argument("--write", action="store_true", help="rewrite the stored golden file")
+    arguments = parser.parse_args()
+
+    if arguments.write:
+        payload, html = build(arguments.profile)
+        json_path, html_path = paths(arguments.profile)
+        json_path.write_text(render(payload), encoding="utf-8")
+        html_path.write_text(html, encoding="utf-8")
+        print(f"wrote {json_path.relative_to(ROOT)} and {html_path.relative_to(ROOT)} "
+              f"({len(payload['samples'])} samples)")
+        return 0
+
+    diff = differences(arguments.profile)
+    if diff:
+        print("\n".join(diff[:400]))
+        print(f"\ngolden file differs: {len(diff)} diff lines")
+        return 1
+    print("golden file identical")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

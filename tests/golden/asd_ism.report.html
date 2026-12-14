@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC readiness - asd_ism</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface: #fcfcfb; --plane: #f9f9f7;
+  --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --rule: #c3c2b7; --ring: rgba(11,11,11,0.10);
+  --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b;
+  --accent: #2a78d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface: #1a1a19; --plane: #0d0d0d;
+    --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --rule: #383835; --ring: rgba(255,255,255,0.10);
+    --accent: #3987e5;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #1a1a19; --plane: #0d0d0d;
+  --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --rule: #383835; --ring: rgba(255,255,255,0.10);
+  --accent: #3987e5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--plane); color: var(--ink);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 16px 72px; }
+header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 17px; margin: 40px 0 12px; letter-spacing: -0.01em; }
+h3 { font-size: 14px; margin: 0 0 8px; }
+.sub { color: var(--ink-2); font-size: 13px; margin: 0; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 20px; }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px 24px; font-size: 13px; }
+.meta div span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.meta div b { font-weight: 600; word-break: break-word; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-top: 14px; }
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px 18px; }
+.tile .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.tile .value { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; margin-top: 4px; }
+.tile .note { color: var(--ink-2); font-size: 12px; margin-top: 2px; }
+/* stacked composition bar: 2px surface gap between segments, 4px rounded outer ends */
+.stack { display: flex; gap: 2px; height: 26px; margin: 6px 0 12px; }
+.stack .seg { border-radius: 2px; min-width: 3px; }
+.stack .seg:first-child { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
+.stack .seg:last-child { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--ink-2); }
+.legend span.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+.bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 7px 12px; align-items: center; font-size: 13px; }
+.bars .track { background: var(--grid); border-radius: 4px; height: 12px; }
+.bars .fill { height: 12px; border-radius: 4px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 12px; }
+.controls input, .controls select {
+  font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 8px;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
+}
+.controls input { flex: 1 1 240px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; cursor: pointer; white-space: nowrap; user-select: none; }
+th[data-sort]:hover { color: var(--ink); }
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pill .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.score { font-variant-numeric: tabular-nums; font-weight: 600; }
+.host { font-weight: 600; word-break: break-all; }
+.tag { display: inline-block; font-size: 11px; color: var(--ink-2); background: var(--plane); border: 1px solid var(--grid); border-radius: 999px; padding: 1px 8px; margin: 1px 3px 1px 0; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+details { border-top: 1px solid var(--grid); padding: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--ink-2); margin: 10px 0 0; }
+.toggle { font: inherit; font-size: 12px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.prose { color: var(--ink-2); font-size: 13px; max-width: 78ch; }
+.prose li { margin-bottom: 5px; }
+.empty { color: var(--muted); font-size: 13px; }
+@media print {
+  body { background: #fff; }
+  .controls, .toggle { display: none; }
+  details { break-inside: avoid; }
+  details[open] summary ~ * { display: block; }
+  .card, .tile { border-color: #ccc; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <h1>Post-quantum readiness</h1>
+    <p class="sub">LATICE Locate phase &middot; profile <b>asd_ism</b> &middot; rules 2026.09.1</p>
+  </div>
+  <button class="toggle" id="theme">Toggle theme</button>
+</header>
+
+<div class="card">
+  <div class="meta">
+    <div><span>Operator</span><b>golden</b></div>
+    <div><span>Engagement</span><b>golden</b></div>
+    <div><span>Scan time (UTC)</span><b>2026-12-14T00:00:00+00:00</b></div>
+    <div><span>Authorised</span><b>True</b></div>
+    <div><span>Scope file</span><b>none</b></div>
+    <div><span>Tool version</span><b>golden</b></div>
+  </div>
+</div>
+
+<h2>Scanner capability</h2>
+<div class="card prose">
+  <p style="margin-top:0">A "no post-quantum support" result is only meaningful if the scanner was able to ask
+  the question. This scan used the <b>native</b> probe, which sends its own ClientHello and
+  therefore does not depend on the local OpenSSL for group detection.
+  Local OpenSSL was <span class="mono">golden</span>.</p>
+  <p style="margin-bottom:0">Groups offered to every reachable endpoint:
+  <span class="tag mono">MLKEM1024</span><span class="tag mono">MLKEM512</span><span class="tag mono">MLKEM768</span><span class="tag mono">SecP256r1MLKEM768</span><span class="tag mono">SecP384r1MLKEM1024</span><span class="tag mono">X25519MLKEM768</span></p>
+</div>
+
+<h2>Summary</h2>
+<div class="tiles">
+  <div class="tile"><div class="label">Endpoints</div><div class="value">44</div><div class="note">33 scored for confidentiality, 37 for authentication</div></div>
+  <div class="tile"><div class="label">Post-quantum today</div><div class="value" style="color:var(--good)">2</div><div class="note">negotiating a pure approved group</div></div>
+  <div class="tile"><div class="label">Hybrid, transitional</div><div class="value" style="color:var(--warning)">6</div><div class="note">approved now, not beyond 2030</div></div>
+  <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">25</div><div class="note">no post-quantum key exchange</div></div>
+</div>
+
+
+<h2>What to do next</h2>
+<p class="prose" style="margin-top:-4px">Most urgent first. Every recommendation names the endpoints
+it applies to, with the service each one runs; select an endpoint to jump to its measurements.</p>
+<div class="card" style="padding:4px 8px">
+<table>
+  <thead><tr><th style="width:3em">#</th><th style="width:8em">Effort</th><th>Action</th><th style="width:22em">Applies to</th></tr></thead>
+  <tbody>
+  
+    <tr>
+      <td class="num">1</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#d03b3b">Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b>
+        <div class="sub" style="margin-top:3px">No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-slh-dsa-chain-golden-example-443-tls">direct-slh-dsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-ike-cbc-without-integrity-golden-example-500-ipsec">ike-cbc-without-integrity.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-ecp384-gcm-golden-example-500-ipsec">ike-ecp384-gcm.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp1024-3des-golden-example-500-ipsec">ike-modp1024-3des.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp2048-cbc-golden-example-500-ipsec">ike-modp2048-cbc.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-version-1-golden-example-500-ipsec">ike-version-1.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-legacy-golden-example-22-ssh">ssh-legacy.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-unknown-names-golden-example-22-ssh">ssh-unknown-names.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-version-1-golden-example-22-ssh">ssh-version-1.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-starttls-refused-golden-example-21-tls">starttls-refused.golden.example:21 (starttls:ftp)</a><a class="tag mono" href="#ep-tls10-only-3des-golden-example-443-tls">tls10-only-3des.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-null-cipher-golden-example-443-tls">tls12-null-cipher.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-rc4-golden-example-443-tls">tls12-rc4.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-p384-golden-example-443-tls">tls13-secret-p384.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-self-signed-ed25519-golden-example-443-tls">tls13-self-signed-ed25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-golden-example-443-tls">tls13-top-secret-p256.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">2</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#d03b3b">Use ephemeral ECDHE key exchange.</b>
+        <div class="sub" style="margin-top:3px">ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls10-only-3des-golden-example-443-tls">tls10-only-3des.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-null-cipher-golden-example-443-tls">tls12-null-cipher.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-rc4-golden-example-443-tls">tls12-rc4.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">3</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#d03b3b">Enable TLS 1.3 and disable TLS 1.2 and earlier.</b>
+        <div class="sub" style="margin-top:3px">ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">4</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#d03b3b">Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms, HostKeyAlgorithms, Ciphers and MACs explicitly rather than relying on defaults.</b>
+        <div class="sub" style="margin-top:3px">ISM-0471: only approved algorithms are used. A server that offers one will use it when a client asks.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-ssh-legacy-golden-example-22-ssh">ssh-legacy.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-openssh-hybrid-golden-example-22-ssh">ssh-openssh-hybrid.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-unknown-names-golden-example-22-ssh">ssh-unknown-names.golden.example:22 (ssh)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">5</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#d03b3b">Disable SSH version 1 (Protocol 2 in sshd_config).</b>
+        <div class="sub" style="margin-top:3px">ISM-1506 requires SSH version 1 to be disabled.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-ssh-version-1-golden-example-22-ssh">ssh-version-1.golden.example:22 (ssh)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">6</td>
+      <td><span class="tag">certificate</span></td>
+      <td>
+        <b style="color:#d03b3b">Replace the expired certificate.</b>
+        <div class="sub" style="margin-top:3px">Clients will refuse the connection or users will be trained to click through warnings.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">7</td>
+      <td><span class="tag">certificate</span></td>
+      <td>
+        <b style="color:#d03b3b">Reissue with the correct subject alternative names, or serve the certificate on the right host.</b>
+        <div class="sub" style="margin-top:3px">Clients cannot confirm they reached the intended server.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">8</td>
+      <td><span class="tag">certificate</span></td>
+      <td>
+        <b style="color:#d03b3b">Reissue using a curve permitted at this data classification.</b>
+        <div class="sub" style="margin-top:3px">ISM-1761 to ISM-1764 restrict curves at SECRET and TOP SECRET.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls13-top-secret-p256-golden-example-443-tls">tls13-top-secret-p256.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">9</td>
+      <td><span class="tag">certificate</span></td>
+      <td>
+        <b style="color:#d03b3b">Reissue this certificate with a key at or above the ISM minimum.</b>
+        <div class="sub" style="margin-top:3px">ISM-0472, ISM-0474, ISM-0475 and ISM-0476 set minimum key sizes.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">10</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#fab219">Restrict the cipher list to AES-GCM.</b>
+        <div class="sub" style="margin-top:3px">ISM-1369 requires AES-GCM for TLS connections.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls10-only-3des-golden-example-443-tls">tls10-only-3des.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-null-cipher-golden-example-443-tls">tls12-null-cipher.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-rc4-golden-example-443-tls">tls12-rc4.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">11</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#fab219">Reorder the server&#39;s group preference so the stronger group is negotiated by default.</b>
+        <div class="sub" style="margin-top:3px">Supporting a stronger group does not help if the server does not choose it for ordinary clients.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">12</td>
+      <td><span class="tag">certificate</span></td>
+      <td>
+        <b style="color:#fab219">Replace with a certificate from a CA the relying clients trust.</b>
+        <div class="sub" style="margin-top:3px">A self-signed certificate provides no third-party identity assurance.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls13-self-signed-ed25519-golden-example-443-tls">tls13-self-signed-ed25519.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">13</td>
+      <td><span class="tag">design</span></td>
+      <td>
+        <b style="color:#fab219">Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b>
+        <div class="sub" style="margin-top:3px">ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-ike-mlkem768-golden-example-500-ipsec">ike-mlkem768.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-approved-only-golden-example-22-ssh">ssh-approved-only.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-openssh-hybrid-golden-example-22-ssh">ssh-openssh-hybrid.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secp384r1mlkem1024-mldsa65-golden-example-443-tls">tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">14</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#fab219">Prefer AES-256 over AES-128 in the cipher order.</b>
+        <div class="sub" style="margin-top:3px">AES-128 and AES-192 are not approved beyond 2030; ISM-1917 requires AES-256 support by then.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">15</td>
+      <td><span class="tag">certificate</span></td>
+      <td>
+        <b style="color:#898781">At next renewal, move RSA keys to 3072 bits.</b>
+        <div class="sub" style="margin-top:3px">ISM-0476 prefers 3072 bits. This is a preference, not a breach.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">16</td>
+      <td><span class="tag">certificate</span></td>
+      <td>
+        <b style="color:#898781">At next renewal, move to the P-384 curve.</b>
+        <div class="sub" style="margin-top:3px">ISM-0474 and ISM-0475 prefer P-384. This is a preference, not a breach.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-golden-example-443-tls">tls13-top-secret-p256.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">17</td>
+      <td><span class="tag">design</span></td>
+      <td>
+        <b style="color:#898781">Key exchange meets the profile. Certificates are the remaining work.</b>
+        <div class="sub" style="margin-top:3px">ISM-1917 also requires ML-DSA-87 support by 2030; no public CA issues ML-DSA certificates yet.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-ike-mlkem1024-golden-example-500-ipsec">ike-mlkem1024.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-tls13-pure-mlkem1024-mldsa87-golden-example-443-tls">tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)</a></td>
+    </tr>
+  
+  </tbody>
+</table>
+</div>
+
+
+<h2>Readiness mix</h2>
+<div class="card">
+  <div class="stack">
+    <div class="seg" style="width:5%;background:#0ca30c" title="Post-quantum: 2 of 40"></div><div class="seg" style="width:15%;background:#fab219" title="Hybrid (transitional): 6 of 40"></div><div class="seg" style="width:62%;background:#d03b3b" title="Classical only: 25 of 40"></div><div class="seg" style="width:18%;background:#898781" title="Not determined: 7 of 40"></div>
+  </div>
+  <div class="legend">
+    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (5%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 6 (15%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 25 (62%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 7 (18%)</div>
+  </div>
+  <p class="sub" style="margin-top:10px">Percentages are of the 40 endpoints with a key exchange. 4 domain row(s) checked only email and web controls and are not counted.</p>
+</div>
+
+<h2>Score distribution</h2>
+<p class="prose" style="margin-top:-4px"><b>These are risk scores, so lower is better.</b> 0 means the endpoint already meets the profile for that dimension; 100 is the worst case. Confidentiality risk is about the key exchange protecting traffic in transit; authentication risk is about the certificate chain proving identity.</p>
+<div class="cols">
+  
+  <div class="card">
+    <h3>Confidentiality risk</h3>
+    <div class="bars">
+      
+      <div>0-25</div>
+      <div class="track"><div class="fill" style="width:22%;background:#0ca30c"></div></div>
+      <div class="num">5</div>
+      
+      <div>26-50</div>
+      <div class="track"><div class="fill" style="width:13%;background:#fab219"></div></div>
+      <div class="num">3</div>
+      
+      <div>51-75</div>
+      <div class="track"><div class="fill" style="width:9%;background:#ec835a"></div></div>
+      <div class="num">2</div>
+      
+      <div>76-100</div>
+      <div class="track"><div class="fill" style="width:100%;background:#d03b3b"></div></div>
+      <div class="num">23</div>
+      
+    </div>
+    <p class="sub" style="margin-top:10px">Average 77.7 across 33 measured endpoints.</p>
+  </div>
+  
+  <div class="card">
+    <h3>Authentication risk</h3>
+    <div class="bars">
+      
+      <div>0-25</div>
+      <div class="track"><div class="fill" style="width:69%;background:#0ca30c"></div></div>
+      <div class="num">9</div>
+      
+      <div>26-50</div>
+      <div class="track"><div class="fill" style="width:38%;background:#fab219"></div></div>
+      <div class="num">5</div>
+      
+      <div>51-75</div>
+      <div class="track"><div class="fill" style="width:77%;background:#ec835a"></div></div>
+      <div class="num">10</div>
+      
+      <div>76-100</div>
+      <div class="track"><div class="fill" style="width:100%;background:#d03b3b"></div></div>
+      <div class="num">13</div>
+      
+    </div>
+    <p class="sub" style="margin-top:10px">Average 59.0 across 37 measured endpoints.</p>
+  </div>
+  
+</div>
+
+<h2>Endpoints</h2>
+<div class="controls">
+  <input id="q" type="search" placeholder="Filter by host, group or finding" aria-label="Filter endpoints">
+  <select id="readiness" aria-label="Filter by readiness">
+    <option value="">All readiness states</option>
+    <option value="pure_pq_approved">Post-quantum</option><option value="hybrid_transitional">Hybrid (transitional)</option><option value="classical_only">Classical only</option><option value="unknown">Not determined</option>
+    <option value="not_applicable">Domain (email/web only)</option>
+  </select>
+  <span class="sub" id="count"></span>
+</div>
+<div class="card" style="padding:4px 8px">
+<table id="hosts">
+  <thead><tr>
+    <th data-sort="text">Host</th>
+    <th data-sort="text">TLS</th>
+    <th data-sort="text">Key exchange</th>
+    <th data-sort="text">Readiness</th>
+    <th data-sort="num" class="num">Conf risk</th>
+    <th data-sort="num" class="num">Auth risk</th>
+    <th data-sort="text">Findings</th>
+  </tr></thead>
+  <tbody>
+  
+    <tr data-readiness="classical_only" id="ep-tls13-classical-chacha20-golden-example-443-tls">
+      <td class="host">tls13-classical-chacha20.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">x25519</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#fab219">42</span></td>
+      <td><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls13-mlkem512-golden-example-443-tls">
+      <td class="host">tls13-mlkem512.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">MLKEM512<br><span class="sub">can negotiate x25519</span></td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">65</span></td>
+      <td><span class="tag">capability_exceeds_default_negotiation</span><span class="tag">key_exchange_not_approved (ISM-0471)</span><span class="tag">key_size_below_preferred (informational)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls12-ecdhe-cbc-golden-example-443-tls">
+      <td class="host">tls12-ecdhe-cbc.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.2</td>
+      <td class="mono">secp256r1</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">65</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved_after_2030</span><span class="tag">key_size_below_preferred (informational)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls12-static-rsa-golden-example-443-tls">
+      <td class="host">tls12-static-rsa.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.2</td>
+      <td class="mono">rsa_kx</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">65</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">key_exchange_not_approved (ISM-0471)</span><span class="tag">key_size_below_preferred (informational)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls12-weak-suites-accepted-golden-example-443-tls">
+      <td class="host">tls12-weak-suites-accepted.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.2</td>
+      <td class="mono">secp384r1</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">unapproved_cipher_accepted (ISM-0471): 2 suite(s)</span><span class="tag">static_rsa_key_transport_accepted (ISM-1372, ISM-1453)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls10-only-3des-golden-example-443-tls">
+      <td class="host">tls10-only-3des.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1</td>
+      <td class="mono">obsolete TLS</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#fab219">40</span></td>
+      <td><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">obsolete_cipher</span><span class="tag">obsolete_tls (TLSv1)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls12-null-cipher-golden-example-443-tls">
+      <td class="host">tls12-null-cipher.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.2</td>
+      <td class="mono">obsolete TLS</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#fab219">40</span></td>
+      <td><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved</span><span class="tag">no_encryption (ISM-0469, ISM-1369)</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">null_or_export_cipher</span><span class="tag">obsolete_tls (TLSv1.2)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls12-rc4-golden-example-443-tls">
+      <td class="host">tls12-rc4.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.2</td>
+      <td class="mono">obsolete TLS</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#fab219">40</span></td>
+      <td><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">broken_stream_cipher</span><span class="tag">obsolete_tls (TLSv1.2)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-starttls-refused-golden-example-21-tls">
+      <td class="host">starttls-refused.golden.example:21<br><span class="sub">tls</span></td>
+      <td class="mono">n/a</td>
+      <td class="mono">unknown</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">no_tls_offered (ISM-1139)</span><span class="tag">no_tls_offered</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls13-expired-wrong-host-golden-example-443-tls">
+      <td class="host">tls13-expired-wrong-host.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">x25519</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td><span class="tag">key_size_below_preferred (informational)</span><span class="tag">expired</span><span class="tag">hostname_mismatch</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls13-self-signed-ed25519-golden-example-443-tls">
+      <td class="host">tls13-self-signed-ed25519.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">x25519</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td><span class="tag">signature_not_approved (ISM-0471)</span><span class="tag">self_signed</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls13-secret-p384-golden-example-443-tls">
+      <td class="host">tls13-secret-p384.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">secp384r1</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls13-top-secret-p256-golden-example-443-tls">
+      <td class="host">tls13-top-secret-p256.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">secp384r1</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">95</span></td>
+      <td><span class="tag">curve_below_preferred (informational)</span><span class="tag">classification_curve_violation (ISM-1761/1762/1763/1764)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-ssh-legacy-golden-example-22-ssh">
+      <td class="host">ssh-legacy.golden.example:22<br><span class="sub">ssh</span></td>
+      <td class="mono">SSH-2.0</td>
+      <td class="mono">ecdh-sha2-nistp256</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td><span class="tag">unapproved_algorithm_offered (ISM-0471): diffie-hellman-group14-sha1, diffie-hellman-group1-sha1, 3des-cbc, hmac-sha1, hmac-md5</span><span class="tag">unapproved_algorithm_offered (ISM-0471): ssh-rsa, ssh-dss</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-ssh-version-1-golden-example-22-ssh">
+      <td class="host">ssh-version-1.golden.example:22<br><span class="sub">ssh</span></td>
+      <td class="mono">SSH-1.99</td>
+      <td class="mono">diffie-hellman-group14-sha256</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
+      <td><span class="tag">ssh_version_not_approved</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-ike-modp2048-cbc-golden-example-500-ipsec">
+      <td class="host">ike-modp2048-cbc.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv2</td>
+      <td class="mono">MODP_2048</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#fab219">50</span></td>
+      <td><span class="tag">ipsec_encryption_not_aes_gcm (ISM-1771)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-ike-modp1024-3des-golden-example-500-ipsec">
+      <td class="host">ike-modp1024-3des.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv2</td>
+      <td class="mono">MODP_1024</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td><span class="tag">ipsec_encryption_not_aes_gcm (ISM-1771)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-ike-cbc-without-integrity-golden-example-500-ipsec">
+      <td class="host">ike-cbc-without-integrity.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv2</td>
+      <td class="mono">ECP_256</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td><span class="tag">ipsec_encryption_not_aes_gcm (ISM-1771)</span><span class="tag">ipsec_no_integrity_without_aead (ISM-0998)</span><span class="tag">ipsec_no_integrity_without_aead</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-ike-version-1-golden-example-500-ipsec">
+      <td class="host">ike-version-1.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv1</td>
+      <td class="mono">MODP_2048</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
+      <td><span class="tag">ike_version_not_approved (ISM-1233)</span><span class="tag">ipsec_encryption_not_aes_gcm (ISM-1771)</span><span class="tag">ike_version_not_approved</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-direct-sha1-intermediate-golden-example-443-tls">
+      <td class="host">direct-sha1-intermediate.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">x25519</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td><span class="tag">signature_not_approved (ISM-0471)</span><span class="tag">key_size_below_preferred (informational)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-direct-rsa1024-leaf-golden-example-443-tls">
+      <td class="host">direct-rsa1024-leaf.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">x25519</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td><span class="tag">key_size_below_minimum (ISM-0472/0474/0475/0476)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-direct-slh-dsa-chain-golden-example-443-tls">
+      <td class="host">direct-slh-dsa-chain.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">x25519</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td><span class="tag">signature_not_approved (ISM-0471)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls13-classical-pq-capable-golden-example-443-tls">
+      <td class="host">tls13-classical-pq-capable.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">x25519<br><span class="sub">can negotiate X25519MLKEM768</span></td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">80</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
+      <td><span class="tag">capability_exceeds_default_negotiation</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-ssh-unknown-names-golden-example-22-ssh">
+      <td class="host">ssh-unknown-names.golden.example:22<br><span class="sub">ssh</span></td>
+      <td class="mono">SSH-2.0</td>
+      <td class="mono">new-kex@example.org</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td><span class="tag">unapproved_algorithm_offered (ISM-0471): ssh-ed25519-cert-v01@openssh.com</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-ike-ecp384-gcm-golden-example-500-ipsec">
+      <td class="host">ike-ecp384-gcm.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv2</td>
+      <td class="mono">ECP_384</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#fab219">40</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="hybrid_transitional" id="ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">
+      <td class="host">tls13-hybrid-stronger-group-available.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">X25519MLKEM768<br><span class="sub">can negotiate MLKEM1024</span></td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">52</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">84</span></td>
+      <td><span class="tag">symmetric_not_approved_after_2030</span><span class="tag">capability_exceeds_default_negotiation</span><span class="tag">curve_below_preferred (informational)</span></td>
+    </tr>
+  
+    <tr data-readiness="hybrid_transitional" id="ep-ssh-openssh-hybrid-golden-example-22-ssh">
+      <td class="host">ssh-openssh-hybrid.golden.example:22<br><span class="sub">ssh</span></td>
+      <td class="mono">SSH-2.0</td>
+      <td class="mono">mlkem768x25519-sha256</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#fab219">35</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td><span class="tag">unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com</span><span class="tag">unapproved_algorithm_offered (ISM-0471): ssh-ed25519</span></td>
+    </tr>
+  
+    <tr data-readiness="hybrid_transitional" id="ep-ssh-approved-only-golden-example-22-ssh">
+      <td class="host">ssh-approved-only.golden.example:22<br><span class="sub">ssh</span></td>
+      <td class="mono">SSH-2.0</td>
+      <td class="mono">mlkem1024nistp384-sha384</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#fab219">26</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="hybrid_transitional" id="ep-tls13-hybrid-rsa-chain-golden-example-443-tls">
+      <td class="host">tls13-hybrid-rsa-chain.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">X25519MLKEM768</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">65</span></td>
+      <td><span class="tag">key_size_below_preferred (informational)</span></td>
+    </tr>
+  
+    <tr data-readiness="hybrid_transitional" id="ep-tls13-secp384r1mlkem1024-mldsa65-golden-example-443-tls">
+      <td class="host">tls13-secp384r1mlkem1024-mldsa65.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">SecP384r1MLKEM1024</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="hybrid_transitional" id="ep-ike-mlkem768-golden-example-500-ipsec">
+      <td class="host">ike-mlkem768.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv2</td>
+      <td class="mono">ML_KEM_768</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="pure_pq_approved" id="ep-tls13-pure-mlkem1024-mldsa87-golden-example-443-tls">
+      <td class="host">tls13-pure-mlkem1024-mldsa87.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">MLKEM1024</td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>Post-quantum</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="pure_pq_approved" id="ep-ike-mlkem1024-golden-example-500-ipsec">
+      <td class="host">ike-mlkem1024.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv2</td>
+      <td class="mono">ML_KEM_1024</td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>Post-quantum</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="unknown" id="ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">
+      <td class="host">tls12-static-rsa-no-named-curve.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.2</td>
+      <td class="mono">unknown</td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">65</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">key_size_below_preferred (informational)</span></td>
+    </tr>
+  
+    <tr data-readiness="unknown" id="ep-tls-connection-reset-golden-example-443-tls">
+      <td class="host">tls-connection-reset.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">n/a</td>
+      <td class="mono">unknown</td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="unknown" id="ep-tls-dns-failure-golden-example-443-tls">
+      <td class="host">tls-dns-failure.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">n/a</td>
+      <td class="mono">unknown</td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="unknown" id="ep-tls-connect-timeout-golden-example-443-tls">
+      <td class="host">tls-connect-timeout.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">n/a</td>
+      <td class="mono">unknown</td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="unknown" id="ep-ssh-no-kexinit-golden-example-22-ssh">
+      <td class="host">ssh-no-kexinit.golden.example:22<br><span class="sub">ssh</span></td>
+      <td class="mono">SSH-2.0</td>
+      <td class="mono">unknown</td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="unknown" id="ep-ike-no-response-golden-example-500-ipsec">
+      <td class="host">ike-no-response.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">n/a</td>
+      <td class="mono">unknown</td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="unknown" id="ep-domain-lookups-failed-golden-example-0-domain">
+      <td class="host">domain-lookups-failed.golden.example:0<br><span class="sub">domain</span></td>
+      <td class="mono">domain</td>
+      <td class="mono">n/a</td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">spf (ISM-0574) (not observed: DNS lookup failed)</span><span class="tag">dmarc (ISM-1540) (not observed: DNS lookup failed)</span><span class="tag">mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed)</span><span class="tag">hsts (ISM-1424) (not observed: the site could not be fetched)</span></td>
+    </tr>
+  
+    <tr data-readiness="not_applicable" id="ep-domain-all-controls-met-golden-example-0-domain">
+      <td class="host">domain-all-controls-met.golden.example<br><span class="sub">domain</span></td>
+      <td class="mono">domain</td>
+      <td class="mono">n/a</td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>email/web ok</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="not_applicable" id="ep-domain-nothing-published-golden-example-0-domain">
+      <td class="host">domain-nothing-published.golden.example<br><span class="sub">domain</span></td>
+      <td class="mono">domain</td>
+      <td class="mono">n/a</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>email/web 4 issues</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">80</span></td>
+      <td><span class="tag">spf_absent (ISM-0574)</span><span class="tag">dmarc_absent (ISM-1540)</span><span class="tag">mta_sts_absent (ISM-1589)</span><span class="tag">hsts_absent (ISM-1424)</span><span class="tag">dkim_not_found_with_common_selectors (ISM-0861, inconclusive)</span></td>
+    </tr>
+  
+    <tr data-readiness="not_applicable" id="ep-domain-soft-settings-golden-example-0-domain">
+      <td class="host">domain-soft-settings.golden.example<br><span class="sub">domain</span></td>
+      <td class="mono">domain</td>
+      <td class="mono">n/a</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>email/web 3 issues</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">78</span></td>
+      <td><span class="tag">spf_not_hard_fail (ISM-1183)</span><span class="tag">dmarc_policy_not_reject (ISM-1540): p=quarantine</span><span class="tag">mta_sts_not_enforcing (ISM-1589): mode=testing</span><span class="tag">dkim_not_found_with_common_selectors (ISM-0861, inconclusive)</span></td>
+    </tr>
+  
+    <tr data-readiness="not_applicable" id="ep-domain-partly-observed-golden-example-0-domain">
+      <td class="host">domain-partly-observed.golden.example<br><span class="sub">domain</span></td>
+      <td class="mono">domain</td>
+      <td class="mono">n/a</td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>email/web 1 issue</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td><span class="tag">mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed)</span><span class="tag">hsts (ISM-1424) (not observed: the site could not be fetched)</span><span class="tag">dmarc_absent (ISM-1540)</span><span class="tag">dkim_not_found_with_common_selectors (ISM-0861, inconclusive)</span></td>
+    </tr>
+  
+  </tbody>
+</table>
+</div>
+
+
+<h2>Issues</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>Host</th><th>Detail</th></tr></thead>
+    <tbody>
+    <tr><td class="host">starttls-refused.golden.example:21</td><td class="mono">the server does not offer AUTH TLS</td></tr><tr><td class="host">tls-connection-reset.golden.example:443</td><td class="mono">ConnectionResetError: TLS connection failed</td></tr><tr><td class="host">tls-dns-failure.golden.example:443</td><td class="mono">gaierror: [Errno -2] Name or service not known</td></tr><tr><td class="host">tls-connect-timeout.golden.example:443</td><td class="mono">timed out after 10.0s during TCP connect</td></tr><tr><td class="host">ssh-no-kexinit.golden.example:22</td><td class="mono">timed out after 10.0s during SSH key exchange init</td></tr><tr><td class="host">ike-no-response.golden.example:500</td><td class="mono">no IKE response from ike-no-response.golden.example:500 after 10.0s (no responder, or UDP filtered in between)</td></tr><tr><td class="host">domain-partly-observed.golden.example:0</td><td class="mono">DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError: ; could not fetch https://domain-partly-observed.golden.example/ to read security headers</td></tr><tr><td class="host">domain-lookups-failed.golden.example:0</td><td class="mono">DNS domain-lookups-failed.golden.example: TimeoutError: </td></tr>
+    </tbody>
+  </table>
+</div>
+
+
+<h2>How each score was reached</h2>
+<div class="card" style="padding:4px 20px">
+
+  <details>
+    <summary>tls13-classical-chacha20.golden.example:443 &mdash; confidentiality risk 100, authentication risk 42</summary>
+    <pre>Confidentiality:
+key exchange x25519 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    cipher_not_aes_gcm (ISM-1369) (+20)
+    symmetric_not_approved (+40)
+    pq_state not_supported (+20)
+    data_lifetime &gt; 10y (+20)
+    subtotal 180 x criticality low 0.7 = 100
+
+Authentication:
+weakest signature in chain: sha384WithRSAEncryption on rsa3072.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: APPROVED (+0)
+    notAfter &gt; 2028 (+10)
+    subtotal 60 x criticality low 0.7 = 42 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Restrict the cipher list to AES-GCM.</b> <span class="tag">config</span><br>ISM-1369 requires AES-GCM for TLS connections.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-mlkem512.golden.example:443 &mdash; confidentiality risk 100, authentication risk 65</summary>
+    <pre>Confidentiality:
+key exchange MLKEM512 -&gt; NOT_APPROVED (+100)
+    subtotal 100 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: sha256WithRSAEncryption on www.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)
+    key_size_below_preferred (informational) (+5)
+    subtotal 65 x criticality medium 1.0 = 65 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Reorder the server&#39;s group preference so the stronger group is negotiated by default.</b> <span class="tag">config</span><br>Supporting a stronger group does not help if the server does not choose it for ordinary clients.</li><li><b>At next renewal, move RSA keys to 3072 bits.</b> <span class="tag">certificate</span><br>ISM-0476 prefers 3072 bits. This is a preference, not a breach.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls12-ecdhe-cbc.golden.example:443 &mdash; confidentiality risk 100, authentication risk 65</summary>
+    <pre>Confidentiality:
+key exchange secp256r1 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    tls_version_not_approved (ISM-1139) (+10)
+    cipher_not_aes_gcm (ISM-1369) (+20)
+    symmetric_not_approved_after_2030 (+10)
+    pq_state not_supported (+20)
+    data_lifetime &gt; 5y (+10)
+    subtotal 150 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: sha256WithRSAEncryption on www.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)
+    key_size_below_preferred (informational) (+5)
+    subtotal 65 x criticality medium 1.0 = 65 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Enable TLS 1.3 and disable TLS 1.2 and earlier.</b> <span class="tag">config</span><br>ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.</li><li><b>Restrict the cipher list to AES-GCM.</b> <span class="tag">config</span><br>ISM-1369 requires AES-GCM for TLS connections.</li><li><b>Prefer AES-256 over AES-128 in the cipher order.</b> <span class="tag">config</span><br>AES-128 and AES-192 are not approved beyond 2030; ISM-1917 requires AES-256 support by then.</li><li><b>At next renewal, move RSA keys to 3072 bits.</b> <span class="tag">certificate</span><br>ISM-0476 prefers 3072 bits. This is a preference, not a breach.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls12-static-rsa.golden.example:443 &mdash; confidentiality risk 100, authentication risk 65</summary>
+    <pre>Confidentiality:
+key exchange rsa_kx -&gt; NOT_APPROVED (+100)
+    tls_version_not_approved (ISM-1139) (+10)
+    no_forward_secrecy (ISM-1372, ISM-1453) (+40)
+    pq_state not_supported (+20)
+    subtotal 170 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: sha256WithRSAEncryption on www.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)
+    key_size_below_preferred (informational) (+5)
+    subtotal 65 x criticality medium 1.0 = 65 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Enable TLS 1.3 and disable TLS 1.2 and earlier.</b> <span class="tag">config</span><br>ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.</li><li><b>Use ephemeral ECDHE key exchange.</b> <span class="tag">config</span><br>ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy.</li><li><b>At next renewal, move RSA keys to 3072 bits.</b> <span class="tag">certificate</span><br>ISM-0476 prefers 3072 bits. This is a preference, not a breach.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls12-weak-suites-accepted.golden.example:443 &mdash; confidentiality risk 100, authentication risk 70</summary>
+    <pre>Confidentiality:
+key exchange secp384r1 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    tls_version_not_approved (ISM-1139) (+10)
+    unapproved_cipher_accepted (ISM-0471): 2 suite(s) (+35)
+    static_rsa_key_transport_accepted (ISM-1372, ISM-1453) (+40)
+    pq_state not_supported (+20)
+    subtotal 185 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: APPROVED (+0)
+    notAfter &gt; 2030 (+20)
+    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Enable TLS 1.3 and disable TLS 1.2 and earlier.</b> <span class="tag">config</span><br>ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls10-only-3des.golden.example:443 &mdash; confidentiality risk 100, authentication risk 40</summary>
+    <pre>Confidentiality:
+obsolete_tls (TLSv1):
+    key exchange -&gt; NOT_APPROVED (+100)
+    pq_state not_supported (+20)
+    cipher_not_aes_gcm (ISM-1369) (+20)
+    symmetric_not_approved (+40)
+    no_forward_secrecy (ISM-1372, ISM-1453) (+40)
+    subtotal 220 x criticality medium 1.0 = 100
+
+Authentication:
+obsolete_tls review penalty (40) x criticality medium 1.0 = 40</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Use ephemeral ECDHE key exchange.</b> <span class="tag">config</span><br>ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy.</li><li><b>Restrict the cipher list to AES-GCM.</b> <span class="tag">config</span><br>ISM-1369 requires AES-GCM for TLS connections.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls12-null-cipher.golden.example:443 &mdash; confidentiality risk 100, authentication risk 40</summary>
+    <pre>Confidentiality:
+obsolete_tls (TLSv1.2):
+    key exchange -&gt; NOT_APPROVED (+100)
+    pq_state not_supported (+20)
+    cipher_not_aes_gcm (ISM-1369) (+20)
+    symmetric_not_approved (+40)
+    no_encryption (ISM-0469, ISM-1369) (+100)
+    no_forward_secrecy (ISM-1372, ISM-1453) (+40)
+    subtotal 320 x criticality medium 1.0 = 100
+
+Authentication:
+obsolete_tls review penalty (40) x criticality medium 1.0 = 40</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Use ephemeral ECDHE key exchange.</b> <span class="tag">config</span><br>ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy.</li><li><b>Restrict the cipher list to AES-GCM.</b> <span class="tag">config</span><br>ISM-1369 requires AES-GCM for TLS connections.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls12-rc4.golden.example:443 &mdash; confidentiality risk 100, authentication risk 40</summary>
+    <pre>Confidentiality:
+obsolete_tls (TLSv1.2):
+    key exchange -&gt; NOT_APPROVED (+100)
+    pq_state not_supported (+20)
+    cipher_not_aes_gcm (ISM-1369) (+20)
+    symmetric_not_approved (+40)
+    no_forward_secrecy (ISM-1372, ISM-1453) (+40)
+    subtotal 220 x criticality medium 1.0 = 100
+
+Authentication:
+obsolete_tls review penalty (40) x criticality medium 1.0 = 40</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Use ephemeral ECDHE key exchange.</b> <span class="tag">config</span><br>ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy.</li><li><b>Restrict the cipher list to AES-GCM.</b> <span class="tag">config</span><br>ISM-1369 requires AES-GCM for TLS connections.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>starttls-refused.golden.example:21 &mdash; confidentiality risk 100, authentication risk n/a</summary>
+    <pre>Confidentiality:
+no_tls_offered: the service refused to upgrade to TLS, so traffic is unencrypted (ISM-1139). Scored at the cap (100).
+
+Authentication:
+No certificates collected.</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-expired-wrong-host.golden.example:443 &mdash; confidentiality risk 100, authentication risk 100</summary>
+    <pre>Confidentiality:
+key exchange x25519 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    pq_state not_supported (+20)
+    subtotal 100 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: sha256WithRSAEncryption on www.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)
+    validation failures [&#39;expired&#39;, &#39;hostname_mismatch&#39;] (+40)
+    key_size_below_preferred (informational) (+5)
+    subtotal 105 x criticality medium 1.0 = 100 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Replace the expired certificate.</b> <span class="tag">certificate</span><br>Clients will refuse the connection or users will be trained to click through warnings.</li><li><b>Reissue with the correct subject alternative names, or serve the certificate on the right host.</b> <span class="tag">certificate</span><br>Clients cannot confirm they reached the intended server.</li><li><b>At next renewal, move RSA keys to 3072 bits.</b> <span class="tag">certificate</span><br>ISM-0476 prefers 3072 bits. This is a preference, not a breach.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-self-signed-ed25519.golden.example:443 &mdash; confidentiality risk 100, authentication risk 100</summary>
+    <pre>Confidentiality:
+key exchange x25519 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    pq_state not_supported (+20)
+    subtotal 100 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: ed25519 on ed25519.golden.example -&gt; NOT_APPROVED (+100)
+    validation failures [&#39;self_signed&#39;] (+20)
+    subtotal 120 x criticality medium 1.0 = 100 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Replace with a certificate from a CA the relying clients trust.</b> <span class="tag">certificate</span><br>A self-signed certificate provides no third-party identity assurance.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-secret-p384.golden.example:443 &mdash; confidentiality risk 100, authentication risk 70</summary>
+    <pre>Confidentiality:
+key exchange secp384r1 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    pq_state not_supported (+20)
+    subtotal 100 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: APPROVED (+0)
+    notAfter &gt; 2030 (+20)
+    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-top-secret-p256.golden.example:443 &mdash; confidentiality risk 100, authentication risk 95</summary>
+    <pre>Confidentiality:
+key exchange secp384r1 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    pq_state not_supported (+20)
+    subtotal 100 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA256 on p256.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)
+    curve_below_preferred (informational) (+5)
+    classification_curve_violation (ISM-1761/1762/1763/1764) (+30)
+    subtotal 95 x criticality medium 1.0 = 95 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Reissue using a curve permitted at this data classification.</b> <span class="tag">certificate</span><br>ISM-1761 to ISM-1764 restrict curves at SECRET and TOP SECRET.</li><li><b>At next renewal, move to the P-384 curve.</b> <span class="tag">certificate</span><br>ISM-0474 and ISM-0475 prefer P-384. This is a preference, not a breach.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ssh-legacy.golden.example:22 &mdash; confidentiality risk 100, authentication risk 100</summary>
+    <pre>Confidentiality:
+best key exchange offered -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    no post-quantum key exchange offered (+20)
+    data_lifetime &gt; 10y (+20)
+    unapproved_algorithm_offered (ISM-0471): diffie-hellman-group14-sha1, diffie-hellman-group1-sha1, 3des-cbc, hmac-sha1, hmac-md5 (+45)
+    subtotal 165 x criticality medium 1.0 = 100
+
+Authentication:
+weakest host key offered -&gt; NOT_APPROVED (+100)
+    unapproved_algorithm_offered (ISM-0471): ssh-rsa, ssh-dss (+30)
+    subtotal 130 x criticality medium 1.0 = 100 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms, HostKeyAlgorithms, Ciphers and MACs explicitly rather than relying on defaults.</b> <span class="tag">config</span><br>ISM-0471: only approved algorithms are used. A server that offers one will use it when a client asks.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ssh-version-1.golden.example:22 &mdash; confidentiality risk 100, authentication risk 70</summary>
+    <pre>Confidentiality:
+best key exchange offered -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    no post-quantum key exchange offered (+20)
+    subtotal 100 x criticality medium 1.0 = 100
+
+Authentication:
+weakest host key offered -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    ssh_version_not_approved (ISM-1506) (+20)
+    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Disable SSH version 1 (Protocol 2 in sshd_config).</b> <span class="tag">config</span><br>ISM-1506 requires SSH version 1 to be disabled.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ike-modp2048-cbc.golden.example:500 &mdash; confidentiality risk 100, authentication risk 50</summary>
+    <pre>Confidentiality:
+IKE D-H group MODP_2048 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0999) (+80)
+    encryption ENCR_AES_CBC -&gt; NOT_APPROVED_AFTER_2030 (ISM-1771) (+40)
+    encryption is not AES-GCM (ISM-1771) (+20)
+    no post-quantum key exchange (+20)
+    subtotal 160 x criticality medium 1.0 = 100
+
+Authentication:
+integrity AUTH_HMAC_SHA2_256_128 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0998) (+50)
+    subtotal 50 x criticality medium 1.0 = 50</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ike-modp1024-3des.golden.example:500 &mdash; confidentiality risk 100, authentication risk 100</summary>
+    <pre>Confidentiality:
+IKE D-H group MODP_1024 -&gt; NOT_APPROVED (ISM-0999) (+100)
+    encryption ENCR_3DES -&gt; NOT_APPROVED (ISM-1771) (+40)
+    encryption is not AES-GCM (ISM-1771) (+20)
+    no post-quantum key exchange (+20)
+    subtotal 180 x criticality medium 1.0 = 100
+
+Authentication:
+integrity AUTH_HMAC_SHA1_96 -&gt; NOT_APPROVED (ISM-0998) (+100)
+    subtotal 100 x criticality medium 1.0 = 100</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ike-cbc-without-integrity.golden.example:500 &mdash; confidentiality risk 100, authentication risk 20</summary>
+    <pre>Confidentiality:
+IKE D-H group ECP_256 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0999) (+80)
+    encryption ENCR_AES_CBC -&gt; NOT_APPROVED_AFTER_2030 (ISM-1771) (+40)
+    encryption is not AES-GCM (ISM-1771) (+20)
+    no post-quantum key exchange (+20)
+    subtotal 160 x criticality medium 1.0 = 100
+
+Authentication:
+integrity NONE -&gt; APPROVED (ISM-0998) (+0)
+    ipsec_no_integrity_without_aead (+20)
+    subtotal 20 x criticality medium 1.0 = 20</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ike-version-1.golden.example:500 &mdash; confidentiality risk 100, authentication risk 70</summary>
+    <pre>Confidentiality:
+IKE D-H group MODP_2048 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0999) (+80)
+    encryption ENCR_AES_CBC -&gt; NOT_APPROVED_AFTER_2030 (ISM-1771) (+40)
+    encryption is not AES-GCM (ISM-1771) (+20)
+    no post-quantum key exchange (+20)
+    subtotal 160 x criticality medium 1.0 = 100
+
+Authentication:
+integrity AUTH_HMAC_SHA2_256_128 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0998) (+50)
+    ike_version_not_approved (+20)
+    subtotal 70 x criticality medium 1.0 = 70</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>direct-sha1-intermediate.golden.example:443 &mdash; confidentiality risk 100, authentication risk 100</summary>
+    <pre>Confidentiality:
+key exchange x25519 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    pq_state not_supported (+20)
+    subtotal 100 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: sha1WithRSAEncryption on Old CA -&gt; NOT_APPROVED (+100)
+    worst hash in chain: NOT_APPROVED (+20)
+    key_size_below_preferred (informational) (+5)
+    subtotal 125 x criticality medium 1.0 = 100 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>At next renewal, move RSA keys to 3072 bits.</b> <span class="tag">certificate</span><br>ISM-0476 prefers 3072 bits. This is a preference, not a breach.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>direct-rsa1024-leaf.golden.example:443 &mdash; confidentiality risk 100, authentication risk 100</summary>
+    <pre>Confidentiality:
+key exchange x25519 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    pq_state not_supported (+20)
+    subtotal 100 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: sha256WithRSAEncryption on direct-rsa1024-leaf.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)
+    key_size_below_minimum (ISM-0472/0474/0475/0476) (+40)
+    subtotal 100 x criticality medium 1.0 = 100 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Reissue this certificate with a key at or above the ISM minimum.</b> <span class="tag">certificate</span><br>ISM-0472, ISM-0474, ISM-0475 and ISM-0476 set minimum key sizes.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>direct-slh-dsa-chain.golden.example:443 &mdash; confidentiality risk 100, authentication risk 100</summary>
+    <pre>Confidentiality:
+key exchange x25519 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    pq_state not_supported (+20)
+    subtotal 100 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: SLH-DSA-SHA2-128s on direct-slh-dsa-chain.golden.example -&gt; NOT_APPROVED (+100)
+    subtotal 100 x criticality medium 1.0 = 100 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-classical-pq-capable.golden.example:443 &mdash; confidentiality risk 80, authentication risk 70</summary>
+    <pre>Confidentiality:
+key exchange x25519 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    subtotal 80 x criticality medium 1.0 = 80
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: APPROVED (+0)
+    notAfter &gt; 2030 (+20)
+    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Reorder the server&#39;s group preference so the stronger group is negotiated by default.</b> <span class="tag">config</span><br>Supporting a stronger group does not help if the server does not choose it for ordinary clients.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ssh-unknown-names.golden.example:22 &mdash; confidentiality risk 70, authentication risk 100</summary>
+    <pre>Confidentiality:
+best key exchange offered -&gt; REVIEW (+50)
+    no post-quantum key exchange offered (+20)
+    subtotal 70 x criticality medium 1.0 = 70
+
+Authentication:
+weakest host key offered -&gt; NOT_APPROVED (+100)
+    unapproved_algorithm_offered (ISM-0471): ssh-ed25519-cert-v01@openssh.com (+15)
+    subtotal 115 x criticality medium 1.0 = 100 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms, HostKeyAlgorithms, Ciphers and MACs explicitly rather than relying on defaults.</b> <span class="tag">config</span><br>ISM-0471: only approved algorithms are used. A server that offers one will use it when a client asks.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ike-ecp384-gcm.golden.example:500 &mdash; confidentiality risk 40, authentication risk 0</summary>
+    <pre>Confidentiality:
+IKE D-H group ECP_384 -&gt; TRANSITIONAL (ISM-0999) (+20)
+    no post-quantum key exchange (+20)
+    subtotal 40 x criticality medium 1.0 = 40
+
+Authentication:
+integrity NONE -&gt; APPROVED (ISM-0998) (+0)
+    subtotal 0 x criticality medium 1.0 = 0</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-hybrid-stronger-group-available.golden.example:443 &mdash; confidentiality risk 52, authentication risk 84</summary>
+    <pre>Confidentiality:
+key exchange X25519MLKEM768 -&gt; TRANSITIONAL (+20)
+    symmetric_not_approved_after_2030 (+10)
+    data_lifetime &gt; 5y (+10)
+    subtotal 40 x criticality high 1.3 = 52
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA256 on p256.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)
+    curve_below_preferred (informational) (+5)
+    subtotal 65 x criticality high 1.3 = 84 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Reorder the server&#39;s group preference so the stronger group is negotiated by default.</b> <span class="tag">config</span><br>Supporting a stronger group does not help if the server does not choose it for ordinary clients.</li><li><b>Prefer AES-256 over AES-128 in the cipher order.</b> <span class="tag">config</span><br>AES-128 and AES-192 are not approved beyond 2030; ISM-1917 requires AES-256 support by then.</li><li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li><li><b>At next renewal, move to the P-384 curve.</b> <span class="tag">certificate</span><br>ISM-0474 and ISM-0475 prefer P-384. This is a preference, not a breach.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ssh-openssh-hybrid.golden.example:22 &mdash; confidentiality risk 35, authentication risk 100</summary>
+    <pre>Confidentiality:
+best key exchange offered -&gt; TRANSITIONAL (+20)
+    unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com (+15)
+    subtotal 35 x criticality medium 1.0 = 35
+
+Authentication:
+weakest host key offered -&gt; NOT_APPROVED (+100)
+    unapproved_algorithm_offered (ISM-0471): ssh-ed25519 (+15)
+    subtotal 115 x criticality medium 1.0 = 100 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms, HostKeyAlgorithms, Ciphers and MACs explicitly rather than relying on defaults.</b> <span class="tag">config</span><br>ISM-0471: only approved algorithms are used. A server that offers one will use it when a client asks.</li><li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ssh-approved-only.golden.example:22 &mdash; confidentiality risk 26, authentication risk 0</summary>
+    <pre>Confidentiality:
+best key exchange offered -&gt; TRANSITIONAL (+20)
+    subtotal 20 x criticality high 1.3 = 26
+
+Authentication:
+weakest host key offered -&gt; APPROVED (+0)
+    subtotal 0 x criticality high 1.3 = 0 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-hybrid-rsa-chain.golden.example:443 &mdash; confidentiality risk 20, authentication risk 65</summary>
+    <pre>Confidentiality:
+key exchange X25519MLKEM768 -&gt; TRANSITIONAL (+20)
+    subtotal 20 x criticality medium 1.0 = 20
+
+Authentication:
+weakest signature in chain: sha256WithRSAEncryption on www.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)
+    key_size_below_preferred (informational) (+5)
+    subtotal 65 x criticality medium 1.0 = 65 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li><li><b>At next renewal, move RSA keys to 3072 bits.</b> <span class="tag">certificate</span><br>ISM-0476 prefers 3072 bits. This is a preference, not a breach.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-secp384r1mlkem1024-mldsa65.golden.example:443 &mdash; confidentiality risk 20, authentication risk 20</summary>
+    <pre>Confidentiality:
+key exchange SecP384r1MLKEM1024 -&gt; TRANSITIONAL (+20)
+    subtotal 20 x criticality medium 1.0 = 20
+
+Authentication:
+weakest signature in chain: ML-DSA-65 on mldsa65.golden.example -&gt; TRANSITIONAL (+20)
+    subtotal 20 x criticality medium 1.0 = 20 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ike-mlkem768.golden.example:500 &mdash; confidentiality risk 20, authentication risk 0</summary>
+    <pre>Confidentiality:
+IKE D-H group ML_KEM_768 -&gt; TRANSITIONAL (ISM-0999) (+20)
+    subtotal 20 x criticality medium 1.0 = 20
+
+Authentication:
+integrity NONE -&gt; APPROVED (ISM-0998) (+0)
+    subtotal 0 x criticality medium 1.0 = 0</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-pure-mlkem1024-mldsa87.golden.example:443 &mdash; confidentiality risk 0, authentication risk 0</summary>
+    <pre>Confidentiality:
+key exchange MLKEM1024 -&gt; APPROVED (+0)
+    subtotal 0 x criticality medium 1.0 = 0
+
+Authentication:
+weakest signature in chain: ML-DSA-87 on mldsa87.golden.example -&gt; APPROVED (+0)
+    subtotal 0 x criticality medium 1.0 = 0 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Key exchange meets the profile. Certificates are the remaining work.</b> <span class="tag">design</span><br>ISM-1917 also requires ML-DSA-87 support by 2030; no public CA issues ML-DSA certificates yet.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ike-mlkem1024.golden.example:500 &mdash; confidentiality risk 0, authentication risk 0</summary>
+    <pre>Confidentiality:
+IKE D-H group ML_KEM_1024 -&gt; APPROVED (ISM-0999) (+0)
+    subtotal 0 x criticality medium 1.0 = 0
+
+Authentication:
+integrity NONE -&gt; APPROVED (ISM-0998) (+0)
+    subtotal 0 x criticality medium 1.0 = 0</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Key exchange meets the profile. Certificates are the remaining work.</b> <span class="tag">design</span><br>ISM-1917 also requires ML-DSA-87 support by 2030; no public CA issues ML-DSA certificates yet.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls12-static-rsa-no-named-curve.golden.example:443 &mdash; confidentiality risk n/a, authentication risk 65</summary>
+    <pre>Confidentiality:
+Not measured (undetermined group or connection failed).
+
+Authentication:
+weakest signature in chain: sha256WithRSAEncryption on www.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)
+    key_size_below_preferred (informational) (+5)
+    subtotal 65 x criticality medium 1.0 = 65 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable TLS 1.3 and disable TLS 1.2 and earlier.</b> <span class="tag">config</span><br>ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.</li><li><b>Use ephemeral ECDHE key exchange.</b> <span class="tag">config</span><br>ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy.</li><li><b>At next renewal, move RSA keys to 3072 bits.</b> <span class="tag">certificate</span><br>ISM-0476 prefers 3072 bits. This is a preference, not a breach.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls-connection-reset.golden.example:443 &mdash; confidentiality risk n/a, authentication risk n/a</summary>
+    <pre>Confidentiality:
+Not measured (undetermined group or connection failed).
+
+Authentication:
+No certificates collected.</pre>
+    
+  </details>
+
+  <details>
+    <summary>tls-dns-failure.golden.example:443 &mdash; confidentiality risk n/a, authentication risk n/a</summary>
+    <pre>Confidentiality:
+Not measured (undetermined group or connection failed).
+
+Authentication:
+No certificates collected.</pre>
+    
+  </details>
+
+  <details>
+    <summary>tls-connect-timeout.golden.example:443 &mdash; confidentiality risk n/a, authentication risk n/a</summary>
+    <pre>Confidentiality:
+Not measured (undetermined group or connection failed).
+
+Authentication:
+No certificates collected.</pre>
+    
+  </details>
+
+  <details>
+    <summary>ssh-no-kexinit.golden.example:22 &mdash; confidentiality risk n/a, authentication risk n/a</summary>
+    <pre>Confidentiality:
+Not measured (no algorithms observed).
+
+Authentication:
+Not measured (no algorithms observed).</pre>
+    
+  </details>
+
+  <details>
+    <summary>ike-no-response.golden.example:500 &mdash; confidentiality risk n/a, authentication risk n/a</summary>
+    <pre>Confidentiality:
+Not measured (no IKE response).
+
+Authentication:
+Not measured (no IKE response).</pre>
+    
+  </details>
+
+  <details>
+    <summary>domain-lookups-failed.golden.example:0 &mdash; confidentiality risk n/a, authentication risk n/a</summary>
+    <pre>Confidentiality:
+not measured
+
+Authentication:
+Not measured (DNS lookups failed).</pre>
+    
+  </details>
+
+  <details>
+    <summary>domain-all-controls-met.golden.example &mdash; confidentiality risk n/a, authentication risk 0</summary>
+    <pre>Confidentiality:
+not measured
+
+Authentication:
+all observed controls met (+0)
+    subtotal 0 x criticality medium 1.0 = 0</pre>
+    
+  </details>
+
+  <details>
+    <summary>domain-nothing-published.golden.example &mdash; confidentiality risk n/a, authentication risk 80</summary>
+    <pre>Confidentiality:
+not measured
+
+Authentication:
+spf_absent (ISM-0574) (+20)
+    dmarc_absent (ISM-1540) (+20)
+    mta_sts_absent (ISM-1589) (+20)
+    hsts_absent (ISM-1424) (+20)
+    subtotal 80 x criticality medium 1.0 = 80</pre>
+    
+  </details>
+
+  <details>
+    <summary>domain-soft-settings.golden.example &mdash; confidentiality risk n/a, authentication risk 78</summary>
+    <pre>Confidentiality:
+not measured
+
+Authentication:
+spf_not_hard_fail (ISM-1183) (+20)
+    dmarc_policy_not_reject (ISM-1540): p=quarantine (+20)
+    mta_sts_not_enforcing (ISM-1589): mode=testing (+20)
+    subtotal 60 x criticality high 1.3 = 78</pre>
+    
+  </details>
+
+  <details>
+    <summary>domain-partly-observed.golden.example &mdash; confidentiality risk n/a, authentication risk 20</summary>
+    <pre>Confidentiality:
+not measured
+
+Authentication:
+dmarc_absent (ISM-1540) (+20)
+    subtotal 20 x criticality medium 1.0 = 20</pre>
+    
+  </details>
+
+</div>
+
+<h2>Certificate inventory</h2>
+<div class="card" style="padding:4px 8px">
+<table>
+  <thead><tr><th>Subject</th><th>Issuer</th><th>Key</th><th>Signature</th><th>Expires</th><th>Used by</th></tr></thead>
+  <tbody>
+  
+    <tr>
+      <td class="host">direct-rsa1024-leaf.golden.example</td>
+      <td>CN=Small CA</td>
+      <td class="mono">RSA 1024</td>
+      <td class="mono">sha256WithRSAEncryption</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td></td>
+    </tr>
+  
+    <tr>
+      <td class="host">direct-sha1-intermediate.golden.example</td>
+      <td>CN=Old CA</td>
+      <td class="mono">RSA 2048</td>
+      <td class="mono">sha256WithRSAEncryption</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td></td>
+    </tr>
+  
+    <tr>
+      <td class="host">direct-slh-dsa-chain.golden.example</td>
+      <td>CN=Hash CA</td>
+      <td class="mono">SLH-DSA</td>
+      <td class="mono">SLH-DSA-SHA2-128s</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td></td>
+    </tr>
+  
+    <tr>
+      <td class="host">ed25519.golden.example</td>
+      <td>CN=ed25519.golden.example</td>
+      <td class="mono">Ed25519 256</td>
+      <td class="mono">ed25519</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-self-signed-ed25519.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">Golden ECC Issuing CA</td>
+      <td>CN=Golden ECC Root</td>
+      <td class="mono">ECDSA 384</td>
+      <td class="mono">ecdsa-with-SHA384</td>
+      <td class="mono">2035-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</span><span class="tag mono">tls13-top-secret-p256.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">Golden ECC Issuing CA</td>
+      <td>CN=Golden ECC Root</td>
+      <td class="mono">ECDSA 384</td>
+      <td class="mono">ecdsa-with-SHA384</td>
+      <td class="mono">2035-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-classical-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls12-weak-suites-accepted.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-p384.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">Golden mldsa65 Root</td>
+      <td>CN=Golden mldsa65 Root</td>
+      <td class="mono">MLDSA65PublicKey</td>
+      <td class="mono">ML-DSA-65</td>
+      <td class="mono">2035-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">Golden mldsa87 Root</td>
+      <td>CN=Golden mldsa87 Root</td>
+      <td class="mono">MLDSA87PublicKey</td>
+      <td class="mono">ML-DSA-87</td>
+      <td class="mono">2035-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">Golden RSA Issuing CA</td>
+      <td>CN=Golden RSA Root</td>
+      <td class="mono">RSA 2048</td>
+      <td class="mono">sha256WithRSAEncryption</td>
+      <td class="mono">2030-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-hybrid-rsa-chain.golden.example:443 (tls)</span><span class="tag mono">tls13-mlkem512.golden.example:443 (tls)</span><span class="tag mono">tls12-ecdhe-cbc.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</span><span class="tag mono">tls13-expired-wrong-host.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">Golden RSA Issuing CA</td>
+      <td>CN=Golden RSA Root</td>
+      <td class="mono">RSA 2048</td>
+      <td class="mono">sha384WithRSAEncryption</td>
+      <td class="mono">2030-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-classical-chacha20.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">Golden RSA Root</td>
+      <td>CN=Golden RSA Root</td>
+      <td class="mono">RSA 4096</td>
+      <td class="mono">sha384WithRSAEncryption</td>
+      <td class="mono">2045-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-hybrid-rsa-chain.golden.example:443 (tls)</span><span class="tag mono">tls13-mlkem512.golden.example:443 (tls)</span><span class="tag mono">tls12-ecdhe-cbc.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</span><span class="tag mono">tls13-expired-wrong-host.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">Hash CA</td>
+      <td>CN=Hash CA</td>
+      <td class="mono">SLH-DSA</td>
+      <td class="mono">SLH-DSA-SHA2-128s</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td></td>
+    </tr>
+  
+    <tr>
+      <td class="host">mldsa65.golden.example</td>
+      <td>CN=Golden mldsa65 Root</td>
+      <td class="mono">MLDSA65PublicKey</td>
+      <td class="mono">ML-DSA-65</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">mldsa87.golden.example</td>
+      <td>CN=Golden mldsa87 Root</td>
+      <td class="mono">MLDSA87PublicKey</td>
+      <td class="mono">ML-DSA-87</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">Old CA</td>
+      <td>CN=Old Root</td>
+      <td class="mono">RSA 2048</td>
+      <td class="mono">sha1WithRSAEncryption</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td></td>
+    </tr>
+  
+    <tr>
+      <td class="host">p256.golden.example</td>
+      <td>CN=Golden ECC Issuing CA</td>
+      <td class="mono">ECDSA 256</td>
+      <td class="mono">ecdsa-with-SHA256</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</span><span class="tag mono">tls13-top-secret-p256.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">p384.golden.example</td>
+      <td>CN=Golden ECC Issuing CA</td>
+      <td class="mono">ECDSA 384</td>
+      <td class="mono">ecdsa-with-SHA384</td>
+      <td class="mono">2032-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-classical-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls12-weak-suites-accepted.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-p384.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">rsa3072.golden.example</td>
+      <td>CN=Golden RSA Issuing CA</td>
+      <td class="mono">RSA 3072</td>
+      <td class="mono">sha384WithRSAEncryption</td>
+      <td class="mono">2029-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-classical-chacha20.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">Small CA</td>
+      <td>CN=Small Root</td>
+      <td class="mono">RSA 4096</td>
+      <td class="mono">sha384WithRSAEncryption</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td></td>
+    </tr>
+  
+    <tr>
+      <td class="host">www.golden.example</td>
+      <td>CN=Golden RSA Issuing CA</td>
+      <td class="mono">RSA 2048</td>
+      <td class="mono">sha256WithRSAEncryption</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-hybrid-rsa-chain.golden.example:443 (tls)</span><span class="tag mono">tls13-mlkem512.golden.example:443 (tls)</span><span class="tag mono">tls12-ecdhe-cbc.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</span><span class="tag mono">tls13-expired-wrong-host.golden.example:443 (tls)</span></td>
+    </tr>
+  
+  </tbody>
+</table>
+</div>
+
+<h2>Method and limitations</h2>
+<div class="card prose">
+  <p style="margin-top:0">Classifications come from the rule profile
+  <b>asd_ism</b> (2026.09.1), which cites the ASD ISM control
+  behind every entry. Scores are additive, multiplied by the asset's criticality, then capped at 100.
+  Controls the ISM words "is used" are treated as mandatory; anything it words "preferably" is recorded as an
+  informational note with a token weight, so a preference can never outweigh a control breach.</p>
+  <ul>
+    <li><b>Hybrids are transitional, not approved.</b> The ISM says hybrid post-quantum and traditional
+      schemes are "not recommended; however, it is not prohibited", and both halves of the common
+      X25519MLKEM768 hybrid stop being approved after 2030.</li>
+    <li><b>Key exchange is measured twice.</b> Once as a default client would negotiate it, which is what
+      protects traffic today, and once by offering each group explicitly, which is what the endpoint is
+      capable of. The table shows the second only where it is stronger than the first.</li>
+    <li><b>A capped score hides detail.</b> Where a score reads 100, read the findings, not the number.</li>
+    <li><b>Not testable is not a pass or a fail.</b> Endpoints that did not resolve or did not answer are
+      excluded from the readiness percentages and listed under Issues.</li>
+    <li><b>Certificate trust depends on the local trust store</b>, so validation findings reflect this
+      scanner's view of the chain rather than that of any particular client.</li>
+  </ul>
+</div>
+
+<footer class="prose" style="margin-top:48px;padding-top:16px;border-top:1px solid var(--grid);font-size:12px">
+  Generated by <b>PQScan</b>, an open-source post-quantum readiness scanner by
+  Nayef Alharbi, licensed Apache-2.0.
+  Classifications cite the ASD Information Security Manual, Guidelines for cryptography.
+  This report describes what the scanner observed; it is not a compliance certification.
+</footer>
+
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme");
+  toggle.addEventListener("click", function () {
+    var dark = root.getAttribute("data-theme") === "dark";
+    root.setAttribute("data-theme", dark ? "light" : "dark");
+  });
+
+  var table = document.getElementById("hosts");
+  var body = table.querySelector("tbody");
+  var rows = Array.prototype.slice.call(body.querySelectorAll("tr"));
+  var query = document.getElementById("q");
+  var readiness = document.getElementById("readiness");
+  var count = document.getElementById("count");
+
+  function apply() {
+    var text = query.value.toLowerCase();
+    var state = readiness.value;
+    var shown = 0;
+    rows.forEach(function (row) {
+      var matchText = !text || row.textContent.toLowerCase().indexOf(text) !== -1;
+      var matchState = !state || row.getAttribute("data-readiness") === state;
+      var visible = matchText && matchState;
+      row.style.display = visible ? "" : "none";
+      if (visible) { shown += 1; }
+    });
+    count.textContent = shown + " of " + rows.length + " endpoints";
+  }
+  query.addEventListener("input", apply);
+  readiness.addEventListener("change", apply);
+  apply();
+
+  table.querySelectorAll("th[data-sort]").forEach(function (header, index) {
+    var ascending = true;
+    header.addEventListener("click", function () {
+      var numeric = header.getAttribute("data-sort") === "num";
+      rows.sort(function (a, b) {
+        var left = a.children[index].textContent.trim();
+        var right = b.children[index].textContent.trim();
+        if (numeric) {
+          var lv = parseFloat(left); var rv = parseFloat(right);
+          if (isNaN(lv)) { lv = -1; }
+          if (isNaN(rv)) { rv = -1; }
+          return ascending ? lv - rv : rv - lv;
+        }
+        return ascending ? left.localeCompare(right) : right.localeCompare(left);
+      });
+      ascending = !ascending;
+      rows.forEach(function (row) { body.appendChild(row); });
+    });
+  });
+})();
+</script>
+</body>
+</html>
