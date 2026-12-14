@@ -8,12 +8,13 @@ from typing import Any, Literal
 
 from pqc_scan.models import Target
 from pqc_scan.netutil import close_quietly
-from pqc_scan.profile import is_post_quantum, suite_key_exchange
+from pqc_scan.profile import is_post_quantum, suite_key_exchange, tls12_fallback_suites
 from pqc_scan.tls_probe import (
     enumerate_groups,
     probe_dhe_modulus,
     probe_legacy_cipher,
     probe_negotiated,
+    probe_tls12_flight,
     tls_groups,
 )
 
@@ -257,6 +258,9 @@ class NativeTLSCollector:
         negotiated_group = "unknown"
         obsolete_tls_only = False
         supported_groups: list[str] = []
+        # Set when the server was reached by a ClientHello built here: the one suite the
+        # certificate check has to offer to get the same answer from the server.
+        verify_ciphers: str | None = None
         phase_name = "TLS connection"
 
         def observation() -> HostObservation:
@@ -390,7 +394,20 @@ class NativeTLSCollector:
                 "no cipher", "unsupported protocol", "wrong signature", "excessive message size",
                 "key too small", "unsafe legacy",
             )
-            if any(signal in err_str for signal in weak_signals):
+            # A handshake failure alert usually means "nothing you offered". What was offered
+            # depends on how Python was built, so before calling the server obsolete, ask it
+            # again with the suites other builds offer. A TLS 1.2 server on RSA key
+            # transport is the case: reached normally by a Python on OpenSSL's cipher list,
+            # refused by one on Python's own list, and so given two different bands.
+            reached = None
+            if tls_version is None and "handshake failure" in err_str:
+                reached = await self._reach_by_raw_hello(target)
+            if reached is not None:
+                tls_version = "TLSv1.2"
+                cipher_suite, reached_pems = reached
+                verify_ciphers = cipher_suite
+                pems.extend(reached_pems)
+            elif any(signal in err_str for signal in weak_signals):
                 fallback_writer = None
                 try:
                     fb_ctx = self._legacy_tls_context()
@@ -430,7 +447,7 @@ class NativeTLSCollector:
                     if failure not in validation_failures:
                         validation_failures.append(failure)
 
-            if not obsolete_tls_only:
+            if not obsolete_tls_only and reached is None:
                 if isinstance(e, asyncio.TimeoutError):
                     errors.append(f"timed out after {self.timeout}s during {phase_name}")
                 else:
@@ -447,6 +464,10 @@ class NativeTLSCollector:
             strict_ctx.check_hostname = True
             strict_ctx.verify_mode = ssl.CERT_REQUIRED
             try:
+                if verify_ciphers:
+                    # Same library, same rules for the chain; only the suite on offer differs,
+                    # because this build's own list has none the server accepts.
+                    strict_ctx.set_ciphers(verify_ciphers)
                 phase_started = time.perf_counter()
                 sr, sw = await asyncio.wait_for(asyncio.open_connection(target.hostname, target.port), self.timeout)
                 if target.protocol and target.protocol.startswith("starttls:"):
@@ -481,6 +502,29 @@ class NativeTLSCollector:
                 errors.append(f"strict_verify_error:{e or 'unknown error'}")
 
         return observation()
+
+    async def _reach_by_raw_hello(self, target: Target) -> tuple[str, list[str]] | None:
+        """Reach a TLS 1.2 server the normal handshake could not: (suite, certificates).
+
+        Offers the suites in common.yaml's tls12_fallback_suites, in the order OpenSSL would,
+        so the server chooses as it would for a client on OpenSSL's list. The answer is used
+        only when it is complete without further measurement: TLS 1.2, a certificate chain,
+        and a suite that settles the key exchange by itself (RSA key transport). Anything
+        else returns None and the caller carries on as before.
+        """
+        suites = tls12_fallback_suites()
+        flight = await probe_tls12_flight(
+            target.hostname, target.port, list(suites), self.timeout, target.protocol, self._perform_starttls
+        )
+        if flight.status != "supported" or flight.version != "TLSv1.2" or flight.suite is None:
+            return None
+        if not flight.certificates:
+            return None
+        name = suites[flight.suite]
+        settled = suite_key_exchange(name, flight.version)
+        if not settled or not settled[1]:
+            return None
+        return name, [_pem(der) for der in flight.certificates]
 
     async def probe_pq_groups(
         self,

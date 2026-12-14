@@ -468,6 +468,12 @@ def tls12_dhe_suites() -> list[int]:
     return [int(str(code), 16) for code in common()["tls12_dhe_suites"]]
 
 
+def tls12_fallback_suites() -> dict[int, str]:
+    """Codepoint to OpenSSL name, in offer order, for the TLS 1.2 suites tried in a raw
+    ClientHello when the normal handshake is refused."""
+    return {int(str(entry["code"]), 16): str(entry["name"]) for entry in common()["tls12_fallback_suites"]}
+
+
 def finite_field_group_bits() -> dict[str, int]:
     """Named finite-field DH group, in lower case, to its modulus size in bits."""
     return {str(name).lower(): int(bits) for name, bits in common()["finite_field_group_bits"].items()}

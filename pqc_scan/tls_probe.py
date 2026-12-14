@@ -277,6 +277,97 @@ def _dh_modulus_bits(server_key_exchange: bytes) -> int:
     return bits
 
 
+@dataclass(frozen=True)
+class FlightResult:
+    """What a server's first TLS 1.2 flight said, read without finishing the handshake."""
+
+    status: str
+    reason: str | None = None
+    version: str | None = None
+    suite: int | None = None
+    certificates: tuple[bytes, ...] = ()
+
+
+def _certificate_chain(body: bytes) -> tuple[bytes, ...]:
+    """The DER certificates in a TLS 1.2 Certificate message, leaf first.
+
+    A three-byte length of the whole list, then each certificate behind its own three-byte
+    length. Anything that does not add up is an error, never a shorter chain.
+    """
+    if len(body) < 3:
+        raise ValueError("truncated_certificate_message")
+    total = int.from_bytes(body[0:3], "big")
+    data = body[3:3 + total]
+    if len(data) < total:
+        raise ValueError("truncated_certificate_list")
+    chain: list[bytes] = []
+    position = 0
+    while position < len(data):
+        if position + 3 > len(data):
+            raise ValueError("truncated_certificate_entry")
+        length = int.from_bytes(data[position:position + 3], "big")
+        certificate = data[position + 3:position + 3 + length]
+        if length == 0 or len(certificate) < length:
+            raise ValueError("truncated_certificate")
+        chain.append(certificate)
+        position += 3 + length
+    return tuple(chain)
+
+
+async def probe_tls12_flight(
+    host: str,
+    port: int,
+    suites: list[int],
+    timeout: float = 5.0,
+    protocol: str | None = None,
+    starttls_prelude: Prelude | None = None,
+) -> FlightResult:
+    """Offer the given TLS 1.2 suites and read the server's answer: version, suite and
+    certificate chain.
+
+    Whether a handshake completes through the ssl module depends on the cipher list that
+    Python build offers. This asks the same question with a ClientHello built here, so the
+    answer does not. The handshake is never finished: the server's first flight carries
+    everything read.
+    """
+    groups = tls_groups()
+    try:
+        async with asyncio.timeout(timeout):
+            reader, writer = await asyncio.open_connection(host, port)
+            try:
+                if protocol and protocol.startswith("starttls:") and starttls_prelude:
+                    await starttls_prelude(reader, writer, protocol)
+                offered_groups = [groups[name] for name in default_client_groups() if name in groups]
+                writer.write(_client_hello(host, offered_groups, tls13=False, suites=suites))
+                await writer.drain()
+                version: str | None = None
+                suite: int | None = None
+                chain: tuple[bytes, ...] = ()
+                async for message_type, body in _handshake_messages(reader):
+                    if message_type == 2:
+                        number, suite = _server_hello_choice(bytes([2]) + len(body).to_bytes(3, "big") + body)
+                        version = TLS_VERSION_NAMES.get(number, f"0x{number:04x}")
+                        if suite not in suites:
+                            return FlightResult("not_testable", "tls12_suite_not_offered")
+                    elif message_type == 11:
+                        if suite is None:
+                            raise ValueError("tls12_certificate_before_hello")
+                        chain = _certificate_chain(body)
+                    elif message_type == 14:
+                        break
+                if suite is None:
+                    return FlightResult("not_supported", "tls12_alert")
+                return FlightResult("supported", "tls12_server_flight", version, suite, chain)
+            finally:
+                await close_quietly(writer)
+    except TimeoutError:
+        return FlightResult("not_testable", "timeout")
+    except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
+        return FlightResult("not_testable", str(error) or type(error).__name__)
+    except OSError as error:
+        return FlightResult("not_testable", f"connection:{error}")
+
+
 async def probe_dhe_modulus(
     host: str,
     port: int,

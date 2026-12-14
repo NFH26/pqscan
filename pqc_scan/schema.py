@@ -355,6 +355,7 @@ COMMON = Struct({
     "ipsec_aead_markers": Seq(STR),
     "tls_suite_key_exchange": Seq(Struct({"pattern": STR, "kind": STR}, {"group": STR})),
     "tls12_dhe_suites": Seq(STR),
+    "tls12_fallback_suites": Seq(Struct({"code": STR, "name": STR})),
     "finite_field_group_bits": Map(INT),
 })
 

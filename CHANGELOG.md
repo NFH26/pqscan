@@ -105,6 +105,15 @@ gives the same score, band and findings as before. "Now" is under the ISM profil
   certificate was collected for any TLS endpoint: no key or signature findings, no validity
   check (an expired certificate was not reported) and no authentication score. The chain is
   now read on every supported Python, and the results match 3.13.
+- **A TLS 1.2 server that only does RSA key transport gets the same result on every Python
+  build.** python.org and uv builds offer Python's own cipher list, which has no RSA key
+  transport; many Linux system builds offer OpenSSL's, which has. On the first kind the
+  server was refused, reached only by the permissive retry, and reported as obsolete TLS in
+  band 0 with no certificate measured. On the second it was measured normally. When the
+  handshake is refused, PQScan now asks again with a ClientHello it builds itself, offering
+  the suites OpenSSL's list adds. A server that answers with TLS 1.2 and RSA key transport is
+  measured in full on every build: version, suite, `rsa_kx`, certificate chain and chain
+  validation.
 
 ### Rule profile
 

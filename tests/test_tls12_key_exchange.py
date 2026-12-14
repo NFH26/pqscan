@@ -348,3 +348,146 @@ def test_an_ecdhe_server_is_measured_exactly_as_before(server_identity):
     finding = _against(context, _scan)
     assert finding.negotiated_group in ("x25519", "secp256r1", "secp384r1")
     assert finding.confidentiality_score is not None
+
+
+# --------------------------------------------------------------------------------------
+# The same server gets the same answer on every Python build
+# --------------------------------------------------------------------------------------
+#
+# python.org and uv builds offer Python's own cipher list, which has no RSA key transport.
+# Many Linux system builds offer OpenSSL's list, which has. A TLS 1.2 server that only does
+# RSA key transport therefore completed the handshake on one and was refused on the other,
+# where it was only reached by the permissive retry and reported as obsolete TLS, band 0.
+
+def _summary(finding) -> dict:
+    return {
+        "version": finding.tls_version, "most": finding.max_supported_tls, "suite": finding.cipher_suite,
+        "group": finding.negotiated_group, "obsolete": finding.obsolete_tls_only,
+        "readiness": finding.pq_readiness, "band": finding.readiness_band,
+        "confidentiality": finding.confidentiality_score, "authentication": finding.authentication_score,
+        "findings": sorted(finding.rule_findings), "validation": sorted(finding.validation_failures),
+        "certificates": list(finding.certificate_fingerprints), "errors": list(finding.handshake_errors),
+    }
+
+
+def _on_openssls_list(monkeypatch) -> None:
+    """Make this Python offer OpenSSL's default cipher list, as a system build does."""
+    real = ssl.create_default_context
+
+    def with_openssl_defaults(*args, **kwargs):
+        context = real(*args, **kwargs)
+        context.set_ciphers("DEFAULT")
+        return context
+
+    monkeypatch.setattr(ssl, "create_default_context", with_openssl_defaults)
+
+
+def _offers_rsa_key_transport() -> bool:
+    return any(cipher["kea"] == "kx-rsa" for cipher in ssl.create_default_context().get_ciphers())
+
+
+def test_an_rsa_only_server_gets_the_same_result_on_both_kinds_of_build(server_identity, monkeypatch):
+    context = _server_context(server_identity, "AES256-GCM-SHA384")
+
+    # A build on Python's own list: no RSA key transport on offer, so the raw ClientHello
+    # has to reach the server. Forced here, so the test means the same on every machine.
+    real = ssl.create_default_context
+
+    def with_pythons_list(*args, **kwargs):
+        made = real(*args, **kwargs)
+        made.set_ciphers("ECDH+AESGCM:ECDH+CHACHA20:ECDH+AES:DHE+AES:!aNULL:!eNULL:!aDSS:!SHA1:!AESCCM")
+        return made
+
+    monkeypatch.setattr(ssl, "create_default_context", with_pythons_list)
+    assert not _offers_rsa_key_transport()
+    refused_build = _summary(_against(context, _scan))
+
+    monkeypatch.setattr(ssl, "create_default_context", real)
+    _on_openssls_list(monkeypatch)
+    assert _offers_rsa_key_transport()
+    native_build = _summary(_against(context, _scan))
+
+    assert refused_build == native_build
+    assert refused_build["version"] == "TLSv1.2" and refused_build["suite"] == "AES256-GCM-SHA384"
+    assert refused_build["group"] == "rsa_kx" and refused_build["obsolete"] is False
+    assert refused_build["band"] == 1 and refused_build["confidentiality"] == 100
+    assert refused_build["validation"] == ["self_signed"]          # the chain was still checked
+    assert len(refused_build["certificates"]) == 1 and refused_build["errors"] == []
+    assert any(item.startswith("no_forward_secrecy") for item in refused_build["findings"])
+    assert any(item.startswith("key_exchange_not_approved") for item in refused_build["findings"])
+
+
+@pytest.mark.parametrize("suite", ["AES128-GCM-SHA256", "AES256-SHA256", "AES128-SHA"])
+def test_each_rsa_key_transport_suite_is_reached_and_named_as_openssl_names_it(server_identity, suite):
+    finding = _against(_server_context(server_identity, suite), _scan)
+    assert (finding.tls_version, finding.cipher_suite, finding.negotiated_group) == ("TLSv1.2", suite, "rsa_kx")
+    assert finding.obsolete_tls_only is False and finding.readiness_band == 1
+
+
+def test_the_raw_flight_reads_version_suite_and_chain(server_identity):
+    context = _server_context(server_identity, "AES256-GCM-SHA384")
+    suites = list(profile.tls12_fallback_suites())
+    result = _against(context, lambda port: tls_probe.probe_tls12_flight("127.0.0.1", port, suites, 5.0))
+    assert (result.status, result.version, result.suite) == ("supported", "TLSv1.2", 0x009D)
+    assert len(result.certificates) == 1
+    assert x509.load_der_x509_certificate(result.certificates[0]).subject.rfc4514_string() == "CN=127.0.0.1"
+
+
+def test_a_server_that_would_choose_ecdhe_is_not_called_rsa_only(server_identity):
+    """The raw ClientHello offers what OpenSSL's list adds, in OpenSSL's order, so the server
+    chooses as it would for such a client. One that picks ECDHE there is not an RSA-only
+    server, and the raw answer is not used for it."""
+    context = _server_context(server_identity, "ECDHE-RSA-AES256-SHA:AES256-SHA")
+    suites = list(profile.tls12_fallback_suites())
+    flight = _against(context, lambda port: tls_probe.probe_tls12_flight("127.0.0.1", port, suites, 5.0))
+    assert profile.tls12_fallback_suites()[flight.suite] == "ECDHE-RSA-AES256-SHA"
+    finding = _against(context, _scan)
+    assert finding.negotiated_group != "rsa_kx"
+
+
+def test_an_rsa_server_below_tls_1_2_is_still_obsolete(server_identity):
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_1
+    context.maximum_version = ssl.TLSVersion.TLSv1_1
+    context.set_ciphers("AES256-SHA:@SECLEVEL=0")
+    context.load_cert_chain(*server_identity)
+    finding = _against(context, _scan)
+    assert finding.tls_version is None and finding.obsolete_tls_only is True
+    assert finding.readiness_band == 0
+
+
+def test_the_fallback_table_names_each_suite_as_openssl_does():
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.set_ciphers("ALL:@SECLEVEL=0")
+    by_code = {cipher["id"] & 0xFFFF: cipher["name"] for cipher in context.get_ciphers()}
+    table = profile.tls12_fallback_suites()
+    assert len(table) == 13
+    for code, name in table.items():
+        assert by_code[code] == name, hex(code)
+    # None of them is on Python's own default list: that list is why the table exists.
+    pythons = "ECDH+AESGCM:ECDH+CHACHA20:ECDH+AES:DHE+AES:!aNULL:!eNULL:!aDSS:!SHA1:!AESCCM"
+    narrow = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    narrow.set_ciphers(pythons)
+    assert not {cipher["name"] for cipher in narrow.get_ciphers()} & set(table.values())
+
+
+def _certificate_message(*certificates: bytes) -> bytes:
+    entries = b"".join(len(item).to_bytes(3, "big") + item for item in certificates)
+    return len(entries).to_bytes(3, "big") + entries
+
+
+def test_the_certificate_message_is_split_into_its_certificates():
+    assert tls_probe._certificate_chain(_certificate_message(b"leaf", b"issuer")) == (b"leaf", b"issuer")
+    assert tls_probe._certificate_chain(_certificate_message()) == ()
+
+
+@pytest.mark.parametrize("body", [
+    b"", b"\x00\x00",
+    (10).to_bytes(3, "big") + b"short",                       # the list is longer than the message
+    (5).to_bytes(3, "big") + (9).to_bytes(3, "big") + b"ab",  # a certificate longer than the list
+    (3).to_bytes(3, "big") + (0).to_bytes(3, "big"),          # an empty certificate
+    (2).to_bytes(3, "big") + b"\x00\x00",                     # half a length
+])
+def test_a_broken_certificate_message_is_an_error_not_a_shorter_chain(body):
+    with pytest.raises(ValueError):
+        tls_probe._certificate_chain(body)
