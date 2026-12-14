@@ -120,7 +120,7 @@ async def run_cases_with_findings(
     every protocol at once, and the verdicts below it say whether that output is correct.
     """
     engine = RuleEngine()
-    scorer = Scorer()
+    scorer = Scorer(engine)
     context = ProbeContext(engine=engine, timeout=timeout)
     semaphore = asyncio.Semaphore(concurrency)
     host_locks: dict[str, asyncio.Lock] = {}

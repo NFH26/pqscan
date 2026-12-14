@@ -67,3 +67,56 @@ def test_the_collector_tries_only_the_groups_it_was_given(monkeypatch):
     )
     assert asked == [["x25519", "SecP384r1MLKEM1024"]]
     assert (supported, status) == (["SecP384r1MLKEM1024"], "supported")
+
+
+# --------------------------------------------------------------------------------------
+# A profile names its own scoring file
+# --------------------------------------------------------------------------------------
+
+@pytest.fixture
+def rules_copy(tmp_path, monkeypatch):
+    """A private copy of the rules folder, so a test can change a rule file safely."""
+    import shutil
+
+    target = tmp_path / "rules"
+    shutil.copytree(profile.RULES_DIR, target, ignore=shutil.ignore_patterns("__pycache__"))
+    monkeypatch.setattr(profile, "RULES_DIR", target)
+    profile.common.cache_clear()
+    yield target
+    profile.common.cache_clear()
+
+
+def _rewrite(path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1, f"{old!r} should appear once in {path.name}"
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def test_the_ism_scores_with_the_file_it_names():
+    from pqc_scan.scoring import Scorer
+
+    engine = RuleEngine("asd_ism")
+    assert engine.rules["profile"]["files"]["scoring"] == "scoring.yaml"
+    assert Scorer(engine).weights is engine.scoring
+    assert engine.scoring["confidentiality"]["cap"] == 100
+
+
+def test_a_profile_scores_with_its_own_weights(rules_copy):
+    """Two standards weigh the same finding differently, so the weights follow the profile."""
+    from pqc_scan.scoring import Scorer
+
+    other = (rules_copy / "scoring.yaml").read_text(encoding="utf-8")
+    (rules_copy / "other.scoring.yaml").write_text(
+        other.replace("no_pq_group_offered: 20", "no_pq_group_offered: 7"), encoding="utf-8"
+    )
+    _rewrite(rules_copy / "asd_ism.yaml", 'scoring: "scoring.yaml"', 'scoring: "other.scoring.yaml"')
+
+    engine = RuleEngine("asd_ism")
+    assert Scorer(engine).weights["confidentiality"]["no_pq_group_offered"] == 7
+
+
+@pytest.mark.parametrize("bad", ["../scoring.yaml", "sub/scoring.yaml", "/etc/passwd", "missing.yaml", ""])
+def test_a_scoring_file_name_cannot_leave_the_rules_folder(rules_copy, bad):
+    _rewrite(rules_copy / "asd_ism.yaml", 'scoring: "scoring.yaml"', f'scoring: "{bad}"')
+    with pytest.raises(profile.ProfileError):
+        RuleEngine("asd_ism")

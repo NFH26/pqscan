@@ -277,14 +277,12 @@ def verify_hosts(input_path: str, scan_path: str, host: str | None = None, timeo
 
 def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_name: str = "asd_ism") -> tuple[int | None, int | None]:
     """Recompute scores from OpenSSL facts without calling the scanner scorer."""
-    import yaml
-
     from pqc_scan.parsers import RuleEngine, cipher_match_name
 
-    rules_path = Path(__file__).resolve().parent / "rules" / "scoring.yaml"
-    with rules_path.open() as handle:
-        weights = yaml.safe_load(handle)
+    # The same weights file the scanner used, read as data. The arithmetic below is this
+    # function's own, which is the point of an independent check.
     engine = RuleEngine(profile_name)
+    weights = engine.scoring
     criticality = target.get("criticality", "medium")
     c_mult = weights["confidentiality"]["criticality_multiplier"][criticality]
     a_mult = weights["authentication"]["criticality_multiplier"][criticality]

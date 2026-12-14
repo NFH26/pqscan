@@ -7,6 +7,7 @@ is what lets a second standard be added without touching the first.
 """
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,33 @@ from typing import Any
 import yaml
 
 RULES_DIR = Path(__file__).resolve().parent / "rules"
+
+# A companion file is named by the profile, so the name is checked before it is used: a bare
+# file name, nothing that could step out of the rules folder.
+_FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+class ProfileError(ValueError):
+    """A rule file is missing, misnamed or malformed. The message says which and where."""
+
+
+def companion_path(profile_block: dict[str, Any], kind: str) -> Path:
+    """The file a profile names under `profile.files.<kind>`, checked to be inside rules/."""
+    name = (profile_block.get("files") or {}).get(kind)
+    owner = profile_block.get("name", "?")
+    if not isinstance(name, str) or not name:
+        raise ProfileError(f"profile '{owner}' does not name its {kind} file (profile.files.{kind})")
+    if not _FILE_NAME.fullmatch(name) or ".." in name:
+        raise ProfileError(f"profile '{owner}': files.{kind} must be a plain file name, not {name!r}")
+    path = RULES_DIR / name
+    if not path.is_file():
+        raise ProfileError(f"profile '{owner}': files.{kind} names {name}, which is not in the rules folder")
+    return path
+
+
+def load_yaml(path: Path) -> Any:
+    with path.open(encoding="utf-8") as handle:
+        return yaml.safe_load(handle)
 
 
 @lru_cache(maxsize=1)

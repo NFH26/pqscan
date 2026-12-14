@@ -1,7 +1,6 @@
 import datetime
 import logging
 import re
-from pathlib import Path
 
 import yaml
 from cryptography import x509
@@ -31,7 +30,7 @@ def cipher_match_name(cipher_suite: str | None) -> str:
 
 class RuleEngine:
     def __init__(self, profile_name: str = "asd_ism"):
-        rules_path = Path(__file__).resolve().parent / "rules" / f"{profile_name}.yaml"
+        rules_path = profile.RULES_DIR / f"{profile_name}.yaml"
         with rules_path.open() as f:
             data = yaml.safe_load(f)
 
@@ -46,6 +45,9 @@ class RuleEngine:
 
         self.profile_name = data["profile"]["name"]
         self.rules = data
+        # Weights and band rules belong to the profile too: a second standard weighs things
+        # differently, so each profile names its own scoring file.
+        self.scoring: dict = profile.load_yaml(profile.companion_path(data["profile"], "scoring"))
         milestones = data['profile']['milestones']
         start_date = milestones.get('migration_started_by') or milestones.get('transitional_deadline') or "2028-01-01"
         comp_date = milestones.get('transition_complete_by') or milestones.get('transitional_deadline') or "2030-01-01"

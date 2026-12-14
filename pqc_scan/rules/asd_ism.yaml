@@ -20,6 +20,9 @@ profile:
   source_url: "https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/ism/cyber-security-guidelines/guidelines-for-cryptography"
   source_published: "September 2026"
   last_reviewed: "2026-09-20"
+  # The files that complete this profile, all in pqc_scan/rules/.
+  files:
+    scoring: "scoring.yaml"
   milestones:
     # ISM-2073: a post-quantum cryptography transition plan is developed, implemented and maintained.
     # ISM-1917: new cryptographic equipment, applications and libraries support ML-DSA-87,

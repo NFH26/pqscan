@@ -266,7 +266,7 @@ def check_coverage_doc_is_complete() -> CheckResult:
 
 def check_weights_complete() -> CheckResult:
     """Every classification must have a weight, or scoring raises KeyError mid-scan."""
-    weights = yaml.safe_load((RULES / "scoring.yaml").read_text())
+    weights = RuleEngine().scoring
     problems: list[str] = []
     for axis, key in (("confidentiality", "key_exchange"), ("authentication", "signature_algorithm")):
         table = (weights.get(axis) or {}).get(key) or {}
@@ -304,7 +304,7 @@ def check_remediation_coverage() -> CheckResult:
 
 def _scored(**kwargs: Any) -> HostFinding:
     engine = RuleEngine()
-    scorer = Scorer()
+    scorer = Scorer(engine)
     target = Target(
         hostname="x.example", port=443,
         criticality=kwargs.pop("criticality", "medium"),
@@ -438,7 +438,8 @@ def check_pqcmm_ordering() -> CheckResult:
 # --------------------------------------------------------------------------------------
 
 def _sample() -> tuple[list[HostFinding], dict[str, CertificateData]]:
-    engine, scorer = RuleEngine(), Scorer()
+    engine = RuleEngine()
+    scorer = Scorer(engine)
     certificate = CertificateData(
         fingerprint_sha256="a" * 64, subject_cn="example.gov.au", issuer="CN=Test CA",
         pub_key_algo="rsaEncryption", pub_key_size=2048, sig_algo="sha256WithRSAEncryption",

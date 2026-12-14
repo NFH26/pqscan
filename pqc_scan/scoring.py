@@ -10,10 +10,17 @@ from pqc_scan.profile import is_post_quantum
 
 
 class Scorer:
-    def __init__(self, rules_path: str | None = None):
-        path = Path(rules_path) if rules_path else Path(__file__).resolve().parent / "rules" / "scoring.yaml"
-        with path.open() as f:
-            self.weights = yaml.safe_load(f)
+    def __init__(self, engine: RuleEngine | None = None, *, rules_path: str | None = None):
+        """Weights come from the profile the engine loaded.
+
+        Pass the same engine that classifies the findings, so the positions and the weights
+        are always one standard's. `rules_path` reads one weights file directly, for tests.
+        """
+        if rules_path:
+            with Path(rules_path).open(encoding="utf-8") as f:
+                self.weights = yaml.safe_load(f)
+        else:
+            self.weights = (engine or RuleEngine()).scoring
 
     SEVERITY: ClassVar = {
         Classification.APPROVED: 0,

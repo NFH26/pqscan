@@ -427,7 +427,7 @@ def scan(
 
     try:
         engine = RuleEngine(profile)
-        scorer = Scorer()
+        scorer = Scorer(engine)
     except (OSError, KeyError, ValueError, yaml.YAMLError) as e:
         console.print(f"[bold red]Rule/configuration error: {e}[/bold red]")
         sys.exit(4)

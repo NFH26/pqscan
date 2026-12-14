@@ -452,7 +452,7 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
 def build(profile: str = PROFILE) -> tuple[dict[str, Any], str]:
     """The golden payload and the HTML report, for one profile."""
     engine = RuleEngine(profile)
-    scorer = Scorer()
+    scorer = Scorer(engine)
 
     produced, certificates = asyncio.run(_probe_all(engine))
     for sample in _direct_samples():
