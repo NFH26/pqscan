@@ -624,8 +624,34 @@ def check_every_service_scores(name: str) -> CheckResult:
     return _result("scoring", "every service type scores", problems)
 
 
+def check_profile_names() -> CheckResult:
+    """Every profile file follows the name rule, and no two profiles share a short name.
+
+    A profile whose file is misnamed is never loaded, so without this check it would simply
+    be missing from every other check, and nobody would be told.
+    """
+    problems = [
+        f"{name} is not loaded: a profile file is named with lower-case letters, digits and "
+        f"underscores, 2 to 32 characters, starting with a letter"
+        for name in rule_files.misnamed_profiles()
+    ]
+    seen: dict[str, str] = {}
+    blocks = rule_files.profile_blocks()
+    for name, block in blocks.items():
+        for alias in block.get("aliases") or []:
+            key = str(alias).lower()
+            if key in blocks and key != name:
+                problems.append(f"{name}: alias {alias!r} is the name of another profile")
+            elif key in seen and seen[key] != name:
+                problems.append(f"alias {alias!r} is used by both {seen[key]} and {name}")
+            seen[key] = name
+    return _result("rules", "profile names and short names are valid", problems)
+
+
 # Checks that concern no single profile.
-SHARED_CHECKS: list[Callable[[], Any]] = [check_port_map_matches_probes, check_docs_and_metadata_agree]
+SHARED_CHECKS: list[Callable[[], Any]] = [
+    check_profile_names, check_port_map_matches_probes, check_docs_and_metadata_agree,
+]
 
 # Checks run once for every profile in the rules folder, each given the profile's name. A new
 # profile is covered the moment its file exists; nothing here names one.

@@ -730,3 +730,58 @@ def test_another_standard_words_its_own_report(rules_copy, tmp_path):
     assert reporter._short_finding("tls_version_not_approved (ISM-1139)") == "old TLS"
     assert reporter._short_finding("symmetric_not_approved_after_2030") == "symmetric_not_approved_after_2030"
     assert reporter.verdict_meaning["Email/web"] == "HSTS only"
+
+
+# --------------------------------------------------------------------------------------
+# A profile is reached by its name in the rules folder and no other way
+# --------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", [
+    "../asd_ism", "../../etc/passwd", "/etc/passwd", "asd_ism/../asd_ism", "asd_ism.yaml",
+    "..", " ", "ASD_ISM", "asd ism", "scoring", "common", "port_map", "selftest", "nca_ncs2",
+])
+def test_a_name_that_is_not_an_installed_profile_is_refused_before_any_file_is_read(name, monkeypatch):
+    """`--profile ../../x` used to go straight into a file path. Now a name is looked up in
+    the list of installed profiles and never joined to a folder. scoring, common and the
+    others are real files in the rules folder, but they are not profiles."""
+    opened = []
+    real_read = profile.read_checked
+
+    def spy(path, kind):
+        opened.append(path.name)
+        return real_read(path, kind)
+
+    monkeypatch.setattr(profile, "read_checked", spy)
+    with pytest.raises(profile.ProfileError, match="is not an installed profile"):
+        RuleEngine(name)
+    assert opened == []
+
+
+def test_the_name_inside_the_file_must_be_the_file_name(rules_copy):
+    """The scan cache stores profile.name and a later report reloads by it."""
+    text = (rules_copy / "asd_ism.yaml").read_text(encoding="utf-8")
+    (rules_copy / "copy.yaml").write_text(text, encoding="utf-8")
+    assert "copy" in profile.available_profiles()
+    with pytest.raises(profile.ProfileError, match="it must be 'copy', the same as the file name"):
+        RuleEngine("copy")
+
+
+@pytest.mark.parametrize("file_name", ["Bad-Name.yaml", "x.yaml", "9lives.yaml", "UPPER.yaml"])
+def test_a_misnamed_profile_file_is_not_loaded_and_the_offline_check_says_so(rules_copy, file_name):
+    from pqc_scan import checks
+
+    text = (rules_copy / "asd_ism.yaml").read_text(encoding="utf-8")
+    (rules_copy / file_name).write_text(text, encoding="utf-8")
+    assert profile.available_profiles() == ["asd_ism"]
+    result = checks.check_profile_names()
+    assert not result.ok and file_name in result.detail
+
+
+def test_the_list_of_profiles_follows_the_folder(rules_copy):
+    """The list is cached, so it must notice a file that appears or goes."""
+    assert profile.available_profiles() == ["asd_ism"]
+    text = (rules_copy / "asd_ism.yaml").read_text(encoding="utf-8")
+    (rules_copy / "second.yaml").write_text(text.replace('name: "asd_ism"', 'name: "second"'), encoding="utf-8")
+    assert profile.available_profiles() == ["asd_ism", "second"]
+    (rules_copy / "second.yaml").unlink()
+    assert profile.available_profiles() == ["asd_ism"]

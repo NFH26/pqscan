@@ -25,6 +25,10 @@ RULES_DIR = Path(__file__).resolve().parent / "rules"
 # file name, nothing that could step out of the rules folder.
 _FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
+# What a profile may be called. The name becomes a file name, is typed on a command line and
+# is stored in the scan cache, so it is kept to letters, digits and underscores.
+PROFILE_NAME = re.compile(r"^[a-z][a-z0-9_]{1,31}$")
+
 
 class ProfileError(ValueError):
     """A rule file is missing, misnamed or malformed. The message says which and where."""
@@ -71,17 +75,47 @@ def read_checked(path: Path, kind: str) -> Any:
     return copy.deepcopy(_read_checked(str(path), stat.st_mtime_ns, stat.st_size, kind))
 
 
-def available_profiles() -> list[str]:
-    """Every profile in the rules folder: a YAML file with a `profile` block."""
-    names = []
-    for path in sorted(RULES_DIR.glob("*.yaml")):
+@lru_cache(maxsize=8)
+def _profile_files_at(signature: tuple[tuple[str, int, int], ...]) -> tuple[Path, ...]:
+    found = []
+    for path_text, _, _ in signature:
+        path = Path(path_text)
         try:
             data = load_yaml(path)
-        except yaml.YAMLError:
+        except (OSError, yaml.YAMLError):
             continue
         if isinstance(data, dict) and isinstance(data.get("profile"), dict):
-            names.append(path.stem)
-    return names
+            found.append(path)
+    return tuple(found)
+
+
+def _profile_files() -> list[Path]:
+    """Every YAML file in the rules folder that has a `profile` block, whatever it is called.
+
+    Every engine asks which profiles exist, so the answer is kept until a file in the folder
+    is added, removed or changed.
+    """
+    signature = []
+    for path in sorted(RULES_DIR.glob("*.yaml")):
+        stat = path.stat()
+        signature.append((str(path), stat.st_mtime_ns, stat.st_size))
+    return list(_profile_files_at(tuple(signature)))
+
+
+def available_profiles() -> list[str]:
+    """The profiles that can be loaded: a file in the rules folder with a `profile` block
+    and a name that follows the name rule.
+
+    This list is the only way a profile is ever reached. A name from a command line, an
+    environment variable or a cache file is looked up in it and never turned into a path, so
+    no name can read a file outside the rules folder.
+    """
+    return [path.stem for path in _profile_files() if PROFILE_NAME.fullmatch(path.stem)]
+
+
+def misnamed_profiles() -> list[str]:
+    """Profile files the engine will not load because of what they are called."""
+    return [path.name for path in _profile_files() if not PROFILE_NAME.fullmatch(path.stem)]
 
 
 def _tables(rules: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
@@ -297,8 +331,24 @@ def hinted_profile(hostnames: list[str]) -> tuple[str, str] | None:
 
 
 def load_profile(name: str) -> tuple[dict[str, Any], dict[str, Any]]:
-    """A profile's rules and its scoring weights, both checked."""
+    """A profile's rules and its scoring weights, both checked.
+
+    `name` must be one of available_profiles(). It is compared with that list and only then
+    used, so `../../x`, an absolute path or a name out of a tampered cache file is refused
+    before any file is opened.
+    """
+    installed = available_profiles()
+    if not isinstance(name, str) or name not in installed:
+        raise ProfileError(
+            f"{name!r} is not an installed profile. Installed: {', '.join(installed) or 'none'}"
+        )
     rules = read_checked(RULES_DIR / f"{name}.yaml", "PROFILE")
+    # The cache stores profile.name and a later report reloads by it, so the two must agree.
+    if rules["profile"]["name"] != name:
+        raise ProfileError(
+            f"{name}.yaml says profile.name is {rules['profile']['name']!r}; it must be {name!r}, "
+            f"the same as the file name"
+        )
     spec = rules["profile"]["spec"]
     if spec not in schema.SPEC_VERSIONS:
         raise ProfileError(

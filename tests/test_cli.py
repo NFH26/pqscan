@@ -244,3 +244,38 @@ def test_level_applies_to_targets_that_name_none_and_is_checked(tmp_path, monkey
     assert exit_info.value.code == 2
     output = capsys.readouterr().out
     assert "--level" in output and "NOPE" in output
+
+
+@pytest.mark.parametrize("stored", ["../../../etc/passwd", "nca_ncs2", 7, None])
+def test_report_does_not_trust_the_profile_name_in_the_cache(tmp_path, monkeypatch, capsys, stored):
+    """`pqc report` builds nothing from the cache but data. The profile name in it used to go
+    into a file path; now it is looked up among the installed profiles, and anything else
+    stops the command."""
+    import json
+
+    from pqc_scan import cli
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".pqc_cache").mkdir()
+    (tmp_path / ".pqc_cache" / "last_run.json").write_text(
+        json.dumps({"profile": stored, "findings": [], "certs": {}})
+    )
+    with pytest.raises(SystemExit) as exit_info:
+        cli.report(out_dir=str(tmp_path / "out"), format="json", explain=False, wide=False)
+    assert exit_info.value.code == 4
+    assert "is not an installed profile" in " ".join(capsys.readouterr().out.split())
+    assert not (tmp_path / "out").exists()
+
+
+def test_report_rebuilds_from_a_cache_that_names_an_installed_profile(tmp_path, monkeypatch):
+    import json
+
+    from pqc_scan import cli
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".pqc_cache").mkdir()
+    (tmp_path / ".pqc_cache" / "last_run.json").write_text(
+        json.dumps({"profile": "asd_ism", "rules_version": "x", "findings": [], "certs": {}})
+    )
+    cli.report(out_dir=str(tmp_path / "out"), format="json", explain=False, wide=False)
+    assert json.loads((tmp_path / "out" / "findings.json").read_text())["metadata"]["profile"] == "asd_ism"

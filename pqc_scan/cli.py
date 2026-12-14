@@ -697,16 +697,26 @@ def report(
         console.print("[bold red]No scan data found. Run `scan` first.[/bold red]")
         sys.exit(1)
 
+    # The profile name comes out of a file on disk, so it is treated as untrusted input: it
+    # is looked up among the installed profiles and never used to build a path.
+    try:
+        engine = RuleEngine(str(prof))
+    except (OSError, KeyError, ValueError, yaml.YAMLError) as error:
+        console.print(
+            f"[bold red]The last scan used a profile this install cannot load: {error}[/bold red]"
+        )
+        sys.exit(4)
+
     metadata = {key: value for key, value in data.items() if key not in _CACHE_ONLY_KEYS}
     metadata.setdefault("profile", prof)
     metadata.setdefault("authorised", "unknown")
     metadata.setdefault("probe_method", "native")
     reporter = Reporter(
-        findings, certs, prof, explain=explain, wide=wide,
-        engine=RuleEngine(prof), metadata=metadata,
+        findings, certs, engine.profile_name, explain=explain, wide=wide,
+        engine=engine, metadata=metadata,
     )
     try:
-        written = export(out_dir, format, findings, certs, RuleEngine(prof), metadata, reporter)
+        written = export(out_dir, format, findings, certs, engine, metadata, reporter)
     except ValueError as error:
         console.print(f"[bold red]{error}[/bold red]")
         raise typer.Exit(code=2) from error
