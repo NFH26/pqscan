@@ -250,7 +250,7 @@ A domain check that is off sends no lookup at all. A family named by
 | `ssh.version` | `ssh_version_not_approved` | `ssh.approved_protocol_versions` | exists |
 | `ipsec.version` | `ike_version_not_approved` | `ipsec.approved_versions` | exists |
 | `ipsec.encryption_family` | `ipsec_encryption_not_aes_gcm` | `ipsec.required_encryption_family` | exists, wired in E11 |
-| `ipsec.integrity` | `ipsec_no_integrity_without_aead` | none | exists |
+| `ipsec.integrity` | `ipsec_no_integrity_without_aead`; `ipsec_integrity_none_not_allowed` where the profile sets `ipsec.integrity_none_only_with` | none | exists. Integrity `NONE` beside a transform that is not an AEAD is the first finding, and puts the endpoint in band 0. Where the profile names the one cipher family NONE is accepted with (`integrity_none_only_with`, a family from `common.yaml`), NONE beside any other AEAD is the second finding; it is listed with its reference and changes no score or band |
 | `domain.spf` | `spf_absent`, `spf_not_hard_fail` | none | exists |
 | `domain.dmarc` | `dmarc_absent`, `dmarc_policy_not_reject` | none | exists |
 | `domain.dkim` | `dkim_not_found_with_common_selectors` | none | exists |

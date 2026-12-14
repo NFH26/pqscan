@@ -253,14 +253,19 @@ async def probe_ipsec(target: Target, context: ProbeContext) -> HostFinding:
         ):
             # ISM-1771 prefers ENCR_AES_GCM_16.
             rule_findings.append(engine.cite("ipsec_encryption_not_aes_gcm"))
-        if (
-            engine.check_on("ipsec.integrity")
-            and observation.integrity == "NONE" and not rule_files.is_aead_transform(observation.encryption)
-        ):
-            # ISM-0998 allows NONE only alongside AES-GCM. Without an AEAD cipher there is
-            # no integrity protection at all, which the transform name alone would hide.
-            validation_failures.append("ipsec_no_integrity_without_aead")
-            rule_findings.append(engine.cite("ipsec_no_integrity_without_aead"))
+        none_only_with = rules.get("integrity_none_only_with")
+        if engine.check_on("ipsec.integrity") and observation.integrity == "NONE":
+            if not rule_files.is_aead_transform(observation.encryption):
+                # Without an AEAD cipher, NONE means no integrity protection at all, which
+                # the transform name alone would hide.
+                validation_failures.append("ipsec_no_integrity_without_aead")
+                rule_findings.append(engine.cite("ipsec_no_integrity_without_aead"))
+            elif none_only_with and not engine.in_family("ipsec", none_only_with, observation.encryption):
+                # The transform protects integrity itself, so the exchange is protected. The
+                # standard still accepts NONE beside one cipher family only (ISM-0998: "only
+                # with AES-GCM"), and this is not it. A finding, and not a weakness that
+                # changes the band: the cipher itself is already reported.
+                rule_findings.append(engine.cite("ipsec_integrity_none_not_allowed"))
 
     finding = HostFinding(
         target=target,

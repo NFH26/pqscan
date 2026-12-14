@@ -203,6 +203,9 @@ _SSH = Struct({}, {
 _IPSEC = Struct({}, {
     "approved_versions": Seq(INT),
     "required_encryption_family": STR,
+    # The one cipher family beside which integrity NONE is accepted, where the standard
+    # names one. Without this key, NONE is accepted beside any AEAD transform.
+    "integrity_none_only_with": STR,
     "not_observable": Map(STR),
     # D-H group name -> readiness state, where the classifications cannot say it.
     "pq_readiness": Map(STR),

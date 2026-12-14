@@ -270,6 +270,14 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
                 f"{protocol}.{key}: {family!r} is not a cipher family common.yaml defines for {protocol}"
             )
 
+    none_family = (rules.get("ipsec") or {}).get("integrity_none_only_with")
+    if none_family and not (families.get(none_family) or {}).get("ipsec"):
+        # An unknown family has no words to look for, so every transform would be "in" it
+        # and the rule would never fire. A misspelling must stop the load, not pass quietly.
+        problems.append(
+            f"ipsec.integrity_none_only_with: {none_family!r} is not a cipher family common.yaml defines for ipsec"
+        )
+
     # Milestones and their weights go together. A date with no weight would be charged
     # nothing; a weight with no date would never be charged. Either is a mistake.
     dates = rules["profile"].get("milestones") or {}

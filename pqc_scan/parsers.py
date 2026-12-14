@@ -273,7 +273,11 @@ class RuleEngine:
     def in_required_family(self, protocol: str, cipher: str | None) -> bool:
         """Is this cipher in the family the profile requires for the protocol?"""
         key = "required_cipher_family" if protocol == "tls" else "required_encryption_family"
-        family = (self.rules.get(protocol) or {}).get(key) or ""
+        return self.in_family(protocol, (self.rules.get(protocol) or {}).get(key) or "", cipher)
+
+    @staticmethod
+    def in_family(protocol: str, family: str, cipher: str | None) -> bool:
+        """Is this cipher in the named family, as common.yaml defines it for the protocol?"""
         tokens = profile.cipher_family_tokens(family, protocol)
         return all(token in (cipher or "") for token in tokens)
 

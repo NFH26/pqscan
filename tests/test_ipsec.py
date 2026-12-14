@@ -271,3 +271,73 @@ def test_a_cipher_that_is_not_an_aead_with_no_integrity_transform_is_still_unpro
     ))
     assert "ipsec_no_integrity_without_aead" in finding.validation_failures
     assert finding.readiness_band == 0
+
+
+# --------------------------------------------------------------------------------------
+# Integrity NONE is accepted beside one cipher family only (ISM-0998)
+# --------------------------------------------------------------------------------------
+
+NONE_NOT_ALLOWED = "ipsec_integrity_none_not_allowed (ISM-0998)"
+
+
+def _gateway(monkeypatch, encryption: str, integrity: str):
+    return _banded(monkeypatch, IKEObservation(
+        responded=True, version_major=2, encryption=encryption,
+        prf="PRF_HMAC_SHA2_512", integrity=integrity, dh_group="ECP_384",
+    ))
+
+
+@pytest.mark.parametrize("encryption", ["ENCR_CHACHA20_POLY1305", "ENCR_AES_CCM_16"])
+def test_none_beside_an_aead_that_is_not_aes_gcm_cites_ism_0998(monkeypatch, encryption):
+    """ISM-0998 allows NONE "only with AES-GCM". The exchange is protected, so this is not the
+    band 0 finding, and it must still be said."""
+    finding = _gateway(monkeypatch, encryption, "NONE")
+    assert NONE_NOT_ALLOWED in finding.rule_findings
+    assert "ipsec_no_integrity_without_aead" not in finding.validation_failures
+    assert finding.validation_failures == []
+    assert (finding.readiness_band, finding.readiness_band_name) == (1, "Dated")
+
+
+@pytest.mark.parametrize("encryption", ["ENCR_AES_GCM_16", "ENCR_AES_GCM_12", "ENCR_AES_GCM_8"])
+def test_none_beside_aes_gcm_is_what_the_control_asks_for(monkeypatch, encryption):
+    finding = _gateway(monkeypatch, encryption, "NONE")
+    assert not any("integrity" in item for item in finding.rule_findings)
+
+
+def test_none_beside_a_cipher_that_is_not_an_aead_keeps_the_stronger_finding_alone(monkeypatch):
+    finding = _gateway(monkeypatch, "ENCR_AES_CBC", "NONE")
+    assert "ipsec_no_integrity_without_aead (ISM-0998)" in finding.rule_findings
+    assert NONE_NOT_ALLOWED not in finding.rule_findings
+    assert finding.readiness_band == 0
+
+
+def test_an_integrity_transform_beside_chacha20_raises_nothing_about_none(monkeypatch):
+    finding = _gateway(monkeypatch, "ENCR_CHACHA20_POLY1305", "AUTH_HMAC_SHA2_512_256")
+    assert NONE_NOT_ALLOWED not in finding.rule_findings
+
+
+def test_the_finding_changes_no_score_and_no_band(monkeypatch):
+    """Agreed with the finding: it is listed with its control and nothing else moves."""
+    with_rule = _gateway(monkeypatch, "ENCR_CHACHA20_POLY1305", "NONE")
+
+    engine = RuleEngine()
+    engine.rules = dict(engine.rules)
+    engine.rules["ipsec"] = {key: value for key, value in engine.rules["ipsec"].items() if key != "integrity_none_only_with"}
+
+    async def fake(host, port, timeout, *a, **k):
+        return IKEObservation(
+            responded=True, version_major=2, encryption="ENCR_CHACHA20_POLY1305",
+            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ECP_384",
+        )
+
+    monkeypatch.setattr("pqc_scan.probes.probe_ike", fake)
+    context = ProbeContext(engine=engine)
+    without_rule = asyncio.run(probe_ipsec(Target(hostname="gw.example", port=500, protocol="ipsec"), context))
+    scorer = Scorer(engine)
+    scorer.calculate_scores(without_rule, {}, engine)
+    scorer.assign_readiness_band(without_rule)
+
+    assert NONE_NOT_ALLOWED not in without_rule.rule_findings      # a profile that names no family
+    for field in ("confidentiality_score", "authentication_score", "readiness_band", "pq_readiness"):
+        assert getattr(with_rule, field) == getattr(without_rule, field), field
+    assert [item for item in with_rule.rule_findings if item != NONE_NOT_ALLOWED] == without_rule.rule_findings

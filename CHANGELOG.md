@@ -30,7 +30,8 @@ gives the same score, band and findings as before. "Now" is under the ISM profil
 | Certificate with an ML-DSA key | Key shown as `MLDSA87PublicKey`, classed REVIEW, counted as a classical certificate | `ML-DSA-87` APPROVED, `ML-DSA-65` TRANSITIONAL, `ML-DSA-44` NOT_APPROVED, not counted as classical. Scores unchanged |
 | DHE server whose prime the TLS library refuses (`weak_dh_parameters`) | Key exchange `unknown` | Key exchange `dhe-<bits>`, such as `dhe-1024`. Score and band unchanged |
 | TLS endpoint on ARIA-GCM or CAMELLIA-GCM | No finding about the cipher | `cipher_not_aes_gcm (ISM-1369)`, 20 confidentiality points where the score is not at the cap. Band unchanged |
-| IKE gateway on ChaCha20-Poly1305 with integrity `NONE` | `ipsec_no_integrity_without_aead (ISM-0998)`, band 0 "Unprotected" | No such finding. `ipsec_encryption_not_aes_gcm (ISM-1771)` as before, band 1 "Dated" |
+| IKE gateway on ChaCha20-Poly1305 with integrity `NONE` | `ipsec_no_integrity_without_aead (ISM-0998)`, band 0 "Unprotected" | `ipsec_integrity_none_not_allowed (ISM-0998)` in its place: the exchange is protected, and ISM-0998 allows `NONE` only with AES-GCM. `ipsec_encryption_not_aes_gcm (ISM-1771)` as before, band 1 "Dated" |
+| IKE gateway on AES-CCM with integrity `NONE` | No finding about integrity | `ipsec_integrity_none_not_allowed (ISM-0998)`. Score and band unchanged |
 | P-521 certificate, at level `S` or `TS` | `classification_curve_violation`, band 1 | No violation, band 2 where nothing else is behind. The inventory shows the curve as `p-521`, not `secp521r1` |
 | RSA certificate under 3072 bits, at level `S` or `TS` | `key_size_below_preferred (informational)` | `key_size_below_minimum (ISM-1759, ISM-1765)`, a higher authentication score, band 1 |
 | `ffdhe2048` negotiated in TLS, at level `S` or `TS` | NOT_APPROVED_AFTER_2030 | NOT_APPROVED, `key_exchange_not_approved (ISM-0471)`, band 1 |
@@ -136,6 +137,10 @@ gives the same score, band and findings as before. "Now" is under the ISM profil
   integrity itself, and RFC 7634 requires `NONE` beside it. The gateway is now band 1: the
   ISM does not approve ChaCha20 and asks for AES-GCM (`ipsec_encryption_not_aes_gcm`,
   ISM-1771).
+- **Integrity `NONE` beside an AEAD that is not AES-GCM cites ISM-0998.** The control allows
+  `NONE` "only with AES-GCM". An IKE gateway on ChaCha20-Poly1305 or AES-CCM with `NONE` now
+  lists `ipsec_integrity_none_not_allowed (ISM-0998)`. The finding carries no points and
+  changes no band: the exchange is protected, and the cipher is already reported.
 
 ### Rule profile
 

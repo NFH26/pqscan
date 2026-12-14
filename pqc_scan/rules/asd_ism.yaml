@@ -523,6 +523,7 @@ controls:
   "ike_version_not_approved": "ISM-1233"
   "ipsec_encryption_not_aes_gcm": "ISM-1771"
   "ipsec_no_integrity_without_aead": "ISM-0998"
+  "ipsec_integrity_none_not_allowed": "ISM-0998"
   "spf_absent": "ISM-0574"
   "spf_not_hard_fail": "ISM-1183"
   "dmarc_absent": "ISM-1540"
@@ -725,6 +726,11 @@ text:
 ipsec:
   approved_versions: [2]                # ISM-1233: IKE version 2 is used
   required_encryption_family: "AES-GCM"   # ISM-1771: "preferably ENCR_AES_GCM_16"
+  # ISM-0998: "AUTH_HMAC_SHA2_256_128, AUTH_HMAC_SHA2_384_192, AUTH_HMAC_SHA2_512_256 or NONE
+  #  (only with AES-GCM) is used for authenticating IPsec connections, preferably NONE."
+  # So NONE beside another AEAD transform (AES-CCM, ChaCha20-Poly1305) is protected on the
+  # wire and still outside the control: ipsec_integrity_none_not_allowed.
+  integrity_none_only_with: "AES-GCM"
 
   not_observable:
     "ISM-0494": "Tunnel vs transport mode is negotiated in IKE_AUTH, which requires credentials."

@@ -1148,3 +1148,14 @@ def test_one_name_for_a_group_or_curve():
     assert profile.canonical_group("prime256v1") == "secp256r1"
     assert profile.canonical_group("brainpoolP384r1") == "brainpoolP384r1"
     assert profile.canonical_group(None) is None and profile.canonical_group("") == ""
+
+
+def test_a_none_integrity_family_that_common_yaml_does_not_define_stops_the_load(rules_copy):
+    """An unknown family has no words to look for, so every transform would count as in it
+    and the ISM-0998 rule would never fire. A misspelling must not pass quietly."""
+    _rewrite(
+        rules_copy / "asd_ism.yaml",
+        'integrity_none_only_with: "AES-GCM"', 'integrity_none_only_with: "AES-GMC"',
+    )
+    with pytest.raises(profile.ProfileError, match="integrity_none_only_with"):
+        RuleEngine("asd_ism")
