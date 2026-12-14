@@ -116,6 +116,25 @@ cases:
       measured: true
       max_band: 0
 
+  # --- TLS 1.2 on RSA key transport ---------------------------------------------------------
+  # A server that offers nothing else. Python's own cipher list has no RSA key transport, so
+  # on a python.org or uv build the normal handshake is refused and the host is reached by a
+  # ClientHello PQScan builds itself. On a build that uses OpenSSL's list the handshake
+  # completes. The answer must be the same from both: measured, band 1, never "obsolete TLS".
+  - name: "RSA-only host gets the same answer on every Python build"
+    host: "static-rsa.badssl.com"
+    port: 443
+    protocol: "tls"
+    expect:
+      service: "tls"
+      readiness: "classical_only"
+      measured: true
+      group_contains: "rsa_kx"
+      findings: ["tls_version_not_approved", "no_forward_secrecy", "key_exchange_not_approved"]
+      absent: ["obsolete", "expired", "self_signed", "hostname_mismatch"]
+      min_band: 1
+      max_band: 1
+
   # --- TLS 1.2 on finite-field DHE ----------------------------------------------------------
   # A DHE server names no group. It sends its own prime, and the probe reads its size from
   # ServerKeyExchange. Before that, a DHE-only host came back as not measured.
