@@ -6,6 +6,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
+from pqc_scan import profile
 from pqc_scan.models import Classification
 from pqc_scan.parsers import RuleEngine, parse_certificate_pem
 
@@ -41,7 +42,7 @@ def test_rules_load_from_any_working_directory(monkeypatch, tmp_path):
     engine = RuleEngine("asd_ism")
 
     assert engine.profile_name == "asd_ism"
-    assert engine.rules["group_aliases"]["p-521"] == "p-521"
+    assert profile.common()["group_aliases"]["p-521"] == "p-521"
 
 
 def test_parse_certificate_pem_returns_certificate_data(dummy_engine):

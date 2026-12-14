@@ -79,8 +79,9 @@ Then add a case to `pqc_scan/rules/selftest.yaml` so the live self-test covers i
 ## Rules are data
 
 `pqc_scan/rules/asd_ism.yaml` holds every algorithm classification with the ISM control behind
-it. `scoring.yaml` holds the weights and the band definitions. `port_map.yaml` maps ports to
-protocols. `selftest.yaml` holds the live test cases. Changing a position is a YAML edit and a
+it. `scoring.yaml` holds the weights and the band definitions. `common.yaml` holds the facts
+about the wire that no standard changes: TLS group codepoints, group spellings and what a real
+client offers. `port_map.yaml` maps ports to protocols. `selftest.yaml` holds the live test cases. Changing a position is a YAML edit and a
 test run, not a code change — which matters because the ISM is reissued quarterly.
 
 ## Design rules that are load-bearing

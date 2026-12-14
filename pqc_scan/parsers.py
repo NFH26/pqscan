@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import dh, dsa, ec, ed448, ed25519, rsa
 from cryptography.x509.oid import NameOID
 
+from pqc_scan import profile
 from pqc_scan.models import CertificateData, Classification
 
 # A named logger, so a library consumer can silence or route these without touching the
@@ -34,7 +35,7 @@ class RuleEngine:
         with rules_path.open() as f:
             data = yaml.safe_load(f)
 
-        req_keys = ['profile', 'signature_patterns', 'group_aliases', 'key_exchange_groups']
+        req_keys = ['profile', 'signature_patterns', 'key_exchange_groups']
         for k in req_keys:
             if k not in data:
                 raise KeyError(f"Missing required key '{k}' in rules")
@@ -55,7 +56,8 @@ class RuleEngine:
         if not group_name:
             return Classification.REVIEW
         g_clean = group_name.strip().lower()
-        aliases = self.rules.get("group_aliases", {})
+        # Spellings are a wire fact shared by every profile; the position is this profile's.
+        aliases = profile.common().get("group_aliases", {})
         key_groups = self.rules.get("key_exchange_groups", {})
 
         canonical = aliases.get(g_clean)
@@ -73,6 +75,20 @@ class RuleEngine:
 
         _log.warning("Unrecognised key exchange group: '{group_name}'")
         return Classification.REVIEW
+
+    def probe_groups(self) -> list[str]:
+        """The TLS groups the capability probe tries under this profile.
+
+        Every group the profile has a position on that also has a codepoint, in common.yaml
+        order. A group the profile does not classify is never offered, so a codepoint added
+        for another standard cannot change what a scan under this one sends or reports.
+        """
+        classified = {
+            str(name).strip().lower()
+            for names in self.rules.get("key_exchange_groups", {}).values()
+            for name in names or []
+        }
+        return [name for name in profile.tls_group_codepoints() if name.lower() in classified]
 
     def classify_signature(self, sig_name: str) -> Classification:
         if not sig_name:

@@ -8,6 +8,7 @@ from typing import Literal
 
 from pqc_scan.models import Target
 from pqc_scan.netutil import close_quietly
+from pqc_scan.profile import is_post_quantum
 from pqc_scan.tls_probe import enumerate_groups, probe_legacy_cipher, probe_negotiated, tls_groups
 
 
@@ -113,11 +114,16 @@ def _weak_cipher_failures(cipher_suite: str | None, error_text: str) -> list[str
     return failures
 
 class NativeTLSCollector:
-    def __init__(self, timeout: float = 10.0, no_pq_probe: bool = False, verbose: bool = False):
+    def __init__(self, timeout: float = 10.0, no_pq_probe: bool = False, verbose: bool = False,
+                 groups: list[str] | None = None):
         self.timeout = timeout
         self.no_pq_probe = no_pq_probe
         self.verbose = verbose
-        self.pq_groups = [group for group in tls_groups() if "MLKEM" in group.upper()]
+        # The groups the capability probe tries: the ones the rule profile has a position
+        # on. A group no profile in use classifies is not offered, so adding a codepoint for
+        # one standard cannot change what a scan under another standard sends.
+        self.groups = list(tls_groups()) if groups is None else list(groups)
+        self.pq_groups = [group for group in self.groups if is_post_quantum(group)]
 
     def _debug_phase(self, phase: str, started: float) -> None:
         if self.verbose:
@@ -280,7 +286,8 @@ class NativeTLSCollector:
             # load enough to stop small servers rate-limiting us and reporting false timeouts.
             if tls_version == "TLSv1.3":
                 capability_results = await enumerate_groups(
-                    target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls
+                    target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls,
+                    groups=self.groups,
                 )
             else:
                 capability_results = []
@@ -440,7 +447,8 @@ class NativeTLSCollector:
 
         if supported_groups is None:
             results = await enumerate_groups(
-                target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls
+                target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls,
+                groups=self.groups,
             )
             error_counts: dict[str, int] = {}
             supported = []

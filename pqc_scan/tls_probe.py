@@ -1,8 +1,8 @@
 """Async native TLS supported-group probe.
 
 The probe exists because OpenSSL's negotiated default group cannot establish support for
-pure ML-KEM groups that are not in its default offer list. The codepoints come from the
-ISM profile's tls_groups block; see the profile comments for registry verification notes.
+pure ML-KEM groups that are not in its default offer list. The codepoints come from
+rules/common.yaml; see the comments there for registry verification notes.
 
 Unlike ssh_probe, ike_probe and domain_probe, this module is not a per-host probe and does
 not return an Observation. It is a lower-level primitive: one question about one group or
@@ -18,11 +18,8 @@ import os
 import struct
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from functools import lru_cache
-from pathlib import Path
 
-import yaml
-
+from pqc_scan import profile
 from pqc_scan.netutil import close_quietly
 
 
@@ -37,24 +34,13 @@ HRR_RANDOM = bytes.fromhex("cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e
 Prelude = Callable[[asyncio.StreamReader, asyncio.StreamWriter, str], Awaitable[None]]
 
 
-@lru_cache(maxsize=1)
-def _profile() -> dict:
-    """The rule profile, parsed once.
-
-    It was re-read and re-parsed from disk on every call, and probe_group calls it per group,
-    so enumerating seventeen groups parsed the whole file seventeen times for every host.
-    """
-    path = Path(__file__).resolve().parent / "rules" / "asd_ism.yaml"
-    with path.open() as handle:
-        return yaml.safe_load(handle)
-
-
 def tls_groups() -> dict[str, int]:
-    return {str(name): int(code) for name, code in _profile()["tls_groups"].items()}
+    """Every TLS group the probe can name, with its codepoint. A wire fact, not a position."""
+    return profile.tls_group_codepoints()
 
 
 def default_client_groups() -> list[str]:
-    return [str(name) for name in _profile()["default_client_groups"]]
+    return profile.default_client_groups()
 
 
 # Byte length of the CLIENT key_share we send for each group.
@@ -287,14 +273,21 @@ async def enumerate_groups(
     timeout: float = 5.0,
     protocol: str | None = None,
     starttls_prelude: Prelude | None = None,
+    groups: list[str] | None = None,
 ) -> list[ProbeResult]:
+    """Ask the server about each group in turn.
+
+    `groups` is the list to try, normally the groups the rule profile has a position on. With
+    none given every known group is tried.
+    """
     semaphore = asyncio.Semaphore(4)
 
     async def bounded_probe(group: str) -> ProbeResult:
         async with semaphore:
             return await probe_group(host, port, group, timeout, protocol, starttls_prelude)
 
-    return list(await asyncio.gather(*(bounded_probe(group) for group in tls_groups())))
+    wanted = list(tls_groups()) if groups is None else list(groups)
+    return list(await asyncio.gather(*(bounded_probe(group) for group in wanted)))
 
 
 # Legacy cipher suites we offer in the raw fallback probe.

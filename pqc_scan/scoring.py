@@ -6,6 +6,7 @@ import yaml
 
 from pqc_scan.models import CertificateData, Classification, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name
+from pqc_scan.profile import is_post_quantum
 
 
 class Scorer:
@@ -312,8 +313,7 @@ class Scorer:
         between a morning's work and a procurement cycle.
         """
         candidates = list(finding.groups_supported or []) + list(finding.pq_groups_supported or [])
-        markers = ("mlkem", "ml-kem", "kyber")
-        return any(marker in name.lower() for name in candidates for marker in markers)
+        return any(is_post_quantum(name) for name in candidates)
 
     def calculate_scores(self, finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine) -> None:
         conf_weights = self.weights["confidentiality"]

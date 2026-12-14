@@ -110,7 +110,7 @@ def check_no_null_tokens() -> CheckResult:
                 else:
                     walk(value, f"{path}[{index}]")
 
-    for name in ("asd_ism.yaml", "scoring.yaml"):
+    for name in ("asd_ism.yaml", "scoring.yaml", "common.yaml"):
         walk(yaml.safe_load((RULES / name).read_text()), name)
     return _result("rules", "no YAML nulls in algorithm lists", problems)
 

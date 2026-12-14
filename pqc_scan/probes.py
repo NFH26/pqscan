@@ -92,7 +92,8 @@ def _best(entries: list[dict], engine: RuleEngine) -> str | None:
 
 async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
     collector = NativeTLSCollector(
-        timeout=context.timeout, no_pq_probe=context.no_pq_probe, verbose=context.verbose
+        timeout=context.timeout, no_pq_probe=context.no_pq_probe, verbose=context.verbose,
+        groups=context.engine.probe_groups(),
     )
     observation = await collector.collect_tls(target)
     # On the obsolete-TLS path the handshake never completes, so tls_version is None while

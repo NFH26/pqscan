@@ -77,70 +77,8 @@ key_exchange_groups:
                              # ISM-1453 requires Perfect Forward Secrecy.
     - anon_dh                # ISM-1373: anonymous DH is not used for TLS connections.
 
-# Lowercase spelling as seen on the wire -> canonical name used in the lists above.
-group_aliases:
-  "x25519": "x25519"
-  "curve25519": "x25519"
-  "x448": "x448"
-  "curve448": "x448"
-  "secp256r1": "secp256r1"
-  "prime256v1": "secp256r1"
-  "p-256": "secp256r1"
-  "secp384r1": "secp384r1"
-  "prime384v1": "secp384r1"
-  "p-384": "secp384r1"
-  "secp521r1": "p-521"
-  "p-521": "p-521"
-  "secp224r1": "secp224r1"
-  "mlkem512": "MLKEM512"
-  "mlkem768": "MLKEM768"
-  "mlkem1024": "MLKEM1024"
-  "x25519mlkem768": "X25519MLKEM768"
-  "secp256r1mlkem768": "SecP256r1MLKEM768"
-  "secp384r1mlkem1024": "SecP384r1MLKEM1024"
-  "ffdhe2048": "ffdhe2048"
-  "ffdhe3072": "ffdhe3072"
-  "ffdhe4096": "ffdhe4096"
-  "ffdhe6144": "ffdhe6144"
-  "ffdhe8192": "ffdhe8192"
-  "rsa_kx": "rsa_kx"
-  "anon_dh": "anon_dh"
-
-# IANA TLS supported-groups codepoints, used by the native ClientHello probe
-# (pqc_scan/tls_probe.py). Kept here so a new group needs no code change.
-# X25519MLKEM768 (0x11ec) and MLKEM1024 (0x0202) were confirmed empirically against live
-# servers. verify: MLKEM512 (0x0200) and MLKEM768 (0x0201) are from the registry and were
-# not observed in testing; confirm before relying on a negative result for those two.
-tls_groups:
-  secp224r1: 0x0015
-  secp256r1: 0x0017
-  secp384r1: 0x0018
-  p-521: 0x0019
-  x25519: 0x001d
-  x448: 0x001e
-  ffdhe2048: 0x0100
-  ffdhe3072: 0x0101
-  ffdhe4096: 0x0102
-  ffdhe6144: 0x0103
-  ffdhe8192: 0x0104
-  MLKEM512: 0x0200
-  MLKEM768: 0x0201
-  MLKEM1024: 0x0202
-  SecP256r1MLKEM768: 0x11eb
-  X25519MLKEM768: 0x11ec
-  SecP384r1MLKEM1024: 0x11ed
-
-# Real-world client profile for default negotiation, not an ISM classification.
-# Mirrors the OpenSSL 3.5 default offer order; capability enumeration still probes tls_groups.
-default_client_groups:
-  - X25519MLKEM768
-  - x25519
-  - secp256r1
-  - x448
-  - secp384r1
-  - p-521
-  - ffdhe2048
-  - ffdhe3072
+# Group spellings, TLS codepoints and the default client offer are facts about the wire,
+# not ISM positions. They live in common.yaml, shared by every profile.
 
 # Reported per host as pq_readiness, derived from the best group the host will negotiate.
 pq_readiness:
