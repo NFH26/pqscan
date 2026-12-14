@@ -29,7 +29,8 @@ gives the same score, band and findings as before. "Now" is under the ISM profil
 | Server that negotiates ML-KEM-512 | Band 3 "PQ capable", verdict "Quick fix" | Band 1 "Dated", verdict "Not ready". Score unchanged |
 | Certificate with an ML-DSA key | Key shown as `MLDSA87PublicKey`, classed REVIEW, counted as a classical certificate | `ML-DSA-87` APPROVED, `ML-DSA-65` TRANSITIONAL, `ML-DSA-44` NOT_APPROVED, not counted as classical. Scores unchanged |
 | DHE server whose prime the TLS library refuses (`weak_dh_parameters`) | Key exchange `unknown` | Key exchange `dhe-<bits>`, such as `dhe-1024`. Score and band unchanged |
-| TLS endpoint on ARIA-GCM or CAMELLIA-GCM | No finding about the cipher | `cipher_not_aes_gcm (ISM-1369)`, 20 confidentiality points where the score is not at the cap. Band unchanged |
+| TLS endpoint on ARIA-GCM or CAMELLIA-GCM | No finding about the cipher | `cipher_not_aes_gcm (ISM-1369)` and `symmetric_not_approved`, 60 confidentiality points where the score is not at the cap. Band unchanged |
+| TLS endpoint on ARIA or CAMELLIA in another mode (CBC) | `cipher_not_aes_gcm (ISM-1369)` | The same, and `symmetric_not_approved`, 40 more points where the score is not at the cap. Band unchanged |
 | IKE gateway on ChaCha20-Poly1305 with integrity `NONE` | `ipsec_no_integrity_without_aead (ISM-0998)`, band 0 "Unprotected" | `ipsec_integrity_none_not_allowed (ISM-0998)` in its place: the exchange is protected, and ISM-0998 allows `NONE` only with AES-GCM. `ipsec_encryption_not_aes_gcm (ISM-1771)` as before, band 1 "Dated" |
 | IKE gateway on AES-CCM with integrity `NONE` | No finding about integrity | `ipsec_integrity_none_not_allowed (ISM-0998)`. Score and band unchanged |
 | P-521 certificate, at level `S` or `TS` | `classification_curve_violation`, band 1 | No violation, band 2 where nothing else is behind. The inventory shows the curve as `p-521`, not `secp521r1` |
@@ -131,6 +132,10 @@ gives the same score, band and findings as before. "Now" is under the ISM profil
   "gcm" in the suite name, so any GCM suite passed. It now needs AES as well. A TLS endpoint
   on ARIA-GCM or CAMELLIA-GCM gets `cipher_not_aes_gcm` (ISM-1369). Before, nothing about its
   cipher was reported.
+- **ARIA and CAMELLIA are reported as not approved.** The ISM approves AES only (ISM-0471).
+  The ISM profile's table of symmetric ciphers did not name either, and a cipher the table
+  does not name raises no finding. A TLS endpoint on ARIA or CAMELLIA now gets
+  `symmetric_not_approved`.
 - **ChaCha20-Poly1305 counts as an AEAD in IKE.** An IKE gateway on
   `ENCR_CHACHA20_POLY1305` with integrity `NONE` was reported as having no integrity
   protection at all (`ipsec_no_integrity_without_aead`, band 0). The transform protects

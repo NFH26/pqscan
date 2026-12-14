@@ -230,3 +230,59 @@ def test_a_gcm_suite_that_is_not_aes_is_reported_as_not_aes_gcm(dummy_engine, su
     scorer.assign_readiness_band(finding)
     assert "cipher_not_aes_gcm (ISM-1369)" in finding.rule_findings
     assert finding.readiness_band == 1
+
+
+# --------------------------------------------------------------------------------------
+# ARIA and CAMELLIA are not approved symmetric algorithms under the ISM
+# --------------------------------------------------------------------------------------
+
+def _symmetric_findings(engine, suite: str, version: str = "TLSv1.2") -> list[str]:
+    from pqc_scan.models import HostFinding, Target
+    from pqc_scan.scoring import Scorer
+
+    finding = HostFinding(
+        target=Target(hostname="x.example"), service="tls", tls_version=version,
+        cipher_suite=suite, negotiated_group="secp384r1", pq_status="not_supported",
+    )
+    Scorer(engine).calculate_scores(finding, {}, engine)
+    return [item for item in finding.rule_findings if item.startswith("symmetric")]
+
+
+@pytest.mark.parametrize("suite", [
+    "ECDHE-ARIA256-GCM-SHA384", "ECDHE-ECDSA-ARIA128-GCM-SHA256", "ARIA256-GCM-SHA384",
+    "ECDHE-RSA-CAMELLIA256-SHA384", "CAMELLIA128-SHA", "DHE-RSA-CAMELLIA256-SHA",
+    "TLS_RSA_WITH_CAMELLIA_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_ARIA_256_GCM_SHA384",
+])
+def test_aria_and_camellia_are_reported_as_not_approved(dummy_engine, suite):
+    """The ISM approves AES only. Neither cipher was in the table, and a cipher the table
+    does not name raises no finding, so these endpoints were reported like AES ones."""
+    assert _symmetric_findings(dummy_engine, suite) == ["symmetric_not_approved"]
+
+
+@pytest.mark.parametrize(("suite", "version", "expected"), [
+    ("ECDHE-RSA-AES256-GCM-SHA384", "TLSv1.2", []),
+    ("TLS_AES_256_GCM_SHA384", "TLSv1.3", []),
+    ("ECDHE-RSA-AES128-GCM-SHA256", "TLSv1.2", ["symmetric_not_approved_after_2030"]),
+    ("TLS_AES_128_GCM_SHA256", "TLSv1.3", ["symmetric_not_approved_after_2030"]),
+    ("ECDHE-RSA-CHACHA20-POLY1305", "TLSv1.2", ["symmetric_not_approved"]),
+])
+def test_the_new_words_change_nothing_for_other_ciphers(dummy_engine, suite, version, expected):
+    assert _symmetric_findings(dummy_engine, suite, version) == expected
+
+
+def test_the_new_words_catch_only_aria_and_camellia_among_every_suite_openssl_knows(dummy_engine):
+    import ssl
+
+    from pqc_scan.scoring import cipher_match_name
+
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.set_ciphers("ALL:COMPLEMENTOFALL:@SECLEVEL=0")
+    caught = 0
+    for cipher in context.get_ciphers():
+        name = cipher_match_name(cipher["name"])
+        # OpenSSL's own description names the cipher: "Enc=ARIAGCM(256)", "Enc=Camellia(128)".
+        encryption = cipher["description"].split("Enc=")[1].split("(")[0].upper()
+        is_one = encryption.startswith(("ARIA", "CAMELLIA"))
+        assert (("aria" in name) or ("camellia" in name)) is is_one, cipher["name"]
+        caught += is_one
+    assert caught > 20

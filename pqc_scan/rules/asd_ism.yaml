@@ -329,7 +329,13 @@ tls:
     "NOT_APPROVED_AFTER_2030": ["aes128", "aes192"]
     # Quote every token. Bare `null` parses as a YAML null, which silently removed the
     # NULL-cipher check and let an unencrypted endpoint score better than a 3DES one.
-    "NOT_APPROVED": ["3des", "rc4", "null", "chacha20", "des", "export", "rc2", "idea", "seed"]
+    # "The only approved symmetric cryptographic algorithm is Advanced Encryption Standard."
+    # ISM-0471: "Only AACAs or high assurance cryptographic algorithms are used by
+    #  cryptographic equipment, applications and libraries."
+    # A cipher has to be named here to be reported: one that matches no word in this table
+    # raises no finding. ARIA and CAMELLIA were missing, so a TLS 1.2 endpoint on either was
+    # reported the same as one on AES.
+    "NOT_APPROVED": ["3des", "rc4", "null", "chacha20", "des", "export", "rc2", "idea", "seed", "aria", "camellia"]
     # No encryption at all. Scored separately because "weak cipher" and "no cipher" are not
     # the same finding: ISM-0469 requires an approved protocol for data in transit.
     "NO_ENCRYPTION": ["null", "export"]
