@@ -356,7 +356,7 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
         # The scorer also notes a curve that is not the ISM-preferred one (ISM-0474/0475).
         preferred_curve = rules.get("preferred_curve")
         leaf_curve = actual.get("leaf_curve")
-        if preferred_curve and leaf_curve not in (None, "?") and leaf_curve != preferred_curve:
+        if preferred_curve and leaf_curve not in (None, "?") and leaf_curve != normalize_group(preferred_curve):
             authentication += min(
                 weights["authentication"]["key_size"].get("below_preferred", 0),
                 weights["authentication"].get("informational_note_cap", 0),
@@ -366,7 +366,7 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
     if (
         engine.check_on("certificate.curves")
         and allowed_curves is not None and actual.get("leaf_curve") not in (None, "?")
-        and actual["leaf_curve"] not in allowed_curves
+        and actual["leaf_curve"] not in {normalize_group(curve) for curve in allowed_curves}
     ):
         authentication += weights["authentication"]["classification_curve_violation"]
     not_after = actual.get("leaf_not_after")

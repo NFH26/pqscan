@@ -114,6 +114,11 @@ gives the same score, band and findings as before. "Now" is under the ISM profil
   the suites OpenSSL's list adds. A server that answers with TLS 1.2 and RSA key transport is
   measured in full on every build: version, suite, `rsa_kx`, certificate chain and chain
   validation.
+- **A P-521 certificate is allowed at SECRET and TOP SECRET.** ISM-1763 and ISM-1764 allow
+  P-521. The certificate parser called the curve `secp521r1` and the rules call it `p-521`,
+  so the certificate got `classification_curve_violation` and band 1. A curve now has one
+  name, the one in `common.yaml`, whether it is a key exchange group or a certificate's
+  curve. The certificate inventory shows `p-521` where it showed `secp521r1`.
 
 ### Rule profile
 

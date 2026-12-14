@@ -1046,3 +1046,105 @@ def test_a_level_cannot_give_a_reference_that_is_not_text(rules_copy):
     )
     with pytest.raises(profile.ProfileError, match="key_size_below_minimum"):
         RuleEngine("asd_ism")
+
+
+# --------------------------------------------------------------------------------------
+# One name per curve
+# --------------------------------------------------------------------------------------
+
+def _scored_curve(level: str, curve: str, bits: int):
+    """A TLS 1.3 endpoint whose leaf certificate has an ECDSA key on this curve."""
+    from pqc_scan.models import CertificateData, HostFinding, Target
+    from pqc_scan.scoring import Scorer
+
+    engine = RuleEngine("asd_ism")
+    certificate = CertificateData(
+        subject_cn="leaf.example", issuer="CN=ca.example", sans=["leaf.example"],
+        not_before=datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+        not_after=datetime.datetime(2027, 1, 1, tzinfo=datetime.UTC),
+        pub_key_algo="ECDSA", pub_key_size=bits, pub_key_curve=curve,
+        sig_algo="ecdsa-with-SHA384", sig_hash="sha384", is_self_signed=False,
+        fingerprint_sha256="cd" * 32,
+        pub_key_classification=engine.classify_public_key("ECDSA"),
+        sig_classification=engine.classify_signature("ecdsa-with-SHA384"),
+    )
+    finding = HostFinding(
+        target=Target(hostname="leaf.example", classification=level), service="tls",
+        tls_version="TLSv1.3", cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+        pq_status="not_supported", certificate_fingerprints=[certificate.fingerprint_sha256],
+    )
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, {certificate.fingerprint_sha256: certificate}, engine)
+    scorer.assign_readiness_band(finding)
+    return finding
+
+
+def _violates(finding) -> bool:
+    return any(item.startswith("classification_curve_violation") for item in finding.rule_findings)
+
+
+@pytest.mark.parametrize("level", ["S", "TS"])
+@pytest.mark.parametrize("spelling", ["secp521r1", "p-521", "P-521"])
+def test_a_p521_certificate_is_allowed_at_secret_and_top_secret(level, spelling):
+    """ISM-1763 and ISM-1764 allow P-521. The certificate parser called the curve secp521r1
+    and the allowed list says p-521, so a P-521 certificate was flagged as a curve violation
+    and put in band 1."""
+    finding = _scored_curve(level, spelling, 521)
+    assert not _violates(finding)
+    assert finding.readiness_band == 2
+
+
+def test_a_curve_that_is_not_allowed_is_still_a_violation():
+    assert _violates(_scored_curve("TS", "secp256r1", 256))
+    assert _violates(_scored_curve("TS", "prime256v1", 256))
+    assert not _violates(_scored_curve("S", "prime256v1", 256))
+    assert _violates(_scored_curve("S", "secp256k1", 256))        # no alias: judged under its own name
+
+
+def test_the_preferred_curve_is_matched_under_any_of_its_names():
+    assert "curve_below_preferred (informational)" not in _scored_curve("OS", "P-384", 384).rule_findings
+    assert "curve_below_preferred (informational)" in _scored_curve("OS", "p-521", 521).rule_findings
+
+
+def test_a_profile_may_write_the_allowed_curve_under_either_name(rules_copy):
+    _rewrite(
+        rules_copy / "asd_ism.yaml",
+        '        allowed_curves: ["secp384r1", "p-521"]',
+        '        allowed_curves: ["P-384", "secp521r1"]',
+    )
+    assert not _violates(_scored_curve("TS", "secp521r1", 521))
+    assert not _violates(_scored_curve("TS", "secp384r1", 384))
+    assert _violates(_scored_curve("TS", "secp256r1", 256))
+
+
+def test_a_certificates_curve_gets_the_name_the_rules_use():
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    from pqc_scan.parsers import parse_certificate_pem
+
+    def curve_of(curve) -> str | None:
+        key = ec.generate_private_key(curve)
+        name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "curve.example")])
+        now = datetime.datetime.now(datetime.UTC)
+        certificate = (
+            x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+            .serial_number(1).not_valid_before(now).not_valid_after(now + datetime.timedelta(days=1))
+            .sign(key, hashes.SHA384())
+        )
+        pem = certificate.public_bytes(serialization.Encoding.PEM).decode("ascii")
+        return parse_certificate_pem(pem, RuleEngine("asd_ism")).pub_key_curve
+
+    assert curve_of(ec.SECP521R1()) == "p-521"
+    assert curve_of(ec.SECP384R1()) == "secp384r1"
+    assert curve_of(ec.SECP256R1()) == "secp256r1"
+    assert curve_of(ec.SECP256K1()) == "secp256k1"
+
+
+def test_one_name_for_a_group_or_curve():
+    assert profile.canonical_group("secp521r1") == profile.canonical_group("P-521") == "p-521"
+    assert profile.canonical_group("prime256v1") == "secp256r1"
+    assert profile.canonical_group("brainpoolP384r1") == "brainpoolP384r1"
+    assert profile.canonical_group(None) is None and profile.canonical_group("") == ""

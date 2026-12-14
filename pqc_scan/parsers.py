@@ -403,7 +403,9 @@ def _public_key_details(public_key: object) -> tuple[str, int | None, str | None
     if isinstance(public_key, rsa.RSAPublicKey):
         return "RSA", public_key.key_size, None
     if isinstance(public_key, ec.EllipticCurvePublicKey):
-        return "ECDSA", public_key.key_size, public_key.curve.name
+        # The curve under the name profiles use for it, the same name it has as a key
+        # exchange group: the library says secp521r1 where the rules say p-521.
+        return "ECDSA", public_key.key_size, profile.canonical_group(public_key.curve.name)
     # Ed25519 and Ed448 keys carry no key_size attribute at all, so reading one raised
     # AttributeError on every Ed25519 certificate. Both curves are fixed size.
     if isinstance(public_key, ed25519.Ed25519PublicKey):

@@ -442,6 +442,21 @@ def tls_group_codepoints() -> dict[str, int]:
     return {str(name): int(str(code), 16) for name, code in common()["tls_groups"].items()}
 
 
+def canonical_group(name: str | None) -> str | None:
+    """The one name a group or curve goes by, however it was spelled.
+
+    The same curve has several names: a TLS group registry says secp521r1, NIST says P-521,
+    OpenSSL says prime256v1 for another. common.yaml's group_aliases maps every spelling to
+    the name profiles use. A key exchange group has always gone through it. A certificate's
+    curve had not, so the same curve had one name as a group and another in a certificate,
+    and a rule written with one never matched the other. A name with no alias is returned
+    as it came.
+    """
+    if not name:
+        return name
+    return str(common()["group_aliases"].get(name.strip().lower(), name))
+
+
 def default_client_groups() -> list[str]:
     """The groups a real client offers, in its order."""
     return [str(name) for name in common()["default_client_groups"]]

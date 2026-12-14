@@ -6,7 +6,7 @@ import yaml
 from pqc_scan import schema
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name
-from pqc_scan.profile import is_post_quantum
+from pqc_scan.profile import canonical_group, is_post_quantum
 
 
 class Scorer:
@@ -620,6 +620,9 @@ class Scorer:
             auth_explanation.append(f"validation failures {val_failures} (+{capped_val})")
 
         leaf_cert = certs_map.get(finding.certificate_fingerprints[0]) if finding.certificate_fingerprints else None
+        # Curves are compared under one name each, so a rule that says p-521 matches a
+        # certificate recorded as secp521r1, and the other way round.
+        same_curve = canonical_group
         key_rules = engine.rules.get("key_sizes", {})
         key_weight = auth_weights.get("key_size", {})
         # Accumulated, then capped once at the end. Assigning here meant that when both the
@@ -639,7 +642,7 @@ class Scorer:
                 auth_explanation.append(f"key_size_below_preferred (informational) (+{points})")
                 finding.rule_findings.append("key_size_below_preferred (informational)")
             preferred_curve = rules.get("preferred_curve")
-            if preferred_curve and leaf_cert.pub_key_curve and leaf_cert.pub_key_curve != preferred_curve:
+            if preferred_curve and leaf_cert.pub_key_curve and same_curve(leaf_cert.pub_key_curve) != same_curve(preferred_curve):
                 points = key_weight.get("below_preferred", 0)
                 info_notes += points
                 auth_explanation.append(f"curve_below_preferred (informational) (+{points})")
@@ -649,7 +652,7 @@ class Scorer:
         if (
             engine.check_on("certificate.curves")
             and allowed_curves is not None and leaf_cert and leaf_cert.pub_key_curve
-            and leaf_cert.pub_key_curve not in allowed_curves
+            and same_curve(leaf_cert.pub_key_curve) not in {same_curve(curve) for curve in allowed_curves}
         ):
             points = auth_weights["classification_curve_violation"]
             auth_score += points
