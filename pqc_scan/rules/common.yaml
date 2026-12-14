@@ -177,10 +177,13 @@ cipher_families:
 
 # An IKEv2 encryption transform whose name contains one of these protects integrity itself
 # (AEAD), so integrity NONE beside it is correct.
-# verify: ENCR_CHACHA20_POLY1305 is AEAD too and is not listed. Adding it changes results.
+# ENCR_CHACHA20_POLY1305 (RFC 7634) is an AEAD like the GCM and CCM transforms: it must be
+# proposed with no separate integrity transform. Whether a standard accepts ChaCha20 is the
+# profile's business; that it protects integrity is a fact about the transform.
 ipsec_aead_markers:
   - "GCM"
   - "CCM"
+  - "CHACHA20_POLY1305"
 
 # Certificate key types that are post-quantum signature algorithms. A fact about the
 # algorithm, used to count how many hosts still serve only classical certificates.

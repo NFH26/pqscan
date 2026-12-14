@@ -223,3 +223,51 @@ def test_an_spi_longer_than_the_proposal_is_rejected():
     header = b"\x02" * 8 + b"\x03" * 8 + bytes([33, 0x20, 34, 0x20]) + struct.pack(">II", 0, 28 + len(sa))
     with pytest.raises(ValueError):
         _parse_response(header + sa, IKEObservation())
+
+
+# --------------------------------------------------------------------------------------
+# ChaCha20-Poly1305 is an AEAD
+# --------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize(("transform", "aead"), [
+    ("ENCR_AES_GCM_16", True), ("ENCR_AES_GCM_8", True), ("ENCR_AES_CCM_16", True),
+    ("ENCR_CHACHA20_POLY1305", True),
+    ("ENCR_AES_CBC", False), ("ENCR_AES_CTR", False), ("ENCR_3DES", False), ("ENCR_CAMELLIA_CBC", False),
+    ("ENCR_NULL", False), (None, False), ("", False),
+])
+def test_which_ike_transforms_protect_integrity_themselves(transform, aead):
+    from pqc_scan import profile
+
+    assert profile.is_aead_transform(transform) is aead
+
+
+def _banded(monkeypatch, observation):
+    finding = _finding(monkeypatch, observation)
+    scorer = Scorer()
+    scorer.assign_readiness_band(finding)
+    scorer.list_validation_failures(finding)
+    return finding
+
+
+def test_chacha20_poly1305_with_no_integrity_transform_is_not_called_unprotected(monkeypatch):
+    """It was: the AEAD list had only GCM and CCM, so NONE beside ChaCha20-Poly1305 was read
+    as an exchange with no integrity protection, a band 0 finding. RFC 7634 requires NONE
+    there, because the transform protects integrity itself."""
+    finding = _banded(monkeypatch, IKEObservation(
+        responded=True, version_major=2, encryption="ENCR_CHACHA20_POLY1305",
+        prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ECP_384",
+    ))
+    assert "ipsec_no_integrity_without_aead" not in finding.validation_failures
+    assert not any(item.startswith("ipsec_no_integrity_without_aead") for item in finding.rule_findings)
+    # The ISM still does not approve ChaCha20, and still asks for AES-GCM. That is band 1.
+    assert "ipsec_encryption_not_aes_gcm (ISM-1771)" in finding.rule_findings
+    assert (finding.readiness_band, finding.readiness_band_name) == (1, "Dated")
+
+
+def test_a_cipher_that_is_not_an_aead_with_no_integrity_transform_is_still_unprotected(monkeypatch):
+    finding = _banded(monkeypatch, IKEObservation(
+        responded=True, version_major=2, encryption="ENCR_AES_CBC",
+        prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ECP_384",
+    ))
+    assert "ipsec_no_integrity_without_aead" in finding.validation_failures
+    assert finding.readiness_band == 0

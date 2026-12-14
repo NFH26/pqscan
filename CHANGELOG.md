@@ -123,6 +123,12 @@ gives the same score, band and findings as before. "Now" is under the ISM profil
   "gcm" in the suite name, so any GCM suite passed. It now needs AES as well. A TLS endpoint
   on ARIA-GCM or CAMELLIA-GCM gets `cipher_not_aes_gcm` (ISM-1369). Before, nothing about its
   cipher was reported.
+- **ChaCha20-Poly1305 counts as an AEAD in IKE.** An IKE gateway on
+  `ENCR_CHACHA20_POLY1305` with integrity `NONE` was reported as having no integrity
+  protection at all (`ipsec_no_integrity_without_aead`, band 0). The transform protects
+  integrity itself, and RFC 7634 requires `NONE` beside it. The gateway is now band 1: the
+  ISM does not approve ChaCha20 and asks for AES-GCM (`ipsec_encryption_not_aes_gcm`,
+  ISM-1771).
 
 ### Rule profile
 
