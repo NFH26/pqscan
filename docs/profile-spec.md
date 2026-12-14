@@ -1,7 +1,8 @@
 # Profile contract
 
-Status: **draft 1, 2026-12-14, waiting for Nayef's approval.** No engine code follows this
-yet. Each part says which build step (E1 to E12, N1 to N3) makes it true.
+Status: **version 1, approved by Nayef on 2026-12-14.** Each part says which build step (E1 to
+E12, N1 to N3) makes it true. Until that step is merged, the part describes the target, not
+the code.
 
 A profile is one published crypto standard, written as data. This page is the contract
 between the engine (Core) and whoever writes a profile. If a profile follows it, the engine
@@ -102,6 +103,7 @@ user input or from a cache file.
 | `title` | yes | short name for reports, for example `"ASD ISM"` |
 | `rules_version` | yes | version of this rule file |
 | `source_document`, `source_url` | yes | what was read, and where |
+| `source_published` | no | when the source was published, as the source states it |
 | `last_reviewed` | yes | `"YYYY-MM-DD"` |
 | `levels` | yes | every assurance level a target may have, for example `["NC", "OS", "P", "S", "TS"]` or `["basic", "advanced"]` |
 | `default_level` | yes | the level used when a target names none |
@@ -176,16 +178,21 @@ level's tables put in place of the base ones.
 ```yaml
 levels:
   "TS":
-    key_sizes:
-      "ECDSA": {minimum_bits: 224, preferred_curve: "secp384r1", allowed_curves: ["secp384r1", "p-521"]}
+    certificates:
+      "leaf": {allowed_curves: ["secp384r1", "p-521"]}
 ```
 
 - A level replaces **whole tables**, never single entries. The unit is a top-level block,
   or one key down inside `tls`, `ssh`, `ipsec`, `certificates` and `key_sizes`.
+- **Levels do not inherit from each other.** Some standards let a lower level use the higher
+  level's items too (NCS-2 1-2: a basic target may use basic or advanced components). The
+  engine does not work that out. The lower level's table must list both sets itself.
 - A level with nothing to change is left out. It still has to be in `profile.levels`.
 - A target's level comes from the host file (`classification` column, or `level`), then
   `--level`, then `profile.default_level`. A level the profile does not list is an error.
 - In JSON the level stays in `target.classification`, so ISM output does not change.
+- One certificate can serve endpoints at different levels. The certificate inventory lists it
+  once, classified by the base tables. Scores and findings always use the target's level.
 
 ### 4.5 `checks` (E11)
 
@@ -207,7 +214,8 @@ left out is `"off"`. Reports list the checks that are off.
 | `tls.forward_secrecy` | `no_forward_secrecy`, `static_rsa_key_transport_accepted` | none | exists |
 | `tls.accepted_suites` | `unapproved_cipher_accepted` | `tls.symmetric` or `tls.cipher_suites` | exists (`--deep`) |
 | `tls.capability` | `capability_exceeds_default_negotiation` | none | exists |
-| `certificate.key_size` | `key_size_below_minimum`, `key_size_below_preferred`, `curve_below_preferred`, `classification_curve_violation` | `key_sizes` | exists; by role in N2 |
+| `certificate.key_size` | `key_size_below_minimum`, `key_size_below_preferred`, `curve_below_preferred` | `key_sizes` | exists; by role in N2 |
+| `certificate.curves` | `classification_curve_violation` | `certificates.<role>.allowed_curves` | exists for the leaf; other roles in N2 |
 | `certificate.milestones` | charged in the score only | `profile.milestones` | exists, optional in E7 |
 | `certificate.validity` | `certificate_validity_too_long` | `certificates.<role>.max_days` | N2 |
 | `ssh.version` | `ssh_version_not_approved` | `ssh.approved_protocol_versions` | exists |
@@ -228,17 +236,23 @@ certificate chain and every SSH and IPsec algorithm (`key_exchange_not_approved`
 (`no_tls_offered`, `null_or_export_cipher`, `broken_stream_cipher`, `obsolete_cipher`,
 `weak_dh_parameters`).
 
-Certificate roles for N2 are `leaf`, `intermediate` and `root`. Size and lifetime limits may
-differ by role:
+Certificate roles are `leaf`, `intermediate` and `root`. Size, curve and lifetime limits
+may differ by role (N2):
 
 ```yaml
 key_sizes:
   "RSA": {minimum_bits: 2048, by_role: {"root": {minimum_bits: 4096}}}
 certificates:
-  "leaf": {max_days: 398}
+  "leaf": {max_days: 398, allowed_curves: ["secp384r1"]}
 ```
 
 (The numbers above only show the shape. They are not from any standard.)
+
+**A role the scan did not see is "not observed", never a pass.** Servers usually do not send
+the root certificate. A rule for a role (key size, curve, lifetime) is judged only on
+certificates of that role that were actually received. If none was received, the report says
+the rule was not observed for that role. The same holds for an intermediate that is missing
+from the chain.
 
 ### 4.6 `controls` and the reference list (E3, E4)
 
@@ -295,14 +309,20 @@ Same three blocks as `scoring.yaml` today: `confidentiality`, `authentication`,
 - Bands come from evidence, never from the weighted score.
 - Milestone weights are needed only when `profile.milestones` exists.
 
-## 6. Self-test cases (E12)
+## 6. Self-test cases and the golden file (E12)
 
-Same format as `selftest.yaml`, with an optional `level` per case. `expect.readiness` uses
-the profile's own state names.
+**Self-test cases.** Same format as `selftest.yaml`, with an optional `level` per case.
+`expect.readiness` uses the profile's own state names.
 
 A profile's cases may use only host and port pairs that are already in `rules/selftest.yaml`.
 The offline check enforces it. That file is the full list of hosts PQScan will contact on
 its own.
+
+**Golden file.** Every profile has its own golden file, `tests/golden/<name>.json` with the
+HTML report beside it, built by `tools/golden.py` from the same fixed observations as the
+ISM one. It freezes that profile's results the way the ISM file freezes the ISM's. Core
+creates it when the profile first loads, and from then on a change needs the diff to be
+shown and agreed before the file is rewritten.
 
 ## 7. What `pqc selftest --offline` checks for every profile (E3)
 
@@ -321,12 +341,18 @@ its own.
 
 One profile per run. In order:
 
-1. `--profile`, by name or alias.
+1. `--profile`, by name or alias. It always wins, so `--profile asd_ism` gives ISM results
+   whatever the targets are.
 2. `PQSCAN_PROFILE`, or a saved first-run answer.
 3. `tld_hints`, only when every target in the run points to the same profile.
-4. The fallback in `common.yaml` (decision (b) in section 10).
+4. The fallback in `common.yaml`, which is `asd_ism`.
 
-The run prints which profile was used and why. The server's location is never used.
+- The run prints which profile was used and why. When a hint chose it, the line says so and
+  names the hint.
+- **An unknown name is an error.** A name in `--profile` or `PQSCAN_PROFILE` that is not an
+  installed profile or one of its aliases stops the run with the list of valid names. It
+  never falls back to another profile.
+- The server's location is never used.
 
 ## 9. Requests
 
@@ -342,31 +368,20 @@ Answer:                 (Core writes here: what was done, in which commit, or wh
 
 Core answers every request in that file. Nothing is settled in chat only.
 
-## 10. Open decisions
+## 10. Decisions (Nayef, 2026-12-14)
 
-**(a) The three ISM-shaped names** (`NOT_APPROVED_AFTER_2030`, `pure_pq_approved`,
-`hybrid_transitional`). Three ways:
+- **Names are profile data.** Classification and readiness names are declared by each
+  profile (section 4.2). The ISM keeps `NOT_APPROVED_AFTER_2030`, `pure_pq_approved` and
+  `hybrid_transitional`, so ISM JSON and CSV do not change. JSON values differ by profile;
+  the band (0 to 5) and the two scores mean the same across profiles, and `metadata.profile`
+  says which names apply.
+- **Three finding keys keep their ISM wording:** `classification_curve_violation`,
+  `cipher_not_aes_gcm` and `ipsec_encryption_not_aes_gcm`.
+- **`asd_ism` is the profile when none is given.** Top-level-domain hints stay, under the
+  rules in section 8.
+- **Quoting:** strings quoted, numbers and `true`/`false` bare, types checked at load.
 
-| Option | ISM output | NCS-2 output | Engine work |
-|---|---|---|---|
-| 1. Keep the names for all profiles, change labels only | unchanged | says `pure_pq_approved` for a hybrid and `..._AFTER_2030` where NCS-2 has no date. Not true | small |
-| 2. Rename to neutral names for all profiles | **JSON and CSV change** for every current user | true | medium |
-| 3. Names are profile data (section 4.2). ISM keeps its names | unchanged | true, in NCS-2's own words | larger, all in E6 |
-
-Recommendation: **option 3.** It is the only one that changes nothing for ISM users and
-says nothing false under NCS-2. Cost: JSON values differ by profile. The band (0 to 5) and
-the two scores stay the same across profiles, and `metadata.profile` says which names apply.
-
-Three finding keys also carry ISM words. `cipher_not_aes_gcm` and
-`ipsec_encryption_not_aes_gcm` show only when their checks are on. `classification_curve_violation`
-would also show under NCS-2, for a curve not allowed at the target's level; the word is odd
-there but not wrong. Recommendation: leave all three.
-
-**(b) The profile when none is given.** Recommendation: **`asd_ism`**, as today, and print
-one line saying so. Existing commands and CI jobs keep their results with no new flag. A
-first-run question cannot be the only way, because CI has no one to answer it.
-
-## 11. Differences from the build plan
+## 11. Differences from the build plan (accepted)
 
 - `tls_groups`, `group_aliases` and `default_client_groups` move to `common.yaml` (the plan
   allowed either). A profile asks for new codepoints by request.
