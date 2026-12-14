@@ -21,11 +21,11 @@ confidentiality:
 
   # Classification of the negotiated key exchange group, from asd_ism.yaml.
   key_exchange:
-    APPROVED: 0                        # pure ML-KEM-1024
-    TRANSITIONAL: 20                   # ML-KEM-768, and all PQ/traditional hybrids
-    REVIEW: 50
-    NOT_APPROVED_AFTER_2030: 80        # classical ECDH/DH, retires end of 2030
-    NOT_APPROVED: 100
+    "APPROVED": 0                        # pure ML-KEM-1024
+    "TRANSITIONAL": 20                   # ML-KEM-768, and all PQ/traditional hybrids
+    "REVIEW": 50
+    "NOT_APPROVED_AFTER_2030": 80        # classical ECDH/DH, retires end of 2030
+    "NOT_APPROVED": 100
 
   # Charged when the endpoint offers no post-quantum group at all.
   # NOTE: this depends on whether a PQ group was offered, NOT on the classification.
@@ -44,23 +44,23 @@ confidentiality:
     # Deliberately small. A non-TLS-1.3 endpoint already saturates on key exchange
     # alone, so the value of this item is the FINDING, not the number. Do not raise
     # the cap to make room for it.
-    tls_version_not_approved: 10
+    "tls_version_not_approved": 10
     # ISM-1369: "AES-GCM is used for encryption of TLS connections." Mandatory.
-    cipher_not_aes_gcm: 20
+    "cipher_not_aes_gcm": 20
     # AES-128 and AES-192 are not approved beyond 2030; ISM-1917 requires AES-256
     # support by 2030.
-    symmetric_not_approved_after_2030: 10
+    "symmetric_not_approved_after_2030": 10
     # AES is the only approved symmetric algorithm (ISM, approved algorithms section).
-    symmetric_not_approved: 40
+    "symmetric_not_approved": 40
     # ISM-0469: an approved protocol is used when encrypting data in transit. A NULL or
     # EXPORT cipher means there is no confidentiality at all, which has to outrank every
     # weak-but-real cipher; on its own it reaches the cap.
-    no_encryption: 100
+    "no_encryption": 100
     # ISM-0471. Offering a weak suite is a finding even when it is not the one negotiated,
     # because the client picks and an attacker is a client.
-    unapproved_cipher_accepted: 35
+    "unapproved_cipher_accepted": 35
     # ISM-1372 (ephemeral DH or ECDH) and ISM-1453 (Perfect Forward Secrecy).
-    no_forward_secrecy: 40
+    "no_forward_secrecy": 40
   # ISM-0471: "Only AACAs or high assurance cryptographic algorithms are used by
   # cryptographic equipment, applications and libraries." An endpoint that OFFERS an
   # unapproved algorithm will use it when a client asks, so offering one is itself a breach.
@@ -78,18 +78,18 @@ authentication:
 
   # Worst signature classification across the whole certificate chain, counted once.
   signature_algorithm:
-    APPROVED: 0                        # ML-DSA-87
-    TRANSITIONAL: 20                   # ML-DSA-65, not approved beyond 2030
-    REVIEW: 30
-    NOT_APPROVED_AFTER_2030: 50        # RSA and ECDSA signatures, retire end of 2030
-    NOT_APPROVED: 100                  # SHA-1, MD5, DSA, EdDSA, SLH-DSA, ML-DSA-44
+    "APPROVED": 0                        # ML-DSA-87
+    "TRANSITIONAL": 20                   # ML-DSA-65, not approved beyond 2030
+    "REVIEW": 30
+    "NOT_APPROVED_AFTER_2030": 50        # RSA and ECDSA signatures, retire end of 2030
+    "NOT_APPROVED": 100                  # SHA-1, MD5, DSA, EdDSA, SLH-DSA, ML-DSA-44
 
   # Worst hash in the chain, counted once. SHA-384 and SHA-512 are approved and score 0;
   # SHA-224 and SHA-256 are not approved beyond 2030.
   hashes:
-    APPROVED: 0
-    NOT_APPROVED_AFTER_2030: 10
-    NOT_APPROVED: 20
+    "APPROVED": 0
+    "NOT_APPROVED_AFTER_2030": 10
+    "NOT_APPROVED": 20
 
   # Certificate path validation failures (expired, hostname mismatch, untrusted root,
   # self-signed, incomplete chain). One penalty per distinct defect.
@@ -153,27 +153,27 @@ authentication:
 # encryption, an obsolete protocol or a plaintext service has no posture to rate.
 readiness_band:
   disqualifiers:
-    - no_tls_offered
-    - null_or_export_cipher
-    - broken_stream_cipher
-    - obsolete_cipher
-    - weak_dh_parameters
-    - ike_version_not_approved
-    - ipsec_no_integrity_without_aead
+    - "no_tls_offered"
+    - "null_or_export_cipher"
+    - "broken_stream_cipher"
+    - "obsolete_cipher"
+    - "weak_dh_parameters"
+    - "ike_version_not_approved"
+    - "ipsec_no_integrity_without_aead"
   disqualify_obsolete_protocol: true
   levels:
     5:
       name: "PQ approved"
       summary: "Negotiates a post-quantum key exchange ASD approves beyond 2030"
-      requires_readiness: [pure_pq_approved]
+      requires_readiness: ["pure_pq_approved"]
     4:
       name: "PQ in use"
       summary: "Negotiates a post-quantum key exchange today, on a transitional parameter set"
-      requires_readiness: [hybrid_transitional]
+      requires_readiness: ["hybrid_transitional"]
     3:
       name: "PQ capable"
       summary: "Supports a post-quantum key exchange but does not negotiate one"
-      requires_readiness: [classical_only]
+      requires_readiness: ["classical_only"]
       requires_pq_capability: true
     2:
       name: "Sound classical"
@@ -190,19 +190,19 @@ readiness_band:
       # about how current the protocol or algorithms are.
       # Any algorithm an SSH or IPsec endpoint lists as NOT_APPROVED also counts.
       blocked_by_findings:
-        - tls_version_not_approved            # ISM-1139, not TLS 1.3
-        - cipher_not_aes_gcm                  # ISM-1369
-        - symmetric_not_approved              # not AES
-        - no_forward_secrecy                  # ISM-1372, ISM-1453
-        - static_rsa_key_transport_accepted   # ISM-1372, ISM-1453
-        - unapproved_cipher_accepted          # ISM-0471
-        - unapproved_algorithm_offered        # ISM-0471
-        - key_exchange_not_approved           # ISM-0471
-        - signature_not_approved              # ISM-0471, e.g. SHA-1 in the chain
-        - key_size_below_minimum              # ISM-0472, 0474, 0475, 0476
-        - classification_curve_violation      # ISM-1761 to 1764
-        - ssh_version_not_approved            # ISM-1506
-        - ipsec_encryption_not_aes_gcm        # ISM-1771
+        - "tls_version_not_approved"            # ISM-1139, not TLS 1.3
+        - "cipher_not_aes_gcm"                  # ISM-1369
+        - "symmetric_not_approved"              # not AES
+        - "no_forward_secrecy"                  # ISM-1372, ISM-1453
+        - "static_rsa_key_transport_accepted"   # ISM-1372, ISM-1453
+        - "unapproved_cipher_accepted"          # ISM-0471
+        - "unapproved_algorithm_offered"        # ISM-0471
+        - "key_exchange_not_approved"           # ISM-0471
+        - "signature_not_approved"              # ISM-0471, e.g. SHA-1 in the chain
+        - "key_size_below_minimum"              # ISM-0472, 0474, 0475, 0476
+        - "classification_curve_violation"      # ISM-1761 to 1764
+        - "ssh_version_not_approved"            # ISM-1506
+        - "ipsec_encryption_not_aes_gcm"        # ISM-1771
     1:
       name: "Dated"
       summary: "Reachable and encrypted, but behind on protocol version or algorithms"

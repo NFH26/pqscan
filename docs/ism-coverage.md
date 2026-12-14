@@ -62,12 +62,12 @@ Answered from one unauthenticated, plaintext `IKE_SA_INIT` exchange.
 
 | Control | Requirement |
 |---|---|
-| ISM-0469, 0481 | Approved protocol for data in transit |
+| ISM-0469, ISM-0481 | Approved protocol for data in transit |
 | ISM-0471 | Only approved algorithms |
-| ISM-0472, 1759 | DH modulus size |
-| ISM-0474, 1761, 1762 | ECDH curves |
-| ISM-0475, 1763, 1764 | ECDSA curves |
-| ISM-0476, 1765 | RSA modulus size |
+| ISM-0472, ISM-1759 | DH modulus size |
+| ISM-0474, ISM-1761, ISM-1762 | ECDH curves |
+| ISM-0475, ISM-1763, ISM-1764 | ECDSA curves |
+| ISM-0476, ISM-1765 | RSA modulus size |
 | ISM-1446 | NIST SP 800-186 curves |
 | ISM-1766 | SHA-2 output size |
 | ISM-1917 | Support for ML-DSA-87, ML-KEM-1024, SHA-384, SHA-512, AES-256 by 2030 |
@@ -75,7 +75,7 @@ Answered from one unauthenticated, plaintext `IKE_SA_INIT` exchange.
 | ISM-1995 | ML-KEM-768 or ML-KEM-1024, preferably 1024 |
 | ISM-1996 | A hybrid has at least one approved half |
 | ISM-2073 | A post-quantum transition plan exists |
-| ISM-2082, 2083 | Cryptographic bill of materials — see [Output formats](outputs.md#cbom) |
+| ISM-2082, ISM-2083 | Cryptographic bill of materials — see [Output formats](outputs.md#cbom) |
 
 Certificate classification also applies the `classification_curve_rules` for the level you set
 per host (`NC`, `OS`, `P`, `S`, `TS`), because ASD sets different minimum curve strengths by
@@ -88,13 +88,13 @@ These are named in the rule profile and, for IPsec, printed in the report.
 
 | Control | Why not |
 |---|---|
-| ISM-0494, 0496 | IPsec mode and ESP/AH are settled in `IKE_AUTH`, which needs credentials |
+| ISM-0494, ISM-0496 | IPsec mode and ESP/AH are settled in `IKE_AUTH`, which needs credentials |
 | ISM-0498 | IKEv2 does not carry the SA lifetime in the SA payload; it is local policy |
 | ISM-1000 | Child SA Perfect Forward Secrecy appears only in `CREATE_CHILD_SA` |
-| ISM-0459, 1059, 2109 | Full disk encryption is a property of a volume, not a connection |
-| ISM-1796, 1797, 2050 | Code signing needs the artefact |
+| ISM-0459, ISM-1059, ISM-2109 | Full disk encryption is a property of a volume, not a connection |
+| ISM-1796, ISM-1797, ISM-2050 | Code signing needs the artefact |
 | ISM-0490 | S/MIME version is a message-format property |
-| ISM-1449, 0484, 0487, 0488, 0489 | SSH host configuration lives in `sshd_config`, not on the wire |
+| ISM-1449, ISM-0484, ISM-0487, ISM-0488, ISM-0489 | SSH host configuration lives in `sshd_config`, not on the wire |
 | ISM-1332 and neighbours | Wi-Fi needs a radio in monitor mode — a different product |
 | ISM-2163–2167 | MACsec runs at layer 2 on the local segment; a routed scanner cannot see it |
 | ISM-1321 | 802.1X requires being a supplicant on the wire |

@@ -19,13 +19,14 @@ from typing import Any
 
 import yaml
 
+from pqc_scan import profile as rule_files
+from pqc_scan import schema
 from pqc_scan.cbom import build_cbom
 from pqc_scan.models import CertificateData, Classification, HostFinding, Target
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.reporters import Reporter
 from pqc_scan.scoring import Scorer
 
-RULES = Path(__file__).resolve().parent / "rules"
 CLASSIFICATIONS = {c.value for c in Classification}
 
 
@@ -35,6 +36,8 @@ class CheckResult:
     name: str
     ok: bool
     detail: str = ""
+    # The profile the check was run for. Empty for a check that concerns no single profile.
+    profile: str = ""
 
 
 def _result(suite: str, name: str, problems: Iterable[str]) -> CheckResult:
@@ -43,55 +46,92 @@ def _result(suite: str, name: str, problems: Iterable[str]) -> CheckResult:
 
 
 # --------------------------------------------------------------------------------------
-# Rule profile integrity
+# Rule profile integrity. Every check here takes the name of the profile it examines.
 # --------------------------------------------------------------------------------------
 
-def _cited_controls() -> set[str]:
-    """Every ISM control number PQScan mentions anywhere in its rules or code."""
+def _rule_files(name: str) -> list[tuple[Path, str]]:
+    """The files that make up one profile, each with the schema it must follow."""
+    block = RuleEngine(name).rules["profile"]
+    files = [
+        (rule_files.RULES_DIR / f"{name}.yaml", "PROFILE"),
+        (rule_files.companion_path(block, "scoring"), "SCORING"),
+    ]
+    return files
+
+
+def _cited_references(name: str, pattern: re.Pattern[str]) -> set[str]:
+    """Every reference of this profile's standard that PQScan writes anywhere.
+
+    The profile's own files, the shared rule files, and the code. A reference in a comment
+    counts: a reader takes it as a citation whether or not a program reads it.
+    """
+    block = RuleEngine(name).rules["profile"]
+    paths = [path for path, _ in _rule_files(name)]
+    if (block.get("files") or {}).get("selftest"):
+        paths.append(rule_files.companion_path(block, "selftest"))
+    paths += [rule_files.RULES_DIR / "common.yaml", rule_files.RULES_DIR / "port_map.yaml"]
+    paths += sorted(Path(__file__).resolve().parent.glob("*.py"))
     found: set[str] = set()
-    root = Path(__file__).resolve().parent
-    for path in list(root.rglob("*.yaml")) + list(root.rglob("*.py")):
-        if path.name == "ism_controls.txt":
-            continue
-        found.update(re.findall(r"ISM-\d{4}", path.read_text(encoding="utf-8", errors="replace")))
+    for path in paths:
+        found.update(pattern.findall(path.read_text(encoding="utf-8", errors="replace")))
     return found
 
 
-def _known_controls() -> tuple[set[str], str]:
-    path = RULES / "ism_controls.txt"
-    if not path.exists():
-        return set(), "missing"
-    version = "unknown"
-    known: set[str] = set()
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.startswith("# catalog version:"):
-            version = line.split(":", 1)[1].strip()
-        elif line and not line.startswith("#"):
-            known.add(line.split("\t", 1)[0].strip())
-    return known, version
-
-
-def check_control_numbers() -> CheckResult:
-    """Every control PQScan cites must exist in ASD's published catalog.
+def check_references(name: str) -> CheckResult:
+    """Every reference PQScan cites must exist in the standard's own list.
 
     The ISM is reissued quarterly and control numbers are retired, so a citation that was
     right last quarter can silently stop being right. Reporting a client against a control
     that no longer exists is the kind of error that costs credibility rather than a rerun.
+    The same holds for any standard: its section numbers move between editions.
     """
-    known, version = _known_controls()
+    block = RuleEngine(name).rules["profile"]
+    pattern, known, list_name, version = rule_files.reference_list(block)
     if not known:
-        return CheckResult("rules", "ISM control numbers exist", False,
-                           "ism_controls.txt is missing; run tools/refresh_ism_controls.py")
-    cited = _cited_controls()
+        return CheckResult("rules", "reference numbers exist", False, f"{list_name} lists no references")
+    cited = _cited_references(name, pattern)
     unknown = sorted(cited - known)
-    detail = f"{len(unknown)} not in catalog {version}: {', '.join(unknown[:8])}" if unknown else ""
-    result = _result("rules", "ISM control numbers exist", [detail])
+    detail = f"{len(unknown)} not in {list_name}: {', '.join(unknown[:8])}" if unknown else ""
+    result = _result("rules", "reference numbers exist", [detail])
     if result.ok:
-        result.detail = f"{len(cited)} citations, all valid in ISM {version}"
+        edition = "" if version == "unknown" else f" (catalog {version})"
+        result.detail = f"{len(cited)} citations, all in {list_name}{edition}"
     return result
 
 
-def check_no_null_tokens() -> CheckResult:
+def check_rule_files(name: str) -> CheckResult:
+    """The profile's files follow the contract: known keys, right types, nothing written twice.
+
+    Loading already refuses a file that breaks these, so a failure here means the loader and
+    this check disagree. It also counts the entries marked `verify:`, so a reading of unclear
+    text is never forgotten.
+    """
+    problems: list[str] = []
+    marks = 0
+    for path, kind in _rule_files(name):
+        report = schema.check_file(path, getattr(schema, kind))
+        problems += [str(item) for item in report.problems]
+        marks += report.verify_marks
+    result = _result("rules", "rule files follow the contract", problems)
+    if result.ok and marks:
+        result.detail = f"{marks} entries marked verify: still to confirm against the source"
+    return result
+
+
+def check_strings_quoted(name: str) -> CheckResult:
+    """Every string in a rule file is written in quotes.
+
+    An unquoted name is one edit away from a YAML keyword: `no` is false, `on` is true,
+    `1.2` is a number and `null` is nothing at all. Quoting all of them means nobody has to
+    remember which are safe.
+    """
+    problems: list[str] = []
+    for path, kind in [*_rule_files(name), (rule_files.RULES_DIR / "common.yaml", "COMMON")]:
+        problems += [str(item) for item in schema.check_file(path, getattr(schema, kind)).unquoted]
+    return _result("rules", "every string is quoted", problems)
+
+
+def check_no_null_tokens(name: str) -> CheckResult:
     """No algorithm list may contain a YAML null.
 
     A bare `null` in a list parses as None, not the string "null". That silently disabled the
@@ -110,17 +150,17 @@ def check_no_null_tokens() -> CheckResult:
                 else:
                     walk(value, f"{path}[{index}]")
 
-    for name in ("asd_ism.yaml", "scoring.yaml", "common.yaml"):
-        walk(yaml.safe_load((RULES / name).read_text()), name)
+    for path in [*(path for path, _ in _rule_files(name)), rule_files.RULES_DIR / "common.yaml"]:
+        walk(yaml.safe_load(path.read_text(encoding="utf-8")), path.name)
     return _result("rules", "no YAML nulls in algorithm lists", problems)
 
 
-def check_classification_tables() -> CheckResult:
+def check_classification_tables(name: str) -> CheckResult:
     """Every classification bucket must be a name the scorer understands, with no duplicates."""
-    profile = yaml.safe_load((RULES / "asd_ism.yaml").read_text())
+    rules = RuleEngine(name).rules
     problems: list[str] = []
     for section in ("ssh", "ipsec", "tls"):
-        for category, table in (profile.get(section) or {}).items():
+        for category, table in (rules.get(section) or {}).items():
             if not isinstance(table, dict) or not table:
                 continue
             if not set(table).issubset(CLASSIFICATIONS | {"NO_ENCRYPTION"}):
@@ -155,7 +195,7 @@ def check_port_map_matches_probes() -> CheckResult:
     from pqc_scan.collectors import SUPPORTED_STARTTLS
     from pqc_scan.probes import PROBES
 
-    mapping = yaml.safe_load((RULES / "port_map.yaml").read_text()).get("ports", {})
+    mapping = yaml.safe_load((rule_files.RULES_DIR / "port_map.yaml").read_text()).get("ports", {})
     problems: list[str] = []
     for port, protocol in mapping.items():
         name = str(protocol)
@@ -210,14 +250,17 @@ def check_docs_and_metadata_agree() -> CheckResult:
     return result
 
 
-def check_coverage_doc_is_complete() -> CheckResult:
-    """Every control the tool cites must appear in the coverage page, and the README's count
-    must match it.
+def check_coverage_doc_is_complete(name: str) -> CheckResult:
+    """Every reference the tool cites must appear on the profile's coverage page.
 
-    The claim that sells this tool is that its findings carry ISM control numbers. A coverage
-    page that has quietly fallen behind the rule profile, or a headline count nobody can
-    reproduce by counting the table, undermines exactly that claim. This keeps them honest
-    without anyone having to remember.
+    The claim that sells this tool is that its findings carry the standard's own reference
+    numbers. A coverage page that has quietly fallen behind the rule profile, or a headline
+    count nobody can reproduce by counting the table, undermines exactly that claim. This
+    keeps them honest without anyone having to remember.
+
+    The page has a "## Measured" part and a "## Not observable" part. A reference the tool
+    cites has to be in one of them: listing what cannot be seen is as much the point as
+    listing what can.
     """
     root = Path(__file__).resolve().parent.parent
     # Not shipped in the wheel; see check_docs_and_metadata_agree for why this is skipped.
@@ -226,47 +269,46 @@ def check_coverage_doc_is_complete() -> CheckResult:
         result.detail = "installed; repository files not checked"
         return result
 
-    coverage = (root / "docs" / "ism-coverage.md").read_text(encoding="utf-8")
-    measured = coverage[coverage.index("## Measured"):coverage.index("## Not observable")]
-    documented: set[str] = set()
-    # "ISM-0474, 1761, 1762" is one row citing three controls.
-    for match in re.finditer(r"ISM-(\d+)((?:,\s*\d+)*)", measured):
-        documented.add(match.group(1))
-        documented.update(re.findall(r"\d+", match.group(2)))
+    block = RuleEngine(name).rules["profile"]
+    page = (block.get("files") or {}).get("coverage")
+    if not page or "/" in page or "\\" in page or ".." in page:
+        return CheckResult("rules", "coverage page matches the rules", False,
+                           "the profile names no coverage page (profile.files.coverage)")
+    path = root / "docs" / page
+    if not path.is_file():
+        return CheckResult("rules", "coverage page matches the rules", False, f"docs/{page} is missing")
+    coverage = path.read_text(encoding="utf-8")
+    if "## Measured" not in coverage or "## Not observable" not in coverage:
+        return CheckResult("rules", "coverage page matches the rules", False,
+                           f'docs/{page} needs a "## Measured" and a "## Not observable" part')
 
-    cited = set(re.findall(r"ISM-(\d+)", (RULES / "asd_ism.yaml").read_text(encoding="utf-8")))
-    for source in (root / "pqc_scan").glob("*.py"):
-        cited.update(re.findall(r"ISM-(\d+)", source.read_text(encoding="utf-8")))
-
-    # Controls the profile declares unobservable are cited in the code precisely to say they
-    # are not measured. Listing them as measured is the failure this check exists to prevent,
-    # so they are excluded rather than demanded.
-    unobservable = set(re.findall(r"ISM-(\d+):", (RULES / "asd_ism.yaml").read_text(encoding="utf-8")))
-    not_observable = coverage[coverage.index("## Not observable"):]
-    for match in re.finditer(r"ISM-(\d+)((?:,\s*\d+)*)", not_observable):
-        unobservable.add(match.group(1))
-        unobservable.update(re.findall(r"\d+", match.group(2)))
-
+    pattern, _, _, _ = rule_files.reference_list(block)
+    measured = set(pattern.findall(
+        coverage[coverage.index("## Measured"):coverage.index("## Not observable")]
+    ))
+    on_page = set(pattern.findall(coverage))
     problems = [
-        f"ISM-{number} is cited by the tool but missing from docs/ism-coverage.md"
-        for number in sorted(cited - documented - unobservable)
+        f"{reference} is cited by the tool but missing from docs/{page}"
+        for reference in sorted(_cited_references(name, pattern) - on_page)
     ]
-    claimed = re.search(r"\*\*(\d+) controls", (root / "README.md").read_text(encoding="utf-8"))
-    if claimed is None:
-        claimed = re.search(r"(\d+) controls across", (root / "README.md").read_text(encoding="utf-8"))
-    if claimed and int(claimed.group(1)) != len(documented):
-        problems.append(
-            f"README claims {claimed.group(1)} controls; the coverage page lists {len(documented)}"
-        )
+    # The README speaks for the profile a scan uses when none is named, so its count is
+    # checked against that profile's page only.
+    if name == RuleEngine().profile_name:
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        claimed = re.search(r"\*\*(\d+) controls", readme) or re.search(r"(\d+) controls across", readme)
+        if claimed and int(claimed.group(1)) != len(measured):
+            problems.append(
+                f"README claims {claimed.group(1)} controls; the coverage page lists {len(measured)}"
+            )
     result = _result("rules", "coverage page matches the rules", problems)
     if result.ok:
-        result.detail = f"{len(documented)} controls documented, all cited ones covered"
+        result.detail = f"{len(measured)} references measured, every cited one is on the page"
     return result
 
 
-def check_weights_complete() -> CheckResult:
+def check_weights_complete(name: str) -> CheckResult:
     """Every classification must have a weight, or scoring raises KeyError mid-scan."""
-    weights = RuleEngine().scoring
+    weights = RuleEngine(name).scoring
     problems: list[str] = []
     for axis, key in (("confidentiality", "key_exchange"), ("authentication", "signature_algorithm")):
         table = (weights.get(axis) or {}).get(key) or {}
@@ -281,7 +323,7 @@ def check_weights_complete() -> CheckResult:
     return _result("rules", "scoring weights are complete", problems)
 
 
-def check_remediation_coverage() -> CheckResult:
+def check_remediation_coverage(name: str) -> CheckResult:
     """Every classification that can be reported must have remediation advice to offer."""
     from pqc_scan.remediation import actions_for
 
@@ -292,7 +334,7 @@ def check_remediation_coverage() -> CheckResult:
         finding.pq_readiness = "classical_only"
         finding.pq_status = "not_supported"
         try:
-            actions_for(finding, RuleEngine())
+            actions_for(finding, RuleEngine(name))
         except Exception as error:
             problems.append(f"{value}: {type(error).__name__}: {error}")
     return _result("rules", "remediation advice resolves", problems)
@@ -302,8 +344,9 @@ def check_remediation_coverage() -> CheckResult:
 # Scoring invariants
 # --------------------------------------------------------------------------------------
 
-def _scored(**kwargs: Any) -> HostFinding:
-    engine = RuleEngine()
+def _scored(name: str | None = None, **kwargs: Any) -> HostFinding:
+    """One TLS endpoint, described by keyword, scored and banded under a profile."""
+    engine = RuleEngine(name) if name else RuleEngine()
     scorer = Scorer(engine)
     target = Target(
         hostname="x.example", port=443,
@@ -316,22 +359,35 @@ def _scored(**kwargs: Any) -> HostFinding:
     return finding
 
 
-def check_weaker_crypto_never_scores_better() -> CheckResult:
-    """The central invariant. If it can be violated, every number in the report is suspect."""
-    ladder = [
-        ("MLKEM1024", "TLSv1.3", "TLS_AES_256_GCM_SHA384"),
-        ("X25519MLKEM768", "TLSv1.3", "TLS_AES_256_GCM_SHA384"),
-        ("x25519", "TLSv1.3", "TLS_AES_256_GCM_SHA384"),
-        ("secp256r1", "TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"),
-    ]
+def check_weaker_crypto_never_scores_better(name: str) -> CheckResult:
+    """The central invariant. If it can be violated, every number in the report is suspect.
+
+    The ladder is read from the profile, not written here: one TLS group from each
+    classification, best first, all on TLS 1.3 with the same cipher. Each rung must score no
+    better than the one above it. The last rung puts a classical group on TLS 1.2 with a CBC
+    cipher, which must not score better than the same group on TLS 1.3.
+    """
+    engine = RuleEngine(name)
+    table = engine.rules.get("key_exchange_groups", {})
+    offered = set(rule_files.tls_group_codepoints())
+    ladder: list[tuple[str, str, str]] = []
+    for classification in sorted(Classification, key=lambda value: Scorer.SEVERITY[value]):
+        group = next((g for g in table.get(classification.value) or [] if g in offered), None)
+        if group:
+            ladder.append((group, "TLSv1.3", "TLS_AES_256_GCM_SHA384"))
+    classical = next((g for g, _, _ in ladder if not rule_files.is_post_quantum(g)), None)
+    if classical:
+        ladder.append((classical, "TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"))
     problems: list[str] = []
+    if len(ladder) < 2:
+        problems.append("the profile classifies too few TLS groups to compare")
     scores = []
     for group, version, cipher in ladder:
         finding = _scored(
-            negotiated_group=group, tls_version=version, cipher_suite=cipher,
-            pq_status="supported" if "MLKEM" in group else "not_supported",
+            name, negotiated_group=group, tls_version=version, cipher_suite=cipher,
+            pq_status="supported" if rule_files.is_post_quantum(group) else "not_supported",
         )
-        scores.append((group, finding.confidentiality_score))
+        scores.append((f"{group} on {version}", finding.confidentiality_score))
     for (stronger, high), (weaker, low) in itertools.pairwise(scores):
         if high is None or low is None:
             problems.append(f"{stronger} or {weaker} produced no score")
@@ -340,16 +396,16 @@ def check_weaker_crypto_never_scores_better() -> CheckResult:
     return _result("scoring", "stronger crypto always scores better", problems)
 
 
-def check_no_encryption_is_the_worst_case() -> CheckResult:
+def check_no_encryption_is_the_worst_case(name: str) -> CheckResult:
     """A NULL cipher must never outrank a weak-but-real one."""
     problems: list[str] = []
     null_cipher = _scored(
-        negotiated_group="secp256r1", tls_version="TLSv1.2",
+        name, negotiated_group="secp256r1", tls_version="TLSv1.2",
         cipher_suite="TLS_ECDHE_RSA_WITH_NULL_SHA", obsolete_tls_only=True,
         max_supported_tls="TLSv1.2",
     )
     triple_des = _scored(
-        negotiated_group="secp256r1", tls_version="TLSv1.2",
+        name, negotiated_group="secp256r1", tls_version="TLSv1.2",
         cipher_suite="TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA", obsolete_tls_only=True,
         max_supported_tls="TLSv1.2",
     )
@@ -361,13 +417,13 @@ def check_no_encryption_is_the_worst_case() -> CheckResult:
     return _result("scoring", "no encryption is the worst case", problems)
 
 
-def check_scores_stay_in_range() -> CheckResult:
+def check_scores_stay_in_range(name: str) -> CheckResult:
     """No combination may exceed the cap or go negative."""
     problems: list[str] = []
     for criticality in ("low", "medium", "high"):
         for lifetime in (0, 6, 20):
             finding = _scored(
-                negotiated_group="diffie-hellman-group1-sha1", tls_version="SSLv3",
+                name, negotiated_group="diffie-hellman-group1-sha1", tls_version="SSLv3",
                 cipher_suite="TLS_RSA_WITH_NULL_MD5", criticality=criticality,
                 data_lifetime_years=lifetime, obsolete_tls_only=True, max_supported_tls="SSLv3",
                 validation_failures=["expired", "self_signed", "hostname_mismatch"],
@@ -378,9 +434,9 @@ def check_scores_stay_in_range() -> CheckResult:
     return _result("scoring", "scores stay within 0-100", problems)
 
 
-def check_unmeasured_is_never_compliant() -> CheckResult:
+def check_unmeasured_is_never_compliant(name: str) -> CheckResult:
     """An endpoint we could not measure must never present as a pass."""
-    finding = _scored(negotiated_group="unknown", pq_status="not_determinable")
+    finding = _scored(name, negotiated_group="unknown", pq_status="not_determinable")
     problems: list[str] = []
     if finding.confidentiality_score is not None:
         problems.append(f"unmeasured endpoint scored {finding.confidentiality_score}")
@@ -391,7 +447,7 @@ def check_unmeasured_is_never_compliant() -> CheckResult:
     return _result("scoring", "unmeasured is never reported as compliant", problems)
 
 
-def check_band_ignores_criticality() -> CheckResult:
+def check_band_ignores_criticality(name: str) -> CheckResult:
     """The band describes the endpoint, so the CSV's criticality column must not move it.
 
     It used to: band 2 was a limit on the weighted score, so one server was "Sound classical"
@@ -404,7 +460,7 @@ def check_band_ignores_criticality() -> CheckResult:
         ("X25519MLKEM768", "TLSv1.3", "TLS_AES_128_GCM_SHA256"),
     ):
         bands = {
-            level: _scored(negotiated_group=group, tls_version=version, cipher_suite=cipher,
+            level: _scored(name, negotiated_group=group, tls_version=version, cipher_suite=cipher,
                            pq_status="not_supported" if "MLKEM" not in group else "supported",
                            criticality=level).readiness_band
             for level in ("low", "medium", "high")
@@ -414,18 +470,18 @@ def check_band_ignores_criticality() -> CheckResult:
     return _result("scoring", "the band does not depend on criticality", problems)
 
 
-def check_pqcmm_ordering() -> CheckResult:
+def check_pqcmm_ordering(name: str) -> CheckResult:
     """Readiness must never lower a band, and a broken endpoint must sit at 0."""
     problems: list[str] = []
-    hybrid = _scored(negotiated_group="X25519MLKEM768", tls_version="TLSv1.3",
+    hybrid = _scored(name, negotiated_group="X25519MLKEM768", tls_version="TLSv1.3",
                      cipher_suite="TLS_AES_128_GCM_SHA256", pq_status="supported")
-    classical = _scored(negotiated_group="x25519", tls_version="TLSv1.3",
+    classical = _scored(name, negotiated_group="x25519", tls_version="TLSv1.3",
                         cipher_suite="TLS_AES_128_GCM_SHA256", pq_status="not_supported")
     if (hybrid.readiness_band or 0) < (classical.readiness_band or 0):
         problems.append(
             f"hybrid banded {hybrid.readiness_band}, below classical at {classical.readiness_band}"
         )
-    broken = _scored(negotiated_group="x25519", tls_version="TLSv1.3",
+    broken = _scored(name, negotiated_group="x25519", tls_version="TLSv1.3",
                      cipher_suite="TLS_AES_256_GCM_SHA384",
                      validation_failures=["no_tls_offered"])
     if broken.readiness_band != 0:
@@ -437,9 +493,18 @@ def check_pqcmm_ordering() -> CheckResult:
 # Output artifacts
 # --------------------------------------------------------------------------------------
 
-def _sample() -> tuple[list[HostFinding], dict[str, CertificateData]]:
-    engine = RuleEngine()
+def _sample(name: str | None = None) -> tuple[list[HostFinding], dict[str, CertificateData]]:
+    engine = RuleEngine(name) if name else RuleEngine()
     scorer = Scorer(engine)
+
+    def ssh(category: str, algorithm: str) -> dict[str, Any]:
+        return {"name": algorithm, "classification": engine.classify_ssh(category, algorithm).value,
+                "in_use": False}
+
+    def ike(category: str, transform: str) -> dict[str, Any]:
+        return {"name": transform, "classification": engine.classify_ipsec(category, transform).value,
+                "in_use": True}
+
     certificate = CertificateData(
         fingerprint_sha256="a" * 64, subject_cn="example.gov.au", issuer="CN=Test CA",
         pub_key_algo="rsaEncryption", pub_key_size=2048, sig_algo="sha256WithRSAEncryption",
@@ -452,15 +517,13 @@ def _sample() -> tuple[list[HostFinding], dict[str, CertificateData]]:
                     certificate_fingerprints=["a" * 64]),
         HostFinding(target=Target(hostname="ssh.example", port=22), service="ssh",
                     version="SSH-2.0", negotiated_group="mlkem768x25519-sha256",
-                    algorithms={"key_exchange": [{"name": "mlkem768x25519-sha256",
-                                                  "classification": "TRANSITIONAL", "in_use": False}],
-                                "signature": [{"name": "rsa-sha2-512",
-                                               "classification": "NOT_APPROVED_AFTER_2030", "in_use": False}]}),
+                    algorithms={"key_exchange": [ssh("key_exchange", "mlkem768x25519-sha256")],
+                                "signature": [ssh("host_keys", "rsa-sha2-512")]}),
         HostFinding(target=Target(hostname="vpn.example", port=500), service="ipsec",
                     version="IKEv2", negotiated_group="ECP_384", cipher_suite="ENCR_AES_GCM_16",
-                    algorithms={"key_exchange": [{"name": "ECP_384", "classification": "TRANSITIONAL", "in_use": True}],
-                                "cipher": [{"name": "ENCR_AES_GCM_16", "classification": "APPROVED", "in_use": True}],
-                                "mac": [{"name": "NONE", "classification": "APPROVED", "in_use": True}]}),
+                    algorithms={"key_exchange": [ike("dh_groups", "ECP_384")],
+                                "cipher": [ike("encryption", "ENCR_AES_GCM_16")],
+                                "mac": [ike("integrity", "NONE")]}),
         HostFinding(target=Target(hostname="mail.example", port=0), service="domain",
                     version="domain", negotiated_group="n/a",
                     validation_failures=["spf_absent (ISM-0574)"]),
@@ -473,10 +536,10 @@ def _sample() -> tuple[list[HostFinding], dict[str, CertificateData]]:
     return findings, {"a" * 64: certificate}
 
 
-def check_outputs() -> list[CheckResult]:
+def check_outputs(name: str) -> list[CheckResult]:
     """Every output format must be produced and well formed, for every service type."""
-    findings, certificates = _sample()
-    engine = RuleEngine()
+    findings, certificates = _sample(name)
+    engine = RuleEngine(name)
     results: list[CheckResult] = []
     reporter = Reporter(
         findings, certificates, engine.profile_name, engine=engine,
@@ -553,9 +616,9 @@ def check_outputs() -> list[CheckResult]:
     return results
 
 
-def check_every_service_scores() -> CheckResult:
+def check_every_service_scores(name: str) -> CheckResult:
     """Each probe's output must survive scoring, so one protocol cannot break a whole scan."""
-    findings, _ = _sample()
+    findings, _ = _sample(name)
     problems: list[str] = []
     for finding in findings:
         if finding.not_testable_reason:
@@ -565,31 +628,46 @@ def check_every_service_scores() -> CheckResult:
     return _result("scoring", "every service type scores", problems)
 
 
-SUITES: dict[str, list[Callable[[], Any]]] = {
-    "rules": [
-        check_control_numbers, check_no_null_tokens, check_classification_tables,
-        check_weights_complete, check_remediation_coverage, check_port_map_matches_probes,
-        check_docs_and_metadata_agree,
-        check_coverage_doc_is_complete,
-    ],
-    "scoring": [
-        check_weaker_crypto_never_scores_better, check_no_encryption_is_the_worst_case,
-        check_scores_stay_in_range, check_unmeasured_is_never_compliant,
-        check_pqcmm_ordering, check_band_ignores_criticality, check_every_service_scores,
-    ],
-    "outputs": [check_outputs],
-}
+# Checks that concern no single profile.
+SHARED_CHECKS: list[Callable[[], Any]] = [check_port_map_matches_probes, check_docs_and_metadata_agree]
+
+# Checks run once for every profile in the rules folder, each given the profile's name. A new
+# profile is covered the moment its file exists; nothing here names one.
+PROFILE_CHECKS: list[Callable[[str], Any]] = [
+    check_rule_files, check_strings_quoted, check_references, check_no_null_tokens,
+    check_classification_tables, check_weights_complete, check_remediation_coverage,
+    check_coverage_doc_is_complete,
+    check_weaker_crypto_never_scores_better, check_no_encryption_is_the_worst_case,
+    check_scores_stay_in_range, check_unmeasured_is_never_compliant,
+    check_pqcmm_ordering, check_band_ignores_criticality, check_every_service_scores,
+    check_outputs,
+]
+
+
+def _run(check: Callable[..., Any], *arguments: str) -> list[CheckResult]:
+    try:
+        produced = check(*arguments)
+    except Exception as error:
+        return [CheckResult("?", check.__name__, False, f"{type(error).__name__}: {error}")]
+    return produced if isinstance(produced, list) else [produced]
 
 
 def run_offline_checks() -> list[CheckResult]:
+    """Every offline check, for every profile that is installed."""
     results: list[CheckResult] = []
-    for checks in SUITES.values():
-        for check in checks:
-            try:
-                produced = check()
-            except Exception as error:
-                results.append(CheckResult("?", check.__name__, False,
-                                           f"{type(error).__name__}: {error}"))
-                continue
-            results.extend(produced if isinstance(produced, list) else [produced])
+    for check in SHARED_CHECKS:
+        results.extend(_run(check))
+    names = rule_files.available_profiles()
+    if not names:
+        results.append(CheckResult("rules", "a profile is installed", False,
+                                   "no profile was found in the rules folder"))
+    for name in names:
+        for profile_check in PROFILE_CHECKS:
+            for result in _run(profile_check, name):
+                result.profile = name
+                # With one profile the name adds nothing. With two, it is the first thing
+                # a reader needs to know about a failing line.
+                if len(names) > 1:
+                    result.name = f"{result.name} [{name}]"
+                results.append(result)
     return results

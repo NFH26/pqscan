@@ -1,0 +1,297 @@
+"""What a rule file may contain, and a reader that refuses anything else.
+
+Three failures this exists to stop, all of which have happened or nearly happened here:
+
+- A bare `null` in a cipher list parsed as nothing at all and silently switched off the
+  no-encryption check. So every value is type-checked, and a name must be a string.
+- A misspelt key is read by nobody. The rule it was meant to set never runs and nothing
+  says so. So a key this file does not list stops the load.
+- A key written twice: YAML keeps the last one without a word. So a repeated key stops the
+  load too.
+
+The check works on the parsed YAML nodes, not on the loaded data, because only the nodes
+still know which line a value is on and whether it was written in quotes.
+
+Types stop the load (`problems`). Quoting is a writing rule, checked offline (`unquoted`): a
+string that happens to be safe without quotes today is one edit away from `no` or `1.2`.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+STR, INT, NUM, BOOL = "string", "whole number", "number", "true or false"
+
+_TAGS = {
+    "tag:yaml.org,2002:str": STR,
+    "tag:yaml.org,2002:int": INT,
+    "tag:yaml.org,2002:float": "decimal number",
+    "tag:yaml.org,2002:bool": BOOL,
+    "tag:yaml.org,2002:null": "null",
+    "tag:yaml.org,2002:timestamp": "date",
+}
+
+
+@dataclass(frozen=True)
+class Struct:
+    """A mapping with a fixed set of keys. The keys are this file format's own words."""
+
+    required: dict[str, Any]
+    optional: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Map:
+    """A mapping whose keys are names from the standard: algorithms, findings, levels."""
+
+    value: Any
+    key: str = STR
+
+
+@dataclass(frozen=True)
+class Seq:
+    item: Any
+
+
+@dataclass(frozen=True)
+class Found:
+    """One thing wrong with a rule file: where it is and what to do about it."""
+
+    file: str
+    line: int
+    path: str
+    message: str
+    # Where the offending scalar sits in the text, so a tool can fix it in place.
+    start: int = -1
+    end: int = -1
+
+    def __str__(self) -> str:
+        return f"{self.file}:{self.line} {self.path}: {self.message}"
+
+
+@dataclass
+class Report:
+    problems: list[Found] = field(default_factory=list)
+    unquoted: list[Found] = field(default_factory=list)
+    verify_marks: int = 0
+
+
+def _kind(node: yaml.Node) -> str:
+    if isinstance(node, yaml.MappingNode):
+        return "mapping"
+    if isinstance(node, yaml.SequenceNode):
+        return "list"
+    return _TAGS.get(node.tag, node.tag)
+
+
+def _fits(found: str, wanted: str) -> bool:
+    if wanted == NUM:
+        return found in (INT, "decimal number")
+    return found == wanted
+
+
+class _Walker:
+    def __init__(self, file: str):
+        self.file = file
+        self.report = Report()
+
+    def _problem(self, node: yaml.Node, path: str, message: str) -> None:
+        self.report.problems.append(Found(self.file, node.start_mark.line + 1, path, message))
+
+    def scalar(self, node: yaml.Node, wanted: str, path: str) -> None:
+        found = _kind(node)
+        if not isinstance(node, yaml.ScalarNode) or not _fits(found, wanted):
+            shown = f" ({node.value!r})" if isinstance(node, yaml.ScalarNode) else ""
+            hint = " Put it in quotes." if wanted == STR and isinstance(node, yaml.ScalarNode) else ""
+            self._problem(node, path, f"expected a {wanted}, found a {found}{shown}.{hint}")
+            return
+        if wanted == STR and node.style is None:
+            self.report.unquoted.append(Found(
+                self.file, node.start_mark.line + 1, path, f"{node.value!r} is not quoted",
+                node.start_mark.index, node.end_mark.index,
+            ))
+
+    def walk(self, node: yaml.Node, schema: Any, path: str) -> None:
+        if isinstance(schema, str):
+            self.scalar(node, schema, path)
+        elif isinstance(schema, Seq):
+            if not isinstance(node, yaml.SequenceNode):
+                self._problem(node, path, f"expected a list, found a {_kind(node)}")
+                return
+            for index, item in enumerate(node.value):
+                self.walk(item, schema.item, f"{path}[{index}]")
+        elif isinstance(schema, (Struct, Map)):
+            if not isinstance(node, yaml.MappingNode):
+                self._problem(node, path, f"expected a mapping, found a {_kind(node)}")
+                return
+            self.mapping(node, schema, path)
+        else:  # pragma: no cover - a mistake in a schema below, not in a rule file
+            raise TypeError(f"bad schema at {path}: {schema!r}")
+
+    def mapping(self, node: yaml.MappingNode, schema: Struct | Map, path: str) -> None:
+        seen: set[str] = set()
+        for key_node, value_node in node.value:
+            where = f"{path}.{key_node.value}" if path else str(key_node.value)
+            if not isinstance(key_node, yaml.ScalarNode):
+                self._problem(key_node, path, "a key must be a single value")
+                continue
+            if key_node.value in seen:
+                self._problem(key_node, where, "this key is written twice; YAML would keep only the last")
+                continue
+            seen.add(key_node.value)
+            if isinstance(schema, Map):
+                self.scalar(key_node, schema.key, where)
+                self.walk(value_node, schema.value, where)
+                continue
+            known = schema.required.get(key_node.value, schema.optional.get(key_node.value))
+            if known is None:
+                self._problem(key_node, where, "unknown key; nothing reads it, so it would do nothing")
+                continue
+            self.walk(value_node, known, where)
+        if isinstance(schema, Struct):
+            for missing in sorted(set(schema.required) - seen):
+                self._problem(node, f"{path}.{missing}" if path else missing, "required, but missing")
+
+
+def check_file(path: Path, schema: Any) -> Report:
+    """Check one rule file against its schema. Never raises on bad content: it reports it."""
+    walker = _Walker(path.name)
+    text = path.read_text(encoding="utf-8")
+    try:
+        root = yaml.compose(text)
+    except yaml.YAMLError as error:
+        mark = getattr(error, "problem_mark", None)
+        walker.report.problems.append(Found(
+            path.name, (mark.line + 1) if mark else 1, "", f"not valid YAML: {getattr(error, 'problem', error)}"
+        ))
+        return walker.report
+    if root is None:
+        walker.report.problems.append(Found(path.name, 1, "", "the file is empty"))
+        return walker.report
+    walker.walk(root, schema, "")
+    # `verify:` in a comment marks a reading of unclear text. Counted so none is forgotten.
+    walker.report.verify_marks = sum(
+        "verify:" in line.split("#", 1)[1] for line in text.splitlines() if "#" in line
+    )
+    return walker.report
+
+
+# --------------------------------------------------------------------------------------
+# The schemas. docs/profile-spec.md describes these in words; this is the enforced copy.
+# --------------------------------------------------------------------------------------
+
+# Classification name -> the algorithms in it.
+TABLE = Map(Seq(STR))
+_ADVICE = Struct({"priority": INT, "effort": STR, "action": STR, "why": STR})
+
+PROFILE = Struct(
+    required={
+        "profile": Struct(
+            required={
+                "spec": STR,
+                "name": STR,
+                "rules_version": STR,
+                "source_document": STR,
+                "source_url": STR,
+                "last_reviewed": STR,
+                "files": Struct({"scoring": STR}, {"selftest": STR, "coverage": STR}),
+                "references": Struct({"file": STR, "pattern": STR}),
+            },
+            optional={
+                "source_published": STR,
+                "milestones": Struct({"migration_started_by": STR, "transition_complete_by": STR}),
+            },
+        ),
+        "key_exchange_groups": TABLE,
+        "pq_readiness": Map(Seq(STR)),
+        "public_key_algorithms": Map(STR),
+        "signature_patterns": Seq(Struct({"pattern": STR, "classification": STR})),
+        "hashes": TABLE,
+        "remediation": Struct({"readiness": Map(_ADVICE), "findings": Map(_ADVICE)}),
+    },
+    optional={
+        "key_sizes": Map(Struct({}, {"minimum_bits": INT, "preferred_bits": INT, "preferred_curve": STR})),
+        "classification_curve_rules": Map(Struct({"allowed_curves": Seq(STR)}, {"preferred_curve": STR})),
+        "tls": Struct({}, {
+            "approved_versions": Seq(STR),
+            "required_cipher_family": STR,
+            "symmetric": TABLE,
+        }),
+        "ssh": Struct({}, {
+            "approved_protocol_versions": Seq(STR),
+            "ignore": Seq(STR),
+            "key_exchange": TABLE,
+            "host_keys": TABLE,
+            "ciphers": TABLE,
+            "macs": TABLE,
+        }),
+        "ipsec": Struct({}, {
+            "approved_versions": Seq(INT),
+            "not_observable": Map(STR),
+            "encryption": TABLE,
+            "prf": TABLE,
+            "integrity": TABLE,
+            "dh_groups": TABLE,
+        }),
+    },
+)
+
+_MULTIPLIER = Struct({"low": NUM, "medium": NUM, "high": NUM})
+
+SCORING = Struct({
+    "confidentiality": Struct({
+        "cap": INT,
+        "key_exchange": Map(INT),
+        "no_pq_group_offered": INT,
+        "data_lifetime_years": Struct({"5_to_10": INT, "over_10": INT}),
+        "protocol": Map(INT),
+        "unapproved_algorithm_offered": INT,
+        "unapproved_algorithm_cap": INT,
+        "criticality_multiplier": _MULTIPLIER,
+    }),
+    "authentication": Struct(
+        required={
+            "cap": INT,
+            "signature_algorithm": Map(INT),
+            "hashes": Map(INT),
+            "validation_failure_penalty": INT,
+            "validation_failure_cap": INT,
+            "obsolete_tls_penalty": INT,
+            "key_size": Struct({"below_minimum": INT, "below_preferred": INT}),
+            "informational_note_cap": INT,
+            "unapproved_algorithm_offered": INT,
+            "unapproved_algorithm_cap": INT,
+            "criticality_multiplier": _MULTIPLIER,
+        },
+        optional={
+            "not_after_2028": INT,
+            "not_after_2030": INT,
+            "classification_curve_violation": INT,
+        },
+    ),
+    "readiness_band": Struct({
+        "disqualifiers": Seq(STR),
+        "disqualify_obsolete_protocol": BOOL,
+        "levels": Map(
+            Struct({"name": STR, "summary": STR}, {
+                "requires_readiness": Seq(STR),
+                "requires_pq_capability": BOOL,
+                "blocked_by_findings": Seq(STR),
+            }),
+            key=INT,
+        ),
+    }),
+})
+
+COMMON = Struct({
+    "tls_groups": Map(STR),
+    "group_aliases": Map(STR),
+    "default_client_groups": Seq(STR),
+    "post_quantum_markers": Seq(STR),
+})
+
+# The contract versions this engine reads. See docs/profile-spec.md.
+SPEC_VERSIONS = ("1",)

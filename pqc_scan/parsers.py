@@ -2,7 +2,6 @@ import datetime
 import logging
 import re
 
-import yaml
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import dh, dsa, ec, ed448, ed25519, rsa
@@ -30,24 +29,16 @@ def cipher_match_name(cipher_suite: str | None) -> str:
 
 class RuleEngine:
     def __init__(self, profile_name: str = "asd_ism"):
-        rules_path = profile.RULES_DIR / f"{profile_name}.yaml"
-        with rules_path.open() as f:
-            data = yaml.safe_load(f)
-
-        req_keys = ['profile', 'signature_patterns', 'key_exchange_groups']
-        for k in req_keys:
-            if k not in data:
-                raise KeyError(f"Missing required key '{k}' in rules")
-        if "name" not in data["profile"]:
-            raise KeyError("Missing 'profile.name' in rules")
+        # Both files are checked against the contract before anything reads them: a wrong
+        # type, an unknown key or a missing block stops here, with the line it is on.
+        # Weights and band rules belong to the profile too: a second standard weighs things
+        # differently, so each profile names its own scoring file.
+        data, self.scoring = profile.load_profile(profile_name)
         if "milestones" not in data["profile"]:
             raise KeyError("Missing 'profile.milestones' in rules")
 
         self.profile_name = data["profile"]["name"]
         self.rules = data
-        # Weights and band rules belong to the profile too: a second standard weighs things
-        # differently, so each profile names its own scoring file.
-        self.scoring: dict = profile.load_yaml(profile.companion_path(data["profile"], "scoring"))
         milestones = data['profile']['milestones']
         start_date = milestones.get('migration_started_by') or milestones.get('transitional_deadline') or "2028-01-01"
         comp_date = milestones.get('transition_complete_by') or milestones.get('transitional_deadline') or "2030-01-01"
