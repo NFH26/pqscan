@@ -213,6 +213,28 @@ class RuleEngine:
             return self.classify_signature(certificate.sig_algo)
         return certificate.sig_classification or self.unknown_class
 
+    def check_on(self, check: str) -> bool:
+        """Does this profile run the check? A check the profile leaves out is off.
+
+        Asking about a check the engine does not have is a mistake in the code, so it raises
+        instead of answering "off": a misspelt id here would switch a rule off for everyone.
+        """
+        if check not in schema.CHECKS:
+            raise KeyError(f"no such check: {check}")
+        return self.rules["checks"].get(check) == "on"
+
+    def checks_off(self) -> list[str]:
+        """The checks the engine has that this profile does not run, in the engine's order.
+        Reports list them, so a requirement nobody looked at is never mistaken for one met."""
+        return [check for check in schema.CHECKS if not self.check_on(check)]
+
+    def in_required_family(self, protocol: str, cipher: str | None) -> bool:
+        """Is this cipher in the family the profile requires for the protocol?"""
+        key = "required_cipher_family" if protocol == "tls" else "required_encryption_family"
+        family = (self.rules.get(protocol) or {}).get(key) or ""
+        tokens = profile.cipher_family_tokens(family, protocol)
+        return all(token in (cipher or "") for token in tokens)
+
     def reference(self, key: str) -> str | None:
         """The standard's reference behind a finding, as the profile writes it, or None."""
         return self.rules.get("controls", {}).get(key)

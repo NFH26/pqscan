@@ -302,7 +302,9 @@ Authentication:
       excluded from the readiness percentages and listed under Issues.</li>
     <li><b>Certificate trust depends on the local trust store</b>, so validation findings reflect this
       scanner's view of the chain rather than that of any particular client.</li>
-  </ul>
+  </ul>{% if checks_off %}
+  <p><b>Not assessed under this profile:</b> {{ checks_off|join(", ") }}. The scanner can run these
+  checks, and this profile does not ask for them. A check that did not run is not a pass.</p>{% endif %}
 </div>
 
 <footer class="prose" style="margin-top:48px;padding-top:16px;border-top:1px solid var(--grid);font-size:12px">

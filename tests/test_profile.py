@@ -620,7 +620,10 @@ def test_a_profile_with_no_milestones_charges_nothing_for_expiry_dates(rules_cop
     text = path.read_text(encoding="utf-8")
     start = text.index("  milestones:\n")
     end = text.index("# ---", start)
-    path.write_text(text[:start] + "\n" + text[end:], encoding="utf-8")
+    text = text[:start] + "\n" + text[end:]
+    # A profile with no dates has nothing for the check to read, so it switches it off.
+    assert text.count('"certificate.milestones": "on"') == 1
+    path.write_text(text.replace('"certificate.milestones": "on"', '"certificate.milestones": "off"'), encoding="utf-8")
     scoring = rules_copy / "scoring.yaml"
     text = scoring.read_text(encoding="utf-8")
     start = text.index("  certificate_outlives:\n")
@@ -785,3 +788,161 @@ def test_the_list_of_profiles_follows_the_folder(rules_copy):
     assert profile.available_profiles() == ["asd_ism", "second"]
     (rules_copy / "second.yaml").unlink()
     assert profile.available_profiles() == ["asd_ism"]
+
+
+# --------------------------------------------------------------------------------------
+# A profile switches each check on or off
+# --------------------------------------------------------------------------------------
+
+def _switch(rules_copy, *checks: str, to: str = "off") -> None:
+    path = rules_copy / "asd_ism.yaml"
+    text = path.read_text(encoding="utf-8")
+    for check in checks:
+        assert text.count(f'"{check}": "on"') == 1, check
+        text = text.replace(f'"{check}": "on"', f'"{check}": "{to}"')
+    path.write_text(text, encoding="utf-8")
+
+
+def _weak_tls12(engine):
+    from pqc_scan.models import HostFinding
+    from pqc_scan.scoring import Scorer
+
+    finding = HostFinding(
+        target=Target(hostname="x.example"), tls_version="TLSv1.2",
+        cipher_suite="TLS_RSA_WITH_AES_128_CBC_SHA", negotiated_group="secp256r1",
+        pq_status="not_supported", groups_supported=["secp256r1", "X25519MLKEM768"],
+        best_supported_group="X25519MLKEM768",
+        accepted_cipher_suites=["TLS_RSA_WITH_3DES_EDE_CBC_SHA"],
+    )
+    Scorer(engine).calculate_scores(finding, {}, engine)
+    return finding
+
+
+def test_the_ism_runs_every_check_the_engine_has():
+    """So the ISM report lists nothing as not assessed, and stays as it was."""
+    engine = RuleEngine("asd_ism")
+    assert engine.checks_off() == []
+    keys = {engine.without_reference(item).split(":")[0] for item in _weak_tls12(engine).rule_findings}
+    assert keys == {
+        "tls_version_not_approved", "cipher_not_aes_gcm", "symmetric_not_approved_after_2030",
+        "no_forward_secrecy", "unapproved_cipher_accepted", "static_rsa_key_transport_accepted",
+        "capability_exceeds_default_negotiation",
+    }
+
+
+@pytest.mark.parametrize(("check", "gone"), [
+    ("tls.version", {"tls_version_not_approved"}),
+    ("tls.cipher_family", {"cipher_not_aes_gcm"}),
+    ("tls.symmetric", {"symmetric_not_approved_after_2030"}),
+    ("tls.forward_secrecy", {"no_forward_secrecy", "static_rsa_key_transport_accepted"}),
+    ("tls.accepted_suites", {"unapproved_cipher_accepted"}),
+    ("tls.capability", {"capability_exceeds_default_negotiation"}),
+])
+def test_a_check_that_is_off_raises_no_finding_and_costs_nothing(rules_copy, check, gone):
+    """A check the standard does not have is not a finding under that profile."""
+    before = _weak_tls12(RuleEngine("asd_ism"))
+    _switch(rules_copy, check)
+    engine = RuleEngine("asd_ism")
+    after = _weak_tls12(engine)
+
+    def keys(finding):
+        return {engine.without_reference(item).split(":")[0] for item in finding.rule_findings}
+
+    assert keys(before) - keys(after) == gone
+    assert engine.checks_off() == [check]
+    for key in gone:
+        assert key not in after.confidentiality_explanation
+
+
+def test_a_check_left_out_of_the_profile_is_off(rules_copy):
+    path = rules_copy / "asd_ism.yaml"
+    text = path.read_text(encoding="utf-8")
+    line = '  "tls.capability": "on"              # supports a stronger group than it negotiates\n'
+    assert text.count(line) == 1
+    path.write_text(text.replace(line, ""), encoding="utf-8")
+    assert RuleEngine("asd_ism").checks_off() == ["tls.capability"]
+
+
+@pytest.mark.parametrize(("old", "new", "expected"), [
+    ('"tls.version": "on" ', '"tls.versions": "on" ', "checks.tls.versions: the engine has no such check"),
+    ('"tls.version": "on" ', '"tls.version": "yes" ', 'checks.tls.version: must be "on" or "off"'),
+    ('"tls.version": "on" ', "\"tls.version\": on ", "checks.tls.version: expected a string, found a true or false"),
+    ('  approved_versions: ["TLSv1.3"]                      # ISM-1139\n', "",
+     "checks.tls.version is on but the profile has no tls.approved_versions"),
+    ('  required_cipher_family: "AES-GCM"', '  required_cipher_family: "AES-OCB"',
+     "'AES-OCB' is not a cipher family common.yaml defines for tls"),
+])
+def test_a_check_that_is_on_must_exist_and_have_what_it_reads(rules_copy, old, new, expected):
+    """A misspelt check would never run. One switched on without its parameters would judge
+    every host by an empty rule."""
+    _rewrite(rules_copy / "asd_ism.yaml", old, new)
+    assert expected in _load_error(rules_copy)
+
+
+def test_a_check_that_is_on_must_have_its_weight(rules_copy):
+    _rewrite(rules_copy / "scoring.yaml", '    "tls_version_not_approved": 10\n', "")
+    assert "checks.tls.version is on but the scoring file has no confidentiality.protocol.tls_version_not_approved" in _load_error(rules_copy)
+
+
+def test_asking_about_a_check_the_engine_does_not_have_is_a_bug_not_an_off():
+    with pytest.raises(KeyError):
+        RuleEngine("asd_ism").check_on("tls.verison")
+
+
+def test_domain_checks_that_are_off_are_not_looked_up_or_reported(rules_copy, monkeypatch):
+    """A standard with no email controls sends no mail-related DNS queries, and a domain row
+    reports only what the profile asks about."""
+    import asyncio
+
+    from pqc_scan import probes
+    from pqc_scan.domain_probe import DomainObservation
+
+    _switch(rules_copy, "domain.spf", "domain.dmarc", "domain.dkim", "domain.mta_sts")
+    engine = RuleEngine("asd_ism")
+    asked = []
+
+    async def observe(domain, timeout, wanted=None):
+        asked.append(wanted)
+        return DomainObservation(domain=domain, observed={"hsts"})
+
+    monkeypatch.setattr(probes, "probe_domain", observe)
+    target = Target(hostname="example.test", port=0, protocol="domain")
+    finding = asyncio.run(probes.probe_domain_target(target, probes.ProbeContext(engine=engine)))
+    assert asked == [{"hsts"}]
+    assert finding.rule_findings == ["hsts_absent (ISM-1424)"]
+
+
+def test_the_domain_probe_sends_only_the_lookups_that_are_wanted(monkeypatch):
+    import asyncio
+
+    from pqc_scan import domain_probe
+
+    looked_up = []
+
+    async def resolve(name, timeout=5.0, server=None):
+        looked_up.append(name)
+        return []
+
+    async def no_site(domain, timeout):
+        return None, None, False
+
+    monkeypatch.setattr(domain_probe, "resolve_txt", resolve)
+    monkeypatch.setattr(domain_probe, "_fetch_hsts", no_site)
+    observation = asyncio.run(domain_probe.probe_domain("example.test", 1.0, {"hsts"}))
+    assert looked_up == []
+    # Nothing was observed, so the domain is not measured. It must not read as a clean one.
+    assert observation.not_testable_reason == "site_unreachable"
+
+    looked_up.clear()
+    asyncio.run(domain_probe.probe_domain("example.test", 1.0, {"spf"}))
+    assert looked_up == ["example.test"]
+
+
+def test_the_report_lists_checks_that_did_not_run(rules_copy, tmp_path):
+    """A requirement nobody looked at must never be read as one that was met."""
+    html, _, _, _ = _one_finding_report(RuleEngine("asd_ism"), tmp_path / "all")
+    assert "Not assessed under this profile" not in html
+
+    _switch(rules_copy, "domain.spf", "tls.capability")
+    html, _, _, _ = _one_finding_report(RuleEngine("asd_ism"), tmp_path / "some")
+    assert "<b>Not assessed under this profile:</b> tls.capability, domain.spf." in html

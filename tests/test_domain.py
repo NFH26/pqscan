@@ -51,7 +51,7 @@ def _score(observation: DomainObservation, monkeypatch, criticality="medium"):
     if not observation.observed and not observation.not_testable_reason:
         # These fixtures describe domains whose lookups all succeeded.
         observation.observed = set(ALL_OBSERVED)
-    async def fake(domain, timeout):
+    async def fake(domain, timeout, wanted=None):
         return observation
 
     monkeypatch.setattr("pqc_scan.probes.probe_domain", fake)

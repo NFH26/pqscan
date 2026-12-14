@@ -162,10 +162,11 @@ class Scorer:
                 f"encryption {finding.cipher_suite} -> {cipher}{engine.cited('ipsec_encryption')} (+{points})"
             )
         if engine.cite("ipsec_encryption_not_aes_gcm") in finding.rule_findings:
-            points = conf_weights["protocol"].get("cipher_not_aes_gcm", 0)
+            points = conf_weights["protocol"]["cipher_not_aes_gcm"]
+            family = engine.rules["ipsec"]["required_encryption_family"]
             conf_score += points
             conf_explanation.append(
-                f"encryption is not AES-GCM{engine.cited('ipsec_encryption_not_aes_gcm')} (+{points})"
+                f"encryption is not {family}{engine.cited('ipsec_encryption_not_aes_gcm')} (+{points})"
             )
 
         # Readiness is about post-quantum, and for IPsec the classification table cannot
@@ -338,28 +339,36 @@ class Scorer:
         tls_rules = engine.rules.get("tls", {})
         protocol_weights = conf_weights.get("protocol", {})
         confidentiality_findings: list[tuple[str, int]] = []
-        if finding.tls_version and finding.tls_version not in tls_rules.get("approved_versions", []):
-            confidentiality_findings.append((engine.cite("tls_version_not_approved"), protocol_weights.get("tls_version_not_approved", 0)))
+        # Each check below runs only if the profile switches it on. A check that is off
+        # raises no finding and costs no points; the report lists it as not assessed.
+        if (
+            engine.check_on("tls.version")
+            and finding.tls_version and finding.tls_version not in tls_rules["approved_versions"]
+        ):
+            confidentiality_findings.append((engine.cite("tls_version_not_approved"), protocol_weights["tls_version_not_approved"]))
         cipher_name = cipher_match_name(finding.cipher_suite)
         symmetric = tls_rules.get("symmetric", {})
-        if cipher_name and "gcm" not in cipher_name:
-            confidentiality_findings.append((engine.cite("cipher_not_aes_gcm"), protocol_weights.get("cipher_not_aes_gcm", 0)))
+        if engine.check_on("tls.cipher_family") and cipher_name and not engine.in_required_family("tls", cipher_name):
+            confidentiality_findings.append((engine.cite("cipher_not_aes_gcm"), protocol_weights["cipher_not_aes_gcm"]))
         # A cipher in the profile's best classification is clean. Any other classification is
         # a finding named after it: `symmetric_not_approved_after_2030` under the ISM. The
         # name is built from the profile's word, so another standard's reads in its own.
-        for classification in engine.classes[1:]:
+        for classification in engine.classes[1:] if engine.check_on("tls.symmetric") else []:
             if any(token and token in cipher_name for token in symmetric.get(classification, [])):
                 key = f"symmetric_{classification.lower()}"
                 confidentiality_findings.append((engine.cite(key), protocol_weights[key]))
-        if any(token and token in cipher_name for token in symmetric.get(schema.NO_ENCRYPTION, [])):
+        if engine.check_on("tls.symmetric") and any(
+            token and token in cipher_name for token in symmetric.get(schema.NO_ENCRYPTION, [])
+        ):
             # Nothing weaker exists, so this alone must reach the cap.
-            confidentiality_findings.append((engine.cite("no_encryption"), protocol_weights.get("no_encryption", 0)))
+            confidentiality_findings.append((engine.cite("no_encryption"), protocol_weights["no_encryption"]))
         if (
-            cipher_name
+            engine.check_on("tls.forward_secrecy")
+            and cipher_name
             and finding.tls_version != "TLSv1.3"
             and not any(token in cipher_name for token in ("ecdhe", "dhe"))
         ):
-            confidentiality_findings.append((engine.cite("no_forward_secrecy"), protocol_weights.get("no_forward_secrecy", 0)))
+            confidentiality_findings.append((engine.cite("no_forward_secrecy"), protocol_weights["no_forward_secrecy"]))
         # What the server ACCEPTS, not just what it prefers. A downgrade attack does not ask
         # the server for its favourite suite.
         accepted = [cipher_match_name(name) for name in finding.accepted_cipher_suites]
@@ -373,20 +382,20 @@ class Scorer:
             name for name in accepted
             if any(token and token in name for token in weak_tokens)
         })
-        if weak_accepted:
+        if engine.check_on("tls.accepted_suites") and weak_accepted:
             confidentiality_findings.append((
                 f"{engine.cite('unapproved_cipher_accepted')}: {len(weak_accepted)} suite(s)",
-                protocol_weights.get("unapproved_cipher_accepted", 0),
+                protocol_weights["unapproved_cipher_accepted"],
             ))
         # ISM-1372 and ISM-1453: RSA key transport carries no forward secrecy. A server can
         # prefer ECDHE and still accept a static-RSA suite, which defeats both controls.
-        if any(
+        if engine.check_on("tls.forward_secrecy") and any(
             name.startswith("tls_rsa_with") or "_rsa_export_" in name
             for name in accepted
         ):
             confidentiality_findings.append((
                 engine.cite("static_rsa_key_transport_accepted"),
-                protocol_weights.get("no_forward_secrecy", 0),
+                protocol_weights["no_forward_secrecy"],
             ))
         for name, _ in confidentiality_findings:
             if name not in finding.rule_findings:
@@ -394,7 +403,10 @@ class Scorer:
         # Only a STRONGER capability is a finding. ffdhe2048 and x25519 are both
         # NOT_APPROVED_AFTER_2030, so "supports ffdhe2048 as well as x25519" tells a reader
         # nothing and previously produced misleading advice.
-        if finding.best_supported_group and finding.best_supported_group != finding.negotiated_group:
+        if (
+            engine.check_on("tls.capability")
+            and finding.best_supported_group and finding.best_supported_group != finding.negotiated_group
+        ):
             best = engine.preference(engine.classify_key_exchange(finding.best_supported_group))
             current = engine.preference(engine.classify_key_exchange(finding.negotiated_group))
             if best < current:
@@ -543,7 +555,10 @@ class Scorer:
             auth_explanation.append(f"worst hash in chain: {worst_hash} (+{hash_points})")
 
         leaf_cert = certs_map.get(finding.certificate_fingerprints[0])
-        outlived = engine.outlived_milestone(leaf_cert.not_after) if leaf_cert else None
+        outlived = (
+            engine.outlived_milestone(leaf_cert.not_after)
+            if leaf_cert and engine.check_on("certificate.milestones") else None
+        )
         if outlived:
             charge = auth_weights["certificate_outlives"][outlived]
             auth_score += charge["points"]
@@ -570,7 +585,7 @@ class Scorer:
         # key size and the curve were below preferred, only the second counted - while the
         # explanation printed both, so the breakdown did not add up to the score.
         info_notes = 0
-        if leaf_cert and leaf_cert.pub_key_algo in key_rules:
+        if engine.check_on("certificate.key_size") and leaf_cert and leaf_cert.pub_key_algo in key_rules:
             rules = key_rules[leaf_cert.pub_key_algo]
             if leaf_cert.pub_key_size is not None and leaf_cert.pub_key_size < rules.get("minimum_bits", 0):
                 points = key_weight.get("below_minimum", 0)
@@ -590,8 +605,12 @@ class Scorer:
                 finding.rule_findings.append("curve_below_preferred (informational)")
         # Curves the leaf may use at this level. Absent means the level sets no limit.
         allowed_curves = ((engine.rules.get("certificates") or {}).get("leaf") or {}).get("allowed_curves")
-        if allowed_curves is not None and leaf_cert and leaf_cert.pub_key_curve and leaf_cert.pub_key_curve not in allowed_curves:
-            points = auth_weights.get("classification_curve_violation", 0)
+        if (
+            engine.check_on("certificate.curves")
+            and allowed_curves is not None and leaf_cert and leaf_cert.pub_key_curve
+            and leaf_cert.pub_key_curve not in allowed_curves
+        ):
+            points = auth_weights["classification_curve_violation"]
             auth_score += points
             auth_explanation.append(f"{engine.cite('classification_curve_violation')} (+{points})")
             finding.rule_findings.append(engine.cite("classification_curve_violation"))

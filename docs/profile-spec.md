@@ -211,7 +211,13 @@ checks:
 ```
 
 A check that is `"on"` must have its parameters and its weight, or the load stops. A check
-left out is `"off"`. Reports list the checks that are off.
+left out is `"off"`. Reports list the checks that are off, under "Not assessed under this
+profile". A check id the engine does not have stops the load, so a check that arrives in a
+later step (N1 to N3 below) can be switched on only once that step is merged.
+
+A domain check that is off sends no lookup at all. A family named by
+`tls.required_cipher_family` or `ipsec.required_encryption_family` must be one that
+`common.yaml` defines under `cipher_families`.
 
 | Check | Findings | Parameters | Step |
 |---|---|---|---|

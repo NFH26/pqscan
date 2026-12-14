@@ -439,6 +439,32 @@ ssh:
       - "none"
 
 # ---------------------------------------------------------------------------
+# Checks
+# ---------------------------------------------------------------------------
+# Which of the engine's checks run under this profile. A check that is "on" must have its
+# parameters and its weights, or the file does not load. A check left out is off, and reports
+# list the checks that are off as not assessed. The ISM has a control behind every one.
+checks:
+  "tls.version": "on"                 # ISM-1139
+  "tls.cipher_family": "on"           # ISM-1369
+  "tls.symmetric": "on"               # approved symmetric algorithms; ISM-0469 for no encryption
+  "tls.forward_secrecy": "on"         # ISM-1372, ISM-1453
+  "tls.accepted_suites": "on"         # ISM-0471
+  "tls.capability": "on"              # supports a stronger group than it negotiates
+  "certificate.key_size": "on"        # ISM-0472, ISM-0474, ISM-0475, ISM-0476
+  "certificate.curves": "on"          # ISM-1761 to ISM-1764, at S and TS
+  "certificate.milestones": "on"      # the 2028 and 2030 dates
+  "ssh.version": "on"                 # ISM-1506
+  "ipsec.version": "on"               # ISM-1233
+  "ipsec.encryption_family": "on"     # ISM-1771
+  "ipsec.integrity": "on"             # ISM-0998
+  "domain.spf": "on"                  # ISM-0574, ISM-1183
+  "domain.dmarc": "on"                # ISM-1540
+  "domain.dkim": "on"                 # ISM-0861
+  "domain.mta_sts": "on"              # ISM-1589
+  "domain.hsts": "on"                 # ISM-1424
+
+# ---------------------------------------------------------------------------
 # Controls
 # ---------------------------------------------------------------------------
 # The ISM control behind each finding. The code emits only the finding key on the left; the
@@ -665,6 +691,7 @@ text:
 # appears only in CREATE_CHILD_SA.
 ipsec:
   approved_versions: [2]                # ISM-1233: IKE version 2 is used
+  required_encryption_family: "AES-GCM"   # ISM-1771: "preferably ENCR_AES_GCM_16"
 
   not_observable:
     "ISM-0494": "Tunnel vs transport mode is negotiated in IKE_AUTH, which requires credentials."

@@ -299,17 +299,22 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
         if not pq_offered:
             base += weights["confidentiality"]["no_pq_group_offered"]
         tls_version = actual.get("tls_version")
-        if tls_version not in tls_rules.get("approved_versions", []):
-            base += protocol_weights.get("tls_version_not_approved", 0)
+        # The same switches the scanner obeys: a check the profile has off is not charged.
+        if engine.check_on("tls.version") and tls_version not in tls_rules["approved_versions"]:
+            base += protocol_weights["tls_version_not_approved"]
         cipher_name = cipher_match_name(str(actual.get("cipher_suite", "")))
         symmetric = tls_rules.get("symmetric", {})
-        if cipher_name and "gcm" not in cipher_name:
-            base += protocol_weights.get("cipher_not_aes_gcm", 0)
-        for classification in engine.classes[1:]:
+        if engine.check_on("tls.cipher_family") and cipher_name and not engine.in_required_family("tls", cipher_name):
+            base += protocol_weights["cipher_not_aes_gcm"]
+        for classification in engine.classes[1:] if engine.check_on("tls.symmetric") else []:
             if any(token and token in cipher_name for token in symmetric.get(classification, [])):
                 base += protocol_weights[f"symmetric_{classification.lower()}"]
-        if tls_version != "TLSv1.3" and cipher_name and not any(token in cipher_name for token in ("ecdhe", "dhe")):
-            base += protocol_weights.get("no_forward_secrecy", 0)
+        if (
+            engine.check_on("tls.forward_secrecy")
+            and tls_version != "TLSv1.3" and cipher_name
+            and not any(token in cipher_name for token in ("ecdhe", "dhe"))
+        ):
+            base += protocol_weights["no_forward_secrecy"]
         lifetime = int(target.get("data_lifetime_years") or 0)
         if lifetime > 10:
             base += weights["confidentiality"]["data_lifetime_years"]["over_10"]
@@ -342,7 +347,7 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
     bits_match = re.search(r"(\d+)\s*$", key_name)
     bits = int(bits_match.group(1)) if bits_match else None
     key_algo = "RSA" if "rsa" in key_name else "ECDSA" if "ec" in key_name else None
-    if key_algo and bits is not None and key_algo in key_rules:
+    if engine.check_on("certificate.key_size") and key_algo and bits is not None and key_algo in key_rules:
         rules = key_rules[key_algo]
         if bits < rules.get("minimum_bits", 0):
             authentication += weights["authentication"]["key_size"].get("below_minimum", 0)
@@ -358,15 +363,19 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
             )
     level_rules = engine.at(target.get("classification") or None).rules
     allowed_curves = ((level_rules.get("certificates") or {}).get("leaf") or {}).get("allowed_curves")
-    if allowed_curves is not None and actual.get("leaf_curve") not in (None, "?") and actual["leaf_curve"] not in allowed_curves:
-        authentication += weights["authentication"].get("classification_curve_violation", 0)
+    if (
+        engine.check_on("certificate.curves")
+        and allowed_curves is not None and actual.get("leaf_curve") not in (None, "?")
+        and actual["leaf_curve"] not in allowed_curves
+    ):
+        authentication += weights["authentication"]["classification_curve_violation"]
     not_after = actual.get("leaf_not_after")
     if not_after and not_after != "?":
         try:
             expiry = parsedate_to_datetime(not_after)
             if expiry.tzinfo is None:
                 expiry = expiry.replace(tzinfo=datetime.UTC)
-            outlived = engine.outlived_milestone(expiry)
+            outlived = engine.outlived_milestone(expiry) if engine.check_on("certificate.milestones") else None
             if outlived:
                 authentication += weights["authentication"]["certificate_outlives"][outlived]["points"]
         except (TypeError, ValueError):

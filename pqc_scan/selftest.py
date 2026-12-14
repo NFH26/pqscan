@@ -28,7 +28,7 @@ PASS, FAIL, UNREACHABLE = "PASS", "FAIL", "UNREACHABLE"
 
 # Reasons that mean "the network in between refused", as opposed to "the scanner is wrong".
 NETWORK_REASONS = {
-    "timeout", "tcp_connect_timeout", "dns_failure", "no_ike_response",
+    "timeout", "tcp_connect_timeout", "dns_failure", "site_unreachable", "no_ike_response",
     "ike_probe_failed", "unsupported_protocol", "spi_mismatch",
     # A public test server that rate-limits us is declining to serve, not failing a check.
     "service_unavailable",

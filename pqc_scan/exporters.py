@@ -88,6 +88,10 @@ def write_markdown(path: Path, findings, certificates, engine, metadata, reporte
             f"| {items} |"
         )
     lines += ["", "Risk 0 means the endpoint already meets the profile, 100 is the worst case.", ""]
+    checks_off = engine.checks_off() if engine is not None else []
+    if checks_off:
+        lines += [f"Not assessed under this profile: {', '.join(checks_off)}. A check that did not "
+                  "run is not a pass.", ""]
     # A ticket needs the endpoints, not a count: an estate can hold several VPNs and a
     # dozen SSH hosts, and whoever picks the ticket up has to know which one to change.
     actions = consolidate(list(findings), engine) if engine is not None else []

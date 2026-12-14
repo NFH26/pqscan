@@ -107,6 +107,7 @@ class Reporter:
                 label_engine = None
         self._without_reference = label_engine.without_reference if label_engine else (lambda label: label)
 
+        self.checks_off: list[str] = label_engine.checks_off() if label_engine else []
         # Wording that belongs to the standard. Empty for a profile this install lacks.
         self.text: dict = label_engine.rules["text"] if label_engine else {}
 
@@ -237,6 +238,7 @@ class Reporter:
     # profile and is set up in __init__.
     NOT_MEASURED_REASONS: ClassVar = {
         "dns_failure": "Could not find this host (DNS).",
+        "site_unreachable": "Could not reach the site.",
         "timeout": "No answer before the timeout.",
     }
 
@@ -697,6 +699,9 @@ class Reporter:
             "profile_name": self.profile_name,
             "rules_version": self.metadata.get("rules_version"),
             "text": self.text,
+            # Checks the scanner has that this profile leaves off. Listed so that a
+            # requirement nobody looked at is never read as one that was met.
+            "checks_off": self.checks_off,
             "meta": {
                 "operator": self.metadata.get("operator"),
                 "engagement": self.metadata.get("engagement"),

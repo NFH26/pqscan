@@ -235,6 +235,41 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
             if bucket not in (declared[0], schema.NO_ENCRYPTION) and bucket in names and key not in protocol_weights:
                 problems.append(f"scoring confidentiality.protocol: no weight for {key!r}, which {where} can raise")
 
+    # A check that is on needs what it reads. One that is misspelt would never run.
+    def present(tree: dict[str, Any], path: str) -> bool:
+        node: Any = tree
+        for part in path.split("."):
+            if not isinstance(node, dict) or part not in node:
+                return False
+            node = node[part]
+        return True
+
+    families = common().get("cipher_families", {})
+    for check, state in rules["checks"].items():
+        if check not in schema.CHECKS:
+            problems.append(f"checks.{check}: the engine has no such check")
+            continue
+        if state not in schema.SWITCH:
+            problems.append(f'checks.{check}: must be "on" or "off", in quotes')
+            continue
+        if state != "on":
+            continue
+        for path in schema.CHECKS[check].needs:
+            if not present(rules, path):
+                problems.append(f"checks.{check} is on but the profile has no {path}")
+        for path in schema.CHECKS[check].weights:
+            if not present(scoring, path):
+                problems.append(f"checks.{check} is on but the scoring file has no {path}")
+    for check, key, protocol in (
+        ("tls.cipher_family", "required_cipher_family", "tls"),
+        ("ipsec.encryption_family", "required_encryption_family", "ipsec"),
+    ):
+        family = (rules.get(protocol) or {}).get(key)
+        if rules["checks"].get(check) == "on" and family and not (families.get(family) or {}).get(protocol):
+            problems.append(
+                f"{protocol}.{key}: {family!r} is not a cipher family common.yaml defines for {protocol}"
+            )
+
     # Milestones and their weights go together. A date with no weight would be charged
     # nothing; a weight with no date would never be charged. Either is a mistake.
     dates = rules["profile"].get("milestones") or {}
@@ -410,6 +445,16 @@ def tls_group_codepoints() -> dict[str, int]:
 def default_client_groups() -> list[str]:
     """The groups a real client offers, in its order."""
     return [str(name) for name in common()["default_client_groups"]]
+
+
+def cipher_family_tokens(family: str, protocol: str) -> list[str]:
+    """The tokens a cipher's name must all contain to belong to a family, for one protocol."""
+    return [str(token) for token in (common()["cipher_families"].get(family) or {}).get(protocol) or []]
+
+
+def is_aead_transform(name: str | None) -> bool:
+    """Does this IKEv2 encryption transform protect integrity itself?"""
+    return any(str(marker) in (name or "") for marker in common()["ipsec_aead_markers"])
 
 
 def post_quantum_signature_keys() -> set[str]:

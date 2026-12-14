@@ -239,7 +239,17 @@ async def _fetch_hsts(domain: str, timeout: float) -> tuple[str | None, int | No
     return value, (int(age.group(1)) if age else None), True
 
 
-async def probe_domain(domain: str, timeout: float = 5.0) -> DomainObservation:
+# The domain checks a profile can switch on. Each one costs its own lookups.
+DOMAIN_CHECKS = ("spf", "dmarc", "dkim", "mta_sts", "hsts")
+
+
+async def probe_domain(domain: str, timeout: float = 5.0, wanted: set[str] | None = None) -> DomainObservation:
+    """Look up the domain controls in `wanted` (all of them when it is None).
+
+    A check that is not wanted is not looked up: no query is sent for it and the observation
+    says nothing about it.
+    """
+    wanted = set(DOMAIN_CHECKS) if wanted is None else set(wanted)
     observation = DomainObservation(domain=domain)
 
     async def txt(name: str, label: str | None = None) -> list[str]:
@@ -261,8 +271,13 @@ async def probe_domain(domain: str, timeout: float = 5.0) -> DomainObservation:
             observation.observed.add(label)
         return records
 
+    async def nothing() -> list[str]:
+        return []
+
     root, dmarc, mta_sts = await asyncio.gather(
-        txt(domain, "spf"), txt(f"_dmarc.{domain}", "dmarc"), txt(f"_mta-sts.{domain}", "mta_sts")
+        txt(domain, "spf") if "spf" in wanted else nothing(),
+        txt(f"_dmarc.{domain}", "dmarc") if "dmarc" in wanted else nothing(),
+        txt(f"_mta-sts.{domain}", "mta_sts") if "mta_sts" in wanted else nothing(),
     )
 
     for record in root:
@@ -288,19 +303,27 @@ async def probe_domain(domain: str, timeout: float = 5.0) -> DomainObservation:
             observation.observed.discard("mta_sts")
             observation.errors.append(f"could not fetch https://mta-sts.{domain}/.well-known/mta-sts.txt")
 
-    for selector in DKIM_SELECTORS:
+    for selector in DKIM_SELECTORS if "dkim" in wanted else ():
         records = await txt(f"{selector}._domainkey.{domain}")
         if any("p=" in record for record in records):
             observation.dkim_selector = selector
             break
 
-    hsts, max_age, fetched = await _fetch_hsts(domain, timeout)
-    observation.hsts, observation.hsts_max_age = hsts, max_age
-    if fetched:
-        observation.observed.add("hsts")
-    else:
-        observation.errors.append(f"could not fetch https://{domain}/ to read security headers")
+    if "hsts" in wanted:
+        hsts, max_age, fetched = await _fetch_hsts(domain, timeout)
+        observation.hsts, observation.hsts_max_age = hsts, max_age
+        if fetched:
+            observation.observed.add("hsts")
+        else:
+            observation.errors.append(f"could not fetch https://{domain}/ to read security headers")
 
-    if not root and not dmarc and observation.errors:
-        observation.not_testable_reason = "dns_failure"
+    # Not measured, as opposed to measured and clean. With the SPF or DMARC lookup in play,
+    # the old rule stands: if neither answered and something failed, the domain could not be
+    # read. Without them there is no DNS answer to go by, so the test is whether anything at
+    # all was observed. Either way an unread domain must never look like a clean one.
+    if wanted & {"spf", "dmarc"}:
+        if not root and not dmarc and observation.errors:
+            observation.not_testable_reason = "dns_failure"
+    elif observation.errors and not observation.observed:
+        observation.not_testable_reason = "site_unreachable"
     return observation

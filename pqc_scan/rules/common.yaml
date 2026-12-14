@@ -79,6 +79,23 @@ default_client_groups:
   - "ffdhe2048"
   - "ffdhe3072"
 
+# What makes a cipher belong to a family, by protocol: the name contains every token listed.
+# A profile requires a family by name (tls.required_cipher_family); what the family means
+# on the wire is the same for all of them.
+# verify: "gcm" alone also matches GCM suites that are not AES, such as CAMELLIA-GCM and
+# ARIA-GCM. That is how the check has always worked; tightening it changes results.
+cipher_families:
+  "AES-GCM":
+    tls: ["gcm"]
+    ipsec: ["GCM"]
+
+# An IKEv2 encryption transform whose name contains one of these protects integrity itself
+# (AEAD), so integrity NONE beside it is correct.
+# verify: ENCR_CHACHA20_POLY1305 is AEAD too and is not listed. Adding it changes results.
+ipsec_aead_markers:
+  - "GCM"
+  - "CCM"
+
 # Certificate key types that are post-quantum signature algorithms. A fact about the
 # algorithm, used to count how many hosts still serve only classical certificates.
 post_quantum_signature_keys:

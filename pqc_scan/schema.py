@@ -202,6 +202,7 @@ _SSH = Struct({}, {
 })
 _IPSEC = Struct({}, {
     "approved_versions": Seq(INT),
+    "required_encryption_family": STR,
     "not_observable": Map(STR),
     # D-H group name -> readiness state, where the classifications cannot say it.
     "pq_readiness": Map(STR),
@@ -263,6 +264,8 @@ PROFILE = Struct(
             "label": STR, "short": STR, "tone": STR, "tile": STR, "note": STR,
         })),
         **{name: _TABLES[name] for name in _REQUIRED_TABLES},
+        # Check id -> "on" or "off".
+        "checks": Map(STR),
         # Finding key -> the reference shown beside it.
         "controls": Map(STR),
         "remediation": Struct({"readiness": Map(_ADVICE), "findings": Map(_ADVICE)}),
@@ -346,7 +349,50 @@ COMMON = Struct({
     "default_client_groups": Seq(STR),
     "post_quantum_markers": Seq(STR),
     "post_quantum_signature_keys": Seq(STR),
+    "cipher_families": Map(Struct({}, {"tls": Seq(STR), "ipsec": Seq(STR)})),
+    "ipsec_aead_markers": Seq(STR),
 })
+
+
+@dataclass(frozen=True)
+class Check:
+    """One switchable check: what it needs from the profile before it can be turned on."""
+
+    # Paths in the profile that must exist, written with dots.
+    needs: tuple[str, ...] = ()
+    # Paths in the scoring file that must exist.
+    weights: tuple[str, ...] = ()
+
+
+# Every check a profile can switch. A profile that names anything else does not load: a check
+# id nobody implements would be a rule that never runs. docs/profile-spec.md, section 4.5.
+CHECKS: dict[str, Check] = {
+    "tls.version": Check(("tls.approved_versions",), ("confidentiality.protocol.tls_version_not_approved",)),
+    "tls.cipher_family": Check(("tls.required_cipher_family",), ("confidentiality.protocol.cipher_not_aes_gcm",)),
+    "tls.symmetric": Check(("tls.symmetric",), ("confidentiality.protocol.no_encryption",)),
+    "tls.forward_secrecy": Check((), ("confidentiality.protocol.no_forward_secrecy",)),
+    "tls.accepted_suites": Check(
+        ("tls.symmetric",),
+        ("confidentiality.protocol.unapproved_cipher_accepted", "confidentiality.protocol.no_forward_secrecy"),
+    ),
+    "tls.capability": Check(),
+    "certificate.key_size": Check(("key_sizes",)),
+    # Its limits may exist at some levels only, so there is nothing it needs at the base.
+    "certificate.curves": Check((), ("authentication.classification_curve_violation",)),
+    "certificate.milestones": Check(("profile.milestones",), ("authentication.certificate_outlives",)),
+    "ssh.version": Check(("ssh.approved_protocol_versions",)),
+    "ipsec.version": Check(("ipsec.approved_versions",)),
+    "ipsec.encryption_family": Check(
+        ("ipsec.required_encryption_family",), ("confidentiality.protocol.cipher_not_aes_gcm",)
+    ),
+    "ipsec.integrity": Check(),
+    "domain.spf": Check(),
+    "domain.dmarc": Check(),
+    "domain.dkim": Check(),
+    "domain.mta_sts": Check(),
+    "domain.hsts": Check(),
+}
+SWITCH = ("on", "off")
 
 # Readiness values the engine sets itself, so no profile may use them as state names.
 # "unknown": the endpoint could not be measured. "not_applicable": there is no key exchange

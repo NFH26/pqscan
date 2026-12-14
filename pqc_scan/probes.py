@@ -21,8 +21,9 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, cast
 
+from pqc_scan import profile as rule_files
 from pqc_scan.collectors import NativeTLSCollector
-from pqc_scan.domain_probe import probe_domain
+from pqc_scan.domain_probe import DOMAIN_CHECKS, probe_domain
 from pqc_scan.ike_probe import probe_ike
 from pqc_scan.models import CertificateData, HostFinding, Target
 from pqc_scan.parsers import RuleEngine, parse_certificate_pem
@@ -178,7 +179,11 @@ async def probe_ssh_target(target: Target, context: ProbeContext) -> HostFinding
     approved_versions = engine.rules.get("ssh", {}).get("approved_protocol_versions", [])
     errors = list(observation.errors)
     validation_failures = []
-    if observation.protocol_version and approved_versions and observation.protocol_version not in approved_versions:
+    if (
+        engine.check_on("ssh.version")
+        and observation.protocol_version and approved_versions
+        and observation.protocol_version not in approved_versions
+    ):
         # ISM-1506: the use of SSH version 1 is disabled for SSH connections.
         validation_failures.append("ssh_version_not_approved")
 
@@ -229,15 +234,19 @@ async def probe_ipsec(target: Target, context: ProbeContext) -> HostFinding:
     rule_findings: list[str] = []
 
     if observation.responded:
-        if observation.version_major not in rules.get("approved_versions", [2]):
+        if engine.check_on("ipsec.version") and observation.version_major not in rules["approved_versions"]:
             # ISM-1233: IKE version 2 is used for key exchange when establishing IPsec.
             validation_failures.append("ike_version_not_approved")
             rule_findings.append(engine.cite("ike_version_not_approved"))
-        if observation.encryption and "GCM" not in observation.encryption:
+        if (
+            engine.check_on("ipsec.encryption_family")
+            and observation.encryption and not engine.in_required_family("ipsec", observation.encryption)
+        ):
             # ISM-1771 prefers ENCR_AES_GCM_16.
             rule_findings.append(engine.cite("ipsec_encryption_not_aes_gcm"))
-        if observation.integrity == "NONE" and not (
-            observation.encryption and ("GCM" in observation.encryption or "CCM" in observation.encryption)
+        if (
+            engine.check_on("ipsec.integrity")
+            and observation.integrity == "NONE" and not rule_files.is_aead_transform(observation.encryption)
         ):
             # ISM-0998 allows NONE only alongside AES-GCM. Without an AEAD cipher there is
             # no integrity protection at all, which the transform name alone would hide.
@@ -281,7 +290,10 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
     leaves confidentiality unset rather than inventing a number for it.
     """
     engine = context.engine.for_target(target)
-    observation = await probe_domain(target.hostname, context.timeout)
+    # Only what the profile checks is looked up. A standard with no email controls sends no
+    # mail-related DNS queries at all.
+    wanted = {label for label in DOMAIN_CHECKS if engine.check_on(f"domain.{label}")}
+    observation = await probe_domain(target.hostname, context.timeout, wanted)
 
     findings: list[str] = []
     failures: list[str] = []
@@ -300,7 +312,7 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
         ("mta_sts", "DNS lookup or policy fetch failed"),
         ("hsts", "the site could not be fetched"),
     ):
-        if label not in observation.observed:
+        if label in wanted and label not in observation.observed:
             unknown(engine.cite(label), why)
 
     if observation.not_testable_reason is None:
@@ -325,7 +337,7 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
                 fail(f"{engine.cite('mta_sts_not_enforcing')}: mode={observation.mta_sts_policy_mode}")
         if "hsts" in observation.observed and not observation.hsts:
             fail(engine.cite("hsts_absent"))
-        if not observation.dkim_selector:
+        if "dkim" in wanted and not observation.dkim_selector:
             # Not a failure. A DKIM record lives at a selector name that only appears in a
             # signed message header, so it cannot be enumerated: absence of a hit is absence
             # of evidence, and reporting it as a breach would be wrong.
