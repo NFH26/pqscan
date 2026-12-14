@@ -297,11 +297,24 @@ that, so no separate "result state" is needed.
 
 ### 4.9 `text` (E8)
 
-Wording that belongs to the standard and is fixed in code today: the report subtitle
-("LATICE Locate phase"), the method paragraph and its standard-specific notes, the footer
-citation, the short table labels for findings, the SARIF tag and the CBOM properties. E8
-moves each one into this block and lists the ids here. Until then `pqc selftest --offline`
-names any id a profile is missing.
+Wording that belongs to the standard. Every key is required; write `""` or `[]` where the
+standard has nothing to say.
+
+| Key | Where it shows |
+|---|---|
+| `report_subtitle` | under the HTML report's title (ISM: "LATICE Locate phase") |
+| `method_source` | "Method and limitations": ends the sentence "Classifications come from the rule profile X, ..." |
+| `method_wording` | same paragraph: how the standard's own wording sets what is mandatory |
+| `method_notes` | list of `title` and `body`: notes on this standard, before the notes that hold for every profile |
+| `footer_citation` | one line in the report footer |
+| `short_findings` | finding key to a short label for the terminal table. A key with no entry shows in full |
+| `domain_verdict_meaning` | what a domain row stands for in the plain view |
+| `sarif_tag` | the tag a dashboard filters on |
+| `cbom.classification_property` | the property name a classification goes under in the CBOM |
+| `cbom.properties` | list of `name` and `value` added to the CBOM's metadata |
+
+Text is escaped before it goes into the HTML report. A long text can be written as a block
+(`|-`); its line breaks are kept in the HTML source and mean nothing to the reader.
 
 ## 5. The scoring file (E2)
 

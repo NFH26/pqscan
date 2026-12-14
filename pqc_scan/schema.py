@@ -263,6 +263,21 @@ PROFILE = Struct(
         # Finding key -> the reference shown beside it.
         "controls": Map(STR),
         "remediation": Struct({"readiness": Map(_ADVICE), "findings": Map(_ADVICE)}),
+        # Report wording that belongs to the standard.
+        "text": Struct({
+            "report_subtitle": STR,
+            "method_source": STR,
+            "method_wording": STR,
+            "method_notes": Seq(Struct({"title": STR, "body": STR})),
+            "footer_citation": STR,
+            "short_findings": Map(STR),
+            "domain_verdict_meaning": STR,
+            "sarif_tag": STR,
+            "cbom": Struct({
+                "classification_property": STR,
+                "properties": Seq(Struct({"name": STR, "value": STR})),
+            }),
+        }),
     },
     optional={
         **{name: table for name, table in _TABLES.items() if name not in _REQUIRED_TABLES},

@@ -67,7 +67,8 @@ def write_markdown(path: Path, findings, certificates, engine, metadata, reporte
     lines = [
         f"# Post-quantum readiness: {metadata.get('engagement', 'scan')}",
         "",
-        f"Profile `{metadata.get('profile', 'asd_ism')}`, rules `{metadata.get('rules_version')}`, "
+        f"Profile `{metadata.get('profile') or (engine.profile_name if engine else 'unknown')}`, "
+        f"rules `{metadata.get('rules_version')}`, "
         f"scanned {metadata.get('scan_time', '')} by {metadata.get('operator', 'unknown')}.",
         "",
         "| Endpoint | Service | Key exchange | Readiness | Band | Conf | Auth | Findings |",
@@ -110,6 +111,8 @@ def write_sarif(path: Path, findings, certificates, engine, metadata, reporter=N
     """
     rules: dict[str, dict[str, Any]] = {}
     results: list[dict[str, Any]] = []
+    # The tag a dashboard filters on to see one standard's findings.
+    profile_tag = [engine.rules["text"]["sarif_tag"]] if engine is not None else []
     for finding in findings:
         endpoint = f"{finding.target.hostname}:{finding.target.port}"
         for tag in finding.rule_findings:
@@ -119,7 +122,7 @@ def write_sarif(path: Path, findings, certificates, engine, metadata, reporter=N
                     "id": rule_id,
                     "shortDescription": {"text": rule_id.replace("_", " ")},
                     "fullDescription": {"text": tag},
-                    "properties": {"tags": ["cryptography", "post-quantum", "ASD-ISM"]},
+                    "properties": {"tags": ["cryptography", "post-quantum", *profile_tag]},
                 }
             score = finding.confidentiality_score or 0
             results.append({

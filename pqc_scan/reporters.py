@@ -1,9 +1,11 @@
 import csv
+import html
 import re
 from collections import Counter
 from typing import ClassVar
 
-from jinja2 import Template
+from jinja2 import Environment, Template
+from markupsafe import Markup
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
@@ -24,6 +26,23 @@ RISK_BANDS: tuple[tuple[int, str, str, str], ...] = (
     (75, "51-75", "dark_orange", "serious"),
     (100, "76-100", "bold red", "critical"),
 )
+
+
+def _lines(text: str, indent: int) -> Markup:
+    """A block of profile text for the HTML source: escaped, with its line breaks kept and
+    each following line indented to sit under the first.
+
+    Quotes are left as written. In running text they are safe, and escaping them would change
+    the report's bytes for wording that used to be part of the template.
+    """
+    escaped = (html.escape(line, quote=False) for line in str(text).splitlines())
+    return Markup(("\n" + " " * indent).join(escaped))
+
+
+def _template() -> Template:
+    environment = Environment(autoescape=True)
+    environment.filters["lines"] = _lines
+    return environment.from_string(REPORT_TEMPLATE)
 
 
 def _risk_band(score: int) -> tuple[int, str, str, str]:
@@ -88,6 +107,9 @@ class Reporter:
                 label_engine = None
         self._without_reference = label_engine.without_reference if label_engine else (lambda label: label)
 
+        # Wording that belongs to the standard. Empty for a profile this install lacks.
+        self.text: dict = label_engine.rules["text"] if label_engine else {}
+
         # How each readiness state is shown. The states, their wording and their tone are the
         # profile's; the two the engine sets itself are the same under every profile.
         states = label_engine.readiness_states if label_engine else []
@@ -117,7 +139,11 @@ class Reporter:
         self.band_legend = tuple((band, levels[band]["legend"]) for band in sorted(levels, reverse=True))
         self.verdicts = {band: (levels[band]["verdict"], self.BAND_STYLE.get(band, "red")) for band in levels}
         verdict_order: list[str] = []
-        self.verdict_meaning = dict(self.FIXED_VERDICT_MEANING)
+        self.verdict_meaning = {
+            # Which domain checks a profile runs is its own business, so it words this line.
+            "Email/web": self.text.get("domain_verdict_meaning", "domain checks, no post-quantum verdict"),
+            "Not measured": "could not connect, never counted as a pass",
+        }
         for band in sorted(levels):
             name = levels[band]["verdict"]
             if name not in verdict_order:
@@ -152,16 +178,12 @@ class Reporter:
     def _short_finding(self, name: str) -> str:
         """Table labels only. The control reference and the informational marker are kept in
         --explain and in every file report; in the table they crowd out the finding itself."""
-        return (
-            self._without_reference(name)
-            .replace(" (informational)", "")
-            .replace("capability_exceeds_default_negotiation", "stronger group available")
-            .replace("tls_version_not_approved", "TLS not 1.3")
-            .replace("symmetric_not_approved_after_2030", "AES-128")
-            .replace("key_size_below_preferred", "key < preferred")
-            .replace("curve_below_preferred", "curve < preferred")
-            .replace("incomplete_chain_or_unknown_issuer", "unknown issuer")
-        )
+        label = self._without_reference(name).replace(" (informational)", "")
+        # The profile's own short wording: what reads as "TLS not 1.3" under one standard
+        # is a different limit under another.
+        for key, short in self.text.get("short_findings", {}).items():
+            label = label.replace(key, short)
+        return label
 
     @staticmethod
     def _score_cell(score: int | None) -> str:
@@ -210,13 +232,9 @@ class Reporter:
                      border_style="blue", padding=(1, 2))
 
 
-    # The plain-language view. Each verdict is a band (or a domain or unmeasured row) put in
-    # words a manager can act on without reading the scoring page. The band verdicts and their
-    # meanings come from the profile's scoring file; these two are not bands.
-    FIXED_VERDICT_MEANING: ClassVar = {
-        "Email/web": "SPF, DMARC, MTA-STS and HSTS checks, no post-quantum verdict",
-        "Not measured": "could not connect, never counted as a pass",
-    }
+    # The plain-language view: each verdict is a band (or a domain or unmeasured row) put in
+    # words a manager can act on without reading the scoring page. The wording comes from the
+    # profile and is set up in __init__.
     NOT_MEASURED_REASONS: ClassVar = {
         "dns_failure": "Could not find this host (DNS).",
         "timeout": "No answer before the timeout.",
@@ -678,6 +696,7 @@ class Reporter:
         return {
             "profile_name": self.profile_name,
             "rules_version": self.metadata.get("rules_version"),
+            "text": self.text,
             "meta": {
                 "operator": self.metadata.get("operator"),
                 "engagement": self.metadata.get("engagement"),
@@ -726,5 +745,5 @@ class Reporter:
 
     def write_html(self, filepath: str) -> None:
         with open(filepath, "w") as handle:
-            handle.write(Template(REPORT_TEMPLATE, autoescape=True).render(**self._html_context()))
+            handle.write(_template().render(**self._html_context()))
 

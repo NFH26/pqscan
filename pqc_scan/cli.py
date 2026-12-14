@@ -37,8 +37,9 @@ from pqc_scan.verify import (
 )
 
 app = typer.Typer(
-    help="Check whether your servers are ready for post-quantum cryptography, against the "
-         "Australian ISM.\n\nExample:  pqc example.com",
+    help="Check whether your servers are ready for post-quantum cryptography, against a "
+         "published crypto standard (the Australian ISM unless you choose another)."
+         "\n\nExample:  pqc example.com",
     context_settings={"help_option_names": ["-h", "--help"]},
     no_args_is_help=True,
 )
@@ -260,7 +261,7 @@ def scan(
         "--no-report", hidden=True, help="Do not write the default HTML report",
     )] = False,
 ):
-    """Check endpoints against the ASD ISM and say what to change.
+    """Check endpoints against a published crypto standard and say what to change.
 
     Covers TLS, SSH, IPsec, mail servers (STARTTLS) and a domain's email and web settings.
     """
@@ -366,7 +367,7 @@ def scan(
         # so asking the host beats asking the person.
         console.print(
             f"[dim]Discovering services on {len(targets)} host(s) across "
-            f"{len(candidate_ports())} ports the ISM covers ...[/dim]"
+            f"{len(candidate_ports())} ports the scanner covers ...[/dim]"
         )
 
         async def _discover_all() -> list[Target]:

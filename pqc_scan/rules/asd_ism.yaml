@@ -609,6 +609,48 @@ remediation:
       why: "SHA-1 signatures, DSA and EdDSA are absent from the ISM's approved algorithm list."
 
 # ---------------------------------------------------------------------------
+# Report wording
+# ---------------------------------------------------------------------------
+# Words that belong to the ISM and used to be fixed in the code. A line break inside a
+# block (written with |-) is kept in the HTML source and means nothing to the reader.
+text:
+  # Under the report title. LATICE is ASD's planning framework; a scan is its Locate step.
+  report_subtitle: "LATICE Locate phase"
+  # "Method and limitations". The sentence after "Classifications come from the rule profile
+  # asd_ism," and the one after the description of how scores are built.
+  method_source: |-
+    which cites the ASD ISM control
+    behind every entry.
+  method_wording: |-
+    Controls the ISM words "is used" are treated as mandatory; anything it words "preferably" is recorded as an
+    informational note with a token weight, so a preference can never outweigh a control breach.
+  # Notes on this standard, listed before the notes that hold for every profile.
+  method_notes:
+    - title: "Hybrids are transitional, not approved."
+      body: |-
+        The ISM says hybrid post-quantum and traditional
+        schemes are "not recommended; however, it is not prohibited", and both halves of the common
+        X25519MLKEM768 hybrid stop being approved after 2030.
+  footer_citation: "Classifications cite the ASD Information Security Manual, Guidelines for cryptography."
+  # Short labels for the terminal table, where the full finding name does not fit.
+  short_findings:
+    "capability_exceeds_default_negotiation": "stronger group available"
+    "tls_version_not_approved": "TLS not 1.3"
+    "symmetric_not_approved_after_2030": "AES-128"
+    "key_size_below_preferred": "key < preferred"
+    "curve_below_preferred": "curve < preferred"
+    "incomplete_chain_or_unknown_issuer": "unknown issuer"
+  # What a domain row stands for in the plain view.
+  domain_verdict_meaning: "SPF, DMARC, MTA-STS and HSTS checks, no post-quantum verdict"
+  sarif_tag: "ASD-ISM"
+  # ISM-2082 and ISM-2083 name the CBOM itself, so the document says which controls it serves.
+  cbom:
+    classification_property: "pqscan:ism-classification"
+    properties:
+      - name: "pqscan:ism-controls"
+        value: "ISM-2082, ISM-2083"
+
+# ---------------------------------------------------------------------------
 # Internet Protocol Security
 # ---------------------------------------------------------------------------
 # Nine controls, of which five are answerable from an unauthenticated IKE_SA_INIT. The other

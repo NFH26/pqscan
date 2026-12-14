@@ -322,11 +322,6 @@ def test_another_standard_cites_its_own_reference_with_no_code_change(rules_copy
     assert engine.without_reference("tls_version_not_approved (NCS-2 4-3-1)") == "tls_version_not_approved"
 
 
-# Until E8 moves the CBOM properties into the profile, one string in cbom.py still names
-# two controls. Nothing else may.
-_REFERENCE_IN_CODE_ALLOWED = {"cbom.py"}
-
-
 def test_no_reference_number_is_written_in_a_string_in_the_code():
     """A reference in a string is a value from a standard living in Python. Comments and
     docstrings may explain where a rule came from; what the tool prints may not."""
@@ -341,8 +336,6 @@ def test_no_reference_number_is_written_in_a_string_in_the_code():
     package = Path(profile.__file__).resolve().parent
     offenders = []
     for path in sorted(package.glob("*.py")):
-        if path.name in _REFERENCE_IN_CODE_ALLOWED:
-            continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         docstrings = {
             id(node.body[0].value)
@@ -499,16 +492,18 @@ def test_readiness_comes_from_the_classification_through_the_profile():
 
 
 # Every ISM name, swapped for a word no code could know. If any line of the engine still
-# depended on a spelling, the renamed profile would give a different answer.
+# depended on a spelling, the renamed profile would give a different answer. Each new word is
+# as long as the one it replaces, so the terminal table keeps its column widths.
 _RENAMED = {
-    "APPROVED": "ZZ_MEETS", "TRANSITIONAL": "ZZ_INTERIM", "REVIEW": "ZZ_UNLISTED",
-    "NOT_APPROVED_AFTER_2030": "ZZ_SUNSET", "NOT_APPROVED": "ZZ_REJECTED",
-    "pure_pq_approved": "zz_pq_final", "hybrid_transitional": "zz_pq_interim",
-    "classical_only": "zz_no_pq",
+    "APPROVED": "QQ_MEETS", "TRANSITIONAL": "QQ_INTERIM_Q", "REVIEW": "QQ_UNL",
+    "NOT_APPROVED_AFTER_2030": "QQQ_SUNSETTING_AT_Q2030", "NOT_APPROVED": "QQQ_REJECTED",
+    "pure_pq_approved": "qq_pq_final_zzzz", "hybrid_transitional": "qq_pq_interim_zzzzz",
+    "classical_only": "qq_no_pq_zzzzz",
     # A cipher finding is named after its classification, so these follow the renaming.
-    "symmetric_not_approved_after_2030": "symmetric_zz_sunset",
-    "symmetric_not_approved": "symmetric_zz_rejected",
+    "symmetric_not_approved_after_2030": "symmetric_qqq_sunsetting_at_q2030",
+    "symmetric_not_approved": "symmetric_qqq_rejected",
 }
+assert all(len(old) == len(new) for old, new in _RENAMED.items())
 
 
 def test_renaming_every_classification_and_state_changes_nothing_but_the_names(rules_copy):
@@ -533,20 +528,19 @@ def test_renaming_every_classification_and_state_changes_nothing_but_the_names(r
         (rules_copy / name).write_text(text, encoding="utf-8")
 
     engine = RuleEngine("asd_ism")
-    assert engine.classes == ["ZZ_MEETS", "ZZ_INTERIM", "ZZ_UNLISTED", "ZZ_SUNSET", "ZZ_REJECTED"]
+    assert engine.classes == ["QQ_MEETS", "QQ_INTERIM_Q", "QQ_UNL", "QQQ_SUNSETTING_AT_Q2030", "QQQ_REJECTED"]
 
     payload, html = golden.build("asd_ism")
-    # The detailed terminal view still shortens two finding names in code (E8 moves that to
-    # the profile), so it is compared from E8 on.
-    del payload["outputs"]["terminal_details"]
     stored = golden.json.loads(golden.paths("asd_ism")[0].read_text(encoding="utf-8"))
-    del stored["outputs"]["terminal_details"]
 
     def restore(text: str) -> str:
         for old, new in sorted(_RENAMED.items(), key=lambda pair: -len(pair[1])):
             text = text.replace(new, old)
             # SARIF also shows a finding name with spaces in place of underscores.
             text = text.replace(new.replace("_", " "), old.replace("_", " "))
+            # The terminal table cuts a long name short and ends it with an ellipsis.
+            for length in range(len(new) - 1, 3, -1):
+                text = text.replace(new[:length] + "\u2026", old[:length] + "\u2026")
         return text
 
     assert restore(golden.render(payload)) == golden.render(stored)
@@ -650,3 +644,89 @@ def test_a_profile_with_no_milestones_charges_nothing_for_expiry_dates(rules_cop
 def test_a_milestone_and_its_weight_must_come_together(rules_copy, file, old, new, expected):
     _rewrite(rules_copy / file, old, new)
     assert expected in _load_error(rules_copy)
+
+
+# --------------------------------------------------------------------------------------
+# Report wording that belongs to the standard comes from the profile
+# --------------------------------------------------------------------------------------
+
+def _one_finding_report(engine, tmp_path):
+    """HTML, SARIF and CBOM for one TLS 1.2 endpoint, written the way a scan writes them."""
+    import json
+
+    from pqc_scan.exporters import export
+    from pqc_scan.models import HostFinding
+    from pqc_scan.reporters import Reporter
+    from pqc_scan.scoring import Scorer
+
+    finding = HostFinding(
+        target=Target(hostname="x.example"), tls_version="TLSv1.2", version="TLSv1.2",
+        cipher_suite="ECDHE-RSA-AES128-GCM-SHA256", negotiated_group="secp256r1",
+        pq_status="not_supported",
+    )
+    Scorer(engine).calculate_scores(finding, {}, engine)
+    Scorer(engine).assign_readiness_band(finding)
+    metadata = {"profile": engine.profile_name, "rules_version": "test"}
+    reporter = Reporter([finding], {}, engine.profile_name, engine=engine, metadata=metadata)
+    export(str(tmp_path / "out"), "html,sarif,cbom", [finding], {}, engine, metadata, reporter)
+    return (
+        (tmp_path / "out" / "report.html").read_text(encoding="utf-8"),
+        json.loads((tmp_path / "out" / "findings.sarif").read_text(encoding="utf-8")),
+        json.loads((tmp_path / "out" / "cbom.json").read_text(encoding="utf-8")),
+        reporter,
+    )
+
+
+def test_the_ism_report_reads_as_it_always_did(tmp_path):
+    html, sarif, cbom, reporter = _one_finding_report(RuleEngine("asd_ism"), tmp_path)
+    assert "LATICE Locate phase &middot; profile <b>asd_ism</b>" in html
+    assert "which cites the ASD ISM control" in html
+    assert '"not recommended; however, it is not prohibited"' in html
+    assert "Classifications cite the ASD Information Security Manual" in html
+    assert sarif["runs"][0]["tool"]["driver"]["rules"][0]["properties"]["tags"][-1] == "ASD-ISM"
+    assert {"name": "pqscan:ism-controls", "value": "ISM-2082, ISM-2083"} in cbom["metadata"]["properties"]
+    assert reporter._short_finding("tls_version_not_approved (ISM-1139)") == "TLS not 1.3"
+    assert reporter._short_finding("symmetric_not_approved_after_2030") == "AES-128"
+
+
+def test_another_standard_words_its_own_report(rules_copy, tmp_path):
+    """Nothing about the ISM may be left in a report made under a profile that is not the ISM."""
+    path = rules_copy / "asd_ism.yaml"
+    text = path.read_text(encoding="utf-8")
+    start = text.index("text:\n  # Under the report title.")
+    end = text.index("# ---", start)
+    path.write_text(text[:start] + '''text:
+  report_subtitle: ""
+  method_source: "which cites the Example Standard <2026> section behind every entry."
+  method_wording: ""
+  method_notes:
+    - title: "A hybrid is required."
+      body: "Section 2 & 5."
+  footer_citation: ""
+  short_findings:
+    "tls_version_not_approved": "old TLS"
+  domain_verdict_meaning: "HSTS only"
+  sarif_tag: "EXAMPLE-STD"
+  cbom:
+    classification_property: "pqscan:example-classification"
+    properties: []
+
+''' + text[end:], encoding="utf-8")
+
+    html, sarif, cbom, reporter = _one_finding_report(RuleEngine("asd_ism"), tmp_path)
+    for ism_word in ("LATICE", "ASD ISM", "Information Security Manual", "Hybrids are transitional"):
+        assert ism_word not in html
+    assert '<p class="sub">profile <b>asd_ism</b>' in html
+    # Profile text is escaped: a standard's name cannot inject markup into the report.
+    assert "the Example Standard &lt;2026&gt; section" in html
+    assert "<li><b>A hybrid is required.</b> Section 2 &amp; 5.</li>" in html
+    assert sarif["runs"][0]["tool"]["driver"]["rules"][0]["properties"]["tags"] == [
+        "cryptography", "post-quantum", "EXAMPLE-STD",
+    ]
+    names = {item["name"] for item in cbom["metadata"]["properties"]}
+    assert "pqscan:ism-controls" not in names
+    algorithm = next(c for c in cbom["components"] if c["cryptoProperties"]["assetType"] == "algorithm")
+    assert algorithm["properties"][0]["name"] == "pqscan:example-classification"
+    assert reporter._short_finding("tls_version_not_approved (ISM-1139)") == "old TLS"
+    assert reporter._short_finding("symmetric_not_approved_after_2030") == "symmetric_not_approved_after_2030"
+    assert reporter.verdict_meaning["Email/web"] == "HSTS only"

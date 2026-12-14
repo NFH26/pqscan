@@ -49,11 +49,12 @@ def _bom_ref(*parts: str) -> str:
     return "crypto/" + "/".join(p.replace(" ", "-") for p in parts if p)
 
 
-def _algorithm_component(name: str, role: str, classification: str, in_use: bool) -> dict[str, Any]:
+def _algorithm_component(name: str, role: str, classification: str, in_use: bool,
+                         classification_property: str) -> dict[str, Any]:
     upper = name.upper()
     category = next((v for k, v in NIST_CATEGORIES.items() if k.replace("-", "") in upper.replace("-", "").replace("_", "")), None)
     properties = [
-        {"name": "pqscan:ism-classification", "value": classification},
+        {"name": classification_property, "value": classification},
         # "observed" distinguishes what an endpoint actually negotiated from what it merely
         # advertised. A CBOM built from a source tree cannot make that distinction at all.
         {"name": "pqscan:observed", "value": "negotiated" if in_use else "offered"},
@@ -151,7 +152,12 @@ def build_cbom(
 ) -> dict[str, Any]:
     # What the profile calls an algorithm it has no position on. The TLS path names its group
     # and cipher outside `algorithms`, with no classification attached, so they get this.
-    unclassified = (engine or RuleEngine()).unknown_class
+    engine = engine or RuleEngine()
+    unclassified = engine.unknown_class
+    # What the standard wants said in the document: the name its classification goes under,
+    # and any properties of its own, such as the controls a CBOM answers.
+    wording = engine.rules["text"]["cbom"]
+    classified_as = wording["classification_property"]
     components: list[dict[str, Any]] = []
     seen: set[str] = set()
 
@@ -165,14 +171,15 @@ def build_cbom(
         for role, entries in (finding.algorithms or {}).items():
             for entry in entries:
                 add(_algorithm_component(
-                    entry["name"], role, entry.get("classification", unclassified), entry.get("in_use", False)
+                    entry["name"], role, entry.get("classification", unclassified), entry.get("in_use", False),
+                    classified_as,
                 ))
         # The TLS path records its negotiated group and cipher outside `algorithms`, so they
         # would otherwise be missing from the inventory entirely.
         if finding.negotiated_group and finding.negotiated_group not in ("unknown", "n/a"):
-            add(_algorithm_component(finding.negotiated_group, "key_exchange", unclassified, True))
+            add(_algorithm_component(finding.negotiated_group, "key_exchange", unclassified, True, classified_as))
         if finding.cipher_suite:
-            add(_algorithm_component(finding.cipher_suite, "cipher", unclassified, True))
+            add(_algorithm_component(finding.cipher_suite, "cipher", unclassified, True, classified_as))
 
     for certificate in certificates.values():
         add(_certificate_component(certificate))
@@ -189,7 +196,7 @@ def build_cbom(
                 # from observed traffic are different evidence, and a reader has to know which.
                 {"name": "pqscan:evidence", "value": "observed-network-negotiation"},
                 {"name": "pqscan:ruleset", "value": rules_version},
-                {"name": "pqscan:ism-controls", "value": "ISM-2082, ISM-2083"},
+                *({"name": item["name"], "value": item["value"]} for item in wording["properties"]),
                 {"name": "pqscan:operator", "value": operator},
                 {"name": "pqscan:engagement", "value": engagement},
             ],
