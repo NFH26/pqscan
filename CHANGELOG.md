@@ -72,6 +72,10 @@ compared on every test run.
   (ISM-1765) and DH 3072 (ISM-1759), and the finding cites those controls. A 2048-bit RSA
   certificate at `S` or `TS` gets `key_size_below_minimum`, and a 2048-bit DH group in TLS,
   named or measured, is not approved there. Nothing changes below SECRET.
+- **A connection the server cut is reported as "could not test", not as a result.** A TLS
+  endpoint that resets the connection now has the reason `connection_reset`, and the
+  self-test counts it as unreachable, the same as a timeout. `3des.badssl.com` does this on
+  some runs, and the self-test called it a failed check.
 
 ### Rule profile
 

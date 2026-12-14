@@ -386,6 +386,11 @@ def _not_testable(errors: list[str], no_pq_probe: bool) -> str | None:
         return "tcp_connect_timeout"
     if any(error.startswith("timed out") for error in errors):
         return "timeout"
+    # The far end, or something in between, cut the connection. Nothing about the endpoint
+    # was learned, so this is a reason it could not be tested and not a result. Public test
+    # servers do it under load, and so do rate limiters.
+    if any(error.startswith("ConnectionResetError") for error in errors):
+        return "connection_reset"
     return "no_pq_probe" if no_pq_probe else None
 
 

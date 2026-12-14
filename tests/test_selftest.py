@@ -223,3 +223,42 @@ def test_a_null_where_a_name_belongs_is_refused_in_a_self_test_file_too(rules_co
     path.write_text(text.replace('    protocol: "ssh"\n', "    protocol: null\n", 1), encoding="utf-8")
     with pytest.raises(profile.ProfileError, match="expected a string, found a null"):
         load_cases("asd_ism")
+
+
+# --------------------------------------------------------------------------------------
+# A connection the far end cut is not a wrong answer
+# --------------------------------------------------------------------------------------
+
+def test_a_connection_reset_is_unreachable_not_a_failure():
+    """3des.badssl.com reset one run in three during the baseline. The self-test called that
+    a failed check, which says the scanner is wrong when the server was only busy."""
+    result = check(
+        case(service="tls", readiness="classical_only", measured=True, max_band=0),
+        finding(service="tls", pq_readiness="unknown", not_testable_reason="connection_reset",
+                handshake_errors=["ConnectionResetError: TLS connection failed"]),
+    )
+    assert result.status == UNREACHABLE
+    assert "connection_reset" in result.detail
+
+
+@pytest.mark.parametrize(("errors", "reason"), [
+    (["ConnectionResetError: TLS connection failed"], "connection_reset"),
+    (["ConnectionResetError: [Errno 104] Connection reset by peer"], "connection_reset"),
+    # An earlier, more specific reason is kept.
+    (["timed out after 10.0s during TCP connect", "ConnectionResetError: x"], "tcp_connect_timeout"),
+    (["gaierror: [Errno -2] Name or service not known"], "dns_failure"),
+    # A refusal the server explained is a measurement of that server, not a network reason.
+    (["SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] handshake failure"], None),
+    (["native_group_probe:connection:[Errno 104] Connection reset by peer"], None),
+    ([], None),
+])
+def test_the_reason_a_tls_endpoint_could_not_be_tested(errors, reason):
+    from pqc_scan.probes import _not_testable
+
+    assert _not_testable(errors, no_pq_probe=False) == reason
+
+
+def test_a_reset_endpoint_that_was_expected_to_be_measured_still_fails_without_the_reason():
+    """Only the named reason excuses a case. An endpoint that simply has no score fails."""
+    result = check(case(measured=True), finding(service="tls", confidentiality_score=None))
+    assert result.status == FAIL

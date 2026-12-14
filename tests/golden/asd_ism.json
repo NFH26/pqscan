@@ -9577,7 +9577,7 @@
     ],
     "max_supported_tls": null,
     "negotiated_group": "unknown",
-    "not_testable_reason": null,
+    "not_testable_reason": "connection_reset",
     "observations": {
      "cipher_suite": null,
      "negotiated_group": "unknown",

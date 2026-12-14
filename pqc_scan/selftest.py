@@ -31,6 +31,9 @@ NETWORK_REASONS = {
     "ike_probe_failed", "unsupported_protocol", "spi_mismatch",
     # A public test server that rate-limits us is declining to serve, not failing a check.
     "service_unavailable",
+    # The connection was cut before anything was measured. 3des.badssl.com does this on
+    # some runs and answers on the next; that is the server's load, not a wrong answer.
+    "connection_reset",
     # The port is not TLS but the server would not answer a second connection to tell us
     # what it is. That is throttling, not a wrong answer.
     "protocol_undetermined",
