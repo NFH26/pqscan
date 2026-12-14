@@ -59,7 +59,7 @@ on every visit. PQScan still asks first, every time, unless you pass `-y`.
 Most scanners answer "is this TLS configuration good?". PQScan answers a different question:
 **"does this endpoint meet the ISM, and what do I change?"**
 
-- **It maps to ASD ISM control numbers.** 44 controls across TLS, SSH, IPsec, email and
+- **It maps to ASD ISM control numbers.** 42 controls across TLS, SSH, IPsec, email and
   certificates, verified against ASD's published OSCAL catalog on every run. No tool I am aware
   of maps findings to ISM control numbers.
 - **It measures what OpenSSL will not.** Modern OpenSSL builds do not offer 3DES, RC4 or
@@ -115,7 +115,7 @@ permission question for you, so use it only when that is true for every target.
 
 | Protocol | How | ISM controls |
 |---|---|---|
-| **TLS** (all versions) | Own ClientHello; negotiated group, capability probe, certificate chain | ISM-1139, 1369, 1372, 1373, 1374, 1453, 1553 |
+| **TLS** (all versions) | Own ClientHello; negotiated group, capability probe, certificate chain | ISM-1139, 1369, 1372, 1374, 1453 |
 | **SSH** | Unauthenticated KEXINIT read — every algorithm the server accepts | ISM-1506, 0471 |
 | **IPsec / IKEv2** | One plaintext `IKE_SA_INIT` datagram; the responder's chosen transforms | ISM-1233, 1771, 1772, 0998, 0999 |
 | **STARTTLS** | SMTP, IMAP, POP3, FTP, LDAP, PostgreSQL | as TLS |

@@ -20,10 +20,8 @@ a new ISM lands.
 | ISM-1139 | Only the latest version of TLS is used | Negotiated version |
 | ISM-1369 | AES-GCM is used for encryption | Negotiated cipher suite |
 | ISM-1372 | Ephemeral DH or ECDH for key establishment | Cipher suite; static RSA key transport detected with `--deep` |
-| ISM-1373 | Anonymous DH is not used | Cipher suite |
 | ISM-1374 | SHA-2 based certificates | Certificate signature algorithm |
 | ISM-1453 | Perfect Forward Secrecy | Cipher suite and key exchange |
-| ISM-1553 | TLS compression disabled | Handshake |
 
 ### Secure Shell
 
@@ -104,6 +102,18 @@ selector name that only appears in a signed message header, so it cannot be enum
 of a hit is absence of evidence.
 
 **DNSSEC and RDP have zero ISM controls.** They are not measured, and not for want of trying.
+
+## Observable, but not measured yet
+
+A scan could see these. PQScan does not look yet, so they are listed here and not above. Until
+a check exists, a clean report says nothing about either.
+
+| Control | Requirement | What is missing |
+|---|---|---|
+| ISM-1373 | Anonymous DH is not used | The scanner does not offer anonymous DH suites, so it cannot tell whether a server would accept one. The profile classifies `anon_dh` as not approved, but no probe produces that name |
+| ISM-1553 | TLS compression disabled | The compression method in the handshake is not read |
+
+Both were listed as measured up to version 0.5.2. That was wrong: no code checked them.
 
 ## The deadlines, precisely
 

@@ -40,6 +40,13 @@ compared on every test run.
 - The authentication explanation lists validation failures in the order they were found. The
   order used to change from run to run. No score changed.
 
+### Fixed
+
+- **The coverage page no longer lists two controls the tool never checked.** ISM-1373
+  (anonymous DH) and ISM-1553 (TLS compression) were shown as measured. No code checked
+  either. They are now under "Observable, but not measured yet", and the README count is 42
+  controls, down from 44. No scan result changes: the checks were never there.
+
 ### Rule profile
 
 - `asd_ism.yaml` was reorganised with no change in results. Group codepoints moved to
