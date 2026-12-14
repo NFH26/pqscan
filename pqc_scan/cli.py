@@ -40,7 +40,7 @@ from pqc_scan.verify import (
 
 app = typer.Typer(
     help="Check whether your servers are ready for post-quantum cryptography, against a "
-         "published crypto standard (the Australian ISM unless you choose another)."
+         "published crypto standard. Every scan says which one it used."
          "\n\nExample:  pqc example.com",
     context_settings={"help_option_names": ["-h", "--help"]},
     no_args_is_help=True,
