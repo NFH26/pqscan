@@ -6,6 +6,10 @@
 #
 # Quote every string. A codepoint is a quoted hex string, read with int(value, 16).
 
+# The profile a scan uses when nothing else chooses one: no --profile, no PQSCAN_PROFILE, no
+# saved choice, and no top-level-domain hint that every target agrees on.
+default_profile: "asd_ism"
+
 # IANA TLS supported-groups codepoints, used by the native ClientHello probe
 # (pqc_scan/tls_probe.py). Kept here so a new group needs no code change.
 # X25519MLKEM768 (0x11ec) and MLKEM1024 (0x0202) were confirmed empirically against live

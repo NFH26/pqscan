@@ -31,7 +31,9 @@ def cipher_match_name(cipher_suite: str | None) -> str:
 
 
 class RuleEngine:
-    def __init__(self, profile_name: str = "asd_ism"):
+    def __init__(self, profile_name: str | None = None):
+        """Load one profile. With no name, the default named in common.yaml."""
+        profile_name = profile_name or profile.default_profile()
         # Both files are checked against the contract before anything reads them: a wrong
         # type, an unknown key or a missing block stops here, with the line it is on.
         # Weights and band rules belong to the profile too: a second standard weighs things

@@ -8,6 +8,46 @@ without any code changing.
 
 ## [Unreleased]
 
+The engine no longer has the ISM built in. A standard is now a rule profile: data in
+`pqc_scan/rules/`, following [docs/profile-spec.md](docs/profile-spec.md). The ISM is the one
+profile shipped, and no ISM result changed: an offline golden file of 44 observations is
+compared on every test run.
+
+### Added
+
+- **`--profile`** chooses the standard, by name or short name (`asd_ism`, `ism`). So does the
+  `PQSCAN_PROFILE` environment variable. Every scan prints which profile it used and why.
+- **`--level`** sets the level for targets that name none. A host file may call the column
+  `level` or `classification`.
+- **Rule files are checked when they load.** A wrong type, an unknown key, a missing weight
+  or a key written twice stops the scan with the file and line.
+- `pqc selftest --offline` checks every installed profile, each against its own reference
+  list.
+
+### Changed
+
+- **Behaviour change: a domain hint can choose the profile.** When you choose nothing and
+  every target is under a top-level domain a profile claims, that profile is used, and the
+  printed line says a hint picked it. With only the ISM installed this changes no result:
+  `.au` points to `asd_ism`, which is also the default. It will matter when a second profile
+  ships. `--profile asd_ism` always gives ISM results.
+- A profile name that is not installed stops the scan with exit code 2 and the list of valid
+  names. It used to exit 4 with a file-not-found message.
+- A level the profile does not have stops the scan before anything is measured, naming the
+  host. The exit code is 2, as before.
+- `pqc verify --scores` reads the worst certificate hash from the profile's hash table, like
+  the scanner. It used to carry its own list of four hash names.
+- The authentication explanation lists validation failures in the order they were found. The
+  order used to change from run to run. No score changed.
+
+### Rule profile
+
+- `asd_ism.yaml` was reorganised with no change in results. Group codepoints moved to
+  `common.yaml`; control numbers for findings are in a `controls` map; classification and
+  readiness names, levels, report wording and milestones are declared in the profile.
+- Removed four keys no code read: `disable_compression`, `require_ephemeral_key_exchange`,
+  `require_perfect_forward_secrecy` and `require_sha2_certificates`.
+
 ## [0.5.2] - 2026-11-21
 
 ### Fixed

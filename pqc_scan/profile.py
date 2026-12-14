@@ -7,6 +7,7 @@ is what lets a second standard be added without touching the first.
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import datetime
 import re
@@ -222,6 +223,77 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
             if state not in state_names:
                 problems.append(f"scoring readiness_band.levels.{band}: {state!r} is not a declared readiness state")
     return problems
+
+
+def default_profile() -> str:
+    """The profile used when nothing chooses one. Named in common.yaml, not in code."""
+    return str(common()["default_profile"])
+
+
+def profile_blocks() -> dict[str, dict[str, Any]]:
+    """Each installed profile's `profile` block, by name.
+
+    Read without loading the whole profile, because choosing a profile needs only its title,
+    aliases and domain hints, and has to work even when another profile is broken.
+    """
+    blocks: dict[str, dict[str, Any]] = {}
+    for name in available_profiles():
+        block = load_yaml(RULES_DIR / f"{name}.yaml").get("profile") or {}
+        blocks[name] = block if isinstance(block, dict) else {}
+    return blocks
+
+
+def resolve_name(value: str) -> str:
+    """The profile a name or alias refers to.
+
+    A name that is not an installed profile or one of its aliases is an error. It is never
+    quietly replaced by another profile: a scan the user meant for one standard must not come
+    back judged by a different one.
+    """
+    wanted = str(value).strip().lower()
+    blocks = profile_blocks()
+    if wanted in blocks:
+        return wanted
+    owners = [
+        name for name, block in blocks.items()
+        if wanted in {str(alias).lower() for alias in block.get("aliases") or []}
+    ]
+    if len(owners) == 1:
+        return owners[0]
+    known = ", ".join(
+        name + (f" (or {', '.join(block.get('aliases') or [])})" if block.get("aliases") else "")
+        for name, block in blocks.items()
+    )
+    problem = "is an alias of more than one profile" if owners else "is not an installed profile"
+    raise ProfileError(f"{value!r} {problem}. Installed: {known or 'none'}")
+
+
+def hinted_profile(hostnames: list[str]) -> tuple[str, str] | None:
+    """The profile every target's top-level domain points to, with that domain, or None.
+
+    A hint, used only when the user chose nothing. It applies only when all targets agree:
+    one host under another domain, or under none, and there is no hint at all. A standard
+    follows the organisation, so a mixed list says nothing clear about which one applies.
+    """
+    by_tld: dict[str, str] = {}
+    for name, block in profile_blocks().items():
+        for hint in block.get("tld_hints") or []:
+            label = str(hint).strip().strip(".").lower()
+            by_tld.setdefault(label, name)
+            # An internationalised domain may arrive in either spelling.
+            with contextlib.suppress(UnicodeError):
+                by_tld.setdefault(label.encode("idna").decode("ascii"), name)
+    found: set[tuple[str, str]] = set()
+    for hostname in hostnames:
+        host = str(hostname).strip().strip(".").lower()
+        tld = host.rsplit(".", 1)[-1] if "." in host else ""
+        if tld not in by_tld:
+            return None
+        found.add((by_tld[tld], tld))
+    if len({name for name, _ in found}) != 1:
+        return None
+    name = next(iter(found))[0]
+    return name, sorted(tld for _, tld in found)[0]
 
 
 def load_profile(name: str) -> tuple[dict[str, Any], dict[str, Any]]:

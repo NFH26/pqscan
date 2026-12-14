@@ -25,8 +25,10 @@ from pqc_scan.exporters import FORMATS, export, run_directory
 from pqc_scan.models import CertificateData, HostFinding, Target
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.probes import ProbeContext, run_probe
+from pqc_scan.profile import ProfileError
 from pqc_scan.reporters import Reporter
 from pqc_scan.scoring import Scorer
+from pqc_scan.selection import choose_profile
 from pqc_scan.selftest import FAIL, PASS, UNREACHABLE, load_cases, run_cases_with_findings
 from pqc_scan.verify import (
     independent_scores,
@@ -150,6 +152,19 @@ def _write_parents(path: str) -> None:
         os.makedirs(parent, exist_ok=True)
 
 
+def _ask_profile(titles: dict[str, str], suggested: str) -> str:
+    """The first-run question: which standard do you report against?
+
+    Asked once, and only when more than one profile is installed, a person is at the
+    terminal and nothing has been chosen yet. The answer is saved, so later runs do not ask.
+    """
+    console.print("PQScan can check against more than one standard:")
+    for name, title in titles.items():
+        console.print(f"  [bold]{name}[/bold]  {title}")
+    console.print("[dim]Your answer is saved. --profile chooses another for one run.[/dim]")
+    return typer.prompt("Which one do you report against?", default=suggested)
+
+
 def _ask_permission(targets: list[Target], input_file: str | None) -> bool:
     """Ask before scanning, instead of failing on a flag the user has never heard of.
 
@@ -221,7 +236,16 @@ def scan(
     ),
     operator: str = typer.Option(None, "--operator", hidden=True, help="Who ran the scan (defaults to the OS user)"),
     engagement: str = typer.Option(None, "--engagement", hidden=True, help="Engagement or ticket reference (defaults to a dated one)"),
-    profile: str = typer.Option("asd_ism", "--profile", hidden=True, help="Rule profile to load"),
+    profile: Annotated[str | None, typer.Option(
+        "--profile",
+        help="The standard to check against, by name or short name. Without it: PQSCAN_PROFILE, "
+             "then your saved choice, then a hint from the targets' domain, then the default",
+    )] = None,
+    level: Annotated[str | None, typer.Option(
+        "--level",
+        help="The assurance level for targets that name none in the host file. The valid "
+             "levels are the profile's; without it the profile's default applies",
+    )] = None,
     concurrency: Annotated[int, typer.Option("--concurrency", hidden=True)] = 20,
     timeout: Annotated[float, typer.Option("--timeout", hidden=True)] = 10.0,
     rate_limit: float = typer.Option(10.0, "--rate-limit", hidden=True, help="Maximum scan requests per second"),
@@ -429,15 +453,40 @@ def scan(
             f"Engagement {engagement} ({len(targets)} {noun})."
         )
 
+    # Which standard this run is judged by. The user's word comes first; a name that is not
+    # an installed profile stops here and is never swapped for another.
     try:
-        engine = RuleEngine(profile)
+        choice = choose_profile(
+            profile if isinstance(profile, str) else None,
+            [item.hostname for item in targets],
+            # The first-run question needs a person. -y means nobody is there to answer.
+            ask=_ask_profile if (sys.stdin.isatty() and not confirm_authorised) else None,
+        )
+    except ProfileError as e:
+        console.print(f"[bold red]Error: {e}[/bold red]")
+        sys.exit(2)
+
+    try:
+        engine = RuleEngine(choice.name)
         scorer = Scorer(engine)
     except (OSError, KeyError, ValueError, yaml.YAMLError) as e:
         console.print(f"[bold red]Rule/configuration error: {e}[/bold red]")
         sys.exit(4)
+    # Always said, and with the reason: a reader of the results has to know which standard
+    # they are for, and whether they chose it or the tool did.
+    console.print(f"[dim]{choice.line()}[/dim]")
 
     # Every target gets the level it will be judged at before anything is measured, so a
     # level the profile does not have stops the run instead of being judged by another's rules.
+    if isinstance(level, str) and level.strip():
+        try:
+            engine.resolve_level(level.strip())
+        except ValueError as e:
+            console.print(f"[bold red]--level: {e}[/bold red]")
+            sys.exit(2)
+        for item in targets:
+            if item.classification is None:
+                item.classification = level.strip()
     for item in targets:
         try:
             engine.for_target(item)

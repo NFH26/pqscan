@@ -11,6 +11,11 @@
 profile:
   spec: "1"                 # the version of docs/profile-spec.md this file follows
   name: "asd_ism"
+  title: "ASD ISM"            # how the standard is named to a reader
+  aliases: ["ism", "asd"]     # short names --profile and PQSCAN_PROFILE also accept
+  # Top-level domains that suggest this profile when none was chosen. Only a hint: it
+  # applies when every target in the run points here, and --profile always wins.
+  tld_hints: ["au"]
   rules_version: "2026.09.1"
   source_document: "ASD ISM, Guidelines for cryptography (September 2026)"
   source_url: "https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/ism/cyber-security-guidelines/guidelines-for-cryptography"

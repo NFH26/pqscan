@@ -237,6 +237,7 @@ PROFILE = Struct(
             required={
                 "spec": STR,
                 "name": STR,
+                "title": STR,
                 "rules_version": STR,
                 "source_document": STR,
                 "source_url": STR,
@@ -248,6 +249,8 @@ PROFILE = Struct(
             },
             optional={
                 "source_published": STR,
+                "aliases": Seq(STR),
+                "tld_hints": Seq(STR),
                 # Milestone name -> "YYYY-MM-DD". Left out when the standard sets no dates.
                 "milestones": Map(STR),
             },
@@ -337,6 +340,7 @@ SCORING = Struct({
 })
 
 COMMON = Struct({
+    "default_profile": STR,
     "tls_groups": Map(STR),
     "group_aliases": Map(STR),
     "default_client_groups": Seq(STR),

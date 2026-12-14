@@ -73,9 +73,31 @@ example.com,0,domain,IT,Email controls,medium,5,OS
 | `owner`, `system_name` | Carried into the report, so a finding has a name and a team |
 | `criticality` | `low` (×0.7), `medium` (×1.0), `high` (×1.3) — multiplies the score |
 | `data_lifetime_years` | Raises confidentiality risk past 5 and again past 10 years. This is the harvest-now-decrypt-later dimension: data that must stay secret until 2040 is at risk from a machine built in 2035 |
-| `classification` | `NC`, `OS`, `P`, `S`, `TS` — selects the curve rules ASD sets for that level |
+| `classification` | The level the host is judged at. The valid names are the profile's: `NC`, `OS`, `P`, `S`, `TS` under the ISM, where it selects the curve rules ASD sets for that level. The column may also be called `level`. A level the profile does not have stops the scan |
 
 Lines beginning with `#` are comments.
+
+## Which standard a scan uses
+
+A scan is judged by one rule profile. Today that is `asd_ism`, the Australian ISM. The profile
+is chosen in this order, and the first that applies wins:
+
+1. `--profile NAME`, by name or short name (`--profile ism`). It always wins.
+2. `PQSCAN_PROFILE`, or the answer you saved the first time PQScan asked.
+3. A hint from the targets: when every target is under a top-level domain a profile claims
+   (`.au` for the ISM), that profile is used.
+4. The default, `asd_ism`.
+
+Every scan prints the profile it used and why, for example
+`Profile: asd_ism (ASD ISM), the default`. When a hint chose it, the line says so and names
+the domain. A name that is not an installed profile stops the scan with the list of valid
+names; it never falls back to another profile.
+
+Where a server is hosted is never used to choose. A standard follows the organisation, not
+the data centre.
+
+`--level NAME` sets the level for targets that name none in the host file. Without it the
+profile's default applies (`OS` under the ISM).
 
 ## Flags
 
@@ -91,7 +113,8 @@ and `pqc ...` are the same command.
 | `--yes`, `-y`, `--confirm-authorised` | Skip the permission question. Required when there is no terminal to ask on (CI, cron) |
 | `--protocol`, `-p` | Force the protocol for the target |
 | `--discover` | Find and measure every service on each host |
-| `--profile NAME` | Rule profile to score against (default `asd_ism`) |
+| `--profile NAME` | The standard to check against, by name or short name. See "Which standard a scan uses" |
+| `--level NAME` | The level for targets that name none; the profile's default otherwise |
 | `--scope-file FILE` | Hostnames or domain suffixes you are authorised to scan; anything else is skipped |
 
 ### Measurement

@@ -178,7 +178,7 @@ def test_hints_name_the_command_the_user_actually_has(monkeypatch, argv0, launch
     assert cli._command_name() == expected
 
 
-def _scan_host_file(tmp_path, monkeypatch, content: str):
+def _scan_host_file(tmp_path, monkeypatch, content: str, profile: str | None = "asd_ism", level: str | None = None):
     """Run `scan` on a host file far enough to load the profile and check every target."""
     from pqc_scan import cli
 
@@ -188,9 +188,10 @@ def _scan_host_file(tmp_path, monkeypatch, content: str):
     input_file.write_text(content)
     return cli.scan(
         target=None, input_file=str(input_file), protocol=None, discover_services=False,
-        operator="test", engagement="test", profile="asd_ism", rate_limit=100.0, verbose=False,
-        explain=False, confirm_authorised=True, report_dir=None, deep=False, json_out=None,
-        cbom_out=None, out_dir=None, formats=None, flat=False, cache_dir=str(tmp_path / "cache"),
+        operator="test", engagement="test", profile=profile, level=level, rate_limit=100.0,
+        verbose=False, explain=False, confirm_authorised=True, report_dir=None, deep=False,
+        json_out=None, cbom_out=None, out_dir=None, formats=None, flat=False,
+        cache_dir=str(tmp_path / "cache"),
     )
 
 
@@ -208,3 +209,38 @@ def test_the_level_column_is_another_name_for_classification(tmp_path, monkeypat
         _scan_host_file(tmp_path, monkeypatch, "hostname,port,level\nexample.test,443,NOPE\n")
     assert exit_info.value.code == 2
     assert "NOPE" in capsys.readouterr().out
+
+
+def test_an_unknown_profile_stops_the_run_and_lists_the_valid_names(tmp_path, monkeypatch, capsys):
+    """Not a fallback to the default: the user asked for a standard this install lacks."""
+    from pqc_scan import cli
+
+    monkeypatch.setattr(cli, "check_openssl_version", lambda: None)
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit) as exit_info:
+        cli.scan(
+            target="example.test", input_file=None, protocol=None, discover_services=False,
+            operator="test", engagement="test", profile="nca_ncs2", rate_limit=100.0,
+            verbose=False, explain=False, confirm_authorised=True, report_dir=None, deep=False,
+            json_out=None, cbom_out=None, out_dir=None, formats=None, flat=False,
+            cache_dir=str(tmp_path / "cache"),
+        )
+    assert exit_info.value.code == 2
+    output = " ".join(capsys.readouterr().out.split())
+    assert "'nca_ncs2' is not an installed profile" in output and "asd_ism" in output
+
+
+def test_an_unknown_profile_in_the_environment_stops_the_run(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("PQSCAN_PROFILE", "typo")
+    with pytest.raises(SystemExit) as exit_info:
+        _scan_host_file(tmp_path, monkeypatch, "hostname,port\nexample.test,443\n", profile=None)
+    assert exit_info.value.code == 2
+    assert "PQSCAN_PROFILE" in capsys.readouterr().out
+
+
+def test_level_applies_to_targets_that_name_none_and_is_checked(tmp_path, monkeypatch, capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        _scan_host_file(tmp_path, monkeypatch, "hostname,port\nexample.test,443\n", level="NOPE")
+    assert exit_info.value.code == 2
+    output = capsys.readouterr().out
+    assert "--level" in output and "NOPE" in output

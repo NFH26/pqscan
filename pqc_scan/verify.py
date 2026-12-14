@@ -275,7 +275,7 @@ def verify_hosts(input_path: str, scan_path: str, host: str | None = None, timeo
     return [compare_host(row, scan.get(f"{row['hostname']}:{int(row.get('port') or 443)}"), timeout, probe_pq) for row in rows if not host or row["hostname"] == host]
 
 
-def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_name: str = "asd_ism") -> tuple[int | None, int | None]:
+def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_name: str | None = None) -> tuple[int | None, int | None]:
     """Recompute scores from OpenSSL facts without calling the scanner scorer."""
     from pqc_scan.parsers import RuleEngine, cipher_match_name
 
