@@ -14,6 +14,25 @@ profile shipped. Moving the ISM into a profile changed no result: an offline gol
 observations was compared after every step. The fixes made afterwards do change results, and
 each one is listed first, below.
 
+### Re-scan if you ran PQScan on Python 3.11 or 3.12
+
+**Every release up to 0.5.2 collected no certificates when run on Python 3.11 or 3.12.** For
+each TLS endpoint, a scan from those versions reported nothing about the certificate: no key
+or signature finding, no check of its validity (an expired, self-signed or wrong-host
+certificate was not reported), and no authentication score. Key exchange, cipher and protocol
+findings were measured as on 3.13, but an endpoint's band could be too good, because nothing
+about its certificate could hold it back. Scans run on Python 3.13 were not affected.
+
+If any of your results came from Python 3.11 or 3.12, scan again with this release. An
+affected scan is easy to recognise: no TLS endpoint has an authentication score, the
+certificate inventory is empty, and `findings.json` says "No certificates collected." for
+each one.
+
+The cause was one call that only Python 3.13 has. Confirmed by running the 0.5.2 collector
+against `expired.badssl.com`: 0 certificates and no `expired` finding on Python 3.11.18 and
+3.12.16, 3 certificates and `expired` on 3.13.18. This release gives the 3.13 result on all
+three, and CI now tests 3.12 as well and runs a real handshake.
+
 ### Results that change
 
 What a scan of the same endpoint reports differently from 0.5.2. Anything not in this table
@@ -154,6 +173,19 @@ gives the same score, band and findings as before. "Now" is under the ISM profil
   readiness names, levels, report wording and milestones are declared in the profile.
 - Removed four keys no code read: `disable_compression`, `require_ephemeral_key_exchange`,
   `require_perfect_forward_secrecy` and `require_sha2_certificates`.
+
+### Known issues
+
+- **A TLS 1.2 server that only offers CBC suites with a SHA-1 MAC still gets a result that
+  depends on the Python build.** These are suites such as `ECDHE-RSA-AES256-SHA` and
+  `DHE-RSA-AES256-SHA`. Python's own cipher list, used by python.org and uv builds, does not
+  offer them. From such a build the server is reached only by the permissive retry and is
+  reported as "obsolete TLS", band 0, with no certificate measured. From a Python that uses
+  OpenSSL's default list (many Linux system builds) the handshake completes and the same
+  server is band 1, with its certificate measured. The second answer is the right one. This
+  release fixes the same problem for servers that only do RSA key transport; the CBC and
+  SHA-1 case is planned for 0.6.1. You can recognise an affected row: it says "obsolete TLS"
+  while the most the server supports is TLS 1.2.
 
 ## [0.5.2] - 2026-11-21
 
