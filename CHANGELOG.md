@@ -119,6 +119,10 @@ gives the same score, band and findings as before. "Now" is under the ISM profil
   so the certificate got `classification_curve_violation` and band 1. A curve now has one
   name, the one in `common.yaml`, whether it is a key exchange group or a certificate's
   curve. The certificate inventory shows `p-521` where it showed `secp521r1`.
+- **ARIA-GCM and CAMELLIA-GCM no longer pass the AES-GCM check.** The check looked for
+  "gcm" in the suite name, so any GCM suite passed. It now needs AES as well. A TLS endpoint
+  on ARIA-GCM or CAMELLIA-GCM gets `cipher_not_aes_gcm` (ISM-1369). Before, nothing about its
+  cipher was reported.
 
 ### Rule profile
 

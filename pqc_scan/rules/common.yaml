@@ -167,12 +167,13 @@ finite_field_group_bits:
 # What makes a cipher belong to a family, by protocol: the name contains every token listed.
 # A profile requires a family by name (tls.required_cipher_family); what the family means
 # on the wire is the same for all of them.
-# verify: "gcm" alone also matches GCM suites that are not AES, such as CAMELLIA-GCM and
-# ARIA-GCM. That is how the check has always worked; tightening it changes results.
+# AES-GCM needs both words. "gcm" alone also matched GCM suites that are not AES, such as
+# ECDHE-ARIA256-GCM-SHA384 and TLS_RSA_WITH_CAMELLIA_256_GCM_SHA384, and they passed a check
+# that asks for AES.
 cipher_families:
   "AES-GCM":
-    tls: ["gcm"]
-    ipsec: ["GCM"]
+    tls: ["aes", "gcm"]
+    ipsec: ["AES", "GCM"]
 
 # An IKEv2 encryption transform whose name contains one of these protects integrity itself
 # (AEAD), so integrity NONE beside it is correct.

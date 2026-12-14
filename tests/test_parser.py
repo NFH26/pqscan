@@ -178,3 +178,55 @@ def test_the_warning_for_an_unknown_algorithm_names_the_algorithm(dummy_engine, 
         assert getattr(dummy_engine, call)(argument) == "REVIEW"
     assert argument in caplog.text and "{" not in caplog.text
     assert "Classified as REVIEW" in caplog.text
+
+
+# --------------------------------------------------------------------------------------
+# AES-GCM means AES and GCM
+# --------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize(("suite", "is_aes_gcm"), [
+    ("tls_aes_256_gcm_sha384", True),
+    ("tls_aes_128_gcm_sha256", True),
+    ("ecdhe-rsa-aes256-gcm-sha384", True),
+    ("ecdhe-ecdsa-aes128-gcm-sha256", True),
+    ("dhe-rsa-aes256-gcm-sha384", True),
+    ("aes256-gcm-sha384", True),
+    ("tls_ecdhe_rsa_with_aes_256_gcm_sha384", True),
+    # GCM, and not AES. These passed while the check asked only for "gcm".
+    ("ecdhe-aria256-gcm-sha384", False),
+    ("ecdhe-ecdsa-aria128-gcm-sha256", False),
+    ("tls_rsa_with_camellia_256_gcm_sha384", False),
+    ("tls_ecdhe_rsa_with_camellia_128_gcm_sha256", False),
+    ("tls_ecdhe_rsa_with_aria_256_gcm_sha384", False),
+    # AES, and not GCM.
+    ("ecdhe-rsa-aes256-sha384", False),
+    ("ecdhe-ecdsa-aes256-ccm", False),
+    ("tls_chacha20_poly1305_sha256", False),
+])
+def test_only_aes_with_gcm_is_in_the_aes_gcm_family_for_tls(dummy_engine, suite, is_aes_gcm):
+    assert dummy_engine.in_required_family("tls", suite) is is_aes_gcm
+
+
+@pytest.mark.parametrize(("transform", "is_aes_gcm"), [
+    ("ENCR_AES_GCM_16", True), ("ENCR_AES_GCM_12", True), ("ENCR_AES_GCM_8", True),
+    ("ENCR_AES_CBC", False), ("ENCR_AES_CCM_16", False), ("ENCR_CHACHA20_POLY1305", False),
+    ("ENCR_CAMELLIA_CBC", False), ("ENCR_3DES", False),
+])
+def test_only_aes_with_gcm_is_in_the_aes_gcm_family_for_ipsec(dummy_engine, transform, is_aes_gcm):
+    assert dummy_engine.in_required_family("ipsec", transform) is is_aes_gcm
+
+
+@pytest.mark.parametrize("suite", ["ECDHE-ARIA256-GCM-SHA384", "TLS_RSA_WITH_CAMELLIA_256_GCM_SHA384"])
+def test_a_gcm_suite_that_is_not_aes_is_reported_as_not_aes_gcm(dummy_engine, suite):
+    from pqc_scan.models import HostFinding, Target
+    from pqc_scan.scoring import Scorer
+
+    finding = HostFinding(
+        target=Target(hostname="x.example"), service="tls", tls_version="TLSv1.2",
+        cipher_suite=suite, negotiated_group="secp384r1", pq_status="not_supported",
+    )
+    scorer = Scorer(dummy_engine)
+    scorer.calculate_scores(finding, {}, dummy_engine)
+    scorer.assign_readiness_band(finding)
+    assert "cipher_not_aes_gcm (ISM-1369)" in finding.rule_findings
+    assert finding.readiness_band == 1
