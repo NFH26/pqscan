@@ -30,8 +30,9 @@ class Scorer:
         Classification.NOT_APPROVED: 4,
     }
 
-    def _unapproved_offered(self, finding: HostFinding, roles: tuple[str, ...], weights: dict) -> tuple[int, list[str]]:
-        """ISM-0471: only approved algorithms are used by cryptographic equipment.
+    def _unapproved_offered(self, finding: HostFinding, roles: tuple[str, ...], weights: dict,
+                            engine: RuleEngine) -> tuple[int, list[str]]:
+        """Only accepted algorithms may be offered (ISM-0471 under the ISM).
 
         An endpoint that OFFERS an unapproved algorithm will use it when a client asks for it,
         so offering one is a breach in itself, not only a risk when it is selected. Charged per
@@ -47,7 +48,7 @@ class Scorer:
             return 0, []
         per = weights.get("unapproved_algorithm_offered", 0)
         total = min(len(offenders) * per, weights.get("unapproved_algorithm_cap", len(offenders) * per))
-        label = f"unapproved_algorithm_offered (ISM-0471): {', '.join(offenders)}"
+        label = f"{engine.cite('unapproved_algorithm_offered')}: {', '.join(offenders)}"
         return total, [label]
 
     def _score_ssh(self, finding: HostFinding, engine: RuleEngine) -> None:
@@ -100,7 +101,7 @@ class Scorer:
         elif lifetime >= 5:
             conf_score += conf_weights["data_lifetime_years"]["5_to_10"]
             conf_explanation.append(f"data_lifetime > 5y (+{conf_weights['data_lifetime_years']['5_to_10']})")
-        penalty, labels = self._unapproved_offered(finding, ("key_exchange", "cipher", "mac"), conf_weights)
+        penalty, labels = self._unapproved_offered(finding, ("key_exchange", "cipher", "mac"), conf_weights, engine)
         if penalty:
             conf_score += penalty
             conf_explanation.append(f"{labels[0]} (+{penalty})")
@@ -114,7 +115,7 @@ class Scorer:
         worst_key = worst(host_keys)
         auth_score = auth_weights["signature_algorithm"][worst_key.value] if worst_key else auth_weights["signature_algorithm"]["NOT_APPROVED"]
         auth_explanation = [f"weakest host key offered -> {worst_key.value if worst_key else 'none'} (+{auth_score})"]
-        penalty, labels = self._unapproved_offered(finding, ("signature",), auth_weights)
+        penalty, labels = self._unapproved_offered(finding, ("signature",), auth_weights, engine)
         if penalty:
             auth_score += penalty
             auth_explanation.append(f"{labels[0]} (+{penalty})")
@@ -122,7 +123,7 @@ class Scorer:
         if "ssh_version_not_approved" in finding.validation_failures:
             points = auth_weights["validation_failure_penalty"]
             auth_score += points
-            auth_explanation.append(f"ssh_version_not_approved (ISM-1506) (+{points})")
+            auth_explanation.append(f"{engine.cite('ssh_version_not_approved')} (+{points})")
         finding.authentication_score = min(auth_weights["cap"], int(auth_score * auth_multiplier))
         finding.authentication_explanation = "\n    ".join(auth_explanation) + (
             f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score} (capped at {auth_weights['cap']})"
@@ -161,17 +162,23 @@ class Scorer:
             return
 
         conf_score = conf_weights["key_exchange"][group.value]
-        conf_explanation = [f"IKE D-H group {finding.negotiated_group} -> {group.value} (ISM-0999) (+{conf_score})"]
+        conf_explanation = [
+            f"IKE D-H group {finding.negotiated_group} -> {group.value}{engine.cited('ipsec_dh_group')} (+{conf_score})"
+        ]
 
         cipher = one("cipher")
         if cipher and cipher in (Classification.NOT_APPROVED, Classification.NOT_APPROVED_AFTER_2030):
             points = conf_weights["protocol"].get("symmetric_not_approved", 0)
             conf_score += points
-            conf_explanation.append(f"encryption {finding.cipher_suite} -> {cipher.value} (ISM-1771) (+{points})")
-        if "ipsec_encryption_not_aes_gcm (ISM-1771)" in finding.rule_findings:
+            conf_explanation.append(
+                f"encryption {finding.cipher_suite} -> {cipher.value}{engine.cited('ipsec_encryption')} (+{points})"
+            )
+        if engine.cite("ipsec_encryption_not_aes_gcm") in finding.rule_findings:
             points = conf_weights["protocol"].get("cipher_not_aes_gcm", 0)
             conf_score += points
-            conf_explanation.append(f"encryption is not AES-GCM (ISM-1771) (+{points})")
+            conf_explanation.append(
+                f"encryption is not AES-GCM{engine.cited('ipsec_encryption_not_aes_gcm')} (+{points})"
+            )
 
         # Readiness is about post-quantum, and for IPsec the classification table cannot
         # answer it: ECP_384 is TRANSITIONAL because ISM-0999 PREFERS it, not because it is
@@ -198,7 +205,7 @@ class Scorer:
         integrity = one("mac")
         auth_score = auth_weights["signature_algorithm"][integrity.value] if integrity else auth_weights["signature_algorithm"]["NOT_APPROVED"]
         auth_explanation = [f"integrity {finding.observations.get('integrity')} -> "
-                f"{integrity.value if integrity else 'none'} (ISM-0998) (+{auth_score})"]
+                f"{integrity.value if integrity else 'none'}{engine.cited('ipsec_integrity')} (+{auth_score})"]
         for failure in ("ike_version_not_approved", "ipsec_no_integrity_without_aead"):
             if failure in finding.validation_failures:
                 points = auth_weights["validation_failure_penalty"]
@@ -341,24 +348,24 @@ class Scorer:
         protocol_weights = conf_weights.get("protocol", {})
         confidentiality_findings: list[tuple[str, int]] = []
         if finding.tls_version and finding.tls_version not in tls_rules.get("approved_versions", []):
-            confidentiality_findings.append(("tls_version_not_approved (ISM-1139)", protocol_weights.get("tls_version_not_approved", 0)))
+            confidentiality_findings.append((engine.cite("tls_version_not_approved"), protocol_weights.get("tls_version_not_approved", 0)))
         cipher_name = cipher_match_name(finding.cipher_suite)
         symmetric = tls_rules.get("symmetric", {})
         if cipher_name and "gcm" not in cipher_name:
-            confidentiality_findings.append(("cipher_not_aes_gcm (ISM-1369)", protocol_weights.get("cipher_not_aes_gcm", 0)))
+            confidentiality_findings.append((engine.cite("cipher_not_aes_gcm"), protocol_weights.get("cipher_not_aes_gcm", 0)))
         if any(token and token in cipher_name for token in symmetric.get("NOT_APPROVED_AFTER_2030", [])):
             confidentiality_findings.append(("symmetric_not_approved_after_2030", protocol_weights.get("symmetric_not_approved_after_2030", 0)))
         if any(token and token in cipher_name for token in symmetric.get("NOT_APPROVED", [])):
             confidentiality_findings.append(("symmetric_not_approved", protocol_weights.get("symmetric_not_approved", 0)))
         if any(token and token in cipher_name for token in symmetric.get("NO_ENCRYPTION", [])):
             # Nothing weaker exists, so this alone must reach the cap.
-            confidentiality_findings.append(("no_encryption (ISM-0469, ISM-1369)", protocol_weights.get("no_encryption", 0)))
+            confidentiality_findings.append((engine.cite("no_encryption"), protocol_weights.get("no_encryption", 0)))
         if (
             cipher_name
             and finding.tls_version != "TLSv1.3"
             and not any(token in cipher_name for token in ("ecdhe", "dhe"))
         ):
-            confidentiality_findings.append(("no_forward_secrecy (ISM-1372, ISM-1453)", protocol_weights.get("no_forward_secrecy", 0)))
+            confidentiality_findings.append((engine.cite("no_forward_secrecy"), protocol_weights.get("no_forward_secrecy", 0)))
         # What the server ACCEPTS, not just what it prefers. A downgrade attack does not ask
         # the server for its favourite suite.
         accepted = [cipher_match_name(name) for name in finding.accepted_cipher_suites]
@@ -369,7 +376,7 @@ class Scorer:
         })
         if weak_accepted:
             confidentiality_findings.append((
-                f"unapproved_cipher_accepted (ISM-0471): {len(weak_accepted)} suite(s)",
+                f"{engine.cite('unapproved_cipher_accepted')}: {len(weak_accepted)} suite(s)",
                 protocol_weights.get("unapproved_cipher_accepted", 0),
             ))
         # ISM-1372 and ISM-1453: RSA key transport carries no forward secrecy. A server can
@@ -379,7 +386,7 @@ class Scorer:
             for name in accepted
         ):
             confidentiality_findings.append((
-                "static_rsa_key_transport_accepted (ISM-1372, ISM-1453)",
+                engine.cite("static_rsa_key_transport_accepted"),
                 protocol_weights.get("no_forward_secrecy", 0),
             ))
         for name, _ in confidentiality_findings:
@@ -406,9 +413,9 @@ class Scorer:
             finding.pq_readiness = "classical_only"
             finding.confidentiality_explanation = (
                 "no_tls_offered: the service refused to upgrade to TLS, so traffic is "
-                f"unencrypted (ISM-1139). Scored at the cap ({conf_weights['cap']})."
+                f"unencrypted{engine.cited('no_tls_offered')}. Scored at the cap ({conf_weights['cap']})."
             )
-            finding.rule_findings.append("no_tls_offered (ISM-1139)")
+            finding.rule_findings.append(engine.cite("no_tls_offered"))
         elif finding.obsolete_tls_only:
             conf_score = conf_weights["no_pq_group_offered"] + conf_weights["key_exchange"]["NOT_APPROVED"] + protocol_penalty
             finding.confidentiality_score = min(conf_weights["cap"], int(conf_score * conf_multiplier))
@@ -433,7 +440,7 @@ class Scorer:
                 item.startswith("key_exchange_not_approved") for item in finding.rule_findings
             ):
                 # Scored already; named here so the finding, and the band, can see it.
-                finding.rule_findings.append("key_exchange_not_approved (ISM-0471)")
+                finding.rule_findings.append(engine.cite("key_exchange_not_approved"))
             readiness = engine.rules.get("pq_readiness", {})
             finding.pq_readiness = next(
                 (name for name, classes in readiness.items() if cls.value in classes),
@@ -521,7 +528,7 @@ class Scorer:
             ):
                 # SHA-1, MD5, DSA and the like, anywhere in the chain. Scored already; named
                 # here so the finding, and the band, can see it.
-                finding.rule_findings.append("signature_not_approved (ISM-0471)")
+                finding.rule_findings.append(engine.cite("signature_not_approved"))
             auth_score += signature_points
             auth_explanation.append(
                 f"weakest signature in chain: {weakest_signature.sig_algo} on "
@@ -573,8 +580,8 @@ class Scorer:
             if leaf_cert.pub_key_size is not None and leaf_cert.pub_key_size < rules.get("minimum_bits", 0):
                 points = key_weight.get("below_minimum", 0)
                 auth_score += points
-                auth_explanation.append(f"key_size_below_minimum (ISM-0472/0474/0475/0476) (+{points})")
-                finding.rule_findings.append("key_size_below_minimum (ISM-0472/0474/0475/0476)")
+                auth_explanation.append(f"{engine.cite('key_size_below_minimum')} (+{points})")
+                finding.rule_findings.append(engine.cite("key_size_below_minimum"))
             elif leaf_cert.pub_key_size is not None and leaf_cert.pub_key_size < rules.get("preferred_bits", leaf_cert.pub_key_size):
                 points = key_weight.get("below_preferred", 0)
                 info_notes += points
@@ -590,8 +597,8 @@ class Scorer:
         if classification_rules and leaf_cert and leaf_cert.pub_key_curve and leaf_cert.pub_key_curve not in classification_rules.get("allowed_curves", []):
             points = auth_weights.get("classification_curve_violation", 0)
             auth_score += points
-            auth_explanation.append(f"classification_curve_violation (ISM-1761/1762/1763/1764) (+{points})")
-            finding.rule_findings.append("classification_curve_violation (ISM-1761/1762/1763/1764)")
+            auth_explanation.append(f"{engine.cite('classification_curve_violation')} (+{points})")
+            finding.rule_findings.append(engine.cite("classification_curve_violation"))
         # ISM wording matters here: controls phrased "is used" are mandatory and carry a real
         # penalty, while "preferably" is a preference. The cap keeps preferences from adding
         # up to look like a breach.

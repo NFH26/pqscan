@@ -242,17 +242,17 @@ async def probe_ipsec(target: Target, context: ProbeContext) -> HostFinding:
         if observation.version_major not in rules.get("approved_versions", [2]):
             # ISM-1233: IKE version 2 is used for key exchange when establishing IPsec.
             validation_failures.append("ike_version_not_approved")
-            rule_findings.append("ike_version_not_approved (ISM-1233)")
+            rule_findings.append(engine.cite("ike_version_not_approved"))
         if observation.encryption and "GCM" not in observation.encryption:
             # ISM-1771 prefers ENCR_AES_GCM_16.
-            rule_findings.append("ipsec_encryption_not_aes_gcm (ISM-1771)")
+            rule_findings.append(engine.cite("ipsec_encryption_not_aes_gcm"))
         if observation.integrity == "NONE" and not (
             observation.encryption and ("GCM" in observation.encryption or "CCM" in observation.encryption)
         ):
             # ISM-0998 allows NONE only alongside AES-GCM. Without an AEAD cipher there is
             # no integrity protection at all, which the transform name alone would hide.
             validation_failures.append("ipsec_no_integrity_without_aead")
-            rule_findings.append("ipsec_no_integrity_without_aead (ISM-0998)")
+            rule_findings.append(engine.cite("ipsec_no_integrity_without_aead"))
 
     finding = HostFinding(
         target=target,
@@ -290,6 +290,7 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
     about quantum resistance. It scores on the authentication axis only, and deliberately
     leaves confidentiality unset rather than inventing a number for it.
     """
+    engine = context.engine
     observation = await probe_domain(target.hostname, context.timeout)
 
     findings: list[str] = []
@@ -303,42 +304,42 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
         """Record a control we could not observe, without charging it as a breach."""
         findings.append(f"{control} (not observed: {why})")
 
-    for control, label, why in (
-        ("spf (ISM-0574)", "spf", "DNS lookup failed"),
-        ("dmarc (ISM-1540)", "dmarc", "DNS lookup failed"),
-        ("mta_sts (ISM-1589)", "mta_sts", "DNS lookup or policy fetch failed"),
-        ("hsts (ISM-1424)", "hsts", "the site could not be fetched"),
+    for label, why in (
+        ("spf", "DNS lookup failed"),
+        ("dmarc", "DNS lookup failed"),
+        ("mta_sts", "DNS lookup or policy fetch failed"),
+        ("hsts", "the site could not be fetched"),
     ):
         if label not in observation.observed:
-            unknown(control, why)
+            unknown(engine.cite(label), why)
 
     if observation.not_testable_reason is None:
         if "spf" in observation.observed:
             if not observation.spf:
-                fail("spf_absent (ISM-0574)")
+                fail(engine.cite("spf_absent"))
             elif not observation.spf_hard_fail:
                 # ISM-1183 asks for a hard fail. "~all" only soft-fails, so a forged sender
                 # is still delivered, which is the outcome the control exists to prevent.
-                fail("spf_not_hard_fail (ISM-1183)")
+                fail(engine.cite("spf_not_hard_fail"))
         if "dmarc" in observation.observed:
             if not observation.dmarc:
-                fail("dmarc_absent (ISM-1540)")
+                fail(engine.cite("dmarc_absent"))
             elif observation.dmarc_policy != "reject":
                 # ISM-1540 requires that failing email be REJECTED. p=none and p=quarantine
                 # both still deliver it somewhere.
-                fail(f"dmarc_policy_not_reject (ISM-1540): p={observation.dmarc_policy}")
+                fail(f"{engine.cite('dmarc_policy_not_reject')}: p={observation.dmarc_policy}")
         if "mta_sts" in observation.observed:
             if not observation.mta_sts_dns:
-                fail("mta_sts_absent (ISM-1589)")
+                fail(engine.cite("mta_sts_absent"))
             elif observation.mta_sts_policy_mode != "enforce":
-                fail(f"mta_sts_not_enforcing (ISM-1589): mode={observation.mta_sts_policy_mode}")
+                fail(f"{engine.cite('mta_sts_not_enforcing')}: mode={observation.mta_sts_policy_mode}")
         if "hsts" in observation.observed and not observation.hsts:
-            fail("hsts_absent (ISM-1424)")
+            fail(engine.cite("hsts_absent"))
         if not observation.dkim_selector:
             # Not a failure. A DKIM record lives at a selector name that only appears in a
             # signed message header, so it cannot be enumerated: absence of a hit is absence
             # of evidence, and reporting it as a breach would be wrong.
-            findings.append("dkim_not_found_with_common_selectors (ISM-0861, inconclusive)")
+            findings.append(engine.cite("dkim_not_found_with_common_selectors", "inconclusive"))
 
     return HostFinding(
         target=target,

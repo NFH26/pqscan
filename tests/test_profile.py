@@ -259,3 +259,103 @@ def test_an_unquoted_string_is_reported_with_its_line(rules_copy):
     assert not result.ok and "'MLKEM1024' is not quoted" in result.detail
     # It still loads: quoting is a writing rule, a wrong type is the hard stop.
     assert RuleEngine("asd_ism").classify_key_exchange("MLKEM1024").value == "APPROVED"
+
+
+# --------------------------------------------------------------------------------------
+# The reference behind a finding comes from the profile, never from the code
+# --------------------------------------------------------------------------------------
+
+def test_a_finding_is_shown_with_the_reference_its_profile_gives():
+    engine = RuleEngine("asd_ism")
+    assert engine.cite("tls_version_not_approved") == "tls_version_not_approved (ISM-1139)"
+    assert engine.cite("no_forward_secrecy") == "no_forward_secrecy (ISM-1372, ISM-1453)"
+    assert engine.cite("dkim_not_found_with_common_selectors", "inconclusive") == (
+        "dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
+    )
+    assert engine.cited("ipsec_dh_group") == " (ISM-0999)"
+
+
+def test_a_finding_the_profile_does_not_cite_stands_alone():
+    engine = RuleEngine("asd_ism")
+    assert engine.cite("capability_exceeds_default_negotiation") == "capability_exceeds_default_negotiation"
+    assert engine.cite("some_new_finding", "inconclusive") == "some_new_finding (inconclusive)"
+    assert engine.cited("some_new_finding") == ""
+
+
+@pytest.mark.parametrize(("label", "short"), [
+    ("tls_version_not_approved (ISM-1139)", "tls_version_not_approved"),
+    ("dmarc_policy_not_reject (ISM-1540): p=quarantine", "dmarc_policy_not_reject"),
+    ("spf (ISM-0574) (not observed: DNS lookup failed)", "spf"),
+    ("key_size_below_minimum (ISM-0472/0474/0475/0476)", "key_size_below_minimum"),
+    # Brackets that are not a reference are left alone.
+    ("key_size_below_preferred (informational)", "key_size_below_preferred (informational)"),
+    ("expired", "expired"),
+])
+def test_a_label_is_cut_at_its_reference_and_nowhere_else(label, short):
+    assert RuleEngine("asd_ism").without_reference(label) == short
+
+
+def test_another_standard_cites_its_own_reference_with_no_code_change(rules_copy):
+    """The same scan, the same finding key, a different number beside it."""
+    from pqc_scan.models import HostFinding
+    from pqc_scan.scoring import Scorer
+
+    (rules_copy / "sections.txt").write_text("NCS-2 4-3-1\n", encoding="utf-8")
+    path = rules_copy / "asd_ism.yaml"
+    text = path.read_text(encoding="utf-8")
+    text = text.replace('file: "ism_controls.txt"', 'file: "sections.txt"')
+    text = text.replace('pattern: "ISM-\\\\d{4}"', 'pattern: "NCS-2 \\\\d+(?:-\\\\d+)+"')
+    text = text.replace('"tls_version_not_approved": "ISM-1139"', '"tls_version_not_approved": "NCS-2 4-3-1"')
+    text = text.replace('  "cipher_not_aes_gcm": "ISM-1369"\n', "")
+    path.write_text(text, encoding="utf-8")
+
+    engine = RuleEngine("asd_ism")
+    finding = HostFinding(
+        target=Target(hostname="x.example"), tls_version="TLSv1.2",
+        cipher_suite="TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA", negotiated_group="secp256r1",
+        pq_status="not_supported",
+    )
+    Scorer(engine).calculate_scores(finding, {}, engine)
+    assert "tls_version_not_approved (NCS-2 4-3-1)" in finding.rule_findings
+    # No entry in controls: the finding is still reported, without a reference.
+    assert "cipher_not_aes_gcm" in finding.rule_findings
+    assert engine.without_reference("tls_version_not_approved (NCS-2 4-3-1)") == "tls_version_not_approved"
+
+
+# Until E8 moves the CBOM properties into the profile, one string in cbom.py still names
+# two controls. Nothing else may.
+_REFERENCE_IN_CODE_ALLOWED = {"cbom.py"}
+
+
+def test_no_reference_number_is_written_in_a_string_in_the_code():
+    """A reference in a string is a value from a standard living in Python. Comments and
+    docstrings may explain where a rule came from; what the tool prints may not."""
+    import ast
+    import re
+    from pathlib import Path
+
+    patterns = [
+        re.compile(RuleEngine(name).rules["profile"]["references"]["pattern"])
+        for name in profile.available_profiles()
+    ]
+    package = Path(profile.__file__).resolve().parent
+    offenders = []
+    for path in sorted(package.glob("*.py")):
+        if path.name in _REFERENCE_IN_CODE_ALLOWED:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        docstrings = {
+            id(node.body[0].value)
+            for node in ast.walk(tree)
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.body and isinstance(node.body[0], ast.Expr)
+            and isinstance(node.body[0].value, ast.Constant)
+        }
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Constant) and isinstance(node.value, str)
+                and id(node) not in docstrings
+                and any(pattern.search(node.value) for pattern in patterns)
+            ):
+                offenders.append(f"{path.name}:{node.lineno} {node.value[:50]!r}")
+    assert not offenders, offenders

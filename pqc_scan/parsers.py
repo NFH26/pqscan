@@ -39,6 +39,8 @@ class RuleEngine:
 
         self.profile_name = data["profile"]["name"]
         self.rules = data
+        # " (" followed by one of this standard's references: where a label's citation starts.
+        self._reference_cut = re.compile(r" \((?=" + profile.reference_list(data["profile"])[0].pattern + ")")
         milestones = data['profile']['milestones']
         start_date = milestones.get('migration_started_by') or milestones.get('transitional_deadline') or "2028-01-01"
         comp_date = milestones.get('transition_complete_by') or milestones.get('transitional_deadline') or "2030-01-01"
@@ -68,6 +70,33 @@ class RuleEngine:
 
         _log.warning("Unrecognised key exchange group: '{group_name}'")
         return Classification.REVIEW
+
+    def reference(self, key: str) -> str | None:
+        """The standard's reference behind a finding, as the profile writes it, or None."""
+        return self.rules.get("controls", {}).get(key)
+
+    def cite(self, key: str, note: str | None = None) -> str:
+        """A finding as it is shown: the key, then its reference in brackets when the profile
+        has one. `tls_version_not_approved (ISM-1139)` under the ISM, the bare key under a
+        profile that cites nothing for it.
+
+        The code only ever names the key. Which control stands behind it is the profile's
+        business, so a second standard needs no code change to cite its own.
+        """
+        inside = ", ".join(part for part in (self.reference(key), note) if part)
+        return f"{key} ({inside})" if inside else key
+
+    def cited(self, key: str) -> str:
+        """Just the bracketed reference, with its leading space, for a line that describes
+        a measurement in words. Empty when the profile has no reference for it."""
+        reference = self.reference(key)
+        return f" ({reference})" if reference else ""
+
+    def without_reference(self, label: str) -> str:
+        """A finding label cut at its reference: `dmarc_policy_not_reject (ISM-1540): p=none`
+        becomes `dmarc_policy_not_reject`. For the terminal table, where the reference crowds
+        out the finding. A label that carries no reference is returned whole."""
+        return self._reference_cut.split(label, maxsplit=1)[0]
 
     def probe_groups(self) -> list[str]:
         """The TLS groups the capability probe tries under this profile.

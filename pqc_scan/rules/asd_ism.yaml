@@ -382,6 +382,48 @@ ssh:
       - "none"
 
 # ---------------------------------------------------------------------------
+# Controls
+# ---------------------------------------------------------------------------
+# The ISM control behind each finding. The code emits only the finding key on the left; the
+# text on the right is added in brackets wherever the finding is shown. A finding with no
+# entry here is shown without a reference.
+#
+# The last seven entries are not findings. They are the names the engine uses for a thing it
+# measured (an IKE transform) or could not observe (a DNS record), which carry a control too.
+controls:
+  "tls_version_not_approved": "ISM-1139"
+  "cipher_not_aes_gcm": "ISM-1369"
+  "no_encryption": "ISM-0469, ISM-1369"
+  "no_forward_secrecy": "ISM-1372, ISM-1453"
+  "static_rsa_key_transport_accepted": "ISM-1372, ISM-1453"
+  "unapproved_cipher_accepted": "ISM-0471"
+  "no_tls_offered": "ISM-1139"
+  "key_exchange_not_approved": "ISM-0471"
+  "signature_not_approved": "ISM-0471"
+  "unapproved_algorithm_offered": "ISM-0471"
+  "key_size_below_minimum": "ISM-0472/0474/0475/0476"
+  "classification_curve_violation": "ISM-1761/1762/1763/1764"
+  "ssh_version_not_approved": "ISM-1506"
+  "ike_version_not_approved": "ISM-1233"
+  "ipsec_encryption_not_aes_gcm": "ISM-1771"
+  "ipsec_no_integrity_without_aead": "ISM-0998"
+  "spf_absent": "ISM-0574"
+  "spf_not_hard_fail": "ISM-1183"
+  "dmarc_absent": "ISM-1540"
+  "dmarc_policy_not_reject": "ISM-1540"
+  "mta_sts_absent": "ISM-1589"
+  "mta_sts_not_enforcing": "ISM-1589"
+  "hsts_absent": "ISM-1424"
+  "dkim_not_found_with_common_selectors": "ISM-0861"
+  "ipsec_dh_group": "ISM-0999"
+  "ipsec_encryption": "ISM-1771"
+  "ipsec_integrity": "ISM-0998"
+  "spf": "ISM-0574"
+  "dmarc": "ISM-1540"
+  "mta_sts": "ISM-1589"
+  "hsts": "ISM-1424"
+
+# ---------------------------------------------------------------------------
 # Remediation
 # ---------------------------------------------------------------------------
 # What to do about each finding. Keyed by the start of the finding name, so a finding that

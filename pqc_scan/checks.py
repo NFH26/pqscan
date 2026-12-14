@@ -526,7 +526,7 @@ def _sample(name: str | None = None) -> tuple[list[HostFinding], dict[str, Certi
                                 "mac": [ike("integrity", "NONE")]}),
         HostFinding(target=Target(hostname="mail.example", port=0), service="domain",
                     version="domain", negotiated_group="n/a",
-                    validation_failures=["spf_absent (ISM-0574)"]),
+                    validation_failures=[engine.cite("spf_absent")]),
         HostFinding(target=Target(hostname="dead.example", port=443), service="tls",
                     not_testable_reason="timeout"),
     ]

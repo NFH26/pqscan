@@ -210,6 +210,8 @@ PROFILE = Struct(
         "public_key_algorithms": Map(STR),
         "signature_patterns": Seq(Struct({"pattern": STR, "classification": STR})),
         "hashes": TABLE,
+        # Finding key -> the reference shown beside it.
+        "controls": Map(STR),
         "remediation": Struct({"readiness": Map(_ADVICE), "findings": Map(_ADVICE)}),
     },
     optional={

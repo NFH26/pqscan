@@ -10,6 +10,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from pqc_scan.models import CertificateData, HostFinding
+from pqc_scan.parsers import RuleEngine
 from pqc_scan.remediation import actions_for, consolidate, endpoint_label
 from pqc_scan.report_template import REPORT_TEMPLATE
 
@@ -75,6 +76,16 @@ class Reporter:
         self.wide = wide
         # Optional: without it the reports still render, just without advice.
         self.engine = engine
+        # Where a finding's reference starts depends on how the standard writes one, so the
+        # profile's engine does the cutting. Without one, try the named profile; a report of
+        # a profile this install does not have keeps its labels whole.
+        label_engine = engine
+        if label_engine is None:
+            try:
+                label_engine = RuleEngine(profile_name)
+            except (OSError, ValueError, KeyError):
+                label_engine = None
+        self._without_reference = label_engine.without_reference if label_engine else (lambda label: label)
         # The default terminal view: one plain verdict and one fix per endpoint. The scores,
         # bands and findings table are still there behind --details and in every file report.
         self.simple = simple
@@ -119,12 +130,11 @@ class Reporter:
         score = finding.authentication_score
         return text, (_risk_band(score) if score is not None else None)
 
-    @staticmethod
-    def _short_finding(name: str) -> str:
+    def _short_finding(self, name: str) -> str:
         """Table labels only. The control reference and the informational marker are kept in
         --explain and in every file report; in the table they crowd out the finding itself."""
         return (
-            name.split(" (ISM-")[0]
+            self._without_reference(name)
             .replace(" (informational)", "")
             .replace("capability_exceeds_default_negotiation", "stronger group available")
             .replace("tls_version_not_approved", "TLS not 1.3")
