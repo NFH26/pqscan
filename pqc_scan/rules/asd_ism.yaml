@@ -21,6 +21,10 @@ profile:
   source_url: "https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/ism/cyber-security-guidelines/guidelines-for-cryptography"
   source_published: "September 2026"
   last_reviewed: "2026-09-20"
+  # The data classifications a target may carry, lowest first. A target that names none is
+  # treated as OFFICIAL: Sensitive. What changes at a level is in the `levels` block.
+  levels: ["NC", "OS", "P", "S", "TS"]
+  default_level: "OS"
   # The files that complete this profile. scoring and selftest are in pqc_scan/rules/,
   # coverage is in docs/.
   files:
@@ -130,15 +134,19 @@ key_sizes:
     minimum_bits: 2048                  # ISM-0472 (NC, OS, P)
     preferred_bits: 3072                # ISM-0472 preference; ISM-1759 minimum for S and TS
 
-# Curve restrictions that apply only at higher data classifications.
+# What changes at a higher data classification. A level replaces whole tables; a level that
+# changes nothing is left out. Below SECRET the ISM does not restrict the curve, so the base
+# profile has no `certificates` block at all.
 # ISM-1446: when using elliptic curve cryptography, a suitable curve from NIST SP 800-186 is used.
-classification_curve_rules:
+levels:
   "S":                                    # ISM-1761 (ECDH), ISM-1763 (ECDSA)
-    allowed_curves: ["secp256r1", "secp384r1", "p-521"]
-    preferred_curve: "secp384r1"
+    certificates:
+      "leaf":
+        allowed_curves: ["secp256r1", "secp384r1", "p-521"]
   "TS":                                   # ISM-1762 (ECDH), ISM-1764 (ECDSA)
-    allowed_curves: ["secp384r1", "p-521"]
-    preferred_curve: "secp384r1"
+    certificates:
+      "leaf":
+        allowed_curves: ["secp384r1", "p-521"]
 
 # ---------------------------------------------------------------------------
 # Hashing

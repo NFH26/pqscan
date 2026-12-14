@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+import copy
 import datetime
 import logging
 import re
@@ -7,8 +10,8 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import dh, dsa, ec, ed448, ed25519, rsa
 from cryptography.x509.oid import NameOID
 
-from pqc_scan import profile
-from pqc_scan.models import CertificateData, Classification
+from pqc_scan import profile, schema
+from pqc_scan.models import CertificateData, Classification, Target
 
 # A named logger, so a library consumer can silence or route these without touching the
 # root logger, which is shared with whatever embeds this package.
@@ -39,6 +42,23 @@ class RuleEngine:
 
         self.profile_name = data["profile"]["name"]
         self.rules = data
+        # Tables a level has put in place of the base ones. Empty for the base rules.
+        self.replaced: frozenset[str] = frozenset()
+        self._level_views: dict[str, RuleEngine] = {}
+        # Set on a level's view, so asking a view for another level starts from the base.
+        self._base: RuleEngine | None = None
+        block = data["profile"]
+        if block["default_level"] not in block["levels"]:
+            raise profile.ProfileError(
+                f"profile '{self.profile_name}': default_level {block['default_level']!r} is not in "
+                f"levels {block['levels']}"
+            )
+        unknown_levels = sorted(set(data.get("levels") or {}) - set(block["levels"]))
+        if unknown_levels:
+            raise profile.ProfileError(
+                f"profile '{self.profile_name}': levels block names {unknown_levels}, "
+                f"which profile.levels does not list"
+            )
         # " (" followed by one of this standard's references: where a label's citation starts.
         self._reference_cut = re.compile(r" \((?=" + profile.reference_list(data["profile"])[0].pattern + ")")
         milestones = data['profile']['milestones']
@@ -70,6 +90,68 @@ class RuleEngine:
 
         _log.warning("Unrecognised key exchange group: '{group_name}'")
         return Classification.REVIEW
+
+    def resolve_level(self, level: str | None) -> str:
+        """The level a target is judged at: its own, or the profile's default when it names
+        none. A level the profile does not have is an error, never a silent default: judging
+        a TOP SECRET system by the rules for an unclassified one would look like a pass."""
+        block = self.rules["profile"]
+        if level is None or str(level).strip() == "":
+            return block["default_level"]
+        if level not in block["levels"]:
+            raise profile.ProfileError(
+                f"level {level!r} is not one of the levels of profile '{self.profile_name}': "
+                f"{', '.join(block['levels'])}"
+            )
+        return level
+
+    def at(self, level: str | None) -> RuleEngine:
+        """The rules as they apply at one level.
+
+        A level replaces whole tables (docs/profile-spec.md, section 4.4). The result is an
+        engine like this one whose `rules` are the base rules with that level's tables put in
+        place. A level that changes nothing returns the base engine itself.
+        """
+        if self._base is not None:
+            return self._base.at(level)
+        name = self.resolve_level(level)
+        overlay = (self.rules.get("levels") or {}).get(name)
+        if not overlay:
+            return self
+        view = self._level_views.get(name)
+        if view is None:
+            merged = dict(self.rules)
+            for block, value in overlay.items():
+                if block in schema.REPLACED_ONE_KEY_DOWN:
+                    merged[block] = {**(self.rules.get(block) or {}), **value}
+                else:
+                    merged[block] = value
+            view = copy.copy(self)
+            view.rules = merged
+            view.replaced = frozenset(overlay)
+            view._base = self
+            self._level_views[name] = view
+        return view
+
+    def for_target(self, target: Target) -> RuleEngine:
+        """The rules for one target, and the target marked with the level they were read at.
+
+        A target that named no level leaves here carrying the profile's default, so every
+        report says which level its result is for.
+        """
+        target.classification = self.resolve_level(target.classification)
+        return self.at(target.classification)
+
+    def certificate_signature_class(self, certificate: CertificateData) -> Classification:
+        """A certificate's signature classification at this level.
+
+        The inventory classifies each certificate once, by the base tables, because one
+        certificate can serve endpoints at different levels. Where this level has its own
+        signature table, the stored answer is the wrong level's, so it is worked out again.
+        """
+        if "signature_patterns" in self.replaced:
+            return self.classify_signature(certificate.sig_algo)
+        return certificate.sig_classification
 
     def reference(self, key: str) -> str | None:
         """The standard's reference behind a finding, as the profile writes it, or None."""

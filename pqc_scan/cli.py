@@ -318,7 +318,10 @@ def scan(
                             owner=row.get("owner", "Unknown"),
                             system_name=row.get("system_name", "Unknown"),
                             criticality=cast(Any, row.get("criticality", "medium")),
-                            classification=cast(Any, row.get("classification", "OS") or "OS"),
+                            # `level` is the neutral name; `classification` is the ISM's
+                            # word and the column existing host files use. Checked against
+                            # the profile once it is loaded.
+                            classification=(row.get("level") or row.get("classification") or "").strip() or None,
                             data_lifetime_years=int((row.get("data_lifetime_years") or "0").strip())
                         )
                         targets.append(t)
@@ -431,6 +434,15 @@ def scan(
     except (OSError, KeyError, ValueError, yaml.YAMLError) as e:
         console.print(f"[bold red]Rule/configuration error: {e}[/bold red]")
         sys.exit(4)
+
+    # Every target gets the level it will be judged at before anything is measured, so a
+    # level the profile does not have stops the run instead of being judged by another's rules.
+    for item in targets:
+        try:
+            engine.for_target(item)
+        except ValueError as e:
+            console.print(f"[bold red]{item.hostname}: {e}[/bold red]")
+            sys.exit(2)
 
     async def process_batch():
         semaphore = asyncio.Semaphore(concurrency)

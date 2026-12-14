@@ -91,9 +91,12 @@ def _best(entries: list[dict], engine: RuleEngine) -> str | None:
 
 
 async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
+    # Key exchange is judged at the target's level. Certificates are parsed with the base
+    # rules below, because the inventory lists each one once whatever level its hosts are at.
+    engine = context.engine.for_target(target)
     collector = NativeTLSCollector(
         timeout=context.timeout, no_pq_probe=context.no_pq_probe, verbose=context.verbose,
-        groups=context.engine.probe_groups(),
+        groups=engine.probe_groups(),
     )
     observation = await collector.collect_tls(target)
     # On the obsolete-TLS path the handshake never completes, so tls_version is None while
@@ -149,7 +152,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         pq_status=pq_status,
         pq_groups_offered=collector.pq_groups,
         groups_supported=observation.supported_groups,
-        best_supported_group=best_supported_group(observation.supported_groups, context.engine),
+        best_supported_group=best_supported_group(observation.supported_groups, engine),
         probe_method="native",
         certificate_fingerprints=fingerprints,
         handshake_errors=errors,
@@ -160,7 +163,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
 
 
 async def probe_ssh_target(target: Target, context: ProbeContext) -> HostFinding:
-    engine = context.engine
+    engine = context.engine.for_target(target)
     observation = await probe_ssh(target.hostname, target.port, context.timeout)
 
     def classify(category: str, names: list[str]) -> list[dict]:
@@ -210,7 +213,7 @@ async def probe_ssh_target(target: Target, context: ProbeContext) -> HostFinding
 
 async def probe_ipsec(target: Target, context: ProbeContext) -> HostFinding:
     """Assess an IKEv2 responder against the ISM's IPsec controls."""
-    engine = context.engine
+    engine = context.engine.for_target(target)
     # 0 means "not specified"; anything else is what the operator or the port map chose, and
     # a genuine IKE responder on a non-standard port must not be silently redirected to 500.
     port = target.port or 500
@@ -290,7 +293,7 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
     about quantum resistance. It scores on the authentication axis only, and deliberately
     leaves confidentiality unset rather than inventing a number for it.
     """
-    engine = context.engine
+    engine = context.engine.for_target(target)
     observation = await probe_domain(target.hostname, context.timeout)
 
     findings: list[str] = []

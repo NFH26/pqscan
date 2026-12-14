@@ -359,3 +359,105 @@ def test_no_reference_number_is_written_in_a_string_in_the_code():
             ):
                 offenders.append(f"{path.name}:{node.lineno} {node.value[:50]!r}")
     assert not offenders, offenders
+
+
+# --------------------------------------------------------------------------------------
+# Levels: a named set of tables that replace the base ones
+# --------------------------------------------------------------------------------------
+
+def test_a_target_with_no_level_gets_the_profile_default():
+    engine = RuleEngine("asd_ism")
+    target = Target(hostname="x.example")
+    assert target.classification is None
+    assert engine.for_target(target) is engine
+    assert target.classification == "OS"
+
+
+@pytest.mark.parametrize("level", ["TOP SECRET", "ts", "advanced", "X"])
+def test_a_level_the_profile_does_not_have_is_an_error_not_a_default(level):
+    """Judging a TOP SECRET system by the rules for a lower level would read as a pass."""
+    with pytest.raises(profile.ProfileError, match="not one of the levels"):
+        RuleEngine("asd_ism").for_target(Target(hostname="x.example", classification=level))
+
+
+def test_a_level_replaces_only_the_tables_it_names():
+    engine = RuleEngine("asd_ism")
+    secret, top_secret = engine.at("S"), engine.at("TS")
+
+    assert "certificates" not in engine.rules
+    assert secret.rules["certificates"]["leaf"]["allowed_curves"] == ["secp256r1", "secp384r1", "p-521"]
+    assert top_secret.rules["certificates"]["leaf"]["allowed_curves"] == ["secp384r1", "p-521"]
+    # Everything the level did not name is the base table itself.
+    assert secret.rules["hashes"] is engine.rules["hashes"]
+    assert secret.scoring is engine.scoring
+    assert secret.replaced == frozenset({"certificates"})
+
+
+def test_a_level_that_changes_nothing_is_the_base_rules():
+    engine = RuleEngine("asd_ism")
+    assert engine.at("P") is engine and engine.at(None) is engine
+    # Asking a level's view for another level starts again from the base.
+    assert engine.at("S").at("TS") is engine.at("TS")
+    assert engine.at("S").at("OS") is engine
+
+
+def test_inside_a_protocol_block_a_level_replaces_one_table_and_keeps_the_rest(rules_copy):
+    path = rules_copy / "asd_ism.yaml"
+    path.write_text(path.read_text(encoding="utf-8").replace(
+        '''  "TS":                                   # ISM-1762 (ECDH), ISM-1764 (ECDSA)
+    certificates:''',
+        '''  "TS":
+    tls:
+      approved_versions: ["TLSv1.3", "TLSv9"]
+    hashes:
+      "APPROVED": ["sha512"]
+    certificates:''',
+    ), encoding="utf-8")
+    engine = RuleEngine("asd_ism")
+    view = engine.at("TS")
+    # One key down inside tls: the version list is replaced, the cipher table is kept.
+    assert view.rules["tls"]["approved_versions"] == ["TLSv1.3", "TLSv9"]
+    assert view.rules["tls"]["symmetric"] is engine.rules["tls"]["symmetric"]
+    # A top-level table is replaced whole. Nothing is inherited from the base table.
+    assert view.rules["hashes"] == {"APPROVED": ["sha512"]}
+    assert engine.rules["tls"]["approved_versions"] == ["TLSv1.3"]
+
+
+def test_a_level_block_for_a_level_the_profile_does_not_list_is_refused(rules_copy):
+    _rewrite(rules_copy / "asd_ism.yaml", 'levels: ["NC", "OS", "P", "S", "TS"]', 'levels: ["NC", "OS", "P", "S"]')
+    with pytest.raises(profile.ProfileError, match="TS"):
+        RuleEngine("asd_ism")
+
+
+def test_a_certificate_is_judged_by_the_signature_table_of_the_targets_level(rules_copy):
+    """The inventory classifies a certificate once, by the base tables. Where a level has
+    its own signature table, the score must use that level's answer, not the stored one."""
+    from pqc_scan.models import CertificateData, Classification
+
+    path = rules_copy / "asd_ism.yaml"
+    path.write_text(path.read_text(encoding="utf-8").replace(
+        '''  "TS":                                   # ISM-1762 (ECDH), ISM-1764 (ECDSA)
+    certificates:''',
+        '''  "TS":
+    signature_patterns:
+      - pattern: "sha256withrsa"
+        classification: "NOT_APPROVED"
+    certificates:''',
+    ), encoding="utf-8")
+    engine = RuleEngine("asd_ism")
+    certificate = CertificateData(
+        fingerprint_sha256="a", sig_algo="sha256WithRSAEncryption",
+        sig_classification=engine.classify_signature("sha256WithRSAEncryption"),
+    )
+    assert engine.at("S").certificate_signature_class(certificate) == Classification.NOT_APPROVED_AFTER_2030
+    assert engine.at("TS").certificate_signature_class(certificate) == Classification.NOT_APPROVED
+
+
+def test_scoring_marks_the_target_with_the_level_it_was_judged_at():
+    from pqc_scan.models import HostFinding
+    from pqc_scan.scoring import Scorer
+
+    engine = RuleEngine("asd_ism")
+    finding = HostFinding(target=Target(hostname="x.example"), not_testable_reason="timeout")
+    Scorer(engine).calculate_scores(finding, {}, engine)
+    assert finding.target.classification == "OS"

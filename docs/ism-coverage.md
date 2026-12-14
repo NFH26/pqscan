@@ -77,8 +77,8 @@ Answered from one unauthenticated, plaintext `IKE_SA_INIT` exchange.
 | ISM-2073 | A post-quantum transition plan exists |
 | ISM-2082, ISM-2083 | Cryptographic bill of materials — see [Output formats](outputs.md#cbom) |
 
-Certificate classification also applies the `classification_curve_rules` for the level you set
-per host (`NC`, `OS`, `P`, `S`, `TS`), because ASD sets different minimum curve strengths by
+Certificate checks also apply the profile's `levels` rules for the level you set per host
+(`NC`, `OS`, `P`, `S`, `TS`), because ASD sets different minimum curve strengths by
 classification.
 
 ## Not observable, and stated as such

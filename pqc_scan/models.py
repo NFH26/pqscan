@@ -19,7 +19,10 @@ class Target(BaseModel):
     owner: str = "Unknown"
     system_name: str = "Unknown"
     criticality: Literal["low", "medium", "high"] = "medium"
-    classification: Literal["NC", "OS", "P", "S", "TS"] = "OS"
+    # The assurance level this target is judged at. The valid names are the profile's
+    # (`profile.levels`), so they are checked by the engine, not here. None means the target
+    # named no level; the engine fills in the profile's default before anything is scored.
+    classification: str | None = None
 
 class CertificateData(BaseModel):
     fingerprint_sha256: str

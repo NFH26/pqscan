@@ -330,6 +330,9 @@ class Scorer:
         return any(is_post_quantum(name) for name in candidates)
 
     def calculate_scores(self, finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine) -> None:
+        # From here on `engine` is the rules at this target's level, and the target carries
+        # the level it was judged at.
+        engine = engine.for_target(finding.target)
         conf_weights = self.weights["confidentiality"]
         auth_weights = self.weights["authentication"]
         criticality = finding.target.criticality
@@ -507,9 +510,10 @@ class Scorer:
             if not cert:
                 continue
 
-            if weakest_signature is None or self.SEVERITY[cert.sig_classification] > self.SEVERITY[weakest_signature_class]:
+            signature_class = engine.certificate_signature_class(cert)
+            if weakest_signature is None or self.SEVERITY[signature_class] > self.SEVERITY[weakest_signature_class]:
                 weakest_signature = cert
-                weakest_signature_class = cert.sig_classification
+                weakest_signature_class = signature_class
             if cert.sig_hash:
                 chain_hashes.append(cert.sig_hash.lower())
 
@@ -517,9 +521,9 @@ class Scorer:
             if (
                 index > 0
                 and len(finding.certificate_fingerprints) > 1
-                and self.SEVERITY[cert.sig_classification] > self.SEVERITY[worst_chain_class]
+                and self.SEVERITY[signature_class] > self.SEVERITY[worst_chain_class]
             ):
-                worst_chain_class = cert.sig_classification
+                worst_chain_class = signature_class
                 reason_tag = f"{cert.sig_algo} intermediate: {cert.subject_cn or 'Unknown'}"
         if weakest_signature is not None:
             signature_points = auth_weights["signature_algorithm"][weakest_signature_class.value]
@@ -593,8 +597,9 @@ class Scorer:
                 info_notes += points
                 auth_explanation.append(f"curve_below_preferred (informational) (+{points})")
                 finding.rule_findings.append("curve_below_preferred (informational)")
-        classification_rules = engine.rules.get("classification_curve_rules", {}).get(finding.target.classification)
-        if classification_rules and leaf_cert and leaf_cert.pub_key_curve and leaf_cert.pub_key_curve not in classification_rules.get("allowed_curves", []):
+        # Curves the leaf may use at this level. Absent means the level sets no limit.
+        allowed_curves = ((engine.rules.get("certificates") or {}).get("leaf") or {}).get("allowed_curves")
+        if allowed_curves is not None and leaf_cert and leaf_cert.pub_key_curve and leaf_cert.pub_key_curve not in allowed_curves:
             points = auth_weights.get("classification_curve_violation", 0)
             auth_score += points
             auth_explanation.append(f"{engine.cite('classification_curve_violation')} (+{points})")

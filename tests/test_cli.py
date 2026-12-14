@@ -176,3 +176,35 @@ def test_hints_name_the_command_the_user_actually_has(monkeypatch, argv0, launch
     else:
         monkeypatch.delenv("PQSCAN_LAUNCHER", raising=False)
     assert cli._command_name() == expected
+
+
+def _scan_host_file(tmp_path, monkeypatch, content: str):
+    """Run `scan` on a host file far enough to load the profile and check every target."""
+    from pqc_scan import cli
+
+    monkeypatch.setattr(cli, "check_openssl_version", lambda: None)
+    monkeypatch.chdir(tmp_path)
+    input_file = tmp_path / "hosts.csv"
+    input_file.write_text(content)
+    return cli.scan(
+        target=None, input_file=str(input_file), protocol=None, discover_services=False,
+        operator="test", engagement="test", profile="asd_ism", rate_limit=100.0, verbose=False,
+        explain=False, confirm_authorised=True, report_dir=None, deep=False, json_out=None,
+        cbom_out=None, out_dir=None, formats=None, flat=False, cache_dir=str(tmp_path / "cache"),
+    )
+
+
+def test_a_level_the_profile_does_not_have_stops_the_run(tmp_path, monkeypatch, capsys):
+    """Before anything is measured: the target would otherwise be judged by another level's rules."""
+    with pytest.raises(SystemExit) as exit_info:
+        _scan_host_file(tmp_path, monkeypatch, "hostname,port,classification\nexample.test,443,TOPSECRET\n")
+    assert exit_info.value.code == 2
+    output = capsys.readouterr().out
+    assert "example.test" in output and "TOPSECRET" in output and "NC, OS, P, S, TS" in output
+
+
+def test_the_level_column_is_another_name_for_classification(tmp_path, monkeypatch, capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        _scan_host_file(tmp_path, monkeypatch, "hostname,port,level\nexample.test,443,NOPE\n")
+    assert exit_info.value.code == 2
+    assert "NOPE" in capsys.readouterr().out

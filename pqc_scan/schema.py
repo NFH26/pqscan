@@ -187,6 +187,48 @@ def check_file(path: Path, schema: Any) -> Report:
 TABLE = Map(Seq(STR))
 _ADVICE = Struct({"priority": INT, "effort": STR, "action": STR, "why": STR})
 
+_TLS = Struct({}, {
+    "approved_versions": Seq(STR),
+    "required_cipher_family": STR,
+    "symmetric": TABLE,
+})
+_SSH = Struct({}, {
+    "approved_protocol_versions": Seq(STR),
+    "ignore": Seq(STR),
+    "key_exchange": TABLE,
+    "host_keys": TABLE,
+    "ciphers": TABLE,
+    "macs": TABLE,
+})
+_IPSEC = Struct({}, {
+    "approved_versions": Seq(INT),
+    "not_observable": Map(STR),
+    "encryption": TABLE,
+    "prf": TABLE,
+    "integrity": TABLE,
+    "dh_groups": TABLE,
+})
+
+# The tables a profile holds, and so the tables a level may replace. Each is optional here;
+# PROFILE below says which ones the base profile must have.
+_TABLES: dict[str, Any] = {
+    "key_exchange_groups": TABLE,
+    "public_key_algorithms": Map(STR),
+    "signature_patterns": Seq(Struct({"pattern": STR, "classification": STR})),
+    "hashes": TABLE,
+    "key_sizes": Map(Struct({}, {"minimum_bits": INT, "preferred_bits": INT, "preferred_curve": STR})),
+    # Certificate role (leaf, intermediate, root) -> the limits on certificates in that role.
+    "certificates": Map(Struct({}, {"allowed_curves": Seq(STR)})),
+    "tls": _TLS,
+    "ssh": _SSH,
+    "ipsec": _IPSEC,
+}
+_REQUIRED_TABLES = ("key_exchange_groups", "public_key_algorithms", "signature_patterns", "hashes")
+
+# Inside these blocks a level replaces one key at a time (one table); every other block is
+# replaced whole. See docs/profile-spec.md, section 4.4.
+REPLACED_ONE_KEY_DOWN = ("tls", "ssh", "ipsec", "certificates", "key_sizes")
+
 PROFILE = Struct(
     required={
         "profile": Struct(
@@ -197,6 +239,8 @@ PROFILE = Struct(
                 "source_document": STR,
                 "source_url": STR,
                 "last_reviewed": STR,
+                "levels": Seq(STR),
+                "default_level": STR,
                 "files": Struct({"scoring": STR}, {"selftest": STR, "coverage": STR}),
                 "references": Struct({"file": STR, "pattern": STR}),
             },
@@ -205,39 +249,16 @@ PROFILE = Struct(
                 "milestones": Struct({"migration_started_by": STR, "transition_complete_by": STR}),
             },
         ),
-        "key_exchange_groups": TABLE,
+        **{name: _TABLES[name] for name in _REQUIRED_TABLES},
         "pq_readiness": Map(Seq(STR)),
-        "public_key_algorithms": Map(STR),
-        "signature_patterns": Seq(Struct({"pattern": STR, "classification": STR})),
-        "hashes": TABLE,
         # Finding key -> the reference shown beside it.
         "controls": Map(STR),
         "remediation": Struct({"readiness": Map(_ADVICE), "findings": Map(_ADVICE)}),
     },
     optional={
-        "key_sizes": Map(Struct({}, {"minimum_bits": INT, "preferred_bits": INT, "preferred_curve": STR})),
-        "classification_curve_rules": Map(Struct({"allowed_curves": Seq(STR)}, {"preferred_curve": STR})),
-        "tls": Struct({}, {
-            "approved_versions": Seq(STR),
-            "required_cipher_family": STR,
-            "symmetric": TABLE,
-        }),
-        "ssh": Struct({}, {
-            "approved_protocol_versions": Seq(STR),
-            "ignore": Seq(STR),
-            "key_exchange": TABLE,
-            "host_keys": TABLE,
-            "ciphers": TABLE,
-            "macs": TABLE,
-        }),
-        "ipsec": Struct({}, {
-            "approved_versions": Seq(INT),
-            "not_observable": Map(STR),
-            "encryption": TABLE,
-            "prf": TABLE,
-            "integrity": TABLE,
-            "dh_groups": TABLE,
-        }),
+        **{name: table for name, table in _TABLES.items() if name not in _REQUIRED_TABLES},
+        # Level name -> the tables that level puts in place of the base ones.
+        "levels": Map(Struct({}, _TABLES)),
     },
 )
 

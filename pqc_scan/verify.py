@@ -358,8 +358,9 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
                 weights["authentication"]["key_size"].get("below_preferred", 0),
                 weights["authentication"].get("informational_note_cap", 0),
             )
-    classification_rules = engine.rules.get("classification_curve_rules", {}).get(target.get("classification", "OS"))
-    if classification_rules and actual.get("leaf_curve") not in (None, "?") and actual["leaf_curve"] not in classification_rules.get("allowed_curves", []):
+    level_rules = engine.at(target.get("classification") or None).rules
+    allowed_curves = ((level_rules.get("certificates") or {}).get("leaf") or {}).get("allowed_curves")
+    if allowed_curves is not None and actual.get("leaf_curve") not in (None, "?") and actual["leaf_curve"] not in allowed_curves:
         authentication += weights["authentication"].get("classification_curve_violation", 0)
     not_after = actual.get("leaf_not_after")
     if not_after and not_after != "?":
