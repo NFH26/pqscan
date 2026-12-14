@@ -8,12 +8,9 @@ The servers here are real TLS servers on 127.0.0.1, so the bytes the probe reads
 bytes OpenSSL sends. Nothing leaves the machine.
 """
 import asyncio
-import contextlib
 import datetime
-import socket
 import ssl
 import struct
-import threading
 from pathlib import Path
 
 import pytest
@@ -21,6 +18,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
+from local_tls import against
 
 from pqc_scan import profile, tls_probe
 from pqc_scan.models import Target
@@ -245,49 +243,6 @@ def _server_context(identity: tuple[str, str], ciphers: str, dh_params: str | No
     return context
 
 
-class _Server:
-    """A blocking TLS server on a thread.
-
-    Not asyncio's: when a handshake fails, asyncio's server drops the connection without
-    sending the alert, and real servers send it. OpenSSL writing straight to the socket does
-    what they do.
-    """
-
-    def __init__(self, context: ssl.SSLContext) -> None:
-        self.context = context
-        self.listener = socket.create_server(("127.0.0.1", 0))
-        self.port = self.listener.getsockname()[1]
-        threading.Thread(target=self._accept, daemon=True).start()
-
-    def _accept(self) -> None:
-        while True:
-            try:
-                connection, _ = self.listener.accept()
-            except OSError:
-                return
-            threading.Thread(target=self._serve, args=(connection,), daemon=True).start()
-
-    def _serve(self, connection: socket.socket) -> None:
-        connection.settimeout(10)
-        with (
-            contextlib.suppress(ssl.SSLError, OSError),
-            connection,
-            self.context.wrap_socket(connection, server_side=True) as tls,
-        ):
-            tls.recv(1)
-
-    def close(self) -> None:
-        self.listener.close()
-
-
-def _against(context: ssl.SSLContext, action):
-    server = _Server(context)
-    try:
-        return asyncio.run(asyncio.wait_for(action(server.port), 60))
-    finally:
-        server.close()
-
-
 def _scan(port: int):
     engine = RuleEngine()
 
@@ -305,19 +260,19 @@ def _scan(port: int):
 @pytest.mark.parametrize(("dh_params", "group"), [("dh2048.pem", "dhe-2048"), ("dh1024.pem", "dhe-1024")])
 def test_the_modulus_of_a_real_dhe_server_is_read_off_the_wire(server_identity, dh_params, group):
     context = _server_context(server_identity, "DHE-RSA-AES256-GCM-SHA384", dh_params)
-    result = _against(context, lambda port: tls_probe.probe_dhe_modulus("127.0.0.1", port, 5.0))
+    result = against(context, lambda port: tls_probe.probe_dhe_modulus("127.0.0.1", port, 5.0))
     assert (result.group, result.status) == (group, "supported")
 
 
 def test_a_server_with_no_dhe_suite_gives_no_modulus(server_identity):
     context = _server_context(server_identity, "ECDHE-RSA-AES256-GCM-SHA384")
-    result = _against(context, lambda port: tls_probe.probe_dhe_modulus("127.0.0.1", port, 5.0))
+    result = against(context, lambda port: tls_probe.probe_dhe_modulus("127.0.0.1", port, 5.0))
     assert result.group is None and result.status != "supported"
 
 
 def test_a_dhe_only_server_is_scored_not_hidden(server_identity):
     context = _server_context(server_identity, "DHE-RSA-AES256-GCM-SHA384", "dh2048.pem")
-    finding = _against(context, _scan)
+    finding = against(context, _scan)
     assert (finding.tls_version, finding.cipher_suite) == ("TLSv1.2", "DHE-RSA-AES256-GCM-SHA384")
     assert finding.negotiated_group == "dhe-2048"
     assert finding.pq_readiness == "classical_only"
@@ -329,7 +284,7 @@ def test_a_dhe_only_server_is_scored_not_hidden(server_identity):
 
 def test_a_static_rsa_only_server_is_scored_not_hidden(server_identity):
     context = _server_context(server_identity, "AES256-GCM-SHA384")
-    finding = _against(context, _scan)
+    finding = against(context, _scan)
     # How the server is reached depends on the Python build. One whose default cipher list
     # has RSA key transport completes the normal handshake. One without it (python.org, uv)
     # only gets in through the permissive retry, which reports the version as the most the
@@ -345,7 +300,7 @@ def test_a_static_rsa_only_server_is_scored_not_hidden(server_identity):
 
 def test_an_ecdhe_server_is_measured_exactly_as_before(server_identity):
     context = _server_context(server_identity, "ECDHE-RSA-AES128-GCM-SHA256")
-    finding = _against(context, _scan)
+    finding = against(context, _scan)
     assert finding.negotiated_group in ("x25519", "secp256r1", "secp384r1")
     assert finding.confidentiality_score is not None
 
@@ -400,12 +355,12 @@ def test_an_rsa_only_server_gets_the_same_result_on_both_kinds_of_build(server_i
 
     monkeypatch.setattr(ssl, "create_default_context", with_pythons_list)
     assert not _offers_rsa_key_transport()
-    refused_build = _summary(_against(context, _scan))
+    refused_build = _summary(against(context, _scan))
 
     monkeypatch.setattr(ssl, "create_default_context", real)
     _on_openssls_list(monkeypatch)
     assert _offers_rsa_key_transport()
-    native_build = _summary(_against(context, _scan))
+    native_build = _summary(against(context, _scan))
 
     assert refused_build == native_build
     assert refused_build["version"] == "TLSv1.2" and refused_build["suite"] == "AES256-GCM-SHA384"
@@ -419,7 +374,7 @@ def test_an_rsa_only_server_gets_the_same_result_on_both_kinds_of_build(server_i
 
 @pytest.mark.parametrize("suite", ["AES128-GCM-SHA256", "AES256-SHA256", "AES128-SHA"])
 def test_each_rsa_key_transport_suite_is_reached_and_named_as_openssl_names_it(server_identity, suite):
-    finding = _against(_server_context(server_identity, suite), _scan)
+    finding = against(_server_context(server_identity, suite), _scan)
     assert (finding.tls_version, finding.cipher_suite, finding.negotiated_group) == ("TLSv1.2", suite, "rsa_kx")
     assert finding.obsolete_tls_only is False and finding.readiness_band == 1
 
@@ -427,7 +382,7 @@ def test_each_rsa_key_transport_suite_is_reached_and_named_as_openssl_names_it(s
 def test_the_raw_flight_reads_version_suite_and_chain(server_identity):
     context = _server_context(server_identity, "AES256-GCM-SHA384")
     suites = list(profile.tls12_fallback_suites())
-    result = _against(context, lambda port: tls_probe.probe_tls12_flight("127.0.0.1", port, suites, 5.0))
+    result = against(context, lambda port: tls_probe.probe_tls12_flight("127.0.0.1", port, suites, 5.0))
     assert (result.status, result.version, result.suite) == ("supported", "TLSv1.2", 0x009D)
     assert len(result.certificates) == 1
     assert x509.load_der_x509_certificate(result.certificates[0]).subject.rfc4514_string() == "CN=127.0.0.1"
@@ -439,9 +394,9 @@ def test_a_server_that_would_choose_ecdhe_is_not_called_rsa_only(server_identity
     server, and the raw answer is not used for it."""
     context = _server_context(server_identity, "ECDHE-RSA-AES256-SHA:AES256-SHA")
     suites = list(profile.tls12_fallback_suites())
-    flight = _against(context, lambda port: tls_probe.probe_tls12_flight("127.0.0.1", port, suites, 5.0))
+    flight = against(context, lambda port: tls_probe.probe_tls12_flight("127.0.0.1", port, suites, 5.0))
     assert profile.tls12_fallback_suites()[flight.suite] == "ECDHE-RSA-AES256-SHA"
-    finding = _against(context, _scan)
+    finding = against(context, _scan)
     assert finding.negotiated_group != "rsa_kx"
 
 
@@ -451,7 +406,7 @@ def test_an_rsa_server_below_tls_1_2_is_still_obsolete(server_identity):
     context.maximum_version = ssl.TLSVersion.TLSv1_1
     context.set_ciphers("AES256-SHA:@SECLEVEL=0")
     context.load_cert_chain(*server_identity)
-    finding = _against(context, _scan)
+    finding = against(context, _scan)
     assert finding.tls_version is None and finding.obsolete_tls_only is True
     assert finding.readiness_band == 0
 
@@ -497,7 +452,7 @@ def test_a_dh_prime_the_tls_library_refuses_is_still_measured(server_identity):
     """A 1024-bit prime is refused by the strict handshake, so the server is reached by the
     permissive retry. The key exchange used to show as unknown there."""
     context = _server_context(server_identity, "DHE-RSA-AES256-GCM-SHA384", "dh1024.pem")
-    finding = _against(context, _scan)
+    finding = against(context, _scan)
     assert "weak_dh_parameters" in finding.validation_failures
     assert finding.negotiated_group == "dhe-1024"
     assert finding.readiness_band == 0 and finding.confidentiality_score == 100
