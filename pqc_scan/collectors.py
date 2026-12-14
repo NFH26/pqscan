@@ -4,7 +4,7 @@ import logging
 import ssl
 import time
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from pqc_scan.models import Target
 from pqc_scan.netutil import close_quietly
@@ -104,6 +104,51 @@ async def _read_greeting(reader: asyncio.StreamReader) -> bytes:
             if line[0:1] in (b"4", b"5"):
                 raise ServiceUnavailable(line.decode("utf-8", "replace").strip())
             return line
+
+def _pem(der: bytes) -> str:
+    """One DER certificate as a PEM block."""
+    b64 = base64.b64encode(der).decode("utf-8")
+    # The join is hoisted out of the f-string: a backslash inside an f-string expression is
+    # a syntax error before Python 3.12, and requiring 3.13 to format a PEM block is not a
+    # trade worth making.
+    body = "\n".join(b64[i:i + 64] for i in range(0, len(b64), 64))
+    return f"-----BEGIN CERTIFICATE-----\n{body}\n-----END CERTIFICATE-----"
+
+
+LEAF_ONLY_NOTE = (
+    "certificate chain: only the server's own certificate could be read on this Python; "
+    "intermediate certificates were not seen"
+)
+
+
+def _peer_chain(ssl_object: Any) -> tuple[list[bytes], str | None]:
+    """The certificates the server sent, leaf first, as DER, and a note if some are missing.
+
+    Python 3.13 has a public call for the chain. Python 3.10 to 3.12 have the same call one
+    object down, where it returns certificate objects in place of bytes. The collector used
+    to ask only the public one, so on Python 3.11 and 3.12 it collected no certificate at
+    all: no key, no signature, no validity check and no authentication score for any TLS
+    endpoint, and an expired certificate went unreported.
+
+    If neither call is there, the server's own certificate is still available, and the note
+    says the rest of the chain was not seen. A partial chain must not read as a whole one.
+    """
+    public = getattr(ssl_object, "get_unverified_chain", None)
+    if public is not None:
+        return [bytes(item) for item in public() or []], None
+    inner = getattr(getattr(ssl_object, "_sslobj", None), "get_unverified_chain", None)
+    der_encoding = getattr(getattr(ssl, "_ssl", None), "ENCODING_DER", None)
+    if inner is not None and der_encoding is not None:
+        try:
+            return [
+                item if isinstance(item, bytes) else item.public_bytes(der_encoding)
+                for item in inner() or []
+            ], None
+        except Exception as error:
+            logging.getLogger(__name__).warning("could not read the certificate chain: %s", error)
+    leaf = ssl_object.getpeercert(binary_form=True)
+    return ([leaf], LEAF_ONLY_NOTE) if leaf else ([], None)
+
 
 def _weak_cipher_failures(cipher_suite: str | None, error_text: str) -> list[str]:
     """Name the specific weakness so the report says why, not just that it is old."""
@@ -276,15 +321,10 @@ class NativeTLSCollector:
 
             phase_name = "certificate chain extraction"
             phase_started = time.perf_counter()
-            if hasattr(ssl_obj, 'get_unverified_chain') and ssl_obj.get_unverified_chain():
-                der_certs = list(ssl_obj.get_unverified_chain())
-            for der in der_certs:
-                b64 = base64.b64encode(der).decode("utf-8")
-                # The join is hoisted out of the f-string: a backslash inside an f-string
-                # expression is a syntax error before Python 3.12, and requiring 3.13 to
-                # format a PEM block is not a trade worth making.
-                body = "\n".join(b64[i:i + 64] for i in range(0, len(b64), 64))
-                pems.append(f"-----BEGIN CERTIFICATE-----\n{body}\n-----END CERTIFICATE-----")
+            der_certs, chain_note = _peer_chain(ssl_obj)
+            if chain_note:
+                errors.append(chain_note)
+            pems.extend(_pem(der) for der in der_certs)
             self._debug_phase("certificate_chain_extraction", phase_started)
 
             # Only TLS 1.3 can negotiate any of these groups, so enumerating them against

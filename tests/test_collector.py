@@ -4,6 +4,7 @@ import struct
 
 import pytest
 
+from pqc_scan import collectors
 from pqc_scan.collectors import NativeTLSCollector
 from pqc_scan.models import Target
 from pqc_scan.tls_probe import _tls12_named_curve, default_client_groups, tls_groups
@@ -287,3 +288,92 @@ def test_ssh_parser_rejects_hostile_lengths():
         _name_lists(bytes([20]) + b"\x00" * 16 + b"\x00\x01")
     with pytest.raises(ValueError, match="not_kexinit"):
         _name_lists(b"")
+
+
+# --------------------------------------------------------------------------------------
+# The certificate chain is read on every supported Python
+# --------------------------------------------------------------------------------------
+
+class _CertificateObject:
+    """What Python 3.10 to 3.12 hand back for each certificate: an object, not bytes."""
+
+    def __init__(self, der: bytes) -> None:
+        self.der = der
+
+    def public_bytes(self, encoding):
+        assert encoding == ssl._ssl.ENCODING_DER
+        return self.der
+
+
+class _Python313:
+    def get_unverified_chain(self):
+        return [b"leaf", b"intermediate", b"root"]
+
+    def getpeercert(self, binary_form=False):
+        return b"leaf"
+
+
+class _Python311:
+    """No public call. The same call sits on the object underneath."""
+
+    class _Inner:
+        def get_unverified_chain(self):
+            return [_CertificateObject(b"leaf"), _CertificateObject(b"intermediate")]
+
+    def __init__(self) -> None:
+        self._sslobj = self._Inner()
+
+    def getpeercert(self, binary_form=False):
+        return b"leaf"
+
+
+class _NoChainCall:
+    def getpeercert(self, binary_form=False):
+        return b"leaf" if binary_form else {}
+
+
+class _BrokenInner:
+    class _Inner:
+        def get_unverified_chain(self):
+            raise RuntimeError("no chain")
+
+    def __init__(self) -> None:
+        self._sslobj = self._Inner()
+
+    def getpeercert(self, binary_form=False):
+        return b"leaf"
+
+
+def test_the_chain_is_read_through_the_public_call_where_python_has_one():
+    assert collectors._peer_chain(_Python313()) == ([b"leaf", b"intermediate", b"root"], None)
+
+
+def test_the_chain_is_read_on_python_3_11_and_3_12():
+    """It was not: the collector asked only for the call Python 3.13 added, so on 3.11 and
+    3.12 no certificate was collected and nothing about it was reported or scored."""
+    assert collectors._peer_chain(_Python311()) == ([b"leaf", b"intermediate"], None)
+
+
+@pytest.mark.parametrize("ssl_object", [_NoChainCall(), _BrokenInner()])
+def test_a_chain_that_cannot_be_read_whole_is_the_leaf_and_says_so(ssl_object):
+    chain, note = collectors._peer_chain(ssl_object)
+    assert chain == [b"leaf"]
+    assert note == collectors.LEAF_ONLY_NOTE
+
+
+def test_a_server_that_sent_no_certificate_gives_an_empty_chain_and_no_note():
+    class Nothing:
+        def getpeercert(self, binary_form=False):
+            return None
+
+    assert collectors._peer_chain(Nothing()) == ([], None)
+
+
+def test_the_real_ssl_object_on_this_python_gives_a_chain():
+    """Whatever Python runs the tests, one of the two calls must be there. If a new Python
+    drops both, this fails here and not silently in a scan."""
+    inner = getattr(ssl.SSLObject, "get_unverified_chain", None) or getattr(
+        ssl._ssl._SSLSocket, "get_unverified_chain", None
+    )
+    assert inner is not None
+    assert hasattr(ssl._ssl, "ENCODING_DER")

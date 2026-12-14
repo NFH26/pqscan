@@ -100,6 +100,11 @@ gives the same score, band and findings as before. "Now" is under the ISM profil
   same endpoint, once with the control number and once without, and SARIF carried a result
   for each. `ssh_version_not_approved` was listed without ISM-1506. Labels only: no score,
   band or count of endpoints changes.
+- **Certificates are measured on Python 3.11 and 3.12.** The collector read the chain
+  through a call Python added in 3.13. On 3.11 and 3.12 that call is missing, so no
+  certificate was collected for any TLS endpoint: no key or signature findings, no validity
+  check (an expired certificate was not reported) and no authentication score. The chain is
+  now read on every supported Python, and the results match 3.13.
 
 ### Rule profile
 
