@@ -59,6 +59,14 @@ compared on every test run.
   fix: supports post-quantum but does not use it". It is now band 1, "Dated", because of the
   `key_exchange_not_approved` finding it already had. A group counts as a capability only
   when the profile gives it a post-quantum state. Scores do not move.
+- **A TLS 1.2 server on RSA key transport or finite-field DHE is now scored.** Neither names
+  a group in the handshake, so both came back with key exchange "unknown" and were reported
+  as not measured. RSA key transport is now read from the cipher suite and reported as
+  `rsa_kx`, which the ISM profile already classed as not approved. A DHE server's modulus is
+  read from its ServerKeyExchange and reported as `dhe-<bits>`: under the ISM, below 2048
+  bits is not approved (ISM-0472) and anything else stands with the `ffdhe` group of its
+  size. Hosts found through the legacy probe (3DES, RC4, NULL) show `rsa_kx` in the group
+  column instead of `unknown`; their scores do not move.
 
 ### Rule profile
 

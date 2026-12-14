@@ -91,8 +91,17 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
     # max_supported_tls holds what the server would actually speak. That is the version the
     # readiness verdict must be based on.
     effective_version = observation.tls_version or observation.max_supported_tls
+    # Below TLS 1.3 the cipher suite names the key exchange. Where that settles the group
+    # (RSA key transport), no measurement is missing, so the host is not left as "unknown":
+    # that word means "could not measure", and it hid exactly the servers with no forward
+    # secrecy.
+    negotiated_group = observation.negotiated_group
+    if negotiated_group in (None, "", "unknown"):
+        named = rule_files.suite_key_exchange(observation.cipher_suite, effective_version)
+        if named and named[1]:
+            negotiated_group = named[1]
     pq_groups, pq_status, probe_errors = await collector.probe_pq_groups(
-        target, effective_version, observation.negotiated_group, observation.supported_groups
+        target, effective_version, negotiated_group, observation.supported_groups
     )
     errors = list(observation.errors) + probe_errors
 
@@ -132,10 +141,10 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         observations={
             "tls_version": observation.tls_version,
             "cipher_suite": observation.cipher_suite,
-            "negotiated_group": observation.negotiated_group,
+            "negotiated_group": negotiated_group,
         },
         not_testable_reason=_not_testable(errors, context.no_pq_probe),
-        negotiated_group=observation.negotiated_group,
+        negotiated_group=negotiated_group,
         pq_groups_supported=pq_groups,
         pq_status=pq_status,
         pq_groups_offered=collector.pq_groups,

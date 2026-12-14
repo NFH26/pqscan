@@ -8,8 +8,14 @@ from typing import Literal
 
 from pqc_scan.models import Target
 from pqc_scan.netutil import close_quietly
-from pqc_scan.profile import is_post_quantum
-from pqc_scan.tls_probe import enumerate_groups, probe_legacy_cipher, probe_negotiated, tls_groups
+from pqc_scan.profile import is_post_quantum, suite_key_exchange
+from pqc_scan.tls_probe import (
+    enumerate_groups,
+    probe_dhe_modulus,
+    probe_legacy_cipher,
+    probe_negotiated,
+    tls_groups,
+)
 
 
 class RateLimiter:
@@ -305,6 +311,24 @@ class NativeTLSCollector:
             if probe.status == "not_testable":
                 errors.append(f"native_group_probe:{probe.reason or 'not_testable'}")
             self._debug_phase("native_group_probe", phase_started)
+
+            # Below TLS 1.3 a server on finite-field DHE names no group: it sends its own
+            # prime. The probe above offers ECDHE only, so it learns nothing from such a
+            # server, and the host used to be reported as not measured. Its modulus is on
+            # the wire, so read it. (RSA key transport needs no measurement; the probe
+            # layer names that from the suite.)
+            named = suite_key_exchange(cipher_suite, tls_version)
+            if negotiated_group == "unknown" and named and named[0] == "dhe":
+                phase_name = "native DHE modulus probe"
+                phase_started = time.perf_counter()
+                modulus = await probe_dhe_modulus(
+                    target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls
+                )
+                if modulus.group:
+                    negotiated_group = modulus.group
+                else:
+                    errors.append(f"native_dhe_modulus_probe:{modulus.reason or modulus.status}")
+                self._debug_phase("native_dhe_modulus_probe", phase_started)
 
         except ServiceUnavailable as e:
             errors.append(f"service_unavailable: {e}")

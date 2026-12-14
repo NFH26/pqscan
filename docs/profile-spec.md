@@ -170,7 +170,7 @@ An algorithm appears in one list only. An empty list is written `[]`.
 
 | Table | Names are | Notes |
 |---|---|---|
-| `key_exchange_groups` | TLS group names from `common.yaml` | the capability probe tries only the groups listed here, in `common.yaml` order. The default handshake always offers what a real client offers, whatever the profile (E1) |
+| `key_exchange_groups` | TLS group names from `common.yaml` | the capability probe tries only the groups listed here, in `common.yaml` order. The default handshake always offers what a real client offers, whatever the profile (E1). Two names stand for a key exchange that has no group. `rsa_kx` is RSA key transport below TLS 1.3, read from the cipher suite. `dhe-<bits>` is a finite-field DH prime the server made itself, measured from the handshake, and a profile does not list it: below `key_sizes.DH.minimum_bits` it gets the worst `not_accepted` classification, otherwise the classification of the largest `ffdhe` group listed here that is no bigger, and with no such group the `unknown` classification |
 | `public_key_algorithms` | key type, mapped to one classification | the engine reports `RSA`, `ECDSA`, `Ed25519`, `Ed448`, `DH`, `DSA`, and ML-DSA by parameter set: `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`. Names match in any letter case. A parameter set the profile does not list falls back to its family name (`ML-DSA-99` to `ML-DSA`), and with no family entry it gets the `unknown` classification. So a profile that accepts one parameter set lists that set and gives the bare family name a non-passing classification |
 | `signature_patterns` | ordered list of `pattern` and `classification` | first match wins, so `ml-dsa` goes before `dsa` |
 | `hashes` | hash names | |

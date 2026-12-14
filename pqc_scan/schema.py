@@ -351,6 +351,9 @@ COMMON = Struct({
     "post_quantum_signature_keys": Seq(STR),
     "cipher_families": Map(Struct({}, {"tls": Seq(STR), "ipsec": Seq(STR)})),
     "ipsec_aead_markers": Seq(STR),
+    "tls_suite_key_exchange": Seq(Struct({"pattern": STR, "kind": STR}, {"group": STR})),
+    "tls12_dhe_suites": Seq(STR),
+    "finite_field_group_bits": Map(INT),
 })
 
 

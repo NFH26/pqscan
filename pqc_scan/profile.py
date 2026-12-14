@@ -447,6 +447,40 @@ def default_client_groups() -> list[str]:
     return [str(name) for name in common()["default_client_groups"]]
 
 
+def suite_key_exchange(suite: str | None, tls_version: str | None) -> tuple[str, str | None] | None:
+    """What a TLS 1.2 or earlier cipher suite says about the key exchange: (kind, group).
+
+    The group is the name profiles classify, where the kind alone settles it, and None where
+    it has to be measured. Returns None when the suite says nothing: TLS 1.3, where the key
+    exchange is negotiated apart from the suite, or no suite at all.
+    """
+    if not suite or not tls_version or tls_version == "TLSv1.3":
+        return None
+    lowered = suite.strip().lower()
+    for entry in common()["tls_suite_key_exchange"]:
+        if re.search(str(entry["pattern"]), lowered):
+            return str(entry["kind"]), (str(entry["group"]) if entry.get("group") else None)
+    return None
+
+
+def tls12_dhe_suites() -> list[int]:
+    """Codepoints of the TLS 1.2 DHE suites offered to read a server's DH modulus."""
+    return [int(str(code), 16) for code in common()["tls12_dhe_suites"]]
+
+
+def finite_field_group_bits() -> dict[str, int]:
+    """Named finite-field DH group, in lower case, to its modulus size in bits."""
+    return {str(name).lower(): int(bits) for name, bits in common()["finite_field_group_bits"].items()}
+
+
+# How a finite-field DH group with no name is written: the server's own prime, by its size.
+MEASURED_DHE = re.compile(r"dhe-(\d+)")
+
+
+def measured_dhe_name(bits: int) -> str:
+    return f"dhe-{bits}"
+
+
 def cipher_family_tokens(family: str, protocol: str) -> list[str]:
     """The tokens a cipher's name must all contain to belong to a family, for one protocol."""
     return [str(token) for token in (common()["cipher_families"].get(family) or {}).get(protocol) or []]

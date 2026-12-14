@@ -1,0 +1,350 @@
+"""Below TLS 1.3, a server on RSA key transport or finite-field DHE names no group.
+
+Both used to come back as key exchange "unknown" and were reported as not measured, which
+hid the servers a readiness report most needs to name. RSA key transport is settled by the
+cipher suite. A DHE server's modulus is on the wire and is measured.
+
+The servers here are real TLS servers on 127.0.0.1, so the bytes the probe reads are the
+bytes OpenSSL sends. Nothing leaves the machine.
+"""
+import asyncio
+import contextlib
+import datetime
+import socket
+import ssl
+import struct
+import threading
+from pathlib import Path
+
+import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import NameOID
+
+from pqc_scan import profile, tls_probe
+from pqc_scan.models import Target
+from pqc_scan.parsers import RuleEngine
+from pqc_scan.probes import ProbeContext, run_probe
+from pqc_scan.scoring import Scorer
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "tls"
+
+
+@pytest.fixture
+def dummy_engine() -> RuleEngine:
+    return RuleEngine("asd_ism")
+
+
+# --------------------------------------------------------------------------------------
+# What a cipher suite says about the key exchange
+# --------------------------------------------------------------------------------------
+
+def test_the_suite_patterns_agree_with_openssl_on_every_suite_it_knows():
+    """OpenSSL says what key exchange each of its suites uses. The patterns in common.yaml
+    are checked against that list, so this is not one reading of a name checked by another."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.set_ciphers("ALL:COMPLEMENTOFALL:@SECLEVEL=0")
+    expected = {"kx-rsa": "rsa_key_transport", "kx-dhe": "dhe", "kx-ecdhe": "ecdhe"}
+    checked = 0
+    for cipher in context.get_ciphers():
+        if cipher["kea"] == "kx-any":          # TLS 1.3: the suite names no key exchange
+            assert profile.suite_key_exchange(cipher["name"], "TLSv1.3") is None
+            continue
+        want = "anonymous" if cipher["auth"] == "auth-null" else expected.get(cipher["kea"], "other")
+        got = profile.suite_key_exchange(cipher["name"], "TLSv1.2")
+        assert got is not None and got[0] == want, (cipher["name"], cipher["kea"], got)
+        checked += 1
+    assert checked > 100
+
+
+@pytest.mark.parametrize(("suite", "kind", "group"), [
+    ("TLS_RSA_WITH_AES_256_GCM_SHA384", "rsa_key_transport", "rsa_kx"),
+    ("TLS_RSA_WITH_3DES_EDE_CBC_SHA", "rsa_key_transport", "rsa_kx"),
+    ("TLS_RSA_EXPORT_WITH_DES40_CBC_SHA", "rsa_key_transport", "rsa_kx"),
+    ("AES256-GCM-SHA384", "rsa_key_transport", "rsa_kx"),
+    ("TLS_DHE_RSA_WITH_AES_256_GCM_SHA384", "dhe", None),
+    ("DHE-RSA-AES256-GCM-SHA384", "dhe", None),
+    ("TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "ecdhe", None),
+    ("TLS_DH_anon_WITH_AES_256_GCM_SHA384", "anonymous", None),
+    ("TLS_ECDH_anon_WITH_AES_256_CBC_SHA", "anonymous", None),
+    ("TLS_ECDH_RSA_WITH_AES_256_GCM_SHA384", "other", None),
+    ("TLS_DH_RSA_WITH_AES_256_GCM_SHA384", "other", None),
+    ("TLS_PSK_WITH_AES_256_GCM_SHA384", "other", None),
+])
+def test_iana_and_openssl_spellings_are_both_read(suite, kind, group):
+    assert profile.suite_key_exchange(suite, "TLSv1.2") == (kind, group)
+
+
+@pytest.mark.parametrize("version", ["TLSv1.3", None, ""])
+def test_a_suite_says_nothing_about_the_key_exchange_on_tls_1_3_or_with_no_version(version):
+    assert profile.suite_key_exchange("TLS_AES_256_GCM_SHA384", version) is None
+    assert profile.suite_key_exchange(None, "TLSv1.2") is None
+
+
+def test_the_dhe_suites_offered_are_dhe_suites_by_openssls_own_table():
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.set_ciphers("ALL:@SECLEVEL=0")
+    by_code = {cipher["id"] & 0xFFFF: cipher for cipher in context.get_ciphers()}
+    for code in profile.tls12_dhe_suites():
+        assert by_code[code]["kea"] == "kx-dhe" and by_code[code]["auth"] == "auth-rsa", hex(code)
+
+
+# --------------------------------------------------------------------------------------
+# How a profile judges a modulus that has a size and no name
+# --------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize(("group", "classification"), [
+    ("dhe-512", "NOT_APPROVED"),
+    ("dhe-1024", "NOT_APPROVED"),
+    ("dhe-2047", "NOT_APPROVED"),
+    ("dhe-2048", "NOT_APPROVED_AFTER_2030"),
+    ("dhe-3000", "NOT_APPROVED_AFTER_2030"),
+    ("dhe-3072", "NOT_APPROVED_AFTER_2030"),
+    ("dhe-8192", "NOT_APPROVED_AFTER_2030"),
+    ("DHE-2048", "NOT_APPROVED_AFTER_2030"),
+])
+def test_a_measured_modulus_is_judged_by_its_size_under_the_ism(dummy_engine, group, classification):
+    """ISM-0472: a modulus of at least 2048 bits. Below it the group is rejected. At or above
+    it the group stands where the ISM profile puts the named group of that size."""
+    assert dummy_engine.classify_key_exchange(group) == classification
+
+
+def test_a_profile_that_names_no_finite_field_group_does_not_pass_one(dummy_engine):
+    """Missing data is never a pass: with no named group to stand beside, the answer is the
+    profile's unknown classification."""
+    engine = RuleEngine()
+    engine.rules = dict(engine.rules)
+    engine.rules["key_exchange_groups"] = {
+        name: [group for group in groups if not group.lower().startswith("ffdhe")]
+        for name, groups in engine.rules["key_exchange_groups"].items()
+    }
+    assert engine.classify_key_exchange("dhe-4096") == engine.unknown_class
+    assert engine.classify_key_exchange("dhe-1024") == "NOT_APPROVED"      # the minimum still applies
+
+
+def test_a_modulus_smaller_than_every_named_group_is_not_passed_without_a_minimum():
+    engine = RuleEngine()
+    engine.rules = dict(engine.rules)
+    engine.rules["key_sizes"] = {name: value for name, value in engine.rules["key_sizes"].items() if name != "DH"}
+    assert engine.classify_key_exchange("dhe-1024") == engine.unknown_class
+    assert engine.classify_key_exchange("dhe-2048") == "NOT_APPROVED_AFTER_2030"
+
+
+@pytest.mark.parametrize("name", ["dhe-", "dhe-abc", "dhe-2048x", "xdhe-2048"])
+def test_only_the_exact_measured_form_is_read_as_a_modulus(dummy_engine, name):
+    assert dummy_engine.classify_key_exchange(name) == dummy_engine.unknown_class
+
+
+# --------------------------------------------------------------------------------------
+# Reading the server's flight
+# --------------------------------------------------------------------------------------
+
+def _message(message_type: int, body: bytes) -> bytes:
+    return bytes([message_type]) + len(body).to_bytes(3, "big") + body
+
+
+def _records(data: bytes, size: int) -> bytes:
+    return b"".join(
+        bytes([0x16]) + struct.pack(">HH", 0x0303, len(data[at:at + size])) + data[at:at + size]
+        for at in range(0, len(data), size)
+    )
+
+
+def _reader(data: bytes) -> asyncio.StreamReader:
+    reader = asyncio.StreamReader()
+    reader.feed_data(data)
+    reader.feed_eof()
+    return reader
+
+
+async def _collect(data: bytes) -> list[tuple[int, bytes]]:
+    """The messages up to ServerHelloDone, where a real reader stops too."""
+    messages = []
+    async for kind, body in tls_probe._handshake_messages(_reader(data)):
+        messages.append((kind, body))
+        if kind == 14:
+            break
+    return messages
+
+
+@pytest.mark.parametrize("record_size", [100, 1000, 4096, 16384])
+def test_a_message_split_across_records_is_put_back_together(record_size):
+    flight = _message(2, b"h" * 70) + _message(11, b"c" * 5000) + _message(12, b"k" * 300) + _message(14, b"")
+    messages = asyncio.run(_collect(_records(flight, record_size)))
+    assert [(kind, len(body)) for kind, body in messages] == [(2, 70), (11, 5000), (12, 300), (14, 0)]
+
+
+def test_a_message_header_split_across_records_is_put_back_together():
+    flight = _message(2, b"h" * 5) + _message(12, b"k" * 9) + _message(14, b"")
+    messages = asyncio.run(_collect(_records(flight, 1)))
+    assert [(kind, len(body)) for kind, body in messages] == [(2, 5), (12, 9), (14, 0)]
+
+
+def test_an_alert_ends_the_flight():
+    alert = bytes([0x15]) + struct.pack(">HH", 0x0303, 2) + bytes([2, 40])
+    assert asyncio.run(_collect(alert)) == []
+
+
+def test_a_server_cannot_feed_the_reader_for_ever():
+    endless = _records(_message(11, b"c" * (tls_probe.MAX_FLIGHT_BYTES + 10)), 16384)
+    with pytest.raises(ValueError, match="tls12_flight_too_large"):
+        asyncio.run(_collect(endless))
+    drip = _records(_message(11, b"c" * (tls_probe.MAX_FLIGHT_RECORDS + 10)), 1)
+    with pytest.raises(ValueError, match="tls12_flight_too_long"):
+        asyncio.run(_collect(drip))
+
+
+def test_the_modulus_size_is_the_size_of_the_number_not_of_the_field():
+    prime = (1 << 2047) | 1
+    body = struct.pack(">H", 256) + prime.to_bytes(256, "big") + b"rest"
+    assert tls_probe._dh_modulus_bits(body) == 2048
+    # A field padded with leading zeros is still only as strong as the number inside it.
+    padded = struct.pack(">H", 256) + ((1 << 1023) | 1).to_bytes(256, "big")
+    assert tls_probe._dh_modulus_bits(padded) == 1024
+
+
+@pytest.mark.parametrize("body", [b"", b"\x01", struct.pack(">H", 0), struct.pack(">H", 256) + b"\xff" * 10,
+                                  struct.pack(">H", 4) + bytes(4)])
+def test_a_broken_server_key_exchange_is_an_error_not_a_size(body):
+    with pytest.raises(ValueError):
+        tls_probe._dh_modulus_bits(body)
+
+
+# --------------------------------------------------------------------------------------
+# Against real TLS 1.2 servers on this machine
+# --------------------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def server_identity(tmp_path_factory) -> tuple[str, str]:
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "127.0.0.1")])
+    now = datetime.datetime.now(datetime.UTC)
+    certificate = (
+        x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(days=1)).not_valid_after(now + datetime.timedelta(days=30))
+        .sign(key, hashes.SHA256())
+    )
+    folder = tmp_path_factory.mktemp("tls12")
+    (folder / "cert.pem").write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
+    (folder / "key.pem").write_bytes(key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    ))
+    return str(folder / "cert.pem"), str(folder / "key.pem")
+
+
+def _server_context(identity: tuple[str, str], ciphers: str, dh_params: str | None = None) -> ssl.SSLContext:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.maximum_version = ssl.TLSVersion.TLSv1_2
+    context.set_ciphers(f"{ciphers}:@SECLEVEL=0")
+    context.load_cert_chain(*identity)
+    if dh_params:
+        context.load_dh_params(str(FIXTURES / dh_params))
+    return context
+
+
+class _Server:
+    """A blocking TLS server on a thread.
+
+    Not asyncio's: when a handshake fails, asyncio's server drops the connection without
+    sending the alert, and real servers send it. OpenSSL writing straight to the socket does
+    what they do.
+    """
+
+    def __init__(self, context: ssl.SSLContext) -> None:
+        self.context = context
+        self.listener = socket.create_server(("127.0.0.1", 0))
+        self.port = self.listener.getsockname()[1]
+        threading.Thread(target=self._accept, daemon=True).start()
+
+    def _accept(self) -> None:
+        while True:
+            try:
+                connection, _ = self.listener.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._serve, args=(connection,), daemon=True).start()
+
+    def _serve(self, connection: socket.socket) -> None:
+        connection.settimeout(10)
+        with (
+            contextlib.suppress(ssl.SSLError, OSError),
+            connection,
+            self.context.wrap_socket(connection, server_side=True) as tls,
+        ):
+            tls.recv(1)
+
+    def close(self) -> None:
+        self.listener.close()
+
+
+def _against(context: ssl.SSLContext, action):
+    server = _Server(context)
+    try:
+        return asyncio.run(asyncio.wait_for(action(server.port), 60))
+    finally:
+        server.close()
+
+
+def _scan(port: int):
+    engine = RuleEngine()
+
+    async def go():
+        context = ProbeContext(engine=engine, timeout=5.0)
+        finding = await run_probe(Target(hostname="127.0.0.1", port=port, protocol="tls"), context)
+        scorer = Scorer(engine)
+        scorer.calculate_scores(finding, context.certificates, engine)
+        scorer.assign_readiness_band(finding)
+        return finding
+
+    return go()
+
+
+@pytest.mark.parametrize(("dh_params", "group"), [("dh2048.pem", "dhe-2048"), ("dh1024.pem", "dhe-1024")])
+def test_the_modulus_of_a_real_dhe_server_is_read_off_the_wire(server_identity, dh_params, group):
+    context = _server_context(server_identity, "DHE-RSA-AES256-GCM-SHA384", dh_params)
+    result = _against(context, lambda port: tls_probe.probe_dhe_modulus("127.0.0.1", port, 5.0))
+    assert (result.group, result.status) == (group, "supported")
+
+
+def test_a_server_with_no_dhe_suite_gives_no_modulus(server_identity):
+    context = _server_context(server_identity, "ECDHE-RSA-AES256-GCM-SHA384")
+    result = _against(context, lambda port: tls_probe.probe_dhe_modulus("127.0.0.1", port, 5.0))
+    assert result.group is None and result.status != "supported"
+
+
+def test_a_dhe_only_server_is_scored_not_hidden(server_identity):
+    context = _server_context(server_identity, "DHE-RSA-AES256-GCM-SHA384", "dh2048.pem")
+    finding = _against(context, _scan)
+    assert (finding.tls_version, finding.cipher_suite) == ("TLSv1.2", "DHE-RSA-AES256-GCM-SHA384")
+    assert finding.negotiated_group == "dhe-2048"
+    assert finding.pq_readiness == "classical_only"
+    assert finding.confidentiality_score is not None
+    assert "key exchange dhe-2048 -> NOT_APPROVED_AFTER_2030" in finding.confidentiality_explanation
+    assert finding.readiness_band == 1          # TLS 1.2 is behind today under the ISM
+    assert not any(item.startswith("key_exchange_not_approved") for item in finding.rule_findings)
+
+
+def test_a_static_rsa_only_server_is_scored_not_hidden(server_identity):
+    context = _server_context(server_identity, "AES256-GCM-SHA384")
+    finding = _against(context, _scan)
+    # How the server is reached depends on the Python build. One whose default cipher list
+    # has RSA key transport completes the normal handshake. One without it (python.org, uv)
+    # only gets in through the permissive retry, which reports the version as the most the
+    # server supports. Either way the key exchange is named and the host is scored.
+    assert (finding.tls_version or finding.max_supported_tls) == "TLSv1.2"
+    assert finding.cipher_suite == "AES256-GCM-SHA384"
+    assert finding.negotiated_group == "rsa_kx"
+    assert finding.pq_readiness == "classical_only"
+    assert finding.confidentiality_score == 100
+    assert any(item.startswith("no_forward_secrecy") for item in finding.rule_findings)
+    assert finding.readiness_band is not None
+
+
+def test_an_ecdhe_server_is_measured_exactly_as_before(server_identity):
+    context = _server_context(server_identity, "ECDHE-RSA-AES128-GCM-SHA256")
+    finding = _against(context, _scan)
+    assert finding.negotiated_group in ("x25519", "secp256r1", "secp384r1")
+    assert finding.confidentiality_score is not None

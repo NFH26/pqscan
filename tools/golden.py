@@ -126,9 +126,9 @@ def _tls_samples() -> list[dict[str, Any]]:
          "observation": HostObservation(
              pems=_pems("rsa2048-chain"), tls_version="TLSv1.2",
              cipher_suite="AES256-GCM-SHA384", negotiated_group="rsa_kx")},
-        # What the collector really returns for RSA key transport or finite-field DHE on
-        # TLS 1.2: no named curve in the handshake, so the group is "unknown". The sample
-        # above uses the profile's rsa_kx name, which no probe produces today.
+        # What the collector returns for RSA key transport on TLS 1.2: no named curve in the
+        # handshake, so the group is "unknown". The probe layer names it rsa_kx from the
+        # cipher suite, so this sample and the one above must come out the same.
         {"id": "tls12-static-rsa-no-named-curve", "target": {},
          "observation": HostObservation(
              pems=_pems("rsa2048-chain"), tls_version="TLSv1.2",

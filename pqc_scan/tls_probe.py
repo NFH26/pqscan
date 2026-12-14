@@ -16,7 +16,7 @@ from __future__ import annotations
 import asyncio
 import os
 import struct
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 
 from pqc_scan import profile
@@ -41,6 +41,14 @@ def tls_groups() -> dict[str, int]:
 
 def default_client_groups() -> list[str]:
     return profile.default_client_groups()
+
+
+def tls12_dhe_suites() -> list[int]:
+    return profile.tls12_dhe_suites()
+
+
+def measured_dhe_name(bits: int) -> str:
+    return profile.measured_dhe_name(bits)
 
 
 # Byte length of the CLIENT key_share we send for each group.
@@ -70,6 +78,7 @@ def _client_hello(
     codes: list[int],
     tls13: bool = True,
     key_shares: list[tuple[int, int]] | None = None,
+    suites: list[int] | None = None,
 ) -> bytes:
     server_name = host.encode("idna")
     extensions = [
@@ -89,9 +98,10 @@ def _client_hello(
             )
         )
     extensions_blob = b"".join(extensions)
+    offered = suites or ([0x1301, 0x1302, 0x1303] if tls13 else [0xc02f, 0xc02b, 0xc013, 0xc014])
     body = (
         struct.pack(">H", 0x0303) + os.urandom(32) + bytes([32]) + os.urandom(32)
-        + struct.pack(">H", 6 if tls13 else 8) + (struct.pack(">HHH", 0x1301, 0x1302, 0x1303) if tls13 else struct.pack(">HHHH", 0xc02f, 0xc02b, 0xc013, 0xc014))
+        + struct.pack(">H", 2 * len(offered)) + b"".join(struct.pack(">H", code) for code in offered)
         + bytes([1, 0]) + struct.pack(">H", len(extensions_blob)) + extensions_blob
     )
     handshake = bytes([1]) + len(body).to_bytes(3, "big") + body
@@ -216,6 +226,109 @@ async def _probe_tls12(
         return ProbeResult(None, "not_supported", "tls12_no_named_curve")
     finally:
         await close_quietly(writer)
+
+
+# A server's first flight is a few handshake messages. The Certificate message is the big
+# one, and a long chain can spread over several records. These limits are far above any real
+# flight and stop a hostile server feeding the reader for ever.
+MAX_FLIGHT_RECORDS = 64
+MAX_FLIGHT_BYTES = 256 * 1024
+
+
+async def _handshake_messages(reader: asyncio.StreamReader) -> AsyncIterator[tuple[int, bytes]]:
+    """Each whole handshake message of the server's flight, as (type, body).
+
+    A handshake message can start in one record and end in another, so the records are
+    joined before they are read. Stops at an alert. Raises ValueError on anything that is
+    not a handshake.
+    """
+    pending = b""
+    total = 0
+    for _ in range(MAX_FLIGHT_RECORDS):
+        record_type, payload = await _read_record(reader)
+        if record_type == 0x15:
+            return
+        if record_type != 0x16:
+            raise ValueError("tls12_unexpected_record")
+        total += len(payload)
+        if total > MAX_FLIGHT_BYTES:
+            raise ValueError("tls12_flight_too_large")
+        pending += payload
+        while len(pending) >= 4:
+            length = int.from_bytes(pending[1:4], "big")
+            if len(pending) < 4 + length:
+                break
+            yield pending[0], pending[4:4 + length]
+            pending = pending[4 + length:]
+    raise ValueError("tls12_flight_too_long")
+
+
+def _dh_modulus_bits(server_key_exchange: bytes) -> int:
+    """The size of the prime in a DHE ServerKeyExchange: a two-byte length, then dh_p."""
+    if len(server_key_exchange) < 2:
+        raise ValueError("truncated_server_key_exchange")
+    length = int.from_bytes(server_key_exchange[0:2], "big")
+    prime = server_key_exchange[2:2 + length]
+    if length == 0 or len(prime) < length:
+        raise ValueError("truncated_dh_prime")
+    bits = int.from_bytes(prime, "big").bit_length()
+    if bits == 0:
+        raise ValueError("empty_dh_prime")
+    return bits
+
+
+async def probe_dhe_modulus(
+    host: str,
+    port: int,
+    timeout: float = 5.0,
+    protocol: str | None = None,
+    starttls_prelude: Prelude | None = None,
+) -> ProbeResult:
+    """Measure the DH modulus of a server that negotiated finite-field DHE below TLS 1.3.
+
+    In TLS 1.2 a DHE server sends its own prime in ServerKeyExchange. Nothing names the
+    group, and Python's ssl module does not show the prime, so a DHE server used to come
+    back with no key exchange at all and was reported as not measured. This offers DHE
+    suites only, reads the prime, and stops: the handshake is never finished.
+
+    The result's group is "dhe-<bits>". A profile judges it by size.
+    """
+    suites = tls12_dhe_suites()
+    groups = tls_groups()
+    try:
+        async with asyncio.timeout(timeout):
+            reader, writer = await asyncio.open_connection(host, port)
+            try:
+                if protocol and protocol.startswith("starttls:") and starttls_prelude:
+                    await starttls_prelude(reader, writer, protocol)
+                offered_groups = [groups[name] for name in default_client_groups() if name in groups]
+                writer.write(_client_hello(host, offered_groups, tls13=False, suites=suites))
+                await writer.drain()
+                chosen: int | None = None
+                async for message_type, body in _handshake_messages(reader):
+                    if message_type == 2:
+                        _, chosen = _server_hello_choice(bytes([2]) + len(body).to_bytes(3, "big") + body)
+                        if chosen not in suites:
+                            return ProbeResult(None, "not_testable", "tls12_suite_not_offered")
+                    elif message_type == 12:
+                        if chosen is None:
+                            raise ValueError("tls12_key_exchange_before_hello")
+                        return ProbeResult(
+                            measured_dhe_name(_dh_modulus_bits(body)), "supported", "tls12_server_key_exchange"
+                        )
+                    elif message_type == 14:
+                        break
+                if chosen is None:
+                    return ProbeResult(None, "not_supported", "tls12_alert")
+                return ProbeResult(None, "not_testable", "tls12_no_server_key_exchange")
+            finally:
+                await close_quietly(writer)
+    except TimeoutError:
+        return ProbeResult(None, "not_testable", "timeout")
+    except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
+        return ProbeResult(None, "not_testable", str(error) or type(error).__name__)
+    except OSError as error:
+        return ProbeResult(None, "not_testable", f"connection:{error}")
 
 
 async def probe_negotiated(

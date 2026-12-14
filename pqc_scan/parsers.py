@@ -115,7 +115,33 @@ class RuleEngine:
                     if g.strip().lower() == t_lower:
                         return classification_str
 
+        measured = profile.MEASURED_DHE.fullmatch(g_clean)
+        if measured:
+            return self._classify_measured_dhe(int(measured.group(1)), key_groups)
+
         _log.warning("Unrecognised key exchange group: %r. Classified as %s.", group_name, self.unknown_class)
+        return self.unknown_class
+
+    def _classify_measured_dhe(self, bits: int, key_groups: dict[str, list[str]]) -> str:
+        """A finite-field DH group a server made itself, known only by its modulus size.
+
+        Two answers, both from the profile. Below `key_sizes.DH.minimum_bits` it is rejected.
+        Otherwise it gets the classification of the largest named finite-field group that is
+        no bigger than it: a 2048-bit prime is judged as ffdhe2048, a 3000-bit one too. If the
+        profile names no group that small, nothing in it speaks for this modulus, and the
+        answer is the unknown classification, never a pass.
+        """
+        minimum = ((self.rules.get("key_sizes") or {}).get("DH") or {}).get("minimum_bits")
+        if minimum is not None and bits < minimum:
+            return max(self._not_accepted, key=self.severity, default=self.worst_class)
+        sizes = profile.finite_field_group_bits()
+        listed = {
+            str(name).strip().lower(): str(classification)
+            for classification, names in key_groups.items() for name in names
+        }
+        no_bigger = [(size, listed[name]) for name, size in sizes.items() if name in listed and size <= bits]
+        if no_bigger:
+            return max(no_bigger)[1]
         return self.unknown_class
 
     def resolve_level(self, level: str | None) -> str:

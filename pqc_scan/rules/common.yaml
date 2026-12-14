@@ -79,6 +79,52 @@ default_client_groups:
   - "ffdhe2048"
   - "ffdhe3072"
 
+# TLS 1.2 and earlier: the cipher suite names the key exchange. When the handshake shows no
+# named group, the key exchange is read off the suite's name instead of being left unknown.
+# Patterns are matched in order against the lower-cased name, in IANA or OpenSSL spelling,
+# and the first match wins. OpenSSL leaves the key exchange out of the name when it is RSA
+# key transport (AES256-GCM-SHA384), so the last entry takes whatever no earlier one did.
+#   kind    what the key exchange is
+#   group   the name profiles classify in key_exchange_groups, where the kind settles it.
+#           Without one the group has to be measured: for "dhe", the server's own modulus.
+# Anonymous suites get no group here: no probe offers one, so none is ever negotiated.
+tls_suite_key_exchange:
+  - pattern: "psk|srp|krb5|gost"
+    kind: "other"
+  - pattern: "_anon_|^adh-|^aecdh-"
+    kind: "anonymous"
+  - pattern: "ecdhe"
+    kind: "ecdhe"
+  - pattern: "dhe|^edh-"
+    kind: "dhe"
+  - pattern: "_ecdh_|_dh_|^ecdh-|^dh-"
+    kind: "other"
+  - pattern: "."
+    kind: "rsa_key_transport"
+    group: "rsa_kx"
+
+# TLS 1.2 suites that use ephemeral finite-field DH. Offered alone to a server that
+# negotiated DHE, so the modulus it sends in ServerKeyExchange can be read. IANA codepoints,
+# checked against OpenSSL 3.5.
+tls12_dhe_suites:
+  - "0x009f"                            # TLS_DHE_RSA_WITH_AES_256_GCM_SHA384
+  - "0x009e"                            # TLS_DHE_RSA_WITH_AES_128_GCM_SHA256
+  - "0xccaa"                            # TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+  - "0x006b"                            # TLS_DHE_RSA_WITH_AES_256_CBC_SHA256
+  - "0x0067"                            # TLS_DHE_RSA_WITH_AES_128_CBC_SHA256
+  - "0x0039"                            # TLS_DHE_RSA_WITH_AES_256_CBC_SHA
+  - "0x0033"                            # TLS_DHE_RSA_WITH_AES_128_CBC_SHA
+
+# The modulus size in bits of each named finite-field DH group (RFC 7919). A TLS 1.2 server
+# sends its own prime, which has a size and no name. It is reported as "dhe-<bits>" and
+# judged like the largest named group that is no bigger (see docs/profile-spec.md, 4.3).
+finite_field_group_bits:
+  "ffdhe2048": 2048
+  "ffdhe3072": 3072
+  "ffdhe4096": 4096
+  "ffdhe6144": 6144
+  "ffdhe8192": 8192
+
 # What makes a cipher belong to a family, by protocol: the name contains every token listed.
 # A profile requires a family by name (tls.required_cipher_family); what the family means
 # on the wire is the same for all of them.
