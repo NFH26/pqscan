@@ -422,6 +422,16 @@ class NativeTLSCollector:
                     obsolete_tls_only = True
                     weak_cipher = (ssl_object.cipher() or ("unknown",))[0]
                     cipher_suite = cipher_suite or weak_cipher
+                    # A DHE server reached this way is usually here because its prime is
+                    # too small for the strict handshake. The size is on the wire, so the
+                    # report names it instead of showing the key exchange as unknown.
+                    named = suite_key_exchange(cipher_suite, max_supported_tls)
+                    if named and named[0] == "dhe":
+                        modulus = await probe_dhe_modulus(
+                            target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls
+                        )
+                        if modulus.group:
+                            negotiated_group = modulus.group
                 except TimeoutError:
                     errors.append(f"timed out after {self.timeout}s during legacy TLS fallback")
                 except Exception as fb_e:

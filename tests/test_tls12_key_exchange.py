@@ -491,3 +491,13 @@ def test_the_certificate_message_is_split_into_its_certificates():
 def test_a_broken_certificate_message_is_an_error_not_a_shorter_chain(body):
     with pytest.raises(ValueError):
         tls_probe._certificate_chain(body)
+
+
+def test_a_dh_prime_the_tls_library_refuses_is_still_measured(server_identity):
+    """A 1024-bit prime is refused by the strict handshake, so the server is reached by the
+    permissive retry. The key exchange used to show as unknown there."""
+    context = _server_context(server_identity, "DHE-RSA-AES256-GCM-SHA384", "dh1024.pem")
+    finding = _against(context, _scan)
+    assert "weak_dh_parameters" in finding.validation_failures
+    assert finding.negotiated_group == "dhe-1024"
+    assert finding.readiness_band == 0 and finding.confidentiality_score == 100

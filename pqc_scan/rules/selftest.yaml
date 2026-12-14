@@ -139,10 +139,12 @@ cases:
     protocol: "tls"
     # The TLS library refuses a prime this small, and that refusal is the finding. It
     # refuses below 2048 bits at its security level 2, which Python sets by default.
+    # The host is then reached by the permissive retry, and the prime is still measured.
     expect:
       service: "tls"
       readiness: "classical_only"
       measured: true
+      group_contains: "dhe-1024"
       findings: ["weak_dh_parameters"]
       max_band: 0
 
