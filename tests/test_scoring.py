@@ -436,3 +436,56 @@ def test_validation_failures_are_explained_in_the_order_found(dummy_engine):
     )
     Scorer().calculate_scores(finding, {"leaf": leaf, "ca": issuer}, dummy_engine)
     assert f"validation failures {order} (+60)" in finding.authentication_explanation
+
+
+# --------------------------------------------------------------------------------------
+# What a probe found wrong is listed once, with its reference
+# --------------------------------------------------------------------------------------
+
+def _listed(rule_findings, validation_failures, level=None):
+    finding = HostFinding(
+        target=Target(hostname="x.example", classification=level),
+        rule_findings=list(rule_findings), validation_failures=list(validation_failures),
+    )
+    Scorer(RuleEngine("asd_ism")).list_validation_failures(finding)
+    return finding.rule_findings
+
+
+def test_a_failure_the_scorer_already_listed_is_not_listed_again():
+    """It was copied across by exact text, so the bare key sat beside the cited label."""
+    assert _listed(["no_tls_offered (ISM-1139)"], ["no_tls_offered"]) == ["no_tls_offered (ISM-1139)"]
+    assert _listed(
+        ["ike_version_not_approved (ISM-1233)", "ipsec_encryption_not_aes_gcm (ISM-1771)"],
+        ["ike_version_not_approved"],
+    ) == ["ike_version_not_approved (ISM-1233)", "ipsec_encryption_not_aes_gcm (ISM-1771)"]
+
+
+def test_a_failure_nobody_listed_gets_the_reference_the_profile_has_for_it():
+    assert _listed([], ["ssh_version_not_approved"]) == ["ssh_version_not_approved (ISM-1506)"]
+
+
+def test_a_failure_the_profile_has_no_reference_for_is_listed_bare():
+    assert _listed([], ["expired", "self_signed"]) == ["expired", "self_signed"]
+
+
+def test_a_failure_that_already_carries_its_reference_and_detail_is_kept_as_written():
+    failure = "dmarc_policy_not_reject (ISM-1540): p=quarantine"
+    assert _listed([failure], [failure]) == [failure]
+    assert _listed([], [failure]) == [failure]
+
+
+def test_two_failures_of_one_kind_with_different_detail_are_both_kept():
+    failures = ["mta_sts_not_enforcing (ISM-1589): mode=testing", "mta_sts_not_enforcing (ISM-1589): mode=none"]
+    assert _listed([], failures) == failures
+    assert _listed([], [failures[0], failures[0]]) == [failures[0]]
+
+
+def test_a_similar_name_is_a_different_finding():
+    assert _listed(["symmetric_not_approved_after_2030"], ["symmetric_not_approved"]) == [
+        "symmetric_not_approved_after_2030", "symmetric_not_approved",
+    ]
+
+
+def test_the_reference_is_the_one_for_the_targets_level():
+    assert _listed([], ["key_size_below_minimum"], "OS") == ["key_size_below_minimum (ISM-0472/0474/0475/0476)"]
+    assert _listed([], ["key_size_below_minimum"], "TS") == ["key_size_below_minimum (ISM-1759, ISM-1765)"]

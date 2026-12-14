@@ -76,6 +76,11 @@ compared on every test run.
   endpoint that resets the connection now has the reason `connection_reset`, and the
   self-test counts it as unreachable, the same as a timeout. `3des.badssl.com` does this on
   some runs, and the self-test called it a failed check.
+- **Each finding is listed once, with its control.** `no_tls_offered`,
+  `ike_version_not_approved` and `ipsec_no_integrity_without_aead` were listed twice on the
+  same endpoint, once with the control number and once without, and SARIF carried a result
+  for each. `ssh_version_not_approved` was listed without ISM-1506. Labels only: no score,
+  band or count of endpoints changes.
 
 ### Rule profile
 

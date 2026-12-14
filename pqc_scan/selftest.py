@@ -186,9 +186,7 @@ async def run_cases_with_findings(
                 )
         scorer.calculate_scores(finding, context.certificates, engine)
         scorer.assign_readiness_band(finding)
-        finding.rule_findings.extend(
-            item for item in finding.validation_failures if item not in finding.rule_findings
-        )
+        scorer.list_validation_failures(finding)
         findings[index] = finding
         return check(case, finding)
 

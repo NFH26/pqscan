@@ -280,6 +280,35 @@ class Scorer:
         finding.readiness_band = 0
         finding.readiness_band_name = (levels.get(0) or {}).get("name", "Unprotected")
 
+    def list_validation_failures(self, finding: HostFinding) -> None:
+        """Add what the probes found wrong to the endpoint's list of findings, once each.
+
+        `validation_failures` holds what a probe observed, by key. `rule_findings` is what
+        the reports show. Every caller used to copy one into the other by exact text, and
+        the same finding then appeared twice wherever the scorer had already listed it with
+        its reference: `no_tls_offered (ISM-1139)` and `no_tls_offered` side by side. A
+        failure the scorer had not listed went in bare, so `ssh_version_not_approved`
+        was shown without the reference the profile has for it.
+
+        A failure the scorer already listed is not listed again. Any other is added once,
+        with its reference when the profile gives one. Two failures of the same kind with
+        different detail are both kept.
+        """
+        engine = self.engine.at(self.engine.resolve_level(finding.target.classification))
+        already = {self._tag(item) for item in finding.rule_findings}
+        for failure in finding.validation_failures:
+            tag = self._tag(failure)
+            if tag in already:
+                continue
+            label = engine.cite(failure) if failure == tag else failure
+            if label not in finding.rule_findings:
+                finding.rule_findings.append(label)
+
+    @staticmethod
+    def _tag(label: str) -> str:
+        """The finding key of a label: the part before any space, colon or bracket."""
+        return re.split(r"[\s:(]", label, maxsplit=1)[0]
+
     @staticmethod
     def _unapproved_today(finding: HostFinding, tags: list[str], engine: RuleEngine) -> list[str]:
         """What puts this endpoint behind TODAY, as opposed to behind 2030.

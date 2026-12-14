@@ -514,10 +514,7 @@ def scan(
                     finding = await run_probe(t, context)
                     scorer.calculate_scores(finding, global_certs, engine)
                     scorer.assign_readiness_band(finding)
-                    finding.rule_findings.extend(
-                        item for item in finding.validation_failures
-                        if item not in finding.rule_findings
-                    )
+                    scorer.list_validation_failures(finding)
                     # The chain classification is NOT a finding. It already has its own
                     # column and the HTML report gives it with the reason that set it;
                     # appending the bare enum put an unexplained NOT_APPROVED_AFTER_2030

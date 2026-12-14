@@ -505,7 +505,7 @@
     "ssh-version-1.golden.example:22 (ssh)"
    ],
    "priority": 1,
-   "trigger": "ssh_version_not_approved",
+   "trigger": "ssh_version_not_approved (ISM-1506)",
    "why": "ISM-1506 requires SSH version 1 to be disabled."
   },
   {
@@ -4411,7 +4411,7 @@
     "None",
     "unknown",
     "not_supported",
-    "no_tls_offered (ISM-1139), no_tls_offered",
+    "no_tls_offered (ISM-1139)",
     "100",
     "",
     "None",
@@ -4531,7 +4531,7 @@
     "SSH-1.99",
     "diffie-hellman-group14-sha256",
     "not_supported",
-    "ssh_version_not_approved",
+    "ssh_version_not_approved (ISM-1506)",
     "100",
     "70",
     "None",
@@ -4639,7 +4639,7 @@
     "IKEv2",
     "ECP_256",
     "not_supported",
-    "ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_no_integrity_without_aead (ISM-0998), ipsec_no_integrity_without_aead",
+    "ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_no_integrity_without_aead (ISM-0998)",
     "100",
     "20",
     "None",
@@ -4651,7 +4651,7 @@
     "IKEv1",
     "MODP_2048",
     "not_supported",
-    "ike_version_not_approved (ISM-1233), ipsec_encryption_not_aes_gcm (ISM-1771), ike_version_not_approved",
+    "ike_version_not_approved (ISM-1233), ipsec_encryption_not_aes_gcm (ISM-1771)",
     "100",
     "70",
     "None",
@@ -4782,17 +4782,17 @@
    "| `tls10-only-3des.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453) |",
    "| `tls12-null-cipher.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_encryption (ISM-0469, ISM-1369) |",
    "| `tls12-rc4.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453) |",
-   "| `starttls-refused.golden.example:21` | tls | unknown | classical_only | 0 Unprotected | 100 | n/a | no_tls_offered (ISM-1139), no_tls_offered |",
+   "| `starttls-refused.golden.example:21` | tls | unknown | classical_only | 0 Unprotected | 100 | n/a | no_tls_offered (ISM-1139) |",
    "| `tls13-expired-wrong-host.golden.example:443` | tls | x25519 | classical_only | 2 Sound classical | 100 | 100 | key_size_below_preferred (informational), expired, hostname_mismatch |",
    "| `tls13-self-signed-ed25519.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), self_signed |",
    "| `tls13-secret-p384.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | none |",
    "| `tls13-top-secret-p256.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 95 | curve_below_preferred (informational), classification_curve_violation (ISM-1761/1762/1763/1764) |",
    "| `ssh-legacy.golden.example:22` | ssh | ecdh-sha2-nistp256 | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (ISM-0471): diffie-hellman-group14-sha1, diffie-hellman-group1-sha1, 3des-cbc, hmac-sha1, hmac-md5, unapproved_algorithm_offered (ISM-0471): ssh-rsa, ssh-dss |",
-   "| `ssh-version-1.golden.example:22` | ssh | diffie-hellman-group14-sha256 | classical_only | 1 Dated | 100 | 70 | ssh_version_not_approved |",
+   "| `ssh-version-1.golden.example:22` | ssh | diffie-hellman-group14-sha256 | classical_only | 1 Dated | 100 | 70 | ssh_version_not_approved (ISM-1506) |",
    "| `ike-modp2048-cbc.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | 50 | ipsec_encryption_not_aes_gcm (ISM-1771) |",
    "| `ike-modp1024-3des.golden.example:500` | ipsec | MODP_1024 | classical_only | 1 Dated | 100 | 100 | ipsec_encryption_not_aes_gcm (ISM-1771) |",
-   "| `ike-cbc-without-integrity.golden.example:500` | ipsec | ECP_256 | classical_only | 0 Unprotected | 100 | 20 | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_no_integrity_without_aead (ISM-0998), ipsec_no_integrity_without_aead |",
-   "| `ike-version-1.golden.example:500` | ipsec | MODP_2048 | classical_only | 0 Unprotected | 100 | 70 | ike_version_not_approved (ISM-1233), ipsec_encryption_not_aes_gcm (ISM-1771), ike_version_not_approved |",
+   "| `ike-cbc-without-integrity.golden.example:500` | ipsec | ECP_256 | classical_only | 0 Unprotected | 100 | 20 | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_no_integrity_without_aead (ISM-0998) |",
+   "| `ike-version-1.golden.example:500` | ipsec | MODP_2048 | classical_only | 0 Unprotected | 100 | 70 | ike_version_not_approved (ISM-1233), ipsec_encryption_not_aes_gcm (ISM-1771) |",
    "| `direct-sha1-intermediate.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), key_size_below_preferred (informational) |",
    "| `direct-rsa1024-leaf.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | key_size_below_minimum (ISM-0472/0474/0475/0476) |",
    "| `direct-slh-dsa-chain.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471) |",
@@ -5860,31 +5860,6 @@
         {
          "physicalLocation": {
           "artifactLocation": {
-           "uri": "tls://starttls-refused.golden.example:21"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "starttls-refused.golden.example:21 (tls): no_tls_offered"
-       },
-       "properties": {
-        "authentication_score": null,
-        "confidentiality_score": 100,
-        "pq_readiness": "classical_only",
-        "readiness_band": 0
-       },
-       "ruleId": "no_tls_offered"
-      },
-      {
-       "level": "error",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
            "uri": "tls://tls13-expired-wrong-host.golden.example:443"
           },
           "region": {
@@ -6169,7 +6144,7 @@
         }
        ],
        "message": {
-        "text": "ssh-version-1.golden.example:22 (ssh): ssh_version_not_approved"
+        "text": "ssh-version-1.golden.example:22 (ssh): ssh_version_not_approved (ISM-1506)"
        },
        "properties": {
         "authentication_score": 70,
@@ -6310,31 +6285,6 @@
         {
          "physicalLocation": {
           "artifactLocation": {
-           "uri": "ipsec://ike-cbc-without-integrity.golden.example:500"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "ike-cbc-without-integrity.golden.example:500 (ipsec): ipsec_no_integrity_without_aead"
-       },
-       "properties": {
-        "authentication_score": 20,
-        "confidentiality_score": 100,
-        "pq_readiness": "classical_only",
-        "readiness_band": 0
-       },
-       "ruleId": "ipsec_no_integrity_without_aead"
-      },
-      {
-       "level": "error",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
            "uri": "ipsec://ike-version-1.golden.example:500"
           },
           "region": {
@@ -6378,31 +6328,6 @@
         "readiness_band": 0
        },
        "ruleId": "ipsec_encryption_not_aes_gcm"
-      },
-      {
-       "level": "error",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "ipsec://ike-version-1.golden.example:500"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "ike-version-1.golden.example:500 (ipsec): ike_version_not_approved"
-       },
-       "properties": {
-        "authentication_score": 70,
-        "confidentiality_score": 100,
-        "pq_readiness": "classical_only",
-        "readiness_band": 0
-       },
-       "ruleId": "ike_version_not_approved"
       },
       {
        "level": "note",
@@ -7289,7 +7214,7 @@
         },
         {
          "fullDescription": {
-          "text": "ssh_version_not_approved"
+          "text": "ssh_version_not_approved (ISM-1506)"
          },
          "id": "ssh_version_not_approved",
          "properties": {
@@ -9161,8 +9086,7 @@
     "readiness_band": 0,
     "readiness_band_name": "Unprotected",
     "rule_findings": [
-     "no_tls_offered (ISM-1139)",
-     "no_tls_offered"
+     "no_tls_offered (ISM-1139)"
     ],
     "service": "tls",
     "target": {
@@ -10094,7 +10018,7 @@
       "ssh-version-1.golden.example:22 (ssh)"
      ],
      "priority": 1,
-     "trigger": "ssh_version_not_approved",
+     "trigger": "ssh_version_not_approved (ISM-1506)",
      "why": "ISM-1506 requires SSH version 1 to be disabled."
     }
    ],
@@ -10160,7 +10084,7 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "ssh_version_not_approved"
+     "ssh_version_not_approved (ISM-1506)"
     ],
     "service": "ssh",
     "target": {
@@ -11047,8 +10971,7 @@
     "readiness_band_name": "Unprotected",
     "rule_findings": [
      "ipsec_encryption_not_aes_gcm (ISM-1771)",
-     "ipsec_no_integrity_without_aead (ISM-0998)",
-     "ipsec_no_integrity_without_aead"
+     "ipsec_no_integrity_without_aead (ISM-0998)"
     ],
     "service": "ipsec",
     "target": {
@@ -11155,8 +11078,7 @@
     "readiness_band_name": "Unprotected",
     "rule_findings": [
      "ike_version_not_approved (ISM-1233)",
-     "ipsec_encryption_not_aes_gcm (ISM-1771)",
-     "ike_version_not_approved"
+     "ipsec_encryption_not_aes_gcm (ISM-1771)"
     ],
     "service": "ipsec",
     "target": {

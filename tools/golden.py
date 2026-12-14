@@ -391,9 +391,7 @@ def _finish(finding: HostFinding, certificates: dict[str, CertificateData],
     """Everything the scan loop does to a finding after the probe returns."""
     scorer.calculate_scores(finding, certificates, engine)
     scorer.assign_readiness_band(finding)
-    finding.rule_findings.extend(
-        item for item in finding.validation_failures if item not in finding.rule_findings
-    )
+    scorer.list_validation_failures(finding)
     return finding
 
 
