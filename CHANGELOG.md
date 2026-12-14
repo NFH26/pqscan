@@ -21,11 +21,17 @@ gives the same score, band and findings as before. "Now" is under the ISM profil
 
 | What is scanned | 0.5.2 | Now |
 |---|---|---|
+| Any TLS endpoint, scanned from Python 3.11 or 3.12 | No certificate collected: no key, signature or validity finding (an expired certificate was not reported), authentication "No certificates collected" | The certificate results Python 3.13 gives |
+| TLS 1.2 server that only does RSA key transport, scanned from a python.org or uv build of Python | "Obsolete TLS", band 0 "Unprotected", no certificate measured | TLS 1.2, key exchange `rsa_kx`, certificates measured and validated, band 1 "Dated". The same as from any other build |
 | TLS 1.2 server on RSA key transport, scanned from a Python that offers RSA key transport (many Linux system builds) | Not measured: no confidentiality score, no band | Key exchange `rsa_kx`, `key_exchange_not_approved (ISM-0471)`, confidentiality scored, band 1 "Dated" |
 | TLS 1.2 server on finite-field DHE, prime of 2048 bits or more | Not measured | Key exchange `dhe-<bits>`, classed like the `ffdhe` group of that size, confidentiality scored, band 1 |
 | Host found by the legacy probe (3DES, RC4 or NULL over RSA key transport) | Key exchange `unknown` | Key exchange `rsa_kx`. Score and band unchanged |
 | Server that negotiates ML-KEM-512 | Band 3 "PQ capable", verdict "Quick fix" | Band 1 "Dated", verdict "Not ready". Score unchanged |
 | Certificate with an ML-DSA key | Key shown as `MLDSA87PublicKey`, classed REVIEW, counted as a classical certificate | `ML-DSA-87` APPROVED, `ML-DSA-65` TRANSITIONAL, `ML-DSA-44` NOT_APPROVED, not counted as classical. Scores unchanged |
+| DHE server whose prime the TLS library refuses (`weak_dh_parameters`) | Key exchange `unknown` | Key exchange `dhe-<bits>`, such as `dhe-1024`. Score and band unchanged |
+| TLS endpoint on ARIA-GCM or CAMELLIA-GCM | No finding about the cipher | `cipher_not_aes_gcm (ISM-1369)`, 20 confidentiality points where the score is not at the cap. Band unchanged |
+| IKE gateway on ChaCha20-Poly1305 with integrity `NONE` | `ipsec_no_integrity_without_aead (ISM-0998)`, band 0 "Unprotected" | No such finding. `ipsec_encryption_not_aes_gcm (ISM-1771)` as before, band 1 "Dated" |
+| P-521 certificate, at level `S` or `TS` | `classification_curve_violation`, band 1 | No violation, band 2 where nothing else is behind. The inventory shows the curve as `p-521`, not `secp521r1` |
 | RSA certificate under 3072 bits, at level `S` or `TS` | `key_size_below_preferred (informational)` | `key_size_below_minimum (ISM-1759, ISM-1765)`, a higher authentication score, band 1 |
 | `ffdhe2048` negotiated in TLS, at level `S` or `TS` | NOT_APPROVED_AFTER_2030 | NOT_APPROVED, `key_exchange_not_approved (ISM-0471)`, band 1 |
 | TLS endpoint that resets the connection | Not measured, no reason given. `--require-hybrid-kex` counted it as a failure | Not measured, reason `connection_reset`. `--require-hybrid-kex` skips it, as it skips a timeout. The self-test reports it as unreachable |
