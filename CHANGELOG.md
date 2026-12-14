@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
 The engine no longer has the ISM built in. A standard is now a rule profile: data in
 `pqc_scan/rules/`, following [docs/profile-spec.md](docs/profile-spec.md). The ISM is the one
 profile shipped. Moving the ISM into a profile changed no result: an offline golden file of 44
