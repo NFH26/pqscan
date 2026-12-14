@@ -1,6 +1,6 @@
 import json
 
-from pqc_scan.models import Classification, HostFinding, Target
+from pqc_scan.models import HostFinding, Target
 from pqc_scan.reporters import Reporter
 
 
@@ -19,7 +19,7 @@ def test_write_terminal_contains_host_name(capsys):
         negotiated_group="X25519",
         confidentiality_score=12,
         authentication_score=8,
-        chain_classification=Classification.NOT_APPROVED_AFTER_2030,
+        chain_classification="NOT_APPROVED_AFTER_2030",
     )
     finding.pq_readiness = "classical_only"
     unmeasured = HostFinding(target=Target(hostname="unmeasured.example", port=443))
@@ -118,13 +118,13 @@ def test_wide_view_shows_chain_classification_when_there_is_room(monkeypatch):
     from rich.console import Console
 
     from pqc_scan import reporters
-    from pqc_scan.models import Classification, HostFinding, Target
+    from pqc_scan.models import HostFinding, Target
 
     finding = HostFinding(
         target=Target(hostname="scored.example", port=443, criticality="medium"),
         tls_version="TLSv1.3", negotiated_group="X25519",
         confidentiality_score=12, authentication_score=8,
-        chain_classification=Classification.NOT_APPROVED_AFTER_2030,
+        chain_classification="NOT_APPROVED_AFTER_2030",
     )
     buffer = io.StringIO()
     monkeypatch.setattr(reporters, "Console", lambda *a, **k: Console(file=buffer, width=160, no_color=True))
@@ -138,7 +138,7 @@ def test_wide_view_shows_chain_classification_when_there_is_room(monkeypatch):
 
 
 def test_html_report_is_self_contained_and_attests_capability(tmp_path):
-    from pqc_scan.models import Classification, HostFinding, Target
+    from pqc_scan.models import HostFinding, Target
     from pqc_scan.reporters import Reporter
 
     findings = [
@@ -149,7 +149,7 @@ def test_html_report_is_self_contained_and_attests_capability(tmp_path):
             pq_readiness="hybrid_transitional", pq_groups_offered=["MLKEM1024", "X25519MLKEM768"],
             confidentiality_score=52, authentication_score=84,
             rule_findings=["capability_exceeds_default_negotiation"],
-            chain_classification=Classification.NOT_APPROVED_AFTER_2030,
+            chain_classification="NOT_APPROVED_AFTER_2030",
             confidentiality_explanation="key exchange X25519MLKEM768 -> TRANSITIONAL (+20)",
         ),
         HostFinding(

@@ -1,15 +1,14 @@
-from enum import StrEnum
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+# A classification (how a standard sorts an algorithm) and a readiness state (where a key
+# exchange stands on post-quantum) are plain strings here. The names belong to the rule
+# profile: the ISM says NOT_APPROVED_AFTER_2030, another standard has no such date and says
+# something else. The engine works from each name's position and role in the profile
+# (RuleEngine.severity, is_not_accepted, readiness_of), never from its spelling, so no
+# standard's vocabulary is written in this package.
 
-class Classification(StrEnum):
-    APPROVED = "APPROVED"
-    TRANSITIONAL = "TRANSITIONAL"
-    REVIEW = "REVIEW"
-    NOT_APPROVED_AFTER_2030 = "NOT_APPROVED_AFTER_2030"
-    NOT_APPROVED = "NOT_APPROVED"
 
 class Target(BaseModel):
     hostname: str
@@ -38,8 +37,10 @@ class CertificateData(BaseModel):
     sig_hash: str | None = None
     is_self_signed: bool = False
     is_ca: bool = False
-    pub_key_classification: Classification = Classification.REVIEW
-    sig_classification: Classification = Classification.REVIEW
+    # Set by the parser from the profile's base tables. None means nobody classified it,
+    # which the scorer treats as the profile's "unknown" classification, never as a pass.
+    pub_key_classification: str | None = None
+    sig_classification: str | None = None
     usages: list[str] = Field(default_factory=list)
 
 class HostFinding(BaseModel):
@@ -65,9 +66,8 @@ class HostFinding(BaseModel):
     # "unknown" means we tried and could not measure. "not_applicable" means there is no
     # key exchange to judge at all: a domain row (SPF, DMARC, MTA-STS, HSTS). Keeping the two
     # apart is what stops a clean DNS check from being counted as a failed scan.
-    pq_readiness: Literal[
-        "pure_pq_approved", "hybrid_transitional", "classical_only", "unknown", "not_applicable",
-    ] = "unknown"
+    # One of the profile's readiness states, or one of the two the engine sets itself.
+    pq_readiness: str = "unknown"
     observations: dict[str, Any] = Field(default_factory=dict)
     rule_findings: list[str] = Field(default_factory=list)
     not_testable_reason: str | None = None
@@ -97,7 +97,7 @@ class HostFinding(BaseModel):
     max_supported_tls: str | None = None
     confidentiality_score: int | None = None
     authentication_score: int | None = None
-    chain_classification: Classification | None = None
+    chain_classification: str | None = None
     chain_classification_reason: str = "standard"
     # PQScan's own readiness band, 0-5. Not the PKI Consortium's PQCMM: that model rates a
     # named product on evidence a handshake cannot see. This one describes what the endpoint

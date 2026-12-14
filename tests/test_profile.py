@@ -258,7 +258,7 @@ def test_an_unquoted_string_is_reported_with_its_line(rules_copy):
     result = checks.check_strings_quoted("asd_ism")
     assert not result.ok and "'MLKEM1024' is not quoted" in result.detail
     # It still loads: quoting is a writing rule, a wrong type is the hard stop.
-    assert RuleEngine("asd_ism").classify_key_exchange("MLKEM1024").value == "APPROVED"
+    assert RuleEngine("asd_ism").classify_key_exchange("MLKEM1024") == "APPROVED"
 
 
 # --------------------------------------------------------------------------------------
@@ -432,7 +432,7 @@ def test_a_level_block_for_a_level_the_profile_does_not_list_is_refused(rules_co
 def test_a_certificate_is_judged_by_the_signature_table_of_the_targets_level(rules_copy):
     """The inventory classifies a certificate once, by the base tables. Where a level has
     its own signature table, the score must use that level's answer, not the stored one."""
-    from pqc_scan.models import CertificateData, Classification
+    from pqc_scan.models import CertificateData
 
     path = rules_copy / "asd_ism.yaml"
     path.write_text(path.read_text(encoding="utf-8").replace(
@@ -449,8 +449,8 @@ def test_a_certificate_is_judged_by_the_signature_table_of_the_targets_level(rul
         fingerprint_sha256="a", sig_algo="sha256WithRSAEncryption",
         sig_classification=engine.classify_signature("sha256WithRSAEncryption"),
     )
-    assert engine.at("S").certificate_signature_class(certificate) == Classification.NOT_APPROVED_AFTER_2030
-    assert engine.at("TS").certificate_signature_class(certificate) == Classification.NOT_APPROVED
+    assert engine.at("S").certificate_signature_class(certificate) == "NOT_APPROVED_AFTER_2030"
+    assert engine.at("TS").certificate_signature_class(certificate) == "NOT_APPROVED"
 
 
 def test_scoring_marks_the_target_with_the_level_it_was_judged_at():
@@ -461,3 +461,123 @@ def test_scoring_marks_the_target_with_the_level_it_was_judged_at():
     finding = HostFinding(target=Target(hostname="x.example"), not_testable_reason="timeout")
     Scorer(engine).calculate_scores(finding, {}, engine)
     assert finding.target.classification == "OS"
+
+
+# --------------------------------------------------------------------------------------
+# Classification and readiness names are the profile's own words
+# --------------------------------------------------------------------------------------
+
+def test_the_engine_reads_order_and_roles_from_the_profile():
+    engine = RuleEngine("asd_ism")
+    assert engine.classes == ["APPROVED", "TRANSITIONAL", "REVIEW", "NOT_APPROVED_AFTER_2030", "NOT_APPROVED"]
+    assert (engine.best_class, engine.unknown_class, engine.worst_class) == ("APPROVED", "REVIEW", "NOT_APPROVED")
+    assert [engine.severity(name) for name in engine.classes] == [0, 1, 2, 3, 4]
+    assert engine.is_not_accepted("NOT_APPROVED") and not engine.is_not_accepted("NOT_APPROVED_AFTER_2030")
+    # An algorithm nobody listed is the profile's "unknown", never the best.
+    assert engine.classify_key_exchange("made-up-group") == "REVIEW"
+    assert engine.severity("never-declared") == engine.severity("REVIEW")
+
+
+def test_an_unknown_algorithm_is_preferred_to_a_rejected_one_but_to_nothing_else():
+    """Severity says how bad a choice is. Preference says which of two we would rather a
+    server made, and there an algorithm the standard does not know ranks below every one it
+    places. The two orders differ on purpose."""
+    engine = RuleEngine("asd_ism")
+    by_preference = sorted(engine.classes, key=engine.preference)
+    assert by_preference == ["APPROVED", "TRANSITIONAL", "NOT_APPROVED_AFTER_2030", "REVIEW", "NOT_APPROVED"]
+
+
+def test_readiness_comes_from_the_classification_through_the_profile():
+    engine = RuleEngine("asd_ism")
+    assert engine.readiness_of("APPROVED") == "pure_pq_approved"
+    assert engine.readiness_of("TRANSITIONAL") == "hybrid_transitional"
+    assert {engine.readiness_of(name) for name in ("REVIEW", "NOT_APPROVED_AFTER_2030", "NOT_APPROVED")} == {"classical_only"}
+    assert engine.readiness_of(None) == engine.classical_state == "classical_only"
+    assert engine.is_post_quantum_state("hybrid_transitional")
+    assert not engine.is_post_quantum_state("classical_only")
+    assert not engine.is_post_quantum_state("unknown")
+
+
+# Every ISM name, swapped for a word no code could know. If any line of the engine still
+# depended on a spelling, the renamed profile would give a different answer.
+_RENAMED = {
+    "APPROVED": "ZZ_MEETS", "TRANSITIONAL": "ZZ_INTERIM", "REVIEW": "ZZ_UNLISTED",
+    "NOT_APPROVED_AFTER_2030": "ZZ_SUNSET", "NOT_APPROVED": "ZZ_REJECTED",
+    "pure_pq_approved": "zz_pq_final", "hybrid_transitional": "zz_pq_interim",
+    "classical_only": "zz_no_pq",
+    # A cipher finding is named after its classification, so these follow the renaming.
+    "symmetric_not_approved_after_2030": "symmetric_zz_sunset",
+    "symmetric_not_approved": "symmetric_zz_rejected",
+}
+
+
+def test_renaming_every_classification_and_state_changes_nothing_but_the_names(rules_copy):
+    """The proof that names are data. The same 44 observations are scored under a copy of
+    the ISM profile in which every classification and readiness name is a different word.
+    Put the old words back in the output and it must be the ISM golden file, exactly."""
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location(
+        "golden", Path(__file__).resolve().parent.parent / "tools" / "golden.py"
+    )
+    golden = importlib.util.module_from_spec(spec)
+    sys.modules["golden"] = golden
+    spec.loader.exec_module(golden)
+
+    for name in ("asd_ism.yaml", "scoring.yaml"):
+        text = (rules_copy / name).read_text(encoding="utf-8")
+        for old, new in _RENAMED.items():
+            text = text.replace(f'"{old}"', f'"{new}"')
+        (rules_copy / name).write_text(text, encoding="utf-8")
+
+    engine = RuleEngine("asd_ism")
+    assert engine.classes == ["ZZ_MEETS", "ZZ_INTERIM", "ZZ_UNLISTED", "ZZ_SUNSET", "ZZ_REJECTED"]
+
+    payload, html = golden.build("asd_ism")
+    # The detailed terminal view still shortens two finding names in code (E8 moves that to
+    # the profile), so it is compared from E8 on.
+    del payload["outputs"]["terminal_details"]
+    stored = golden.json.loads(golden.paths("asd_ism")[0].read_text(encoding="utf-8"))
+    del stored["outputs"]["terminal_details"]
+
+    def restore(text: str) -> str:
+        for old, new in sorted(_RENAMED.items(), key=lambda pair: -len(pair[1])):
+            text = text.replace(new, old)
+            # SARIF also shows a finding name with spaces in place of underscores.
+            text = text.replace(new.replace("_", " "), old.replace("_", " "))
+        return text
+
+    assert restore(golden.render(payload)) == golden.render(stored)
+    assert restore(html) == golden.paths("asd_ism")[1].read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("old", "new", "expected"), [
+    ('    role: "unknown"\n', "", 'exactly one must have role "unknown"'),
+    ('    role: "not_accepted"\n', "", 'the last (worst) one must have role "not_accepted"'),
+    ('    from: ["TRANSITIONAL"]', '    from: ["TRANSITIONALLY"]', "'TRANSITIONALLY' is not a declared classification"),
+    ('    from: ["APPROVED"]', '    from: ["APPROVED", "TRANSITIONAL"]', "must be in exactly one state's `from` list"),
+    ('  - name: "classical_only"\n    post_quantum: false', '  - name: "classical_only"\n    post_quantum: true', "exactly one state must have post_quantum: false"),
+    ('  - name: "pure_pq_approved"', '  - name: "unknown"', "reserved for the engine"),
+    ('    tone: "good"', '    tone: "green"', "tone must be one of"),
+    ('"ML_KEM_1024": "pure_pq_approved"', '"ML_KEM_1024": "pure_pq"', "not a declared readiness state"),
+    ('  "RSA": "NOT_APPROVED_AFTER_2030"          # ISM-0476, retires end of 2030', '  "RSA": "RETIRING"', "'RETIRING' is not a declared classification"),
+])
+def test_a_name_that_was_never_declared_stops_the_load(rules_copy, old, new, expected):
+    """Used but not declared would otherwise be a KeyError mid-scan, or a rule that never matches."""
+    _rewrite(rules_copy / "asd_ism.yaml", old, new)
+    assert expected in _load_error(rules_copy)
+
+
+def test_a_classification_with_no_weight_stops_the_load(rules_copy):
+    path = rules_copy / "scoring.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert text.count('    "REVIEW": 50\n') == 1
+    path.write_text(text.replace('    "REVIEW": 50\n', ""), encoding="utf-8")
+    assert "confidentiality.key_exchange: no weight for 'REVIEW'" in _load_error(rules_copy)
+
+
+def test_a_band_rule_naming_an_unknown_state_stops_the_load(rules_copy):
+    _rewrite(rules_copy / "scoring.yaml", 'requires_readiness: ["pure_pq_approved"]', 'requires_readiness: ["pure_pq"]')
+    assert "'pure_pq' is not a declared readiness state" in _load_error(rules_copy)

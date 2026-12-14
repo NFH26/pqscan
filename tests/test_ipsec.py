@@ -85,7 +85,7 @@ def test_invalid_ke_payload_reveals_the_group_the_responder_wants():
     ],
 )
 def test_ipsec_classifications_follow_the_ism(category, name, expected):
-    assert RuleEngine().classify_ipsec(category, name).value == expected
+    assert RuleEngine().classify_ipsec(category, name) == expected
 
 
 def _finding(monkeypatch, observation):

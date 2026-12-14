@@ -116,7 +116,7 @@ def _policy_failures(
             for score in (finding.confidentiality_score, finding.authentication_score)
         ):
             failures.append(f"{target_name}: score exceeds {fail_on_score}")
-        if fail_on_class and finding.chain_classification and finding.chain_classification.value == fail_on_class:
+        if fail_on_class and finding.chain_classification and finding.chain_classification == fail_on_class:
             failures.append(f"{target_name}: class is {fail_on_class}")
         # Domain findings carry no key exchange at all, so a hybrid-KEX gate cannot apply to
         # them. It used to fire on every one, failing any CI pipeline with a domain row.
@@ -597,7 +597,7 @@ def scan(
         write_cbom(cbom_out, build_cbom(
             findings, global_certs,
             rules_version=str(engine.rules.get("profile", {}).get("rules_version")),
-            operator=operator, engagement=engagement,
+            operator=operator, engagement=engagement, engine=engine,
         ))
         console.print(f"[green]CBOM written to {cbom_out}[/green]")
 

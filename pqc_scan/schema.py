@@ -203,6 +203,8 @@ _SSH = Struct({}, {
 _IPSEC = Struct({}, {
     "approved_versions": Seq(INT),
     "not_observable": Map(STR),
+    # D-H group name -> readiness state, where the classifications cannot say it.
+    "pq_readiness": Map(STR),
     "encryption": TABLE,
     "prf": TABLE,
     "integrity": TABLE,
@@ -249,8 +251,14 @@ PROFILE = Struct(
                 "milestones": Struct({"migration_started_by": STR, "transition_complete_by": STR}),
             },
         ),
+        # The names the tables sort algorithms into, best first.
+        "classifications": Seq(Struct({"name": STR}, {"role": STR})),
+        # The post-quantum states a key exchange can be in, best first.
+        "pq_readiness": Seq(Struct({
+            "name": STR, "post_quantum": BOOL, "from": Seq(STR),
+            "label": STR, "short": STR, "tone": STR, "tile": STR, "note": STR,
+        })),
         **{name: _TABLES[name] for name in _REQUIRED_TABLES},
-        "pq_readiness": Map(Seq(STR)),
         # Finding key -> the reference shown beside it.
         "controls": Map(STR),
         "remediation": Struct({"readiness": Map(_ADVICE), "findings": Map(_ADVICE)}),
@@ -274,6 +282,9 @@ SCORING = Struct({
         "unapproved_algorithm_offered": INT,
         "unapproved_algorithm_cap": INT,
         "criticality_multiplier": _MULTIPLIER,
+    }, {
+        # Needed when the profile has an ipsec.encryption table.
+        "ipsec_encryption": Map(INT),
     }),
     "authentication": Struct(
         required={
@@ -299,7 +310,7 @@ SCORING = Struct({
         "disqualifiers": Seq(STR),
         "disqualify_obsolete_protocol": BOOL,
         "levels": Map(
-            Struct({"name": STR, "summary": STR}, {
+            Struct({"name": STR, "summary": STR, "verdict": STR, "verdict_meaning": STR, "legend": STR}, {
                 "requires_readiness": Seq(STR),
                 "requires_pq_capability": BOOL,
                 "blocked_by_findings": Seq(STR),
@@ -314,7 +325,18 @@ COMMON = Struct({
     "group_aliases": Map(STR),
     "default_client_groups": Seq(STR),
     "post_quantum_markers": Seq(STR),
+    "post_quantum_signature_keys": Seq(STR),
 })
+
+# Readiness values the engine sets itself, so no profile may use them as state names.
+# "unknown": the endpoint could not be measured. "not_applicable": there is no key exchange
+# to judge, as on a domain row.
+RESERVED_READINESS = ("unknown", "not_applicable")
+TONES = ("good", "warning", "critical")
+ROLES = ("unknown", "not_accepted")
+# A cipher table may add this list beside its classifications: tokens that mean no
+# encryption at all, which is scored on top of being not accepted.
+NO_ENCRYPTION = "NO_ENCRYPTION"
 
 # The contract versions this engine reads. See docs/profile-spec.md.
 SPEC_VERSIONS = ("1",)

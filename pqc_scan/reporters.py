@@ -9,6 +9,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+from pqc_scan import profile as rule_files
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.remediation import actions_for, consolidate, endpoint_label
@@ -86,6 +87,45 @@ class Reporter:
             except (OSError, ValueError, KeyError):
                 label_engine = None
         self._without_reference = label_engine.without_reference if label_engine else (lambda label: label)
+
+        # How each readiness state is shown. The states, their wording and their tone are the
+        # profile's; the two the engine sets itself are the same under every profile.
+        states = label_engine.readiness_states if label_engine else []
+        self.readiness_html: dict[str, tuple[str, str]] = {
+            **{item["name"]: (item["label"], item["tone"]) for item in states},
+            "unknown": ("Not determined", "muted"),
+            "not_applicable": ("Email/web only", "muted"),
+        }
+        self.readiness_style: dict[str, tuple[str, str]] = {
+            **{item["name"]: (item["short"], self.TONE_STYLE[item["tone"]]) for item in states},
+            "unknown": ("UNKNOWN", "dim"),
+            "not_applicable": ("EMAIL/WEB", "cyan"),
+        }
+        # Worst first: the host needing attention is the first thing read.
+        self.readiness_order: tuple[str, ...] = (
+            *reversed([item["name"] for item in states]), "unknown", "not_applicable",
+        )
+        self.readiness_tiles = [
+            {"key": item["name"], "title": item["tile"], "note": item["note"], "tone": item["tone"]}
+            for item in states
+        ]
+
+        # The band wording: its plain verdict, what the verdict means and the short legend.
+        # All three are the profile's, because "Ready" means something different under each
+        # standard. Bands are 0 to 5 under every profile, so the colours stay here.
+        levels = (label_engine.scoring.get("readiness_band", {}).get("levels", {}) if label_engine else {})
+        self.band_legend = tuple((band, levels[band]["legend"]) for band in sorted(levels, reverse=True))
+        self.verdicts = {band: (levels[band]["verdict"], self.BAND_STYLE.get(band, "red")) for band in levels}
+        verdict_order: list[str] = []
+        self.verdict_meaning = dict(self.FIXED_VERDICT_MEANING)
+        for band in sorted(levels):
+            name = levels[band]["verdict"]
+            if name not in verdict_order:
+                verdict_order.append(name)
+                self.verdict_meaning[name] = levels[band]["verdict_meaning"]
+        # The verdict of the top band is the one result that needs no explaining.
+        self.top_verdict = levels[max(levels)]["verdict"] if levels else None
+        self.verdict_order = (*verdict_order, "Email/web", "Not measured")
         # The default terminal view: one plain verdict and one fix per endpoint. The scores,
         # bands and findings table are still there behind --details and in every file report.
         self.simple = simple
@@ -94,32 +134,11 @@ class Reporter:
     # rendered beside a text label so meaning never rests on hue alone.
     STATUS: ClassVar = {"good": "#0ca30c", "warning": "#fab219", "serious": "#ec835a",
                         "critical": "#d03b3b", "muted": "#898781"}
-    READINESS_HTML: ClassVar = {
-        "pure_pq_approved": ("Post-quantum", "good"),
-        "hybrid_transitional": ("Hybrid (transitional)", "warning"),
-        "classical_only": ("Classical only", "critical"),
-        "unknown": ("Not determined", "muted"),
-        "not_applicable": ("Email/web only", "muted"),
-    }
+    # Terminal colour for each tone a profile may give a readiness state.
+    TONE_STYLE: ClassVar = {"good": "bold green", "warning": "yellow", "critical": "red"}
 
-
-    # Presentation constants. Readiness and score bands are shown as short coloured tokens
-    # because the full enum names are what pushed the table past the terminal width.
-    READINESS_STYLE: ClassVar = {
-        "pure_pq_approved": ("PQ", "bold green"),
-        "hybrid_transitional": ("HYBRID", "yellow"),
-        "classical_only": ("CLASSICAL", "red"),
-        "unknown": ("UNKNOWN", "dim"),
-        "not_applicable": ("EMAIL/WEB", "cyan"),
-    }
-    # Worst first: the host needing attention is the first thing read.
-    READINESS_ORDER: ClassVar = (
-        "classical_only", "hybrid_transitional", "pure_pq_approved", "unknown", "not_applicable",
-    )
-
-    @staticmethod
-    def _readiness_key(finding: HostFinding) -> str:
-        return finding.pq_readiness if finding.pq_readiness in Reporter.READINESS_STYLE else "unknown"
+    def _readiness_key(self, finding: HostFinding) -> str:
+        return finding.pq_readiness if finding.pq_readiness in self.readiness_style else "unknown"
 
     @staticmethod
     def _email_web_result(finding: HostFinding) -> tuple[str, tuple | None]:
@@ -150,16 +169,6 @@ class Reporter:
             return "[dim]n/a[/dim]"
         style = _risk_band(score)[2]
         return f"[{style}]{score}[/{style}]"
-
-    # Band, then what it means. One definition each, used by the legend under the table.
-    BAND_LEGEND: ClassVar = (
-        (5, "pure post-quantum, ASD-approved beyond 2030"),
-        (4, "post-quantum in use"),
-        (3, "supports it but does not use it"),
-        (2, "sound classical"),
-        (1, "dated"),
-        (0, "unprotected"),
-    )
 
     # Colour by band, so the column reads at a glance before anyone parses the words.
     BAND_STYLE: ClassVar = {
@@ -202,24 +211,9 @@ class Reporter:
 
 
     # The plain-language view. Each verdict is a band (or a domain or unmeasured row) put in
-    # words a manager can act on without reading the scoring page.
-    VERDICTS: ClassVar = {
-        0: ("Unsafe today", "bold red"),
-        1: ("Not ready", "red"),
-        2: ("Not ready", "dark_orange"),
-        3: ("Quick fix", "yellow"),
-        4: ("Almost ready", "green"),
-        5: ("Ready", "bold green"),
-    }
-    VERDICT_ORDER: ClassVar = (
-        "Unsafe today", "Not ready", "Quick fix", "Almost ready", "Ready", "Email/web", "Not measured",
-    )
-    VERDICT_MEANING: ClassVar = {
-        "Unsafe today": "weak or no encryption now, before any quantum computer",
-        "Not ready": "classical crypto only",
-        "Quick fix": "supports post-quantum but does not use it, usually one setting",
-        "Almost ready": "uses post-quantum, but the ISM wants ML-KEM-1024 by 2030",
-        "Ready": "meets the ISM profile for key exchange",
+    # words a manager can act on without reading the scoring page. The band verdicts and their
+    # meanings come from the profile's scoring file; these two are not bands.
+    FIXED_VERDICT_MEANING: ClassVar = {
         "Email/web": "SPF, DMARC, MTA-STS and HSTS checks, no post-quantum verdict",
         "Not measured": "could not connect, never counted as a pass",
     }
@@ -247,7 +241,7 @@ class Reporter:
             return "Email/web", label, "green" if not failures else "yellow"
         if finding.readiness_band is None:
             return "Not measured", "Not measured", "dim"
-        label, style = self.VERDICTS.get(finding.readiness_band, ("Not ready", "red"))
+        label, style = self.verdicts[finding.readiness_band]
         return label, label, style
 
     @staticmethod
@@ -290,7 +284,7 @@ class Reporter:
         rows = []
         for finding in self.findings:
             group, label, style = self._verdict(finding)
-            rows.append((self.VERDICT_ORDER.index(group), group, label, style, finding))
+            rows.append((self.verdict_order.index(group), group, label, style, finding))
         rows.sort(key=lambda row: (row[0], row[4].target.hostname, row[4].target.port))
 
         table = Table(box=box.SIMPLE_HEAD, header_style="bold", pad_edge=False, expand=True)
@@ -303,14 +297,14 @@ class Reporter:
 
         counts = Counter(row[1] for row in rows)
         total = len(rows)
-        parts = [f"{counts[group]} {group.lower()}" for group in self.VERDICT_ORDER if counts[group]]
+        parts = [f"{counts[group]} {group.lower()}" for group in self.verdict_order if counts[group]]
         noun = "endpoint" if total == 1 else "endpoints"
         if total > 1:
             console.print(f"[bold]{total} {noun} checked:[/bold] " + ", ".join(parts))
         meanings = [
-            f"[bold]{group}[/bold] = {self.VERDICT_MEANING[group]}"
-            for group in self.VERDICT_ORDER
-            if counts[group] and group not in ("Ready",)
+            f"[bold]{group}[/bold] = {self.verdict_meaning[group]}"
+            for group in self.verdict_order
+            if counts[group] and group != self.top_verdict
         ]
         if meanings:
             console.print("[dim]" + "\n".join(meanings) + "[/dim]")
@@ -335,13 +329,14 @@ class Reporter:
         auth_ready = sum(score == 0 for score in auth_scores)
         readiness_counts = {
             readiness: sum(key == readiness for key in keys.values())
-            for readiness in self.READINESS_ORDER
+            for readiness in self.readiness_order
         }
         certificate_hosts = [f for f in self.findings if f.certificate_fingerprints]
+        post_quantum_keys = rule_files.post_quantum_signature_keys()
         classical_hosts = sum(
             all(
                 (self.certs.get(fingerprint) is not None)
-                and self.certs[fingerprint].pub_key_algo.upper() not in {"ML-DSA", "SLH-DSA"}
+                and self.certs[fingerprint].pub_key_algo.upper() not in post_quantum_keys
                 for fingerprint in finding.certificate_fingerprints
             )
             for finding in certificate_hosts
@@ -362,7 +357,7 @@ class Reporter:
         average_conf = f"{sum(conf_scores) / len(conf_scores):.1f}" if conf_scores else "n/a"
         average_auth = f"{sum(auth_scores) / len(auth_scores):.1f}" if auth_scores else "n/a"
         readiness_summary = "  ".join(
-            f"[{self.READINESS_STYLE[name][1]}]{self.READINESS_STYLE[name][0]} {count}[/{self.READINESS_STYLE[name][1]}]"
+            f"[{self.readiness_style[name][1]}]{self.readiness_style[name][0]} {count}[/{self.readiness_style[name][1]}]"
             for name, count in readiness_counts.items() if count and name != "not_applicable"
         ) or "[dim]none[/dim]"
 
@@ -437,7 +432,7 @@ class Reporter:
             table.add_column("Findings", no_wrap=True, overflow="ellipsis", ratio=1, min_width=12)
 
         def sort_key(finding: HostFinding):
-            return (self.READINESS_ORDER.index(keys[id(finding)]), -(finding.confidentiality_score or -1))
+            return (self.readiness_order.index(keys[id(finding)]), -(finding.confidentiality_score or -1))
 
         ordered = sorted(self.findings, key=sort_key)
         previous_readiness = None
@@ -460,7 +455,7 @@ class Reporter:
                 if label not in labels:
                     labels.append(label)
             shown = ", ".join(labels[:2]) + (f" [dim]+{len(labels) - 2}[/dim]" if len(labels) > 2 else "")
-            label, style = self.READINESS_STYLE[readiness]
+            label, style = self.readiness_style[readiness]
 
             row = [self._endpoint_cell(finding)]
             if not compact:
@@ -472,7 +467,7 @@ class Reporter:
                 self._score_cell(finding.authentication_score),
             ])
             if self.wide:
-                row.append(finding.chain_classification.value if finding.chain_classification else "[dim]none[/dim]")
+                row.append(finding.chain_classification if finding.chain_classification else "[dim]none[/dim]")
                 row.append(finding.probe_method or "[dim]n/a[/dim]")
             if not compact:
                 row.append(shown or "[dim]none[/dim]")
@@ -485,7 +480,7 @@ class Reporter:
         present = {f.readiness_band for f in self.findings if f.readiness_band is not None}
         legend = "  ".join(
             f"[{self.BAND_STYLE[band]}]{band}[/{self.BAND_STYLE[band]}] {text}"
-            for band, text in self.BAND_LEGEND if band in present
+            for band, text in self.band_legend if band in present
         )
         if "unknown" in keys.values():
             legend += "  [dim]UNKNOWN not measured[/dim]"
@@ -574,7 +569,7 @@ class Reporter:
                 )
                 group = "Obsolete TLS" if finding.obsolete_tls_only else finding.negotiated_group
                 chain = (
-                    f"{finding.chain_classification.value} ({finding.chain_classification_reason})"
+                    f"{finding.chain_classification} ({finding.chain_classification_reason})"
                     if finding.chain_classification else "None"
                 )
                 writer.writerow([
@@ -610,7 +605,7 @@ class Reporter:
         domain_rows = sum(k == "not_applicable" for k in keys.values())
         pq_total = total - domain_rows
         readiness_rows = []
-        for key, (label, status) in self.READINESS_HTML.items():
+        for key, (label, status) in self.readiness_html.items():
             if key == "not_applicable":
                 continue
             count = sum(k == key for k in keys.values())
@@ -637,7 +632,7 @@ class Reporter:
              "average": f"{sum(auth) / len(auth):.1f}" if auth else "n/a"},
         ]
 
-        order = {key: index for index, key in enumerate(self.READINESS_ORDER)}
+        order = {key: index for index, key in enumerate(self.readiness_order)}
         ordered = sorted(
             self.findings,
             key=lambda f: (order.get(keys[id(f)], 9), -(f.confidentiality_score or -1)),
@@ -645,7 +640,7 @@ class Reporter:
         rows = []
         for finding in ordered:
             key = keys[id(finding)]
-            label, status = self.READINESS_HTML[key]
+            label, status = self.readiness_html[key]
             color = self.STATUS[status]
             host = f"{finding.target.hostname}:{finding.target.port}"
             if key == "not_applicable":
@@ -702,6 +697,11 @@ class Reporter:
                 "auth_measured": len(auth),
                 "readiness": {row["key"]: row["count"] for row in readiness_rows},
                 "readiness_rows": readiness_rows,
+                # One summary tile per state the profile declares, in its order.
+                "readiness_tiles": [
+                    {**tile, "count": sum(k == tile["key"] for k in keys.values())}
+                    for tile in self.readiness_tiles
+                ],
                 "distributions": distributions,
             },
             "rows": rows,

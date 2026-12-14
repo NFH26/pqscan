@@ -24,7 +24,8 @@ import datetime as dt
 import json
 from typing import Any
 
-from pqc_scan.models import CertificateData, Classification, HostFinding
+from pqc_scan.models import CertificateData, HostFinding
+from pqc_scan.parsers import RuleEngine
 
 SPEC_VERSION = "1.6"
 
@@ -131,7 +132,7 @@ def _certificate_component(certificate: CertificateData) -> dict[str, Any]:
 
 
 def _value(item: Any) -> str:
-    return item.value if isinstance(item, Classification) else str(item)
+    return "unclassified" if item is None else str(item)
 
 
 def _isoformat(value: Any) -> str:
@@ -146,7 +147,11 @@ def build_cbom(
     rules_version: str = "unknown",
     operator: str = "unknown",
     engagement: str = "unknown",
+    engine: RuleEngine | None = None,
 ) -> dict[str, Any]:
+    # What the profile calls an algorithm it has no position on. The TLS path names its group
+    # and cipher outside `algorithms`, with no classification attached, so they get this.
+    unclassified = (engine or RuleEngine()).unknown_class
     components: list[dict[str, Any]] = []
     seen: set[str] = set()
 
@@ -160,14 +165,14 @@ def build_cbom(
         for role, entries in (finding.algorithms or {}).items():
             for entry in entries:
                 add(_algorithm_component(
-                    entry["name"], role, entry.get("classification", "REVIEW"), entry.get("in_use", False)
+                    entry["name"], role, entry.get("classification", unclassified), entry.get("in_use", False)
                 ))
         # The TLS path records its negotiated group and cipher outside `algorithms`, so they
         # would otherwise be missing from the inventory entirely.
         if finding.negotiated_group and finding.negotiated_group not in ("unknown", "n/a"):
-            add(_algorithm_component(finding.negotiated_group, "key_exchange", "REVIEW", True))
+            add(_algorithm_component(finding.negotiated_group, "key_exchange", unclassified, True))
         if finding.cipher_suite:
-            add(_algorithm_component(finding.cipher_suite, "cipher", "REVIEW", True))
+            add(_algorithm_component(finding.cipher_suite, "cipher", unclassified, True))
 
     for certificate in certificates.values():
         add(_certificate_component(certificate))

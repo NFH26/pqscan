@@ -305,17 +305,21 @@ def _domain_samples() -> list[dict[str, Any]]:
     ]
 
 
-def _direct_samples() -> list[dict[str, Any]]:
+def _direct_samples(engine: RuleEngine) -> list[dict[str, Any]]:
     """Scored without a probe: certificates this library cannot create or parse.
 
     The cryptography library refuses to sign with SHA-1 and has no SLH-DSA, so these
-    certificates are described by hand, the way the unit tests do it.
+    certificates are described by hand. Their classifications are asked of the profile, the
+    way the parser would ask, so the same samples serve every profile.
     """
     def certificate(fingerprint: str, **kwargs: Any) -> CertificateData:
         return CertificateData(
             fingerprint_sha256=fingerprint * 64,
             not_before=datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
-            not_after=datetime.datetime(2027, 6, 1, tzinfo=datetime.UTC), **kwargs,
+            not_after=datetime.datetime(2027, 6, 1, tzinfo=datetime.UTC),
+            pub_key_classification=engine.classify_public_key(kwargs["pub_key_algo"]),
+            sig_classification=engine.classify_signature(kwargs["sig_algo"]),
+            **kwargs,
         )
 
     def tls13(hostname: str, fingerprints: list[str]) -> HostFinding:
@@ -333,40 +337,30 @@ def _direct_samples() -> list[dict[str, Any]]:
          "certificates": [
              certificate("1", subject_cn="direct-sha1-intermediate.golden.example",
                          issuer="CN=Old CA", pub_key_algo="RSA", pub_key_size=2048,
-                         sig_algo="sha256WithRSAEncryption", sig_hash="sha256",
-                         pub_key_classification="NOT_APPROVED_AFTER_2030",
-                         sig_classification="NOT_APPROVED_AFTER_2030"),
+                         sig_algo="sha256WithRSAEncryption", sig_hash="sha256"),
              certificate("2", subject_cn="Old CA", issuer="CN=Old Root", is_ca=True,
                          pub_key_algo="RSA", pub_key_size=2048,
-                         sig_algo="sha1WithRSAEncryption", sig_hash="sha1",
-                         pub_key_classification="NOT_APPROVED_AFTER_2030",
-                         sig_classification="NOT_APPROVED"),
+                         sig_algo="sha1WithRSAEncryption", sig_hash="sha1"),
          ]},
         {"id": "direct-rsa1024-leaf",
          "finding": tls13("direct-rsa1024-leaf.golden.example", ["3", "4"]),
          "certificates": [
              certificate("3", subject_cn="direct-rsa1024-leaf.golden.example",
                          issuer="CN=Small CA", pub_key_algo="RSA", pub_key_size=1024,
-                         sig_algo="sha256WithRSAEncryption", sig_hash="sha256",
-                         pub_key_classification="NOT_APPROVED_AFTER_2030",
-                         sig_classification="NOT_APPROVED_AFTER_2030"),
+                         sig_algo="sha256WithRSAEncryption", sig_hash="sha256"),
              certificate("4", subject_cn="Small CA", issuer="CN=Small Root", is_ca=True,
                          pub_key_algo="RSA", pub_key_size=4096,
-                         sig_algo="sha384WithRSAEncryption", sig_hash="sha384",
-                         pub_key_classification="NOT_APPROVED_AFTER_2030",
-                         sig_classification="NOT_APPROVED_AFTER_2030"),
+                         sig_algo="sha384WithRSAEncryption", sig_hash="sha384"),
          ]},
         {"id": "direct-slh-dsa-chain",
          "finding": tls13("direct-slh-dsa-chain.golden.example", ["5", "6"]),
          "certificates": [
              certificate("5", subject_cn="direct-slh-dsa-chain.golden.example",
                          issuer="CN=Hash CA", pub_key_algo="SLH-DSA",
-                         sig_algo="SLH-DSA-SHA2-128s", pub_key_classification="NOT_APPROVED",
-                         sig_classification="NOT_APPROVED"),
+                         sig_algo="SLH-DSA-SHA2-128s"),
              certificate("6", subject_cn="Hash CA", issuer="CN=Hash CA", is_ca=True,
                          is_self_signed=True, pub_key_algo="SLH-DSA",
-                         sig_algo="SLH-DSA-SHA2-128s", pub_key_classification="NOT_APPROVED",
-                         sig_classification="NOT_APPROVED"),
+                         sig_algo="SLH-DSA-SHA2-128s"),
          ]},
     ]
 
@@ -455,7 +449,7 @@ def build(profile: str = PROFILE) -> tuple[dict[str, Any], str]:
     scorer = Scorer(engine)
 
     produced, certificates = asyncio.run(_probe_all(engine))
-    for sample in _direct_samples():
+    for sample in _direct_samples(engine):
         for certificate in sample["certificates"]:
             certificates[certificate.fingerprint_sha256] = certificate
         produced.append((sample["id"], sample["finding"]))
@@ -497,7 +491,7 @@ def build(profile: str = PROFILE) -> tuple[dict[str, Any], str]:
 
     cbom = build_cbom(
         findings, certificates, rules_version=str(metadata["rules_version"]),
-        operator=metadata["operator"], engagement=metadata["engagement"],
+        operator=metadata["operator"], engagement=metadata["engagement"], engine=engine,
     )
     cbom["metadata"]["timestamp"] = METADATA["scan_time"]
 

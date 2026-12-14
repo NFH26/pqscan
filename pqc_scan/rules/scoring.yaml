@@ -61,6 +61,16 @@ confidentiality:
     "unapproved_cipher_accepted": 35
     # ISM-1372 (ephemeral DH or ECDH) and ISM-1453 (Perfect Forward Secrecy).
     "no_forward_secrecy": 40
+  # Classification of the encryption transform an IKEv2 responder chose (ISM-1771). The
+  # ISM approves only AES, so a transform outside the approved and transitional sets is
+  # charged the same as a non-AES cipher on TLS.
+  ipsec_encryption:
+    "APPROVED": 0
+    "TRANSITIONAL": 0
+    "REVIEW": 0
+    "NOT_APPROVED_AFTER_2030": 40
+    "NOT_APPROVED": 40
+
   # ISM-0471: "Only AACAs or high assurance cryptographic algorithms are used by
   # cryptographic equipment, applications and libraries." An endpoint that OFFERS an
   # unapproved algorithm will use it when a client asks, so offering one is itself a breach.
@@ -161,22 +171,39 @@ readiness_band:
     - "ike_version_not_approved"
     - "ipsec_no_integrity_without_aead"
   disqualify_obsolete_protocol: true
+  # Bands are always 0 to 5, so they compare across profiles. Each one carries:
+  #   name, summary     the band as the reports name it
+  #   verdict           the plain-language result in the default view; bands may share one
+  #   verdict_meaning   one line under the table saying what that verdict means
+  #   legend            the short key printed under the detailed table
   levels:
     5:
       name: "PQ approved"
+      verdict: "Ready"
+      verdict_meaning: "meets the ISM profile for key exchange"
+      legend: "pure post-quantum, ASD-approved beyond 2030"
       summary: "Negotiates a post-quantum key exchange ASD approves beyond 2030"
       requires_readiness: ["pure_pq_approved"]
     4:
       name: "PQ in use"
+      verdict: "Almost ready"
+      verdict_meaning: "uses post-quantum, but the ISM wants ML-KEM-1024 by 2030"
+      legend: "post-quantum in use"
       summary: "Negotiates a post-quantum key exchange today, on a transitional parameter set"
       requires_readiness: ["hybrid_transitional"]
     3:
       name: "PQ capable"
+      verdict: "Quick fix"
+      verdict_meaning: "supports post-quantum but does not use it, usually one setting"
+      legend: "supports it but does not use it"
       summary: "Supports a post-quantum key exchange but does not negotiate one"
       requires_readiness: ["classical_only"]
       requires_pq_capability: true
     2:
       name: "Sound classical"
+      verdict: "Not ready"
+      verdict_meaning: "classical crypto only"
+      legend: "sound classical"
       summary: "No post-quantum support, but current protocol versions and approved algorithms"
       # Decided by evidence, never by score. The scores include the classical key exchange
       # penalty and the criticality multiplier, so a score limit here made the same server
@@ -205,7 +232,13 @@ readiness_band:
         - "ipsec_encryption_not_aes_gcm"        # ISM-1771
     1:
       name: "Dated"
+      verdict: "Not ready"
+      verdict_meaning: "classical crypto only"
+      legend: "dated"
       summary: "Reachable and encrypted, but behind on protocol version or algorithms"
     0:
       name: "Unprotected"
+      verdict: "Unsafe today"
+      verdict_meaning: "weak or no encryption now, before any quantum computer"
+      legend: "unprotected"
       summary: "No encryption, an obsolete protocol, or a service that will not encrypt"

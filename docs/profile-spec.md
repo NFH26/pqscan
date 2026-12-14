@@ -118,8 +118,7 @@ A reference pattern must be specific. A bare section number such as `\d-\d+` als
 
 ### 4.2 `classifications` and `pq_readiness` (E6)
 
-This is the part that depends on decision (a) in section 10. What follows is the
-recommended design: **the names are data, and the ISM keeps its names.**
+The names are data. Each profile declares its own, and the ISM keeps its names.
 
 ```yaml
 classifications:              # best first; this order is the severity order
@@ -131,28 +130,37 @@ classifications:              # best first; this order is the severity order
   - name: "NOT_APPROVED"
     role: "not_accepted"      # a breach today
 
-pq_readiness:                 # best first; label, short and note left out of this example
+pq_readiness:                 # best first
   - name: "pure_pq_approved"
     post_quantum: true
     from: ["APPROVED"]
-  - name: "hybrid_transitional"
-    post_quantum: true
-    from: ["TRANSITIONAL"]
+    label: "Post-quantum"                       # HTML report
+    short: "PQ"                                 # terminal
+    tone: "good"                                # good | warning | critical
+    tile: "Post-quantum today"                  # summary tile in the HTML report
+    note: "negotiating a pure approved group"   # the line under that tile
   - name: "classical_only"
     post_quantum: false
     from: ["NOT_APPROVED_AFTER_2030", "NOT_APPROVED", "REVIEW"]
+    ...
 ```
 
-- The engine uses the **order** and the **roles**, never the spelling. Exactly one
-  classification has `role: "unknown"`. At least one has `role: "not_accepted"`. Exactly one
-  readiness state has `post_quantum: false`.
-- Each name needs a `label` for reports. Readiness states also need `short` and `note`.
-- A key exchange gets the readiness state whose `from` list holds its classification. Where a
-  table's classifications do not line up with post-quantum (ISM IPsec, where a preferred
-  classical group sits above the others), the protocol block gives the state by name:
+- The engine uses the **order** and the **roles**, never the spelling. A test renames every
+  ISM name and checks that nothing but the names changes.
+- Classifications: exactly one has `role: "unknown"`. The last one has `role: "not_accepted"`;
+  others may too. The first one has no role. Names are shown as written; they have no label.
+- Readiness: exactly one state has `post_quantum: false`. Every classification is in exactly
+  one state's `from` list. `unknown` and `not_applicable` are reserved for the engine.
+- A key exchange gets the state whose `from` list holds its classification. Where a table's
+  classifications do not line up with post-quantum (ISM IPsec, where a preferred classical
+  group sits above the others), the protocol block names the state by group:
   `ipsec.pq_readiness: {"ML_KEM_1024": "pure_pq_approved", ...}`. A group not named there
   gets the `post_quantum: false` state.
-- `unknown` and `not_applicable` are reserved readiness values the engine sets itself.
+- Two orders come from the list. **Severity** is the list order: how bad a choice is.
+  **Preference** is which of two algorithms a server should rather pick: the same, except an
+  unknown algorithm ranks below every one the profile places and above a rejected one.
+- A table may only use declared names, and every name needs its weights (section 5). A name
+  that is used but not declared stops the load.
 - These names appear as they are written in JSON, CSV, SARIF and explanations.
 
 ### 4.3 Algorithm tables
@@ -304,8 +312,11 @@ Same three blocks as `scoring.yaml` today: `confidentiality`, `authentication`,
   and every name the `hashes` table uses has one under `hashes`. Every scored finding of an
   enabled check has a weight. A missing weight stops the load; it is never read as zero.
 - `readiness_band.levels` is always `0` to `5`, so bands compare across profiles. The
-  profile gives each one its `name`, `summary`, plain-language `verdict` and `legend`. Rules
-  use the profile's own readiness states and finding keys.
+  profile gives each one its `name`, `summary`, plain-language `verdict`, `verdict_meaning`
+  and `legend`. Bands may share a verdict. Rules use the profile's own readiness states and
+  finding keys.
+- `confidentiality.ipsec_encryption` gives a weight per classification for the IKEv2
+  encryption transform. Needed when the profile has an `ipsec.encryption` table.
 - Bands come from evidence, never from the weighted score.
 - Milestone weights are needed only when `profile.milestones` exists.
 

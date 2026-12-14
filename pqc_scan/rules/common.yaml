@@ -75,6 +75,12 @@ default_client_groups:
   - "ffdhe2048"
   - "ffdhe3072"
 
+# Certificate key types that are post-quantum signature algorithms. A fact about the
+# algorithm, used to count how many hosts still serve only classical certificates.
+post_quantum_signature_keys:
+  - "ML-DSA"
+  - "SLH-DSA"
+
 # A key exchange whose name contains one of these (any letter case) is post-quantum or a
 # post-quantum hybrid. This is a fact about the algorithm. Whether a standard accepts it is
 # the profile's business.

@@ -4,7 +4,7 @@ from typing import ClassVar
 import pytest
 
 from pqc_scan import cli, probes
-from pqc_scan.models import Classification, HostFinding, Target
+from pqc_scan.models import HostFinding, Target
 
 
 def test_parse_target_spec_supports_bracketed_ipv6():
@@ -61,7 +61,7 @@ def test_policy_class_and_hybrid_gates():
     findings = [
         HostFinding(
             target=Target(hostname="bad.example"),
-            chain_classification=Classification.NOT_APPROVED,
+            chain_classification="NOT_APPROVED",
             pq_status="not_supported",
         )
     ]

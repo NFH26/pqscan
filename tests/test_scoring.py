@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from pqc_scan.models import CertificateData, Classification, HostFinding, Target
+from pqc_scan.models import CertificateData, HostFinding, Target
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.scoring import Scorer
 
@@ -26,8 +26,8 @@ def test_chain_classification_vs_auth_score(dummy_engine):
         sig_algo="sha256WithRSAEncryption",
         sig_hash="sha256",
         is_self_signed=False,
-        pub_key_classification=Classification.APPROVED,
-        sig_classification=Classification.APPROVED
+        pub_key_classification="APPROVED",
+        sig_classification="APPROVED"
     )
     strong_int = CertificateData(
         fingerprint_sha256="strong",
@@ -40,8 +40,8 @@ def test_chain_classification_vs_auth_score(dummy_engine):
         sig_algo="ml-dsa-87",
         sig_hash="sha384",
         is_self_signed=False,
-        pub_key_classification=Classification.APPROVED,
-        sig_classification=Classification.APPROVED
+        pub_key_classification="APPROVED",
+        sig_classification="APPROVED"
     )
     weak_int = CertificateData(
         fingerprint_sha256="weak",
@@ -54,8 +54,8 @@ def test_chain_classification_vs_auth_score(dummy_engine):
         sig_algo="sha1WithRSAEncryption",
         sig_hash="sha1",
         is_self_signed=False,
-        pub_key_classification=Classification.NOT_APPROVED_AFTER_2030,
-        sig_classification=Classification.NOT_APPROVED_AFTER_2030
+        pub_key_classification="NOT_APPROVED_AFTER_2030",
+        sig_classification="NOT_APPROVED_AFTER_2030"
     )
 
     certs_map = {"leaf": leaf_cert, "strong": strong_int, "weak": weak_int}
@@ -68,7 +68,7 @@ def test_chain_classification_vs_auth_score(dummy_engine):
 
     assert host2.authentication_score > host1.authentication_score
     assert host1.chain_classification != host2.chain_classification
-    assert host2.chain_classification == Classification.NOT_APPROVED_AFTER_2030
+    assert host2.chain_classification == "NOT_APPROVED_AFTER_2030"
     assert "worst hash in chain: NOT_APPROVED (+20)" in host2.authentication_explanation
 
 def test_criticality_multipliers(dummy_engine):
@@ -77,7 +77,7 @@ def test_criticality_multipliers(dummy_engine):
         fingerprint_sha256="leaf", subject_cn="l.local", issuer="Root",
         not_before=datetime.datetime.now(datetime.UTC), not_after=datetime.datetime.now(datetime.UTC),
         pub_key_algo="RSA", pub_key_size=2048, sig_algo="sha256WithRSAEncryption", sig_hash="sha256",
-        is_self_signed=False, pub_key_classification=Classification.APPROVED, sig_classification=Classification.APPROVED
+        is_self_signed=False, pub_key_classification="APPROVED", sig_classification="APPROVED"
     )
     certs_map = {"leaf": leaf_cert}
 
@@ -207,8 +207,8 @@ def test_single_self_signed_certificate_is_not_approved(dummy_engine):
         sig_algo="sha256WithRSAEncryption",
         sig_hash="sha256",
         is_self_signed=True,
-        pub_key_classification=Classification.NOT_APPROVED_AFTER_2030,
-        sig_classification=Classification.NOT_APPROVED_AFTER_2030,
+        pub_key_classification="NOT_APPROVED_AFTER_2030",
+        sig_classification="NOT_APPROVED_AFTER_2030",
     )
     finding = HostFinding(
         target=Target(hostname="self-signed.local"),
@@ -219,8 +219,8 @@ def test_single_self_signed_certificate_is_not_approved(dummy_engine):
 
     scorer.calculate_scores(finding, {certificate.fingerprint_sha256: certificate}, dummy_engine)
 
-    assert finding.chain_classification == Classification.REVIEW
-    assert finding.chain_classification != Classification.APPROVED
+    assert finding.chain_classification == "REVIEW"
+    assert finding.chain_classification != "APPROVED"
 
 
 def test_worst_intermediate_is_one_chain_penalty(dummy_engine):
@@ -228,14 +228,14 @@ def test_worst_intermediate_is_one_chain_penalty(dummy_engine):
     leaf = CertificateData(
         fingerprint_sha256="leaf-ecdsa", subject_cn="Leaf", sig_algo="ecdsa-with-SHA256", sig_hash="sha256",
         not_before=datetime.datetime.now(datetime.UTC), not_after=datetime.datetime.now(datetime.UTC),
-        pub_key_algo="ECDSA", pub_key_classification=Classification.NOT_APPROVED_AFTER_2030,
-        sig_classification=Classification.NOT_APPROVED_AFTER_2030,
+        pub_key_algo="ECDSA", pub_key_classification="NOT_APPROVED_AFTER_2030",
+        sig_classification="NOT_APPROVED_AFTER_2030",
     )
     rsa_one = CertificateData(
         fingerprint_sha256="rsa-1", subject_cn="RSA One", sig_algo="sha256WithRSAEncryption", sig_hash="sha256",
         not_before=datetime.datetime.now(datetime.UTC), not_after=datetime.datetime.now(datetime.UTC),
-        pub_key_algo="RSA", pub_key_classification=Classification.NOT_APPROVED_AFTER_2030,
-        sig_classification=Classification.NOT_APPROVED_AFTER_2030,
+        pub_key_algo="RSA", pub_key_classification="NOT_APPROVED_AFTER_2030",
+        sig_classification="NOT_APPROVED_AFTER_2030",
     )
     rsa_two = rsa_one.model_copy(update={"fingerprint_sha256": "rsa-2", "subject_cn": "RSA Two"})
     sha1 = rsa_one.model_copy(
@@ -244,7 +244,7 @@ def test_worst_intermediate_is_one_chain_penalty(dummy_engine):
             "subject_cn": "SHA1 Intermediate",
             "sig_algo": "sha1WithRSAEncryption",
             "sig_hash": "sha1",
-            "sig_classification": Classification.NOT_APPROVED,
+            "sig_classification": "NOT_APPROVED",
         }
     )
     certs = {cert.fingerprint_sha256: cert for cert in (leaf, rsa_one, rsa_two, sha1)}
@@ -279,9 +279,9 @@ def test_authentication_score_expected_policy_values(dummy_engine):
             sig_classification=classification,
         )
 
-    leaf = certificate("leaf", "sha256WithRSAEncryption", "sha256", Classification.NOT_APPROVED_AFTER_2030)
-    intermediate = certificate("intermediate", "sha256WithRSAEncryption", "sha256", Classification.NOT_APPROVED_AFTER_2030)
-    sha1 = certificate("sha1", "sha1WithRSAEncryption", "sha1", Classification.NOT_APPROVED)
+    leaf = certificate("leaf", "sha256WithRSAEncryption", "sha256", "NOT_APPROVED_AFTER_2030")
+    intermediate = certificate("intermediate", "sha256WithRSAEncryption", "sha256", "NOT_APPROVED_AFTER_2030")
+    sha1 = certificate("sha1", "sha1WithRSAEncryption", "sha1", "NOT_APPROVED")
     certs = {c.fingerprint_sha256: c for c in (leaf, intermediate, sha1)}
 
     def score(finding, fingerprints):
@@ -425,7 +425,7 @@ def test_validation_failures_are_explained_in_the_order_found(dummy_engine):
     leaf = CertificateData(
         fingerprint_sha256="leaf", subject_cn="leaf.local", issuer="CN=CA",
         pub_key_algo="RSA", pub_key_size=3072, sig_algo="sha384WithRSAEncryption",
-        sig_hash="sha384", sig_classification=Classification.NOT_APPROVED_AFTER_2030,
+        sig_hash="sha384", sig_classification="NOT_APPROVED_AFTER_2030",
     )
     issuer = leaf.model_copy(update={"fingerprint_sha256": "ca", "subject_cn": "CA", "is_ca": True})
     finding = HostFinding(

@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import dh, dsa, ec, ed448, ed2551
 from cryptography.x509.oid import NameOID
 
 from pqc_scan import profile, schema
-from pqc_scan.models import CertificateData, Classification, Target
+from pqc_scan.models import CertificateData, Target
 
 # A named logger, so a library consumer can silence or route these without touching the
 # root logger, which is shared with whatever embeds this package.
@@ -42,6 +42,28 @@ class RuleEngine:
 
         self.profile_name = data["profile"]["name"]
         self.rules = data
+        # The profile's own vocabulary. Everything below works from a name's place in these
+        # lists and its role, so the spelling can be whatever the standard calls it.
+        declared = data["classifications"]
+        self.classes: list[str] = [item["name"] for item in declared]
+        self.best_class: str = self.classes[0]
+        self.worst_class: str = self.classes[-1]
+        self.unknown_class: str = next(item["name"] for item in declared if item.get("role") == "unknown")
+        self._not_accepted = frozenset(item["name"] for item in declared if item.get("role") == "not_accepted")
+        self._severity = {name: index for index, name in enumerate(self.classes)}
+        # Which of two algorithms we would rather a server chose. The same as severity, except
+        # that an algorithm the standard does not know ranks below every one it places and
+        # above one it rejects.
+        placed = [name for name in self.classes if name != self.unknown_class and name not in self._not_accepted]
+        rejected = [name for name in self.classes if name in self._not_accepted]
+        self._preference = {name: index for index, name in enumerate([*placed, self.unknown_class, *rejected])}
+        self.readiness_states: list[dict] = data["pq_readiness"]
+        self.classical_state: str = next(
+            item["name"] for item in self.readiness_states if not item["post_quantum"]
+        )
+        self._state_of_class = {
+            source: item["name"] for item in self.readiness_states for source in item["from"]
+        }
         # Tables a level has put in place of the base ones. Empty for the base rules.
         self.replaced: frozenset[str] = frozenset()
         self._level_views: dict[str, RuleEngine] = {}
@@ -67,9 +89,9 @@ class RuleEngine:
         self.deadline_started = datetime.datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=datetime.UTC)
         self.deadline_complete = datetime.datetime.strptime(comp_date, "%Y-%m-%d").replace(tzinfo=datetime.UTC)
 
-    def classify_key_exchange(self, group_name: str) -> Classification:
+    def classify_key_exchange(self, group_name: str) -> str:
         if not group_name:
-            return Classification.REVIEW
+            return self.unknown_class
         g_clean = group_name.strip().lower()
         # Spellings are a wire fact shared by every profile; the position is this profile's.
         aliases = profile.common().get("group_aliases", {})
@@ -86,10 +108,10 @@ class RuleEngine:
             for classification_str, group_list in key_groups.items():
                 for g in group_list:
                     if g.strip().lower() == t_lower:
-                        return Classification(classification_str)
+                        return classification_str
 
         _log.warning("Unrecognised key exchange group: '{group_name}'")
-        return Classification.REVIEW
+        return self.unknown_class
 
     def resolve_level(self, level: str | None) -> str:
         """The level a target is judged at: its own, or the profile's default when it names
@@ -142,7 +164,30 @@ class RuleEngine:
         target.classification = self.resolve_level(target.classification)
         return self.at(target.classification)
 
-    def certificate_signature_class(self, certificate: CertificateData) -> Classification:
+    def severity(self, classification: str | None) -> int:
+        """How bad a classification is: 0 for the best, rising. A name the profile never
+        declared counts as its "unknown" classification."""
+        return self._severity.get(classification or "", self._severity[self.unknown_class])
+
+    def preference(self, classification: str | None) -> int:
+        """Rank for choosing the best of several algorithms; lower is better."""
+        return self._preference.get(classification or "", len(self._preference))
+
+    def is_not_accepted(self, classification: str | None) -> bool:
+        """Is this classification a breach today, as the profile declares it?"""
+        return classification in self._not_accepted
+
+    def readiness_of(self, classification: str | None) -> str:
+        """The readiness state of a key exchange with this classification. With no key
+        exchange to judge, the state is the profile's classical one."""
+        if classification is None:
+            return self.classical_state
+        return self._state_of_class.get(classification, "unknown")
+
+    def is_post_quantum_state(self, state: str | None) -> bool:
+        return any(item["name"] == state and item["post_quantum"] for item in self.readiness_states)
+
+    def certificate_signature_class(self, certificate: CertificateData) -> str:
         """A certificate's signature classification at this level.
 
         The inventory classifies each certificate once, by the base tables, because one
@@ -151,7 +196,7 @@ class RuleEngine:
         """
         if "signature_patterns" in self.replaced:
             return self.classify_signature(certificate.sig_algo)
-        return certificate.sig_classification
+        return certificate.sig_classification or self.unknown_class
 
     def reference(self, key: str) -> str | None:
         """The standard's reference behind a finding, as the profile writes it, or None."""
@@ -194,9 +239,9 @@ class RuleEngine:
         }
         return [name for name in profile.tls_group_codepoints() if name.lower() in classified]
 
-    def classify_signature(self, sig_name: str) -> Classification:
+    def classify_signature(self, sig_name: str) -> str:
         if not sig_name:
-            return Classification.REVIEW
+            return self.unknown_class
         s_clean = sig_name.strip().lower()
         patterns = self.rules.get("signature_patterns", [])
         for entry in patterns:
@@ -204,12 +249,12 @@ class RuleEngine:
             if pat and re.search(str(pat).strip().lower(), s_clean, re.IGNORECASE):
                 cls = entry.get("classification")
                 if cls:
-                    return Classification(str(cls).upper())
+                    return str(cls)
         key_exchange_class = self.classify_key_exchange(sig_name)
-        if key_exchange_class != Classification.REVIEW:
+        if key_exchange_class != self.unknown_class:
             return key_exchange_class
         _log.warning("Unrecognised signature algorithm: '{sig_name}'. Defaulting to REVIEW.")
-        return Classification.REVIEW
+        return self.unknown_class
 
     def ssh_ignored(self, name: str) -> bool:
         """Signalling entries that appear in a KEXINIT name-list but are not algorithms."""
@@ -217,7 +262,7 @@ class RuleEngine:
             item.lower() for item in self.rules.get("ssh", {}).get("ignore", [])
         }
 
-    def classify_ssh(self, category: str, name: str) -> Classification:
+    def classify_ssh(self, category: str, name: str) -> str:
         """Classify one SSH algorithm.
 
         `category` is key_exchange, host_keys, ciphers or macs. OpenSSH certificate host key
@@ -225,7 +270,7 @@ class RuleEngine:
         rather than falling through to REVIEW.
         """
         if not name:
-            return Classification.REVIEW
+            return self.unknown_class
         cleaned = name.strip().lower()
         for suffix in ("-cert-v01@openssh.com", "-cert-v00@openssh.com"):
             if cleaned.endswith(suffix):
@@ -234,32 +279,32 @@ class RuleEngine:
         for classification, entries in table.items():
             for entry in entries or []:
                 if str(entry).strip().lower() == cleaned:
-                    return Classification(str(classification).upper())
+                    return str(classification)
         _log.warning("Unrecognised SSH %s algorithm: %r", category, name)
-        return Classification.REVIEW
+        return self.unknown_class
 
-    def classify_ipsec(self, category: str, name: str) -> Classification:
+    def classify_ipsec(self, category: str, name: str) -> str:
         """Classify one IKEv2 transform. `category` is encryption, prf, integrity or dh_groups."""
         if not name:
-            return Classification.REVIEW
+            return self.unknown_class
         cleaned = name.strip().upper()
         table = self.rules.get("ipsec", {}).get(category, {})
         for classification, entries in table.items():
             for entry in entries or []:
                 if str(entry).strip().upper() == cleaned:
-                    return Classification(str(classification).upper())
+                    return str(classification)
         _log.warning("Unrecognised IPsec %s transform: %r", category, name)
-        return Classification.REVIEW
+        return self.unknown_class
 
-    def classify_public_key(self, algorithm: str) -> Classification:
+    def classify_public_key(self, algorithm: str) -> str:
         if not algorithm:
-            return Classification.REVIEW
+            return self.unknown_class
         algorithms = self.rules.get("public_key_algorithms", {})
         for name, classification in algorithms.items():
             if str(name).lower() == algorithm.strip().lower():
-                return Classification(str(classification).upper())
+                return str(classification)
         _log.warning("Unrecognised public key algorithm: '{algorithm}'. Defaulting to REVIEW.")
-        return Classification.REVIEW
+        return self.unknown_class
 
 def _public_key_details(public_key: object) -> tuple[str, int | None, str | None]:
     if isinstance(public_key, rsa.RSAPublicKey):

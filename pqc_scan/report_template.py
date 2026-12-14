@@ -141,10 +141,8 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 <h2>Summary</h2>
 <div class="tiles">
   <div class="tile"><div class="label">Endpoints</div><div class="value">{{ summary.total }}</div><div class="note">{{ summary.conf_measured }} scored for confidentiality, {{ summary.auth_measured }} for authentication</div></div>
-  <div class="tile"><div class="label">Post-quantum today</div><div class="value" style="color:var(--good)">{{ summary.readiness.pure_pq_approved }}</div><div class="note">negotiating a pure approved group</div></div>
-  <div class="tile"><div class="label">Hybrid, transitional</div><div class="value" style="color:var(--warning)">{{ summary.readiness.hybrid_transitional }}</div><div class="note">approved now, not beyond 2030</div></div>
-  <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">{{ summary.readiness.classical_only }}</div><div class="note">no post-quantum key exchange</div></div>
-</div>
+{% for tile in summary.readiness_tiles %}  <div class="tile"><div class="label">{{ tile.title }}</div><div class="value" style="color:var(--{{ tile.tone }})">{{ tile.count }}</div><div class="note">{{ tile.note }}</div></div>
+{% endfor %}</div>
 
 {% if actions %}
 <h2>What to do next</h2>

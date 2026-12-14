@@ -294,7 +294,7 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
     if group == "unknown":
         confidentiality = None
     else:
-        group_class = engine.classify_key_exchange(group).value
+        group_class = engine.classify_key_exchange(group)
         base = weights["confidentiality"]["key_exchange"][group_class]
         if not pq_offered:
             base += weights["confidentiality"]["no_pq_group_offered"]
@@ -305,10 +305,9 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
         symmetric = tls_rules.get("symmetric", {})
         if cipher_name and "gcm" not in cipher_name:
             base += protocol_weights.get("cipher_not_aes_gcm", 0)
-        if any(token and token in cipher_name for token in symmetric.get("NOT_APPROVED_AFTER_2030", [])):
-            base += protocol_weights.get("symmetric_not_approved_after_2030", 0)
-        if any(token and token in cipher_name for token in symmetric.get("NOT_APPROVED", [])):
-            base += protocol_weights.get("symmetric_not_approved", 0)
+        for classification in engine.classes[1:]:
+            if any(token and token in cipher_name for token in symmetric.get(classification, [])):
+                base += protocol_weights[f"symmetric_{classification.lower()}"]
         if tls_version != "TLSv1.3" and cipher_name and not any(token in cipher_name for token in ("ecdhe", "dhe")):
             base += protocol_weights.get("no_forward_secrecy", 0)
         lifetime = int(target.get("data_lifetime_years") or 0)
@@ -320,20 +319,19 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
 
     signatures = [actual.get("leaf_signature", "?"), *list(actual.get("intermediate_signatures", []))]
     signature_classes = [engine.classify_signature(signature) for signature in signatures]
-    severity = {
-        "APPROVED": 0,
-        "TRANSITIONAL": 1,
-        "REVIEW": 2,
-        "NOT_APPROVED_AFTER_2030": 3,
-        "NOT_APPROVED": 4,
-    }
-    weakest = max(signature_classes, key=lambda classification: severity[classification.value]) if signature_classes else None
-    authentication = weights["authentication"]["signature_algorithm"][weakest.value] if weakest else 0
+    weakest = max(signature_classes, key=engine.severity) if signature_classes else None
+    authentication = weights["authentication"]["signature_algorithm"][weakest] if weakest else 0
     hashes = [str(actual.get("leaf_hash", "")).lower(), *(str(value).lower() for value in actual.get("intermediate_hashes", []))]
-    if any(hash_name in {"sha1", "md5"} for hash_name in hashes):
-        authentication += weights["authentication"]["hashes"]["NOT_APPROVED"]
-    elif any(hash_name in {"sha224", "sha256"} for hash_name in hashes):
-        authentication += weights["authentication"]["hashes"]["NOT_APPROVED_AFTER_2030"]
+    # The worst hash in the chain, by the profile's own hash table. This used to carry its own
+    # short list of hash names, which could not follow a second profile.
+    class_of_hash = {
+        str(name).lower(): classification
+        for classification, names in engine.rules.get("hashes", {}).items()
+        for name in names or []
+    }
+    hash_classes = [class_of_hash[name] for name in hashes if name in class_of_hash]
+    if hash_classes:
+        authentication += weights["authentication"]["hashes"][max(hash_classes, key=engine.severity)]
     validation_failures = actual.get("validation_failures", [])
     authentication += min(
         weights["authentication"]["validation_failure_cap"],

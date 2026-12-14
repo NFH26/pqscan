@@ -22,12 +22,10 @@ import yaml
 from pqc_scan import profile as rule_files
 from pqc_scan import schema
 from pqc_scan.cbom import build_cbom
-from pqc_scan.models import CertificateData, Classification, HostFinding, Target
+from pqc_scan.models import CertificateData, HostFinding, Target
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.reporters import Reporter
 from pqc_scan.scoring import Scorer
-
-CLASSIFICATIONS = {c.value for c in Classification}
 
 
 @dataclass
@@ -156,32 +154,28 @@ def check_no_null_tokens(name: str) -> CheckResult:
 
 
 def check_classification_tables(name: str) -> CheckResult:
-    """Every classification bucket must be a name the scorer understands, with no duplicates."""
-    rules = RuleEngine(name).rules
+    """Every table uses only the classifications the profile declares, and no algorithm
+    sits in two of them. Checked for the base tables and for every level's."""
+    engine = RuleEngine(name)
+    declared = set(engine.classes)
     problems: list[str] = []
-    for section in ("ssh", "ipsec", "tls"):
-        for category, table in (rules.get(section) or {}).items():
-            if not isinstance(table, dict) or not table:
+    for where, table in rule_files._tables(engine.rules):
+        unexpected = set(table) - declared - {schema.NO_ENCRYPTION}
+        if unexpected:
+            problems.append(f"{where}: undeclared classifications {sorted(unexpected)}")
+            continue
+        seen: dict[str, str] = {}
+        for bucket, entries in table.items():
+            # NO_ENCRYPTION is deliberately an overlay on the not-accepted list, not a rival
+            # bucket: a NULL cipher is both unaccepted and absent encryption, and the scorer
+            # adds a separate penalty for the second fact.
+            if bucket == schema.NO_ENCRYPTION:
                 continue
-            if not set(table).issubset(CLASSIFICATIONS | {"NO_ENCRYPTION"}):
-                unexpected = set(table) - CLASSIFICATIONS - {"NO_ENCRYPTION"}
-                if all(isinstance(v, (list, type(None))) for v in table.values()):
-                    problems.append(f"{section}.{category}: unknown buckets {sorted(unexpected)}")
-                continue
-            seen: dict[str, str] = {}
-            for bucket, entries in table.items():
-                # NO_ENCRYPTION is deliberately an overlay on NOT_APPROVED, not a rival
-                # bucket: a NULL cipher is both unapproved and absent encryption, and the
-                # scorer adds a separate penalty for the second fact.
-                if bucket == "NO_ENCRYPTION":
-                    continue
-                for entry in entries or []:
-                    key = str(entry).lower()
-                    if key in seen:
-                        problems.append(
-                            f"{section}.{category}: {entry!r} in both {seen[key]} and {bucket}"
-                        )
-                    seen[key] = bucket
+            for entry in entries or []:
+                key = str(entry).lower()
+                if key in seen:
+                    problems.append(f"{where}: {entry!r} in both {seen[key]} and {bucket}")
+                seen[key] = bucket
     return _result("rules", "classification tables are well formed", problems)
 
 
@@ -308,11 +302,12 @@ def check_coverage_doc_is_complete(name: str) -> CheckResult:
 
 def check_weights_complete(name: str) -> CheckResult:
     """Every classification must have a weight, or scoring raises KeyError mid-scan."""
-    weights = RuleEngine(name).scoring
+    engine = RuleEngine(name)
+    weights = engine.scoring
     problems: list[str] = []
     for axis, key in (("confidentiality", "key_exchange"), ("authentication", "signature_algorithm")):
         table = (weights.get(axis) or {}).get(key) or {}
-        missing = CLASSIFICATIONS - set(table)
+        missing = set(engine.classes) - set(table)
         if missing:
             problems.append(f"{axis}.{key} missing {sorted(missing)}")
     for axis in ("confidentiality", "authentication"):
@@ -328,13 +323,14 @@ def check_remediation_coverage(name: str) -> CheckResult:
     from pqc_scan.remediation import actions_for
 
     problems: list[str] = []
-    for value in ("NOT_APPROVED", "NOT_APPROVED_AFTER_2030", "TRANSITIONAL"):
+    engine = RuleEngine(name)
+    for value in engine.classes[1:]:
         finding = HostFinding(target=Target(hostname="x.example"))
         finding.rule_findings = [f"key_exchange {value}"]
-        finding.pq_readiness = "classical_only"
+        finding.pq_readiness = engine.classical_state
         finding.pq_status = "not_supported"
         try:
-            actions_for(finding, RuleEngine(name))
+            actions_for(finding, engine)
         except Exception as error:
             problems.append(f"{value}: {type(error).__name__}: {error}")
     return _result("rules", "remediation advice resolves", problems)
@@ -371,8 +367,8 @@ def check_weaker_crypto_never_scores_better(name: str) -> CheckResult:
     table = engine.rules.get("key_exchange_groups", {})
     offered = set(rule_files.tls_group_codepoints())
     ladder: list[tuple[str, str, str]] = []
-    for classification in sorted(Classification, key=lambda value: Scorer.SEVERITY[value]):
-        group = next((g for g in table.get(classification.value) or [] if g in offered), None)
+    for classification in engine.classes:
+        group = next((g for g in table.get(classification) or [] if g in offered), None)
         if group:
             ladder.append((group, "TLSv1.3", "TLS_AES_256_GCM_SHA384"))
     classical = next((g for g, _, _ in ladder if not rule_files.is_post_quantum(g)), None)
@@ -498,11 +494,11 @@ def _sample(name: str | None = None) -> tuple[list[HostFinding], dict[str, Certi
     scorer = Scorer(engine)
 
     def ssh(category: str, algorithm: str) -> dict[str, Any]:
-        return {"name": algorithm, "classification": engine.classify_ssh(category, algorithm).value,
+        return {"name": algorithm, "classification": engine.classify_ssh(category, algorithm),
                 "in_use": False}
 
     def ike(category: str, transform: str) -> dict[str, Any]:
-        return {"name": transform, "classification": engine.classify_ipsec(category, transform).value,
+        return {"name": transform, "classification": engine.classify_ipsec(category, transform),
                 "in_use": True}
 
     certificate = CertificateData(
@@ -598,7 +594,7 @@ def check_outputs(name: str) -> list[CheckResult]:
 
         problems = []
         try:
-            document = build_cbom(findings, certificates, rules_version="test")
+            document = build_cbom(findings, certificates, rules_version="test", engine=engine)
             if document.get("bomFormat") != "CycloneDX" or document.get("specVersion") != "1.6":
                 problems.append("not a CycloneDX 1.6 document")
             refs = [c["bom-ref"] for c in document["components"]]

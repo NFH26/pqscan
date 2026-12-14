@@ -1,10 +1,10 @@
 import re
 from pathlib import Path
-from typing import ClassVar
 
 import yaml
 
-from pqc_scan.models import CertificateData, Classification, HostFinding
+from pqc_scan import schema
+from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name
 from pqc_scan.profile import is_post_quantum
 
@@ -16,19 +16,14 @@ class Scorer:
         Pass the same engine that classifies the findings, so the positions and the weights
         are always one standard's. `rules_path` reads one weights file directly, for tests.
         """
+        # Kept for the questions a band asks about a classification by role, such as which
+        # ones are a breach today. Those answers are the profile's, not this class's.
+        self.engine = engine or RuleEngine()
         if rules_path:
             with Path(rules_path).open(encoding="utf-8") as f:
                 self.weights = yaml.safe_load(f)
         else:
-            self.weights = (engine or RuleEngine()).scoring
-
-    SEVERITY: ClassVar = {
-        Classification.APPROVED: 0,
-        Classification.TRANSITIONAL: 1,
-        Classification.REVIEW: 2,
-        Classification.NOT_APPROVED_AFTER_2030: 3,
-        Classification.NOT_APPROVED: 4,
-    }
+            self.weights = self.engine.scoring
 
     def _unapproved_offered(self, finding: HostFinding, roles: tuple[str, ...], weights: dict,
                             engine: RuleEngine) -> tuple[int, list[str]]:
@@ -42,7 +37,7 @@ class Scorer:
             item["name"]
             for role in roles
             for item in finding.algorithms.get(role, [])
-            if item["classification"] == Classification.NOT_APPROVED.value
+            if engine.is_not_accepted(item["classification"])
         ]
         if not offenders:
             return 0, []
@@ -73,22 +68,17 @@ class Scorer:
             return
 
         def best(entries):
-            return min(
-                (Classification(item["classification"]) for item in entries),
-                key=lambda value: self.SEVERITY[value], default=None,
-            )
+            return min((item["classification"] for item in entries), key=engine.severity, default=None)
 
         def worst(entries):
-            return max(
-                (Classification(item["classification"]) for item in entries),
-                key=lambda value: self.SEVERITY[value], default=None,
-            )
+            return max((item["classification"] for item in entries), key=engine.severity, default=None)
 
         # Confidentiality: the strongest key exchange is what a modern client gets.
         best_kex = best(kex)
-        conf_score = conf_weights["key_exchange"][best_kex.value] if best_kex else conf_weights["key_exchange"]["NOT_APPROVED"]
-        conf_explanation = [f"best key exchange offered -> {best_kex.value if best_kex else 'none'} (+{conf_score})"]
-        if best_kex not in (Classification.APPROVED, Classification.TRANSITIONAL):
+        readiness = engine.readiness_of(best_kex)
+        conf_score = conf_weights["key_exchange"][best_kex or engine.worst_class]
+        conf_explanation = [f"best key exchange offered -> {best_kex or 'none'} (+{conf_score})"]
+        if not engine.is_post_quantum_state(readiness):
             conf_score += conf_weights["no_pq_group_offered"]
             conf_explanation.append(f"no post-quantum key exchange offered (+{conf_weights['no_pq_group_offered']})")
             finding.pq_status = "not_supported"
@@ -113,8 +103,8 @@ class Scorer:
 
         # Authentication: the weakest host key is what an attacker steers a client toward.
         worst_key = worst(host_keys)
-        auth_score = auth_weights["signature_algorithm"][worst_key.value] if worst_key else auth_weights["signature_algorithm"]["NOT_APPROVED"]
-        auth_explanation = [f"weakest host key offered -> {worst_key.value if worst_key else 'none'} (+{auth_score})"]
+        auth_score = auth_weights["signature_algorithm"][worst_key or engine.worst_class]
+        auth_explanation = [f"weakest host key offered -> {worst_key or 'none'} (+{auth_score})"]
         penalty, labels = self._unapproved_offered(finding, ("signature",), auth_weights, engine)
         if penalty:
             auth_score += penalty
@@ -129,11 +119,7 @@ class Scorer:
             f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score} (capped at {auth_weights['cap']})"
         )
 
-        finding.pq_readiness = (
-            "pure_pq_approved" if best_kex == Classification.APPROVED
-            else "hybrid_transitional" if best_kex == Classification.TRANSITIONAL
-            else "classical_only"
-        )
+        finding.pq_readiness = readiness
 
     def _score_ipsec(self, finding: HostFinding, engine: RuleEngine) -> None:
         """Score an IKEv2 responder.
@@ -150,9 +136,9 @@ class Scorer:
         conf_multiplier = conf_weights["criticality_multiplier"][criticality]
         auth_multiplier = auth_weights["criticality_multiplier"][criticality]
 
-        def one(role: str) -> Classification | None:
+        def one(role: str) -> str | None:
             entries = finding.algorithms.get(role, [])
-            return Classification(entries[0]["classification"]) if entries else None
+            return entries[0]["classification"] if entries else None
 
         group = one("key_exchange")
         if group is None:
@@ -161,17 +147,19 @@ class Scorer:
             finding.pq_readiness = "unknown"
             return
 
-        conf_score = conf_weights["key_exchange"][group.value]
+        conf_score = conf_weights["key_exchange"][group]
         conf_explanation = [
-            f"IKE D-H group {finding.negotiated_group} -> {group.value}{engine.cited('ipsec_dh_group')} (+{conf_score})"
+            f"IKE D-H group {finding.negotiated_group} -> {group}{engine.cited('ipsec_dh_group')} (+{conf_score})"
         ]
 
+        # What the chosen encryption transform costs is a weight per classification, so the
+        # profile decides which classifications are charged and how much.
         cipher = one("cipher")
-        if cipher and cipher in (Classification.NOT_APPROVED, Classification.NOT_APPROVED_AFTER_2030):
-            points = conf_weights["protocol"].get("symmetric_not_approved", 0)
+        points = conf_weights["ipsec_encryption"][cipher] if cipher else 0
+        if points:
             conf_score += points
             conf_explanation.append(
-                f"encryption {finding.cipher_suite} -> {cipher.value}{engine.cited('ipsec_encryption')} (+{points})"
+                f"encryption {finding.cipher_suite} -> {cipher}{engine.cited('ipsec_encryption')} (+{points})"
             )
         if engine.cite("ipsec_encryption_not_aes_gcm") in finding.rule_findings:
             points = conf_weights["protocol"].get("cipher_not_aes_gcm", 0)
@@ -181,18 +169,18 @@ class Scorer:
             )
 
         # Readiness is about post-quantum, and for IPsec the classification table cannot
-        # answer it: ECP_384 is TRANSITIONAL because ISM-0999 PREFERS it, not because it is
-        # quantum-resistant. Reading readiness off the classification would have reported a
-        # plain ECDH gateway as HYBRID. Only an ML-KEM group makes an IPsec endpoint anything
-        # other than classical.
-        name = (finding.negotiated_group or "").upper()
-        if name == "ML_KEM_1024":
-            finding.pq_readiness = "pure_pq_approved"
-        elif name.startswith("ML_KEM"):
-            finding.pq_readiness = "hybrid_transitional"
+        # always answer it: under the ISM, ECP_384 is TRANSITIONAL because ISM-0999 PREFERS
+        # it, not because it is quantum-resistant, and reading readiness off that reported a
+        # plain ECDH gateway as a hybrid. So a profile may name the state of each group in
+        # ipsec.pq_readiness, and a group it does not name there is classical. A profile
+        # without that map is judged by the classification, like every other protocol.
+        by_group = (engine.rules.get("ipsec") or {}).get("pq_readiness")
+        if by_group is None:
+            finding.pq_readiness = engine.readiness_of(group)
         else:
-            finding.pq_readiness = "classical_only"
-        finding.pq_status = "not_supported" if finding.pq_readiness == "classical_only" else "supported"
+            named = {str(key).upper(): value for key, value in by_group.items()}
+            finding.pq_readiness = named.get((finding.negotiated_group or "").upper(), engine.classical_state)
+        finding.pq_status = "supported" if engine.is_post_quantum_state(finding.pq_readiness) else "not_supported"
         if finding.pq_status == "not_supported":
             conf_score += conf_weights["no_pq_group_offered"]
             conf_explanation.append(f"no post-quantum key exchange (+{conf_weights['no_pq_group_offered']})")
@@ -203,9 +191,9 @@ class Scorer:
         )
 
         integrity = one("mac")
-        auth_score = auth_weights["signature_algorithm"][integrity.value] if integrity else auth_weights["signature_algorithm"]["NOT_APPROVED"]
+        auth_score = auth_weights["signature_algorithm"][integrity or engine.worst_class]
         auth_explanation = [f"integrity {finding.observations.get('integrity')} -> "
-                f"{integrity.value if integrity else 'none'}{engine.cited('ipsec_integrity')} (+{auth_score})"]
+                f"{integrity or 'none'}{engine.cited('ipsec_integrity')} (+{auth_score})"]
         for failure in ("ike_version_not_approved", "ipsec_no_integrity_without_aead"):
             if failure in finding.validation_failures:
                 points = auth_weights["validation_failure_penalty"]
@@ -281,7 +269,7 @@ class Scorer:
             if rules.get("requires_pq_capability") and not self._offers_post_quantum(finding):
                 continue
             blocked_by = rules.get("blocked_by_findings")
-            if blocked_by and self._unapproved_today(finding, blocked_by):
+            if blocked_by and self._unapproved_today(finding, blocked_by, self.engine):
                 continue
             finding.readiness_band = int(level)
             finding.readiness_band_name = rules.get("name")
@@ -290,7 +278,7 @@ class Scorer:
         finding.readiness_band_name = (levels.get(0) or {}).get("name", "Unprotected")
 
     @staticmethod
-    def _unapproved_today(finding: HostFinding, tags: list[str]) -> list[str]:
+    def _unapproved_today(finding: HostFinding, tags: list[str], engine: RuleEngine) -> list[str]:
         """What puts this endpoint behind TODAY, as opposed to behind 2030.
 
         This used to be read off the scores, which was wrong twice over. The scores carry the
@@ -313,7 +301,7 @@ class Scorer:
             f"{role} {item.get('name')}"
             for role, entries in (finding.algorithms or {}).items()
             for item in entries
-            if item.get("classification") == Classification.NOT_APPROVED.value
+            if engine.is_not_accepted(item.get("classification"))
         ]
         return found
 
@@ -356,11 +344,14 @@ class Scorer:
         symmetric = tls_rules.get("symmetric", {})
         if cipher_name and "gcm" not in cipher_name:
             confidentiality_findings.append((engine.cite("cipher_not_aes_gcm"), protocol_weights.get("cipher_not_aes_gcm", 0)))
-        if any(token and token in cipher_name for token in symmetric.get("NOT_APPROVED_AFTER_2030", [])):
-            confidentiality_findings.append(("symmetric_not_approved_after_2030", protocol_weights.get("symmetric_not_approved_after_2030", 0)))
-        if any(token and token in cipher_name for token in symmetric.get("NOT_APPROVED", [])):
-            confidentiality_findings.append(("symmetric_not_approved", protocol_weights.get("symmetric_not_approved", 0)))
-        if any(token and token in cipher_name for token in symmetric.get("NO_ENCRYPTION", [])):
+        # A cipher in the profile's best classification is clean. Any other classification is
+        # a finding named after it: `symmetric_not_approved_after_2030` under the ISM. The
+        # name is built from the profile's word, so another standard's reads in its own.
+        for classification in engine.classes[1:]:
+            if any(token and token in cipher_name for token in symmetric.get(classification, [])):
+                key = f"symmetric_{classification.lower()}"
+                confidentiality_findings.append((engine.cite(key), protocol_weights[key]))
+        if any(token and token in cipher_name for token in symmetric.get(schema.NO_ENCRYPTION, [])):
             # Nothing weaker exists, so this alone must reach the cap.
             confidentiality_findings.append((engine.cite("no_encryption"), protocol_weights.get("no_encryption", 0)))
         if (
@@ -372,10 +363,15 @@ class Scorer:
         # What the server ACCEPTS, not just what it prefers. A downgrade attack does not ask
         # the server for its favourite suite.
         accepted = [cipher_match_name(name) for name in finding.accepted_cipher_suites]
+        weak_tokens = [
+            token
+            for classification in [*(name for name in engine.classes if engine.is_not_accepted(name)),
+                                   schema.NO_ENCRYPTION]
+            for token in symmetric.get(classification, [])
+        ]
         weak_accepted = sorted({
             name for name in accepted
-            if any(token and token in name for token in
-                   symmetric.get("NOT_APPROVED", []) + symmetric.get("NO_ENCRYPTION", []))
+            if any(token and token in name for token in weak_tokens)
         })
         if weak_accepted:
             confidentiality_findings.append((
@@ -399,9 +395,8 @@ class Scorer:
         # NOT_APPROVED_AFTER_2030, so "supports ffdhe2048 as well as x25519" tells a reader
         # nothing and previously produced misleading advice.
         if finding.best_supported_group and finding.best_supported_group != finding.negotiated_group:
-            rank = {"APPROVED": 0, "TRANSITIONAL": 1, "NOT_APPROVED_AFTER_2030": 2, "REVIEW": 3, "NOT_APPROVED": 4}
-            best = rank.get(engine.classify_key_exchange(finding.best_supported_group).value, 9)
-            current = rank.get(engine.classify_key_exchange(finding.negotiated_group).value, 9)
+            best = engine.preference(engine.classify_key_exchange(finding.best_supported_group))
+            current = engine.preference(engine.classify_key_exchange(finding.negotiated_group))
             if best < current:
                 finding.capability_exceeds_default = True
                 finding.rule_findings.append("capability_exceeds_default_negotiation")
@@ -413,22 +408,23 @@ class Scorer:
             # it is post-quantum, so it scores as the worst case rather than as unmeasured.
             finding.confidentiality_score = conf_weights["cap"]
             finding.pq_status = "not_supported"
-            finding.pq_readiness = "classical_only"
+            finding.pq_readiness = engine.classical_state
             finding.confidentiality_explanation = (
                 "no_tls_offered: the service refused to upgrade to TLS, so traffic is "
                 f"unencrypted{engine.cited('no_tls_offered')}. Scored at the cap ({conf_weights['cap']})."
             )
             finding.rule_findings.append(engine.cite("no_tls_offered"))
         elif finding.obsolete_tls_only:
-            conf_score = conf_weights["no_pq_group_offered"] + conf_weights["key_exchange"]["NOT_APPROVED"] + protocol_penalty
+            worst = engine.worst_class
+            conf_score = conf_weights["no_pq_group_offered"] + conf_weights["key_exchange"][worst] + protocol_penalty
             finding.confidentiality_score = min(conf_weights["cap"], int(conf_score * conf_multiplier))
             finding.pq_status = "not_supported"
             # Measured, and the answer is no. Post-quantum key exchange requires TLS 1.3, so
             # a host stuck below it is classical with certainty, not unmeasured.
-            finding.pq_readiness = "classical_only"
+            finding.pq_readiness = engine.classical_state
             finding.confidentiality_explanation = (
                 f"obsolete_tls ({finding.max_supported_tls}):\n"
-                f"    key exchange -> NOT_APPROVED (+{conf_weights['key_exchange']['NOT_APPROVED']})\n"
+                f"    key exchange -> {worst} (+{conf_weights['key_exchange'][worst]})\n"
                 f"    pq_state not_supported (+{conf_weights['no_pq_group_offered']})\n"
                 + "\n".join(f"    {line}" for line in protocol_explanation) + "\n"
                 f"    subtotal {conf_score} x criticality {criticality} {conf_multiplier} = {finding.confidentiality_score}"
@@ -439,18 +435,14 @@ class Scorer:
             finding.confidentiality_explanation = "Not measured (undetermined group or connection failed)."
         else:
             cls = engine.classify_key_exchange(finding.negotiated_group)
-            if cls == Classification.NOT_APPROVED and not any(
+            if engine.is_not_accepted(cls) and not any(
                 item.startswith("key_exchange_not_approved") for item in finding.rule_findings
             ):
                 # Scored already; named here so the finding, and the band, can see it.
                 finding.rule_findings.append(engine.cite("key_exchange_not_approved"))
-            readiness = engine.rules.get("pq_readiness", {})
-            finding.pq_readiness = next(
-                (name for name, classes in readiness.items() if cls.value in classes),
-                "unknown",
-            )
-            conf_score = conf_weights["key_exchange"][cls.value]
-            ex = [f"key exchange {finding.negotiated_group} -> {cls.value} (+{conf_score})"]
+            finding.pq_readiness = engine.readiness_of(cls)
+            conf_score = conf_weights["key_exchange"][cls]
+            ex = [f"key exchange {finding.negotiated_group} -> {cls} (+{conf_score})"]
             ex.extend(protocol_explanation)
 
             if finding.pq_status == "not_supported":
@@ -470,7 +462,7 @@ class Scorer:
             finding.confidentiality_explanation = "\n    ".join(ex) + f"\n    subtotal {conf_score} x criticality {criticality} {conf_multiplier} = {finding.confidentiality_score}"
 
         if finding.obsolete_tls_only:
-            finding.chain_classification = Classification.REVIEW
+            finding.chain_classification = engine.unknown_class
             finding.chain_classification_reason = f"obsolete_tls ({finding.max_supported_tls})"
             obsolete_penalty = auth_weights.get("obsolete_tls_penalty", 40)
             finding.authentication_score = min(auth_weights["cap"], int(obsolete_penalty * auth_multiplier))
@@ -491,19 +483,20 @@ class Scorer:
             else:
                 if "incomplete_chain" not in finding.validation_failures:
                     finding.validation_failures.append("incomplete_chain")
-            finding.chain_classification = Classification.REVIEW
+            finding.chain_classification = engine.unknown_class
             finding.chain_classification_reason = "Single certificate; chain not established"
 
         auth_score = 0
         weakest_signature: CertificateData | None = None
-        weakest_signature_class = Classification.APPROVED
-        worst_chain_class = Classification.APPROVED
+        weakest_signature_class = engine.best_class
+        worst_chain_class = engine.best_class
         reason_tag = "standard"
         auth_explanation = []
-        hash_classes = engine.rules.get("hashes", {})
-        approved_hashes = [h.lower() for h in hash_classes.get("APPROVED", [])]
-        transitional_hashes = [h.lower() for h in hash_classes.get("NOT_APPROVED_AFTER_2030", [])]
-        failed_hashes = [h.lower() for h in hash_classes.get("NOT_APPROVED", [])]
+        class_of_hash = {
+            str(name).lower(): classification
+            for classification, names in engine.rules.get("hashes", {}).items()
+            for name in names or []
+        }
         chain_hashes: list[str] = []
         for index, fingerprint in enumerate(finding.certificate_fingerprints):
             cert = certs_map.get(fingerprint)
@@ -511,7 +504,7 @@ class Scorer:
                 continue
 
             signature_class = engine.certificate_signature_class(cert)
-            if weakest_signature is None or self.SEVERITY[signature_class] > self.SEVERITY[weakest_signature_class]:
+            if weakest_signature is None or engine.severity(signature_class) > engine.severity(weakest_signature_class):
                 weakest_signature = cert
                 weakest_signature_class = signature_class
             if cert.sig_hash:
@@ -521,13 +514,13 @@ class Scorer:
             if (
                 index > 0
                 and len(finding.certificate_fingerprints) > 1
-                and self.SEVERITY[signature_class] > self.SEVERITY[worst_chain_class]
+                and engine.severity(signature_class) > engine.severity(worst_chain_class)
             ):
                 worst_chain_class = signature_class
                 reason_tag = f"{cert.sig_algo} intermediate: {cert.subject_cn or 'Unknown'}"
         if weakest_signature is not None:
-            signature_points = auth_weights["signature_algorithm"][weakest_signature_class.value]
-            if weakest_signature_class == Classification.NOT_APPROVED and not any(
+            signature_points = auth_weights["signature_algorithm"][weakest_signature_class]
+            if engine.is_not_accepted(weakest_signature_class) and not any(
                 item.startswith("signature_not_approved") for item in finding.rule_findings
             ):
                 # SHA-1, MD5, DSA and the like, anywhere in the chain. Scored already; named
@@ -537,17 +530,17 @@ class Scorer:
             auth_explanation.append(
                 f"weakest signature in chain: {weakest_signature.sig_algo} on "
                 f"{weakest_signature.subject_cn or 'Unknown'} -> "
-                f"{weakest_signature_class.value} (+{signature_points})"
+                f"{weakest_signature_class} (+{signature_points})"
             )
 
-        if any(hash_name in failed_hashes for hash_name in chain_hashes):
-            auth_score += auth_weights["hashes"]["NOT_APPROVED"]
-            auth_explanation.append(f"worst hash in chain: NOT_APPROVED (+{auth_weights['hashes']['NOT_APPROVED']})")
-        elif any(hash_name in transitional_hashes for hash_name in chain_hashes):
-            auth_score += auth_weights["hashes"]["NOT_APPROVED_AFTER_2030"]
-            auth_explanation.append(f"worst hash in chain: NOT_APPROVED_AFTER_2030 (+{auth_weights['hashes']['NOT_APPROVED_AFTER_2030']})")
-        elif any(hash_name in approved_hashes for hash_name in chain_hashes):
-            auth_explanation.append("worst hash in chain: APPROVED (+0)")
+        # The worst hash anywhere in the chain, counted once. A hash the profile does not
+        # list is not charged here; the signature classification already covers it.
+        hash_classes = [class_of_hash[name] for name in chain_hashes if name in class_of_hash]
+        if hash_classes:
+            worst_hash = max(hash_classes, key=engine.severity)
+            hash_points = auth_weights["hashes"][worst_hash]
+            auth_score += hash_points
+            auth_explanation.append(f"worst hash in chain: {worst_hash} (+{hash_points})")
 
         leaf_cert = certs_map.get(finding.certificate_fingerprints[0])
         if leaf_cert and leaf_cert.not_after:

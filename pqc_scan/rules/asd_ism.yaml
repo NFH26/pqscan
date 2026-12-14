@@ -5,13 +5,8 @@
 # Every classification below cites the control or the section that sets it.
 # Do not change a classification without quoting the ISM text that supports it.
 #
-# Classification meanings used by this tool:
-#   APPROVED                 ASD-approved and expected to remain so past 2030.
-#   TRANSITIONAL             Approved today, but the ISM says it is not approved beyond 2030,
-#                            or the ISM does not recommend the construction.
-#   NOT_APPROVED_AFTER_2030  Approved today, explicitly retired at the end of 2030.
-#   REVIEW                   Not addressed by the ISM; a human must decide.
-#   NOT_APPROVED             Not an ASD-approved algorithm, or prohibited by a control.
+# The classifications this profile sorts algorithms into are declared in the
+# `classifications` block below, with what each one means.
 
 profile:
   spec: "1"                 # the version of docs/profile-spec.md this file follows
@@ -49,6 +44,23 @@ profile:
     # depends on it. The two below are compared with certificate expiry dates.
     migration_started_by: "2028-01-01"
     transition_complete_by: "2031-01-01"
+
+# ---------------------------------------------------------------------------
+# Classifications
+# ---------------------------------------------------------------------------
+# The names every table in this file sorts algorithms into, best first. The order is the
+# severity order. The engine uses the order and the two roles, never the spelling:
+#   role "unknown"       what an algorithm gets when this file does not list it
+#   role "not_accepted"  a breach today
+classifications:
+  - name: "APPROVED"                  # ASD-approved and expected to remain so past 2030
+  - name: "TRANSITIONAL"              # approved today, but not beyond 2030, or a construction
+                                      # the ISM does not recommend
+  - name: "REVIEW"                    # not addressed by the ISM; a human must decide
+    role: "unknown"
+  - name: "NOT_APPROVED_AFTER_2030"   # approved today, explicitly retired at the end of 2030
+  - name: "NOT_APPROVED"              # not an ASD-approved algorithm, or prohibited by a control
+    role: "not_accepted"
 
 # ---------------------------------------------------------------------------
 # Key exchange / key establishment groups
@@ -97,11 +109,42 @@ key_exchange_groups:
 # Group spellings, TLS codepoints and the default client offer are facts about the wire,
 # not ISM positions. They live in common.yaml, shared by every profile.
 
-# Reported per host as pq_readiness, derived from the best group the host will negotiate.
+# ---------------------------------------------------------------------------
+# Post-quantum readiness
+# ---------------------------------------------------------------------------
+# The states a key exchange can be in, best first, reported per host as pq_readiness. A key
+# exchange gets the state whose `from` list holds its classification. These names appear in
+# every output, so they are the ISM's view: pure ML-KEM-1024 is the end state, a hybrid is a
+# step on the way.
+#
+#   label, short   how the state is written in the HTML report and in the terminal
+#   tile, note     the summary tile in the HTML report
+#   tone           good | warning | critical, which sets the colour
 pq_readiness:
-  "pure_pq_approved": ["APPROVED"]
-  "hybrid_transitional": ["TRANSITIONAL"]
-  "classical_only": ["NOT_APPROVED_AFTER_2030", "NOT_APPROVED", "REVIEW"]
+  - name: "pure_pq_approved"
+    post_quantum: true
+    from: ["APPROVED"]
+    label: "Post-quantum"
+    short: "PQ"
+    tone: "good"
+    tile: "Post-quantum today"
+    note: "negotiating a pure approved group"
+  - name: "hybrid_transitional"
+    post_quantum: true
+    from: ["TRANSITIONAL"]
+    label: "Hybrid (transitional)"
+    short: "HYBRID"
+    tone: "warning"
+    tile: "Hybrid, transitional"
+    note: "approved now, not beyond 2030"
+  - name: "classical_only"
+    post_quantum: false
+    from: ["NOT_APPROVED_AFTER_2030", "NOT_APPROVED", "REVIEW"]
+    label: "Classical only"
+    short: "CLASSICAL"
+    tone: "critical"
+    tile: "Classical only"
+    note: "no post-quantum key exchange"
 
 # ---------------------------------------------------------------------------
 # Public key algorithms (certificate subject public keys)
@@ -607,6 +650,15 @@ ipsec:
     "NOT_APPROVED_AFTER_2030": ["AUTH_HMAC_SHA2_256_128"]
     "REVIEW": []
     "NOT_APPROVED": ["AUTH_HMAC_SHA1_96", "AUTH_HMAC_MD5_96", "AUTH_AES_XCBC_96"]
+
+  # Readiness by group name. The dh_groups classifications below cannot answer it: ECP_384
+  # is TRANSITIONAL because ISM-0999 prefers it, not because it is quantum-resistant, and
+  # reading readiness off that would report a plain ECDH gateway as a hybrid. A group not
+  # named here is classical.
+  pq_readiness:
+    "ML_KEM_1024": "pure_pq_approved"
+    "ML_KEM_768": "hybrid_transitional"
+    "ML_KEM_512": "hybrid_transitional"
 
   # ISM-0999: "DH or ECDH is used for key establishment ... preferably 384-bit random ECP
   # group, 3072-bit MODP Group or 4096-bit MODP Group."

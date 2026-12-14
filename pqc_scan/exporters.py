@@ -50,6 +50,7 @@ def write_cbom_format(path: Path, findings, certificates, engine, metadata, repo
         rules_version=str(metadata.get("rules_version")),
         operator=str(metadata.get("operator", "unknown")),
         engagement=str(metadata.get("engagement", "unknown")),
+        engine=engine,
     ))
 
 

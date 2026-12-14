@@ -82,6 +82,133 @@ def available_profiles() -> list[str]:
     return names
 
 
+def _tables(rules: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """Every classification table in a profile, base and per level, with where it is."""
+    found: list[tuple[str, dict[str, Any]]] = []
+
+    def collect(prefix: str, block: dict[str, Any]) -> None:
+        for name in ("key_exchange_groups", "hashes"):
+            if isinstance(block.get(name), dict):
+                found.append((f"{prefix}{name}", block[name]))
+        for section, tables in (
+            ("tls", ("symmetric",)),
+            ("ssh", ("key_exchange", "host_keys", "ciphers", "macs")),
+            ("ipsec", ("encryption", "prf", "integrity", "dh_groups")),
+        ):
+            for table in tables:
+                value = (block.get(section) or {}).get(table)
+                if isinstance(value, dict):
+                    found.append((f"{prefix}{section}.{table}", value))
+
+    collect("", rules)
+    for level, overlay in (rules.get("levels") or {}).items():
+        collect(f"levels.{level}.", overlay)
+    return found
+
+
+def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[str]:
+    """What the schema cannot see: names that must agree with each other.
+
+    The schema checks shapes and types. This checks that every classification a table uses
+    was declared, every readiness state a rule names exists, and every name has its weight.
+    A name that is used but never declared would otherwise surface as a KeyError in the
+    middle of a scan, or worse, as a rule that silently never matches.
+    """
+    problems: list[str] = []
+    declared = [item["name"] for item in rules["classifications"]]
+    names = set(declared)
+    if len(names) != len(declared):
+        problems.append("classifications: a name is declared twice")
+    for item in rules["classifications"]:
+        if item.get("role") not in (None, *schema.ROLES):
+            problems.append(f"classifications.{item['name']}: role must be one of {list(schema.ROLES)}")
+    unknown = [item["name"] for item in rules["classifications"] if item.get("role") == "unknown"]
+    if len(unknown) != 1:
+        problems.append('classifications: exactly one must have role "unknown"')
+    if not declared or rules["classifications"][-1].get("role") != "not_accepted":
+        problems.append('classifications: the last (worst) one must have role "not_accepted"')
+    if declared and rules["classifications"][0].get("role"):
+        problems.append("classifications: the first (best) one cannot have a role")
+
+    states = [item["name"] for item in rules["pq_readiness"]]
+    state_names = set(states)
+    if len(state_names) != len(states):
+        problems.append("pq_readiness: a state is declared twice")
+    for item in rules["pq_readiness"]:
+        if item["name"] in schema.RESERVED_READINESS:
+            problems.append(f"pq_readiness.{item['name']}: this name is reserved for the engine")
+        if item["tone"] not in schema.TONES:
+            problems.append(f"pq_readiness.{item['name']}: tone must be one of {list(schema.TONES)}")
+        for source in item["from"]:
+            if source not in names:
+                problems.append(f"pq_readiness.{item['name']}.from: {source!r} is not a declared classification")
+    if sum(not item["post_quantum"] for item in rules["pq_readiness"]) != 1:
+        problems.append("pq_readiness: exactly one state must have post_quantum: false")
+    for name in declared:
+        owners = [item["name"] for item in rules["pq_readiness"] if name in item["from"]]
+        if len(owners) != 1:
+            problems.append(
+                f"pq_readiness: classification {name!r} must be in exactly one state's `from` list, "
+                f"found in {len(owners)}"
+            )
+
+    for where, table in _tables(rules):
+        allowed = names | ({schema.NO_ENCRYPTION} if where.endswith("tls.symmetric") else set())
+        for bucket in sorted(set(table) - allowed):
+            problems.append(f"{where}: {bucket!r} is not a declared classification")
+
+    def classified(where: str, value: str) -> None:
+        if value not in names:
+            problems.append(f"{where}: {value!r} is not a declared classification")
+
+    for prefix, block in [("", rules), *((f"levels.{k}.", v) for k, v in (rules.get("levels") or {}).items())]:
+        for algorithm, value in (block.get("public_key_algorithms") or {}).items():
+            classified(f"{prefix}public_key_algorithms.{algorithm}", value)
+        for index, entry in enumerate(block.get("signature_patterns") or []):
+            classified(f"{prefix}signature_patterns[{index}]", entry["classification"])
+        for group, state in ((block.get("ipsec") or {}).get("pq_readiness") or {}).items():
+            if state not in state_names:
+                problems.append(f"{prefix}ipsec.pq_readiness.{group}: {state!r} is not a declared readiness state")
+
+    for state in sorted(set(rules["remediation"]["readiness"]) - state_names):
+        problems.append(f"remediation.readiness.{state}: not a declared readiness state")
+
+    weights = [("confidentiality.key_exchange", scoring["confidentiality"]["key_exchange"], names),
+               ("authentication.signature_algorithm", scoring["authentication"]["signature_algorithm"], names)]
+    hash_classes = {
+        bucket for where, table in _tables(rules) if where.endswith("hashes") for bucket in table
+    }
+    weights.append(("authentication.hashes", scoring["authentication"]["hashes"], hash_classes))
+    if any(where.endswith("ipsec.encryption") for where, _ in _tables(rules)):
+        weights.append(("confidentiality.ipsec_encryption",
+                        scoring["confidentiality"].get("ipsec_encryption") or {}, names))
+    for where, table, needed in weights:
+        for missing in sorted(needed - set(table)):
+            problems.append(f"scoring {where}: no weight for {missing!r}")
+        for extra in sorted(set(table) - names):
+            problems.append(f"scoring {where}: {extra!r} is not a declared classification")
+
+    # A cipher outside the best classification is a finding named after its classification,
+    # and a finding that is scored needs its weight.
+    protocol_weights = scoring["confidentiality"]["protocol"]
+    for where, table in _tables(rules):
+        if not where.endswith("tls.symmetric"):
+            continue
+        for bucket in table:
+            key = f"symmetric_{bucket.lower()}"
+            if bucket not in (declared[0], schema.NO_ENCRYPTION) and bucket in names and key not in protocol_weights:
+                problems.append(f"scoring confidentiality.protocol: no weight for {key!r}, which {where} can raise")
+
+    levels = scoring["readiness_band"]["levels"]
+    if sorted(levels) != [0, 1, 2, 3, 4, 5]:
+        problems.append("scoring readiness_band.levels: must be exactly 0 to 5")
+    for band, rule in levels.items():
+        for state in rule.get("requires_readiness") or []:
+            if state not in state_names:
+                problems.append(f"scoring readiness_band.levels.{band}: {state!r} is not a declared readiness state")
+    return problems
+
+
 def load_profile(name: str) -> tuple[dict[str, Any], dict[str, Any]]:
     """A profile's rules and its scoring weights, both checked."""
     rules = read_checked(RULES_DIR / f"{name}.yaml", "PROFILE")
@@ -92,6 +219,10 @@ def load_profile(name: str) -> tuple[dict[str, Any], dict[str, Any]]:
             f"{', '.join(schema.SPEC_VERSIONS)}"
         )
     scoring = read_checked(companion_path(rules["profile"], "scoring"), "SCORING")
+    problems = _semantic_problems(rules, scoring)
+    if problems:
+        more = f" (and {len(problems) - 5} more)" if len(problems) > 5 else ""
+        raise ProfileError(f"profile '{name}' cannot be loaded: {'; '.join(problems[:5])}{more}")
     return rules, scoring
 
 
@@ -142,6 +273,11 @@ def tls_group_codepoints() -> dict[str, int]:
 def default_client_groups() -> list[str]:
     """The groups a real client offers, in its order."""
     return [str(name) for name in common()["default_client_groups"]]
+
+
+def post_quantum_signature_keys() -> set[str]:
+    """Certificate key types that are post-quantum signature algorithms, in upper case."""
+    return {str(name).upper() for name in common()["post_quantum_signature_keys"]}
 
 
 def is_post_quantum(name: str | None) -> bool:

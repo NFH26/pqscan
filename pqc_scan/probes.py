@@ -24,30 +24,17 @@ from typing import Any, cast
 from pqc_scan.collectors import NativeTLSCollector
 from pqc_scan.domain_probe import probe_domain
 from pqc_scan.ike_probe import probe_ike
-from pqc_scan.models import CertificateData, Classification, HostFinding, Target
+from pqc_scan.models import CertificateData, HostFinding, Target
 from pqc_scan.parsers import RuleEngine, parse_certificate_pem
 from pqc_scan.ssh_probe import probe_ssh
 from pqc_scan.tls_probe import enumerate_cipher_suites
 
-# Worst wins when summarising a list of algorithms.
-SEVERITY = {
-    Classification.APPROVED: 0,
-    Classification.TRANSITIONAL: 1,
-    Classification.REVIEW: 2,
-    Classification.NOT_APPROVED_AFTER_2030: 3,
-    Classification.NOT_APPROVED: 4,
-}
-
-
-# Ranked from the rule profile rather than a hardcoded list, so a group added to the YAML is
-# ordered correctly without a code change.
-_GROUP_RANK = {
-    "APPROVED": 0, "TRANSITIONAL": 1, "NOT_APPROVED_AFTER_2030": 2, "REVIEW": 3, "NOT_APPROVED": 4,
-}
-
 
 def best_supported_group(groups: list[str], engine: RuleEngine) -> str | None:
-    """Strongest group the endpoint will accept, by ISM classification.
+    """Strongest group the endpoint will accept, as the rule profile ranks them.
+
+    Ranked by the profile's own order of classifications, so a group added to the YAML, or a
+    standard that orders things differently, needs no code change.
 
     This lives with the probe, not in the scan loop. It is derived from what the probe
     observed, so computing it in the CLI meant every other caller - the library API, the
@@ -58,7 +45,7 @@ def best_supported_group(groups: list[str], engine: RuleEngine) -> str | None:
         return None
     return min(
         groups,
-        key=lambda name: (_GROUP_RANK.get(engine.classify_key_exchange(name).value, 9), name),
+        key=lambda name: (engine.preference(engine.classify_key_exchange(name)), name),
     )
 
 
@@ -87,7 +74,7 @@ def _best(entries: list[dict], engine: RuleEngine) -> str | None:
     """Strongest algorithm in a role, by classification."""
     if not entries:
         return None
-    return min(entries, key=lambda item: SEVERITY[Classification(item["classification"])])["name"]
+    return min(entries, key=lambda item: engine.severity(item["classification"]))["name"]
 
 
 async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
@@ -170,7 +157,7 @@ async def probe_ssh_target(target: Target, context: ProbeContext) -> HostFinding
         return [
             {
                 "name": name,
-                "classification": engine.classify_ssh(category, name).value,
+                "classification": engine.classify_ssh(category, name),
                 # SSH servers advertise everything they accept, so each entry is "offered".
                 # The client chooses, which is why offering a weak algorithm is itself a
                 # finding under ISM-0471 rather than only a risk when it is selected.
@@ -224,7 +211,7 @@ async def probe_ipsec(target: Target, context: ProbeContext) -> HostFinding:
             return []
         return [{
             "name": name,
-            "classification": engine.classify_ipsec(category, name).value,
+            "classification": engine.classify_ipsec(category, name),
             # Unlike SSH, IKEv2 returns the ONE proposal the responder chose, so every
             # transform here is actually in use rather than merely offered.
             "in_use": True,
