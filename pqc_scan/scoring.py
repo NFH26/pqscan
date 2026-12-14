@@ -543,13 +543,11 @@ class Scorer:
             auth_explanation.append(f"worst hash in chain: {worst_hash} (+{hash_points})")
 
         leaf_cert = certs_map.get(finding.certificate_fingerprints[0])
-        if leaf_cert and leaf_cert.not_after:
-            if leaf_cert.not_after > engine.deadline_complete:
-                auth_score += auth_weights["not_after_2030"]
-                auth_explanation.append(f"notAfter > 2030 (+{auth_weights['not_after_2030']})")
-            elif leaf_cert.not_after > engine.deadline_started:
-                auth_score += auth_weights["not_after_2028"]
-                auth_explanation.append(f"notAfter > 2028 (+{auth_weights['not_after_2028']})")
+        outlived = engine.outlived_milestone(leaf_cert.not_after) if leaf_cert else None
+        if outlived:
+            charge = auth_weights["certificate_outlives"][outlived]
+            auth_score += charge["points"]
+            auth_explanation.append(f"{charge['label']} (+{charge['points']})")
 
         if len(finding.certificate_fingerprints) > 1:
             finding.chain_classification = worst_chain_class

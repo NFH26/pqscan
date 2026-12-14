@@ -41,9 +41,10 @@ profile:
     # most organisations are about to miss: a refined transition plan by the end of 2026.
     # https://www.cyber.gov.au/business-government/secure-design/planning-for-post-quantum-cryptography
     # The first date (plan refined by 1 Jan 2027) is not a key here: nothing a scan observes
-    # depends on it. The two below are compared with certificate expiry dates.
-    migration_started_by: "2028-01-01"
-    transition_complete_by: "2031-01-01"
+    # depends on it. The two below are compared with certificate expiry dates, and each has
+    # its weight under certificate_outlives in the scoring file.
+    "migration_started_by": "2028-01-01"
+    "transition_complete_by": "2031-01-01"
 
 # ---------------------------------------------------------------------------
 # Classifications

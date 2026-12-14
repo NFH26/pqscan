@@ -37,8 +37,6 @@ class RuleEngine:
         # Weights and band rules belong to the profile too: a second standard weighs things
         # differently, so each profile names its own scoring file.
         data, self.scoring = profile.load_profile(profile_name)
-        if "milestones" not in data["profile"]:
-            raise KeyError("Missing 'profile.milestones' in rules")
 
         self.profile_name = data["profile"]["name"]
         self.rules = data
@@ -83,11 +81,16 @@ class RuleEngine:
             )
         # " (" followed by one of this standard's references: where a label's citation starts.
         self._reference_cut = re.compile(r" \((?=" + profile.reference_list(data["profile"])[0].pattern + ")")
-        milestones = data['profile']['milestones']
-        start_date = milestones.get('migration_started_by') or milestones.get('transitional_deadline') or "2028-01-01"
-        comp_date = milestones.get('transition_complete_by') or milestones.get('transitional_deadline') or "2030-01-01"
-        self.deadline_started = datetime.datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=datetime.UTC)
-        self.deadline_complete = datetime.datetime.strptime(comp_date, "%Y-%m-%d").replace(tzinfo=datetime.UTC)
+        # The standard's dates, latest first. Empty when it sets none: then nothing is ever
+        # charged for a certificate's expiry date. There is no default date. A standard with
+        # no deadline used to be judged against 2028 and 2030 anyway.
+        self.milestones: list[tuple[str, datetime.datetime]] = sorted(
+            (
+                (name, datetime.datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=datetime.UTC))
+                for name, value in (data["profile"].get("milestones") or {}).items()
+            ),
+            key=lambda item: item[1], reverse=True,
+        )
 
     def classify_key_exchange(self, group_name: str) -> str:
         if not group_name:
@@ -163,6 +166,16 @@ class RuleEngine:
         """
         target.classification = self.resolve_level(target.classification)
         return self.at(target.classification)
+
+    def outlived_milestone(self, not_after: datetime.datetime | None) -> str | None:
+        """The latest milestone a certificate is still valid after, or None.
+
+        Only the latest counts: a certificate valid past the final date is also valid past
+        every earlier one, and charging each would count one fact several times.
+        """
+        if not_after is None:
+            return None
+        return next((name for name, date in self.milestones if not_after > date), None)
 
     def severity(self, classification: str | None) -> int:
         """How bad a classification is: 0 for the best, rising. A name the profile never

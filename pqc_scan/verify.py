@@ -366,13 +366,9 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
             expiry = parsedate_to_datetime(not_after)
             if expiry.tzinfo is None:
                 expiry = expiry.replace(tzinfo=datetime.UTC)
-            milestones = engine.rules["profile"]["milestones"]
-            complete = datetime.datetime.strptime(milestones["transition_complete_by"], "%Y-%m-%d").replace(tzinfo=datetime.UTC)
-            started = datetime.datetime.strptime(milestones["migration_started_by"], "%Y-%m-%d").replace(tzinfo=datetime.UTC)
-            if expiry > complete:
-                authentication += weights["authentication"]["not_after_2030"]
-            elif expiry > started:
-                authentication += weights["authentication"]["not_after_2028"]
+            outlived = engine.outlived_milestone(expiry)
+            if outlived:
+                authentication += weights["authentication"]["certificate_outlives"][outlived]["points"]
         except (TypeError, ValueError):
             pass
     return confidentiality, min(weights["authentication"]["cap"], int(authentication * a_mult))

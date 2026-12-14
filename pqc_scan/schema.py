@@ -248,7 +248,8 @@ PROFILE = Struct(
             },
             optional={
                 "source_published": STR,
-                "milestones": Struct({"migration_started_by": STR, "transition_complete_by": STR}),
+                # Milestone name -> "YYYY-MM-DD". Left out when the standard sets no dates.
+                "milestones": Map(STR),
             },
         ),
         # The names the tables sort algorithms into, best first.
@@ -301,8 +302,8 @@ SCORING = Struct({
             "criticality_multiplier": _MULTIPLIER,
         },
         optional={
-            "not_after_2028": INT,
-            "not_after_2030": INT,
+            # Milestone name -> what a certificate that outlives it is charged.
+            "certificate_outlives": Map(Struct({"points": INT, "label": STR})),
             "classification_curve_violation": INT,
         },
     ),

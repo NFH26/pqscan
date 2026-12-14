@@ -109,7 +109,7 @@ user input or from a cache file.
 | `default_level` | yes | the level used when a target names none |
 | `files` | yes | `scoring`, and optionally `selftest` and `coverage` |
 | `references` | yes | `file`, the reference list, and `pattern`, a regular expression matching one whole reference, for example `"ISM-\\d{4}"` |
-| `milestones` | no | `migration_started_by` and `transition_complete_by`. Leave the block out when the standard sets no dates; then no certificate is charged for its expiry date (E7) |
+| `milestones` | no | named dates, `"YYYY-MM-DD"`. A certificate still valid after one is charged the weight the scoring file gives that name; only the latest one it outlives counts. Leave the block out when the standard sets no dates; then nothing is charged for an expiry date. The engine has no default dates (E7) |
 | `aliases` | no | short names `--profile` accepts (E9) |
 | `tld_hints` | no | top-level domains that suggest this profile (E9, section 8) |
 
@@ -318,7 +318,9 @@ Same three blocks as `scoring.yaml` today: `confidentiality`, `authentication`,
 - `confidentiality.ipsec_encryption` gives a weight per classification for the IKEv2
   encryption transform. Needed when the profile has an `ipsec.encryption` table.
 - Bands come from evidence, never from the weighted score.
-- Milestone weights are needed only when `profile.milestones` exists.
+- `authentication.certificate_outlives` has one entry per milestone in the profile, each
+  with `points` and the `label` shown in the explanation. A milestone without an entry, or
+  an entry without a milestone, stops the load.
 
 ## 6. Self-test cases and the golden file (E12)
 

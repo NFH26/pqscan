@@ -110,9 +110,17 @@ authentication:
   obsolete_tls_penalty: 40
 
   # A certificate whose validity runs past a milestone will still be in service when
-  # the algorithm behind it stops being approved.
-  not_after_2028: 10
-  not_after_2030: 20
+  # the algorithm behind it stops being approved. One entry per date in the profile's
+  # `milestones` block. Only the latest milestone a certificate outlives is charged.
+  #   points   added to the authentication score
+  #   label    how the line reads in the score explanation
+  certificate_outlives:
+    "migration_started_by":
+      points: 10
+      label: "notAfter > 2028"
+    "transition_complete_by":
+      points: 20
+      label: "notAfter > 2030"
 
   # Key sizes, from the key_sizes block in asd_ism.yaml.
   key_size:

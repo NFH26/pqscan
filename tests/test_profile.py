@@ -581,3 +581,72 @@ def test_a_classification_with_no_weight_stops_the_load(rules_copy):
 def test_a_band_rule_naming_an_unknown_state_stops_the_load(rules_copy):
     _rewrite(rules_copy / "scoring.yaml", 'requires_readiness: ["pure_pq_approved"]', 'requires_readiness: ["pure_pq"]')
     assert "'pure_pq' is not a declared readiness state" in _load_error(rules_copy)
+
+
+# --------------------------------------------------------------------------------------
+# Milestones are optional: a standard with no dates charges nothing for expiry dates
+# --------------------------------------------------------------------------------------
+
+def _leaf_scored(engine, not_after):
+    import datetime
+
+    from pqc_scan.models import CertificateData, HostFinding
+    from pqc_scan.scoring import Scorer
+
+    def certificate(name: str, **kwargs) -> CertificateData:
+        return CertificateData(
+            fingerprint_sha256=name, subject_cn=name, issuer="CN=CA", pub_key_algo="RSA",
+            pub_key_size=3072, sig_algo="sha384WithRSAEncryption", sig_hash="sha384",
+            sig_classification=engine.classify_signature("sha384WithRSAEncryption"), **kwargs,
+        )
+
+    leaf = certificate("leaf", not_after=datetime.datetime(not_after, 6, 1, tzinfo=datetime.UTC))
+    finding = HostFinding(
+        target=Target(hostname="leaf"), tls_version="TLSv1.3", cipher_suite="TLS_AES_256_GCM_SHA384",
+        negotiated_group="x25519", pq_status="not_supported", certificate_fingerprints=["leaf", "ca"],
+    )
+    Scorer(engine).calculate_scores(finding, {"leaf": leaf, "ca": certificate("ca", is_ca=True)}, engine)
+    return finding
+
+
+def test_the_ism_charges_only_the_latest_milestone_a_certificate_outlives():
+    engine = RuleEngine("asd_ism")
+    assert [name for name, _ in engine.milestones] == ["transition_complete_by", "migration_started_by"]
+    before, between, after = (_leaf_scored(engine, year) for year in (2027, 2029, 2032))
+    assert "notAfter" not in before.authentication_explanation
+    assert "notAfter > 2028 (+10)" in between.authentication_explanation
+    assert "notAfter > 2030 (+20)" in after.authentication_explanation
+    assert "notAfter > 2028" not in after.authentication_explanation
+    assert (before.authentication_score, between.authentication_score, after.authentication_score) == (50, 60, 70)
+
+
+def test_a_profile_with_no_milestones_charges_nothing_for_expiry_dates(rules_copy):
+    """NCS-2 gives no dates. The engine used to fall back to 2028 and 2030 on its own."""
+    path = rules_copy / "asd_ism.yaml"
+    text = path.read_text(encoding="utf-8")
+    start = text.index("  milestones:\n")
+    end = text.index("# ---", start)
+    path.write_text(text[:start] + "\n" + text[end:], encoding="utf-8")
+    scoring = rules_copy / "scoring.yaml"
+    text = scoring.read_text(encoding="utf-8")
+    start = text.index("  certificate_outlives:\n")
+    end = text.index("\n\n", start)
+    scoring.write_text(text[:start] + text[end:], encoding="utf-8")
+
+    engine = RuleEngine("asd_ism")
+    assert engine.milestones == []
+    far_future = _leaf_scored(engine, 2040)
+    assert "notAfter" not in far_future.authentication_explanation
+    assert far_future.authentication_score == 50
+
+
+@pytest.mark.parametrize(("file", "old", "new", "expected"), [
+    ("scoring.yaml", '    "migration_started_by":\n      points: 10\n      label: "notAfter > 2028"\n', "",
+     "no entry for milestone 'migration_started_by'"),
+    ("asd_ism.yaml", '    "migration_started_by": "2028-01-01"\n', "", "the profile has no such milestone"),
+    ("asd_ism.yaml", '"transition_complete_by": "2031-01-01"', '"transition_complete_by": "end of 2030"',
+     "is not a date written YYYY-MM-DD"),
+])
+def test_a_milestone_and_its_weight_must_come_together(rules_copy, file, old, new, expected):
+    _rewrite(rules_copy / file, old, new)
+    assert expected in _load_error(rules_copy)

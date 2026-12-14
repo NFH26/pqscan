@@ -8,6 +8,7 @@ is what lets a second standard be added without touching the first.
 from __future__ import annotations
 
 import copy
+import datetime
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -198,6 +199,20 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
             key = f"symmetric_{bucket.lower()}"
             if bucket not in (declared[0], schema.NO_ENCRYPTION) and bucket in names and key not in protocol_weights:
                 problems.append(f"scoring confidentiality.protocol: no weight for {key!r}, which {where} can raise")
+
+    # Milestones and their weights go together. A date with no weight would be charged
+    # nothing; a weight with no date would never be charged. Either is a mistake.
+    dates = rules["profile"].get("milestones") or {}
+    charges = scoring["authentication"].get("certificate_outlives") or {}
+    for milestone, value in dates.items():
+        try:
+            datetime.date.fromisoformat(value)
+        except ValueError:
+            problems.append(f"profile.milestones.{milestone}: {value!r} is not a date written YYYY-MM-DD")
+    for milestone in sorted(set(dates) - set(charges)):
+        problems.append(f"scoring authentication.certificate_outlives: no entry for milestone {milestone!r}")
+    for milestone in sorted(set(charges) - set(dates)):
+        problems.append(f"scoring authentication.certificate_outlives.{milestone}: the profile has no such milestone")
 
     levels = scoring["readiness_band"]["levels"]
     if sorted(levels) != [0, 1, 2, 3, 4, 5]:
