@@ -116,6 +116,36 @@ cases:
       measured: true
       max_band: 0
 
+  # --- TLS 1.2 on finite-field DHE ----------------------------------------------------------
+  # A DHE server names no group. It sends its own prime, and the probe reads its size from
+  # ServerKeyExchange. Before that, a DHE-only host came back as not measured.
+  - name: "DHE-only host is measured by its modulus"
+    host: "dh2048.badssl.com"
+    port: 443
+    protocol: "tls"
+    expect:
+      service: "tls"
+      readiness: "classical_only"
+      measured: true
+      group_contains: "dhe-2048"
+      findings: ["tls_version_not_approved"]
+      absent: ["weak_dh_parameters", "key_exchange_not_approved"]
+      min_band: 1
+      max_band: 1
+
+  - name: "A 1024-bit DH modulus is unsafe today"
+    host: "dh1024.badssl.com"
+    port: 443
+    protocol: "tls"
+    # The TLS library refuses a prime this small, and that refusal is the finding. It
+    # refuses below 2048 bits at its security level 2, which Python sets by default.
+    expect:
+      service: "tls"
+      readiness: "classical_only"
+      measured: true
+      findings: ["weak_dh_parameters"]
+      max_band: 0
+
   # --- Certificate validation --------------------------------------------------------------
   - name: "Expired certificate is detected"
     host: "expired.badssl.com"

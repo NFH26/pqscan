@@ -134,7 +134,7 @@ cases:
 
 def test_the_ism_cases_are_the_file_the_ism_names():
     cases = load_cases("asd_ism")
-    assert len(cases) == 20
+    assert len(cases) == 22
     assert load_cases() == cases
     # A case that leaves the protocol to the scanner gives none; it is never a YAML null.
     assert sum("protocol" not in case for case in cases) == 2
@@ -143,7 +143,7 @@ def test_the_ism_cases_are_the_file_the_ism_names():
 def test_a_profile_reads_its_own_cases_and_another_profile_is_untouched(rules_copy):
     _second_profile(rules_copy, _ONE_CASE.format(host="cloudflare.com", level="TS", readiness="hybrid_transitional"))
     assert [case["name"] for case in load_cases("second")] == ["TLS hybrid"]
-    assert len(load_cases("asd_ism")) == 20
+    assert len(load_cases("asd_ism")) == 22
 
 
 def test_a_profile_that_names_no_file_has_no_live_cases(rules_copy):
