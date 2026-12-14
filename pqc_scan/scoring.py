@@ -544,7 +544,10 @@ class Scorer:
             finding.chain_classification = worst_chain_class
             finding.chain_classification_reason = reason_tag
 
-        val_failures = list(set(finding.validation_failures))
+        # Each defect once, in the order it was found. This was list(set(...)), and a set of
+        # strings has a different order on every run, so the same scan printed its
+        # explanation two ways. The score never moved; the text did.
+        val_failures = list(dict.fromkeys(finding.validation_failures))
         val_penalty = len(val_failures) * auth_weights["validation_failure_penalty"]
         capped_val = min(auth_weights["validation_failure_cap"], val_penalty)
         if capped_val > 0:

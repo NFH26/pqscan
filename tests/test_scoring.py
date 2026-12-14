@@ -410,3 +410,29 @@ def test_aes_128_is_flagged_whichever_way_the_suite_is_named(cipher):
     assert "symmetric_not_approved_after_2030" in aes128.rule_findings
     assert "symmetric_not_approved_after_2030" not in aes256.rule_findings
     assert aes128.confidentiality_score == aes256.confidentiality_score + 10
+
+
+def test_validation_failures_are_explained_in_the_order_found(dummy_engine):
+    """The explanation must read the same on every run.
+
+    The failures went through a set, and a set of strings is ordered by a hash that changes
+    from one run to the next. The score was stable but its explanation was not, so two reports
+    of the same scan could differ. Six names in a fixed order: a set would have to land on
+    this one order out of 720 to pass by luck.
+    """
+    order = ["untrusted_root", "expired", "hostname_mismatch", "not_yet_valid",
+             "incomplete_chain_or_unknown_issuer", "strict_verify_error:x"]
+    leaf = CertificateData(
+        fingerprint_sha256="leaf", subject_cn="leaf.local", issuer="CN=CA",
+        pub_key_algo="RSA", pub_key_size=3072, sig_algo="sha384WithRSAEncryption",
+        sig_hash="sha384", sig_classification=Classification.NOT_APPROVED_AFTER_2030,
+    )
+    issuer = leaf.model_copy(update={"fingerprint_sha256": "ca", "subject_cn": "CA", "is_ca": True})
+    finding = HostFinding(
+        target=Target(hostname="leaf.local"), tls_version="TLSv1.3",
+        cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="x25519",
+        pq_status="not_supported", certificate_fingerprints=["leaf", "ca"],
+        validation_failures=[*order, "expired"],
+    )
+    Scorer().calculate_scores(finding, {"leaf": leaf, "ca": issuer}, dummy_engine)
+    assert f"validation failures {order} (+60)" in finding.authentication_explanation
