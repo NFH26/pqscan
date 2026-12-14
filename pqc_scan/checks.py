@@ -54,6 +54,8 @@ def _rule_files(name: str) -> list[tuple[Path, str]]:
         (rule_files.RULES_DIR / f"{name}.yaml", "PROFILE"),
         (rule_files.companion_path(block, "scoring"), "SCORING"),
     ]
+    if (block.get("files") or {}).get("selftest"):
+        files.append((rule_files.companion_path(block, "selftest"), "SELFTEST"))
     return files
 
 
@@ -63,10 +65,7 @@ def _cited_references(name: str, pattern: re.Pattern[str]) -> set[str]:
     The profile's own files, the shared rule files, and the code. A reference in a comment
     counts: a reader takes it as a citation whether or not a program reads it.
     """
-    block = RuleEngine(name).rules["profile"]
     paths = [path for path, _ in _rule_files(name)]
-    if (block.get("files") or {}).get("selftest"):
-        paths.append(rule_files.companion_path(block, "selftest"))
     paths += [rule_files.RULES_DIR / "common.yaml", rule_files.RULES_DIR / "port_map.yaml"]
     paths += sorted(Path(__file__).resolve().parent.glob("*.py"))
     found: set[str] = set()
@@ -177,6 +176,43 @@ def check_classification_tables(name: str) -> CheckResult:
                     problems.append(f"{where}: {entry!r} in both {seen[key]} and {bucket}")
                 seen[key] = bucket
     return _result("rules", "classification tables are well formed", problems)
+
+
+def check_selftest_cases(name: str) -> CheckResult:
+    """A profile's live cases stay inside the shared host list and expect things that exist.
+
+    rules/selftest.yaml is the full list of hosts PQScan contacts on its own. A new profile
+    may ask different questions of those hosts; it may not add hosts. And an expectation
+    that names a readiness state or a level the profile does not have could never be met.
+    """
+    from pqc_scan.selftest import SHARED_HOSTS_FILE, allowed_endpoints, load_cases
+
+    engine = RuleEngine(name)
+    cases = load_cases(name)
+    if not cases:
+        result = _result("rules", "self-test cases are valid", [])
+        result.detail = "the profile names no live cases"
+        return result
+    allowed = allowed_endpoints()
+    states = {item["name"] for item in engine.readiness_states} | set(schema.RESERVED_READINESS)
+    levels = set(engine.rules["profile"]["levels"])
+    problems: list[str] = []
+    for case in cases:
+        label = case.get("name", "?")
+        if (str(case["host"]).lower(), int(case["port"])) not in allowed:
+            problems.append(f"{label}: {case['host']}:{case['port']} is not in {SHARED_HOSTS_FILE}")
+        expect = case.get("expect") or {}
+        if "readiness" in expect and expect["readiness"] not in states:
+            problems.append(f"{label}: readiness {expect['readiness']!r} is not a state of this profile")
+        if case.get("level") is not None and case["level"] not in levels:
+            problems.append(f"{label}: level {case['level']!r} is not a level of this profile")
+        for key in ("max_band", "min_band"):
+            if key in expect and not 0 <= expect[key] <= 5:
+                problems.append(f"{label}: {key} {expect[key]} is outside 0 to 5")
+    result = _result("rules", "self-test cases are valid", problems)
+    if result.ok:
+        result.detail = f"{len(cases)} live cases, all on hosts in {SHARED_HOSTS_FILE}"
+    return result
 
 
 def check_port_map_matches_probes() -> CheckResult:
@@ -658,7 +694,7 @@ SHARED_CHECKS: list[Callable[[], Any]] = [
 PROFILE_CHECKS: list[Callable[[str], Any]] = [
     check_rule_files, check_strings_quoted, check_references, check_no_null_tokens,
     check_classification_tables, check_weights_complete, check_remediation_coverage,
-    check_coverage_doc_is_complete,
+    check_coverage_doc_is_complete, check_selftest_cases,
     check_weaker_crypto_never_scores_better, check_no_encryption_is_the_worst_case,
     check_scores_stay_in_range, check_unmeasured_is_never_compliant,
     check_pqcmm_ordering, check_band_ignores_criticality, check_every_service_scores,

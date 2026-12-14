@@ -84,6 +84,20 @@ about the wire that no standard changes: TLS group codepoints, group spellings a
 client offers. `port_map.yaml` maps ports to protocols. `selftest.yaml` holds the live test cases. Changing a position is a YAML edit and a
 test run, not a code change — which matters because the ISM is reissued quarterly.
 
+## A standard is a profile
+
+Nothing in the engine names a standard. `asd_ism.yaml` and the files it names (weights,
+reference list, self-test cases) are one **profile**; another standard is another profile in the
+same folder. A profile declares its own classification names, readiness states, levels, which
+checks run, the reference behind each finding and the report wording that belongs to it. The
+engine works from the order and role of those names, never their spelling: a test renames every
+ISM name to a made-up word and gets the same results back.
+
+[profile-spec.md](profile-spec.md) is the contract a profile follows. Rule files are checked
+against it when they load, and `pqc selftest --offline` checks every installed profile. The
+results of each profile are frozen in an offline golden file (`tools/golden.py`,
+`tests/golden/`), so a change to the engine cannot move them unnoticed.
+
 ## Design rules that are load-bearing
 
 These came from bugs, and each one has a test pinning it.
@@ -138,7 +152,10 @@ pqc_scan/
   reporters.py      terminal and HTML
   exporters.py      the format registry
   cbom.py           CycloneDX
-  checks.py         offline invariants
+  checks.py         offline invariants, run for every profile
   selftest.py       live protocol cases
-  rules/            the profile, weights, port map, control list, test cases
+  profile.py        finds, loads and checks rule files
+  schema.py         what a rule file may contain
+  selection.py      which profile a run uses, and why
+  rules/            profiles, weights, shared wire facts, port map, reference lists, test cases
 ```

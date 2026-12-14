@@ -7,9 +7,15 @@
 # Every case must be checkable without credentials, and nothing here is scanned in a way the
 # host operator would object to: these are public test endpoints or major public services.
 #
+# This file is two things. It is the ISM profile's self-test, so the expectations below are
+# the ISM's. And it is the full list of hosts PQScan contacts on its own: another profile's
+# self-test file may only use a host and port that appear here.
+#
+# A case may give `level`, the assurance level to judge it at (the profile's default otherwise).
+#
 # `expect` keys:
 #   service        which probe should have handled it (proves protocol routing and detection)
-#   readiness      pure_pq_approved | hybrid_transitional | classical_only | not_applicable
+#   readiness      one of the profile's readiness states, or not_applicable
 #   measured       true means a score must exist; a null score is a scanner failure
 #   findings       substrings that must appear in rule_findings or validation_failures
 #   absent         substrings that must NOT appear
@@ -20,212 +26,212 @@ version: 1
 cases:
   # --- TLS 1.3 with a post-quantum hybrid -----------------------------------------------
   - name: "TLS hybrid post-quantum"
-    host: cloudflare.com
+    host: "cloudflare.com"
     port: 443
-    protocol: tls
+    protocol: "tls"
     expect:
-      service: tls
-      readiness: hybrid_transitional
+      service: "tls"
+      readiness: "hybrid_transitional"
       measured: true
-      group_contains: MLKEM
+      group_contains: "MLKEM"
       min_band: 3
 
   - name: "TLS capability exceeds negotiation"
-    host: www.google.com
+    host: "www.google.com"
     port: 443
-    protocol: tls
+    protocol: "tls"
     # Google negotiates X25519MLKEM768 but also supports MLKEM1024. The capability probe is
     # the only thing that can see the stronger group, so this case proves it still runs.
     expect:
-      service: tls
-      readiness: hybrid_transitional
+      service: "tls"
+      readiness: "hybrid_transitional"
       measured: true
-      findings: [capability_exceeds_default_negotiation]
+      findings: ["capability_exceeds_default_negotiation"]
 
   # --- SSH -------------------------------------------------------------------------------
   - name: "SSH hybrid post-quantum"
-    host: gitlab.com
+    host: "gitlab.com"
     port: 22
-    protocol: ssh
+    protocol: "ssh"
     expect:
-      service: ssh
-      readiness: hybrid_transitional
+      service: "ssh"
+      readiness: "hybrid_transitional"
       measured: true
-      group_contains: mlkem
+      group_contains: "mlkem"
 
   - name: "SSH hybrid ML-KEM on github.com"
-    host: github.com
+    host: "github.com"
     port: 22
-    protocol: ssh
+    protocol: "ssh"
     # Oct 2026: github.com moved from sntrup761 (NTRU Prime, read as classical_only)
     # to mlkem768x25519-sha256. The NTRU Prime case needs a new reference host.
     expect:
-      service: ssh
-      readiness: hybrid_transitional
+      service: "ssh"
+      readiness: "hybrid_transitional"
       measured: true
-      group_contains: mlkem
+      group_contains: "mlkem"
 
   # --- Protocol auto-detection ------------------------------------------------------------
   - name: "SSH on a TLS port is detected, not failed"
-    host: ssh.github.com
+    host: "ssh.github.com"
     port: 443
-    protocol: null          # deliberately unset: the scanner must work it out
+    # No protocol on purpose: the scanner must work it out.
     expect:
-      service: ssh
-      readiness: hybrid_transitional   # Oct 2026: ssh.github.com now offers ML-KEM
+      service: "ssh"
+      readiness: "hybrid_transitional"   # Oct 2026: ssh.github.com now offers ML-KEM
       measured: true
 
   # --- Weak crypto OpenSSL will not negotiate ---------------------------------------------
   - name: "3DES-only host is measured, not unknown"
-    host: 3des.badssl.com
+    host: "3des.badssl.com"
     port: 443
-    protocol: tls
+    protocol: "tls"
     # OpenSSL 3.5 removed 3DES from its TLS cipher list, so this host is unreachable through
     # ssl.SSLContext. Only the raw ClientHello can measure it.
     expect:
-      service: tls
-      readiness: classical_only
+      service: "tls"
+      readiness: "classical_only"
       measured: true
       max_band: 0
 
   - name: "NULL cipher scores at the cap"
-    host: null.badssl.com
+    host: "null.badssl.com"
     port: 443
-    protocol: tls
+    protocol: "tls"
     # No encryption at all must never score better than weak encryption.
     expect:
-      service: tls
-      readiness: classical_only
+      service: "tls"
+      readiness: "classical_only"
       measured: true
       min_confidentiality: 100
       max_band: 0
 
   - name: "RC4-only host is measured"
-    host: rc4.badssl.com
+    host: "rc4.badssl.com"
     port: 443
-    protocol: tls
+    protocol: "tls"
     expect:
-      service: tls
-      readiness: classical_only
+      service: "tls"
+      readiness: "classical_only"
       measured: true
       max_band: 0
 
   # --- Certificate validation --------------------------------------------------------------
   - name: "Expired certificate is detected"
-    host: expired.badssl.com
+    host: "expired.badssl.com"
     port: 443
-    protocol: tls
+    protocol: "tls"
     expect:
-      service: tls
+      service: "tls"
       measured: true
-      findings: [expired]
+      findings: ["expired"]
 
   - name: "Hostname mismatch is detected"
-    host: wrong.host.badssl.com
+    host: "wrong.host.badssl.com"
     port: 443
-    protocol: tls
+    protocol: "tls"
     expect:
-      service: tls
+      service: "tls"
       measured: true
-      findings: [hostname_mismatch]
+      findings: ["hostname_mismatch"]
 
   - name: "Self-signed certificate is detected"
-    host: self-signed.badssl.com
+    host: "self-signed.badssl.com"
     port: 443
-    protocol: tls
+    protocol: "tls"
     expect:
-      service: tls
+      service: "tls"
       measured: true
-      findings: [self_signed]
+      findings: ["self_signed"]
 
   - name: "A valid certificate raises no validation failure"
-    host: cloudflare.com
+    host: "cloudflare.com"
     port: 443
-    protocol: tls
+    protocol: "tls"
     # Guards the close_notify regression: Gmail and Microsoft 365 send a session ticket
     # after close_notify, which once turned a valid certificate into a verification error.
     expect:
-      service: tls
+      service: "tls"
       measured: true
-      absent: [expired, self_signed, hostname_mismatch, strict_verify_error, untrusted_root]
+      absent: ["expired", "self_signed", "hostname_mismatch", "strict_verify_error", "untrusted_root"]
 
   # --- STARTTLS ----------------------------------------------------------------------------
   - name: "SMTP STARTTLS"
-    host: smtp.gmail.com
+    host: "smtp.gmail.com"
     port: 587
     protocol: "starttls:smtp"
     expect:
-      service: tls
-      readiness: hybrid_transitional
+      service: "tls"
+      readiness: "hybrid_transitional"
       measured: true
 
   - name: "FTPS STARTTLS with a multi-line greeting"
-    host: test.rebex.net
+    host: "test.rebex.net"
     port: 21
     protocol: "starttls:ftp"
     # Rebex indents its banner continuation lines instead of prefixing them with the reply
     # code, which used to make the greeting reader stop on the wrong line.
     expect:
-      service: tls
+      service: "tls"
       measured: true
 
   - name: "A server that refuses STARTTLS is a finding, not an error"
-    host: ftp.gnu.org
+    host: "ftp.gnu.org"
     port: 21
     protocol: "starttls:ftp"
     expect:
-      service: tls
+      service: "tls"
       measured: true
-      findings: [no_tls_offered]
+      findings: ["no_tls_offered"]
       max_band: 0
 
   # --- Implicit TLS on other ports -----------------------------------------------------------
   - name: "IMAPS on 993"
-    host: imap.gmail.com
+    host: "imap.gmail.com"
     port: 993
-    protocol: tls
+    protocol: "tls"
     expect:
-      service: tls
-      readiness: hybrid_transitional
+      service: "tls"
+      readiness: "hybrid_transitional"
       measured: true
 
   - name: "DNS over TLS (ISM-2017)"
-    host: one.one.one.one
+    host: "one.one.one.one"
     port: 853
-    protocol: null          # resolved from the port map
+    # No protocol on purpose: it is resolved from the port map.
     expect:
-      service: tls
-      readiness: hybrid_transitional
+      service: "tls"
+      readiness: "hybrid_transitional"
       measured: true
 
   # --- IPsec ----------------------------------------------------------------------------------
   - name: "IKEv2 transforms (ISM-1233, 1771, 1772, 0998, 0999)"
-    host: vpn.strongswan.org
+    host: "vpn.strongswan.org"
     port: 500
-    protocol: ipsec
+    protocol: "ipsec"
     # Needs outbound UDP 500. On a network that filters it this reports UNREACHABLE, not FAIL.
     expect:
-      service: ipsec
-      readiness: classical_only
+      service: "ipsec"
+      readiness: "classical_only"
       measured: true
-      group_contains: ECP
+      group_contains: "ECP"
 
   # --- Domain controls --------------------------------------------------------------------------
   - name: "Domain with hard-fail SPF and DMARC reject"
-    host: ato.gov.au
+    host: "ato.gov.au"
     port: 0
-    protocol: domain
+    protocol: "domain"
     # ato.gov.au publishes -all and p=reject, so neither finding may appear.
     expect:
-      service: domain
-      readiness: not_applicable
-      absent: [spf_absent, spf_not_hard_fail, dmarc_absent, dmarc_policy_not_reject]
+      service: "domain"
+      readiness: "not_applicable"
+      absent: ["spf_absent", "spf_not_hard_fail", "dmarc_absent", "dmarc_policy_not_reject"]
 
   - name: "Domain missing every email control"
-    host: badssl.com
+    host: "badssl.com"
     port: 0
-    protocol: domain
+    protocol: "domain"
     expect:
-      service: domain
-      readiness: not_applicable
-      findings: [spf_absent, dmarc_absent, mta_sts_absent]
+      service: "domain"
+      readiness: "not_applicable"
+      findings: ["spf_absent", "dmarc_absent", "mta_sts_absent"]

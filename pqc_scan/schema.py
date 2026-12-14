@@ -404,5 +404,29 @@ ROLES = ("unknown", "not_accepted")
 # encryption at all, which is scored on top of being not accepted.
 NO_ENCRYPTION = "NO_ENCRYPTION"
 
+SELFTEST = Struct({
+    "version": INT,
+    "cases": Seq(Struct(
+        required={"name": STR, "host": STR, "port": INT},
+        optional={
+            "protocol": STR,
+            "level": STR,
+            "criticality": STR,
+            "data_lifetime_years": INT,
+            "expect": Struct({}, {
+                "service": STR,
+                "readiness": STR,
+                "measured": BOOL,
+                "findings": Seq(STR),
+                "absent": Seq(STR),
+                "group_contains": STR,
+                "max_band": INT,
+                "min_band": INT,
+                "min_confidentiality": INT,
+            }),
+        },
+    )),
+})
+
 # The contract versions this engine reads. See docs/profile-spec.md.
 SPEC_VERSIONS = ("1",)

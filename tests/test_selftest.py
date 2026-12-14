@@ -1,5 +1,7 @@
 """The self-test's own logic, checked without touching the network."""
 
+import pytest
+
 from pqc_scan.models import HostFinding, Target
 from pqc_scan.selftest import FAIL, PASS, UNREACHABLE, check, load_cases
 
@@ -85,3 +87,139 @@ def test_shipped_cases_are_well_formed():
     for entry in load_cases():
         assert entry.get("name") and entry.get("host") is not None
         assert isinstance(entry.get("expect"), dict) and entry["expect"], entry["name"]
+
+
+# --------------------------------------------------------------------------------------
+# Each profile brings its own expectations, on the same hosts
+# --------------------------------------------------------------------------------------
+
+@pytest.fixture
+def rules_copy(tmp_path, monkeypatch):
+    import shutil
+
+    from pqc_scan import profile
+
+    target = tmp_path / "rules"
+    shutil.copytree(profile.RULES_DIR, target, ignore=shutil.ignore_patterns("__pycache__"))
+    monkeypatch.setattr(profile, "RULES_DIR", target)
+    profile.common.cache_clear()
+    yield target
+    profile.common.cache_clear()
+
+
+def _second_profile(rules_copy, selftest_text: str | None) -> None:
+    """A profile `second` beside the ISM, with its own self-test file or none."""
+    text = (rules_copy / "asd_ism.yaml").read_text(encoding="utf-8")
+    text = text.replace('name: "asd_ism"', 'name: "second"').replace('aliases: ["ism", "asd"]', "aliases: []")
+    if selftest_text is None:
+        text = text.replace('    selftest: "selftest.yaml"\n', "")
+    else:
+        text = text.replace('selftest: "selftest.yaml"', 'selftest: "second.selftest.yaml"')
+        (rules_copy / "second.selftest.yaml").write_text(selftest_text, encoding="utf-8")
+    (rules_copy / "second.yaml").write_text(text, encoding="utf-8")
+
+
+_ONE_CASE = """version: 1
+cases:
+  - name: "TLS hybrid"
+    host: "{host}"
+    port: 443
+    protocol: "tls"
+    level: "{level}"
+    expect:
+      service: "tls"
+      readiness: "{readiness}"
+"""
+
+
+def test_the_ism_cases_are_the_file_the_ism_names():
+    cases = load_cases("asd_ism")
+    assert len(cases) == 20
+    assert load_cases() == cases
+    # A case that leaves the protocol to the scanner gives none; it is never a YAML null.
+    assert sum("protocol" not in case for case in cases) == 2
+
+
+def test_a_profile_reads_its_own_cases_and_another_profile_is_untouched(rules_copy):
+    _second_profile(rules_copy, _ONE_CASE.format(host="cloudflare.com", level="TS", readiness="hybrid_transitional"))
+    assert [case["name"] for case in load_cases("second")] == ["TLS hybrid"]
+    assert len(load_cases("asd_ism")) == 20
+
+
+def test_a_profile_that_names_no_file_has_no_live_cases(rules_copy):
+    from pqc_scan import checks
+
+    _second_profile(rules_copy, None)
+    assert load_cases("second") == []
+    result = checks.check_selftest_cases("second")
+    assert result.ok and result.detail == "the profile names no live cases"
+
+
+@pytest.mark.parametrize(("host", "level", "readiness", "expected"), [
+    ("scanme.example.org", "TS", "hybrid_transitional", "scanme.example.org:443 is not in selftest.yaml"),
+    ("cloudflare.com", "TS", "pq_compliant", "readiness 'pq_compliant' is not a state of this profile"),
+    ("cloudflare.com", "advanced", "hybrid_transitional", "level 'advanced' is not a level of this profile"),
+])
+def test_the_offline_check_catches_a_case_that_could_never_be_right(rules_copy, host, level, readiness, expected):
+    from pqc_scan import checks
+
+    _second_profile(rules_copy, _ONE_CASE.format(host=host, level=level, readiness=readiness))
+    result = checks.check_selftest_cases("second")
+    assert not result.ok and expected in result.detail
+
+
+def test_a_case_outside_the_shared_host_list_is_never_scanned(rules_copy, monkeypatch):
+    """rules/selftest.yaml is the full list of hosts PQScan contacts on its own. A new
+    profile may ask new questions of those hosts. It may not add one."""
+    import asyncio
+
+    from pqc_scan import profile, selftest
+    from pqc_scan.parsers import RuleEngine
+
+    _second_profile(rules_copy, _ONE_CASE.format(host="scanme.example.org", level="TS", readiness="hybrid_transitional"))
+    probed = []
+
+    async def probe(target, context):
+        probed.append(target.hostname)
+        raise AssertionError("nothing may be sent")
+
+    monkeypatch.setattr(selftest, "run_probe", probe)
+    with pytest.raises(profile.ProfileError, match=r"not in selftest\.yaml: scanme\.example\.org:443"):
+        asyncio.run(selftest.run_cases_with_findings(load_cases("second"), engine=RuleEngine("second")))
+    assert probed == []
+
+
+def test_a_case_is_judged_under_its_profile_and_at_its_level(rules_copy, monkeypatch):
+    import asyncio
+
+    from pqc_scan import selftest
+    from pqc_scan.parsers import RuleEngine
+
+    _second_profile(rules_copy, _ONE_CASE.format(host="cloudflare.com", level="TS", readiness="hybrid_transitional"))
+    seen = {}
+
+    async def probe(target, context):
+        seen["level"], seen["profile"] = target.classification, context.engine.profile_name
+        return HostFinding(
+            target=target, service="tls", tls_version="TLSv1.3", cipher_suite="TLS_AES_256_GCM_SHA384",
+            negotiated_group="X25519MLKEM768", pq_status="supported",
+        )
+
+    monkeypatch.setattr(selftest, "run_probe", probe)
+    results, findings, _ = asyncio.run(
+        selftest.run_cases_with_findings(load_cases("second"), engine=RuleEngine("second"))
+    )
+    assert seen == {"level": "TS", "profile": "second"}
+    assert [item.status for item in results] == [PASS]
+    assert findings[0].target.classification == "TS"
+
+
+def test_a_null_where_a_name_belongs_is_refused_in_a_self_test_file_too(rules_copy):
+    from pqc_scan import profile
+
+    path = rules_copy / "selftest.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert text.count('    protocol: "ssh"\n') >= 1
+    path.write_text(text.replace('    protocol: "ssh"\n', "    protocol: null\n", 1), encoding="utf-8")
+    with pytest.raises(profile.ProfileError, match="expected a string, found a null"):
+        load_cases("asd_ism")

@@ -787,6 +787,9 @@ def selftest(
     offline: bool = typer.Option(
         False, "--offline", help="Only the checks that need no network (about a second)"
     ),
+    profile: Annotated[str | None, typer.Option(
+        "--profile", help="Whose live cases to run, by name or short name. The default profile's otherwise",
+    )] = None,
 ) -> None:
     """Scan every protocol against known endpoints and check the answers.
 
@@ -799,7 +802,12 @@ def selftest(
     You get the product's own output first, which is what to show someone who asks what the
     tool does, and then a verdict on whether every one of those results was correct.
     """
-    engine = RuleEngine()
+    try:
+        choice = choose_profile(profile if isinstance(profile, str) else None, [])
+        engine = RuleEngine(choice.name)
+    except (OSError, KeyError, ValueError, yaml.YAMLError) as error:
+        console.print(f"[bold red]Error: {error}[/bold red]")
+        raise typer.Exit(2) from error
     scan_time = datetime.datetime.now(datetime.UTC).isoformat()
 
     if offline:
@@ -824,7 +832,14 @@ def selftest(
         )
         raise typer.Exit(1 if failures else 0)
 
-    cases = load_cases()
+    cases = load_cases(engine.profile_name)
+    console.print(f"[dim]{choice.line()}[/dim]")
+    if not cases:
+        console.print(
+            f"[yellow]Profile {engine.profile_name} has no live self-test cases "
+            "(profile.files.selftest). Nothing was scanned.[/yellow]"
+        )
+        raise typer.Exit(0)
 
     console.print(Panel(
         "[bold]Scanning every supported protocol against endpoints with a known answer.[/bold]\n"
@@ -834,7 +849,7 @@ def selftest(
     ))
 
     results, findings, certificates = asyncio.run(
-        run_cases_with_findings(cases, timeout=timeout)
+        run_cases_with_findings(cases, timeout=timeout, engine=engine)
     )
 
     # The product's own output, for every protocol at once.

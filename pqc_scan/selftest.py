@@ -17,8 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import yaml
-
+from pqc_scan import profile as rule_files
 from pqc_scan.models import HostFinding, Target
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.probes import ProbeContext, run_probe
@@ -46,10 +45,30 @@ class CaseResult:
     detail: str = ""
 
 
-def load_cases(path: str | Path | None = None) -> list[dict[str, Any]]:
-    source = Path(path) if path else Path(__file__).resolve().parent / "rules" / "selftest.yaml"
-    with source.open() as handle:
-        return yaml.safe_load(handle).get("cases", [])
+# The one file that says which hosts PQScan contacts on its own. Every profile's cases must
+# stay inside it, so adding a profile can never add a host nobody agreed to scan.
+SHARED_HOSTS_FILE = "selftest.yaml"
+
+
+def load_cases(profile_name: str | None = None, path: str | Path | None = None) -> list[dict[str, Any]]:
+    """The live cases of one profile: the file it names in profile.files.selftest.
+
+    What a correct scanner must conclude about a host depends on the standard, so each
+    profile brings its own expectations. A profile that names no file has no live cases.
+    `path` reads one file directly, for tests.
+    """
+    if path:
+        return rule_files.read_checked(Path(path), "SELFTEST").get("cases", [])
+    block = rule_files.profile_blocks().get(profile_name or rule_files.default_profile(), {})
+    if not (block.get("files") or {}).get("selftest"):
+        return []
+    return rule_files.read_checked(rule_files.companion_path(block, "selftest"), "SELFTEST").get("cases", [])
+
+
+def allowed_endpoints() -> set[tuple[str, int]]:
+    """Every host and port a self-test may contact."""
+    shared = rule_files.read_checked(rule_files.RULES_DIR / SHARED_HOSTS_FILE, "SELFTEST")
+    return {(str(case["host"]).lower(), int(case["port"])) for case in shared.get("cases", [])}
 
 
 def _findings(finding: HostFinding) -> list[str]:
@@ -111,7 +130,8 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
 
 
 async def run_cases_with_findings(
-    cases: list[dict[str, Any]], timeout: float = 10.0, concurrency: int = 4
+    cases: list[dict[str, Any]], timeout: float = 10.0, concurrency: int = 4,
+    engine: RuleEngine | None = None,
 ) -> tuple[list[CaseResult], list[HostFinding], dict[str, Any]]:
     """Run the cases and hand back the findings as well as the verdicts.
 
@@ -119,8 +139,19 @@ async def run_cases_with_findings(
     the same reporter the real command uses, so what you see is the actual product output for
     every protocol at once, and the verdicts below it say whether that output is correct.
     """
-    engine = RuleEngine()
+    engine = engine or RuleEngine()
     scorer = Scorer(engine)
+    # A case outside the shared list is refused here as well as by the offline check: this
+    # is the last point before a packet leaves.
+    allowed = allowed_endpoints()
+    outside = [
+        f"{case['host']}:{case.get('port', 443)}" for case in cases
+        if (str(case["host"]).lower(), int(case.get("port", 443))) not in allowed
+    ]
+    if outside:
+        raise rule_files.ProfileError(
+            f"self-test cases name endpoints that are not in {SHARED_HOSTS_FILE}: {', '.join(outside)}"
+        )
     context = ProbeContext(engine=engine, timeout=timeout)
     semaphore = asyncio.Semaphore(concurrency)
     host_locks: dict[str, asyncio.Lock] = {}
@@ -132,6 +163,7 @@ async def run_cases_with_findings(
             port=case.get("port", 443),
             protocol=case.get("protocol"),
             criticality=case.get("criticality", "medium"),
+            classification=case.get("level"),
             system_name=case.get("name", "reference endpoint"),
             data_lifetime_years=case.get("data_lifetime_years", 5),
             owner="Self-test",
