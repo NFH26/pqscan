@@ -1,0 +1,375 @@
+# Profile contract
+
+Status: **draft 1, 2026-12-14, waiting for Nayef's approval.** No engine code follows this
+yet. Each part says which build step (E1 to E12, N1 to N3) makes it true.
+
+A profile is one published crypto standard, written as data. This page is the contract
+between the engine (Core) and whoever writes a profile. If a profile follows it, the engine
+needs no code change to run it.
+
+Two profiles are in view: `asd_ism` (Australian ISM, shipped) and `nca_ncs2` (Saudi NCA
+NCS-2:2026, being written). Examples below use the ISM because it exists. Nothing here is
+specific to either.
+
+## 1. What the engine promises
+
+1. **No value from a standard lives in Python.** Algorithm names, sizes, dates, weights,
+   labels and reference numbers come from the profile. Code holds only generic checks.
+2. **Missing data never shows as a pass.**
+   - A name the profile does not list gets the profile's `unknown` classification.
+   - A check that is on but could not be observed is reported as "not observed".
+   - A check that is off is listed as "not assessed under this profile".
+   - A key the engine does not read stops the load. A profile cannot claim a check that
+     never runs.
+3. **A profile never changes another profile's results.** Wire facts are shared; positions
+   are not.
+
+## 2. Files
+
+A profile named `<name>` is these files in `pqc_scan/rules/`:
+
+| File | Required | Named by | Holds |
+|---|---|---|---|
+| `<name>.yaml` | yes | the name itself | classifications, checks, references, advice, report text |
+| scoring file | yes | `profile.files.scoring` | weights and the readiness band |
+| reference list | yes | `profile.references.file` | every valid reference number, one per line |
+| self-test cases | no | `profile.files.selftest` | live cases with this profile's expected answers |
+
+Plus one page in `docs/`, named by `profile.files.coverage`: what is measured, what is not,
+and why.
+
+By convention new profiles use `<name>.scoring.yaml` and `<name>.selftest.yaml`. The ISM
+keeps its current file names (`scoring.yaml`, `ism_controls.txt`, `selftest.yaml`).
+
+Shared files, owned by Core, that no profile repeats:
+
+| File | Holds |
+|---|---|
+| `common.yaml` (new, E1) | TLS group codepoints, group spellings, the default client offer, the names that mark a group as post-quantum, the fallback profile |
+| `port_map.yaml` | port to protocol |
+| `selftest.yaml` | the only hosts a self-test may contact |
+
+**Name rule (E10).** `<name>` matches `^[a-z][a-z0-9_]{1,31}$` and equals `profile.name`. The
+engine lists `rules/` and accepts only a name it finds there. It never builds a path from
+user input or from a cache file.
+
+**Needs a codepoint or a host that is not in a shared file?** Ask in
+`docs/requests/<name>.md` (section 9). Core adds it.
+
+## 3. Writing rules
+
+- **Quote every string.** Names, labels, references, dates, versions, `"on"` and `"off"`,
+  and every mapping key that is a name. Numbers and `true`/`false` stay bare.
+- **The loader checks every type.** A bare `null`, `no`, `on`, `1.2` or `2.0` where a name
+  belongs stops the load with the path of the bad value. (A bare `null` once switched off
+  the no-encryption check without any error.)
+- **Unknown keys stop the load.** So does a check id the engine does not know.
+- **Every position cites its source.** A classification, check or weight that comes from the
+  standard carries the reference in a comment or in `controls`.
+- **Mark doubt.** Put `verify:` in the comment of any entry that is a reading of unclear
+  text. `pqc selftest --offline` counts them so they are not forgotten.
+- **Honest provenance.** `last_reviewed` is the day a person checked the file against the
+  source. No made-up dates or versions.
+- **Wording.** Say "meets the items this tool can observe", never "compliant".
+
+## 4. The profile file
+
+| Block | Required | Purpose |
+|---|---|---|
+| `profile` | yes | identity, source, levels, companion files |
+| `classifications` | yes | the names this standard sorts algorithms into |
+| `pq_readiness` | yes | the post-quantum states a key exchange can be in |
+| `key_exchange_groups` | yes | TLS groups by classification |
+| `public_key_algorithms` | yes | certificate key types by classification |
+| `signature_patterns` | yes | ordered patterns for certificate signatures |
+| `hashes` | yes | hash functions by classification |
+| `checks` | yes | which checks run |
+| `controls` | yes | the reference behind each finding |
+| `remediation` | yes | what to do about each finding |
+| `text` | yes | report wording that belongs to the standard |
+| `key_sizes` | if `certificate.key_size` is on | minimum and preferred key sizes |
+| `certificates` | if `certificate.validity` is on | lifetime limits by certificate role |
+| `tls`, `ssh`, `ipsec`, `domain` | if any check of that protocol is on | protocol tables and parameters |
+| `levels` | no | changes that apply at one assurance level |
+| `not_observable` | no | requirements a scan cannot see, and why |
+
+### 4.1 `profile`
+
+| Key | Required | Meaning |
+|---|---|---|
+| `spec` | yes | version of this contract the file follows. `"1"` |
+| `name` | yes | equals the file name |
+| `title` | yes | short name for reports, for example `"ASD ISM"` |
+| `rules_version` | yes | version of this rule file |
+| `source_document`, `source_url` | yes | what was read, and where |
+| `last_reviewed` | yes | `"YYYY-MM-DD"` |
+| `levels` | yes | every assurance level a target may have, for example `["NC", "OS", "P", "S", "TS"]` or `["basic", "advanced"]` |
+| `default_level` | yes | the level used when a target names none |
+| `files` | yes | `scoring`, and optionally `selftest` and `coverage` |
+| `references` | yes | `file`, the reference list, and `pattern`, a regular expression matching one whole reference, for example `"ISM-\\d{4}"` |
+| `milestones` | no | `migration_started_by` and `transition_complete_by`. Leave the block out when the standard sets no dates; then no certificate is charged for its expiry date (E7) |
+| `aliases` | no | short names `--profile` accepts (E9) |
+| `tld_hints` | no | top-level domains that suggest this profile (E9, section 8) |
+
+A reference pattern must be specific. A bare section number such as `\d-\d+` also matches
+`sha2-256`, so write references with a prefix the pattern can anchor on.
+
+### 4.2 `classifications` and `pq_readiness` (E6)
+
+This is the part that depends on decision (a) in section 10. What follows is the
+recommended design: **the names are data, and the ISM keeps its names.**
+
+```yaml
+classifications:              # best first; this order is the severity order
+  - name: "APPROVED"
+  - name: "TRANSITIONAL"
+  - name: "REVIEW"
+    role: "unknown"           # what an unlisted name gets
+  - name: "NOT_APPROVED_AFTER_2030"
+  - name: "NOT_APPROVED"
+    role: "not_accepted"      # a breach today
+
+pq_readiness:                 # best first; label, short and note left out of this example
+  - name: "pure_pq_approved"
+    post_quantum: true
+    from: ["APPROVED"]
+  - name: "hybrid_transitional"
+    post_quantum: true
+    from: ["TRANSITIONAL"]
+  - name: "classical_only"
+    post_quantum: false
+    from: ["NOT_APPROVED_AFTER_2030", "NOT_APPROVED", "REVIEW"]
+```
+
+- The engine uses the **order** and the **roles**, never the spelling. Exactly one
+  classification has `role: "unknown"`. At least one has `role: "not_accepted"`. Exactly one
+  readiness state has `post_quantum: false`.
+- Each name needs a `label` for reports. Readiness states also need `short` and `note`.
+- A key exchange gets the readiness state whose `from` list holds its classification. Where a
+  table's classifications do not line up with post-quantum (ISM IPsec, where a preferred
+  classical group sits above the others), the protocol block gives the state by name:
+  `ipsec.pq_readiness: {"ML_KEM_1024": "pure_pq_approved", ...}`. A group not named there
+  gets the `post_quantum: false` state.
+- `unknown` and `not_applicable` are reserved readiness values the engine sets itself.
+- These names appear as they are written in JSON, CSV, SARIF and explanations.
+
+### 4.3 Algorithm tables
+
+Every table has the same shape: classification name, then a list of algorithm names.
+An algorithm appears in one list only. An empty list is written `[]`.
+
+| Table | Names are | Notes |
+|---|---|---|
+| `key_exchange_groups` | TLS group names from `common.yaml` | the capability probe tries only the groups listed here, in `common.yaml` order. The default handshake always offers what a real client offers, whatever the profile (E1) |
+| `public_key_algorithms` | key type, mapped to one classification | |
+| `signature_patterns` | ordered list of `pattern` and `classification` | first match wins, so `ml-dsa` goes before `dsa` |
+| `hashes` | hash names | |
+| `tls.symmetric` | substrings of a cipher suite name | a suite in the first classification is clean; any other gives the finding `symmetric_<classification in lower case>` |
+| `ssh.key_exchange`, `ssh.host_keys`, `ssh.ciphers`, `ssh.macs` | names as sent in KEXINIT | `ssh.ignore` lists signalling entries |
+| `ipsec.encryption`, `ipsec.prf`, `ipsec.integrity`, `ipsec.dh_groups` | IKEv2 transform names | |
+
+### 4.4 `levels` (E5)
+
+A level is a named set of replacements. The rules for a target are the base profile with that
+level's tables put in place of the base ones.
+
+```yaml
+levels:
+  "TS":
+    key_sizes:
+      "ECDSA": {minimum_bits: 224, preferred_curve: "secp384r1", allowed_curves: ["secp384r1", "p-521"]}
+```
+
+- A level replaces **whole tables**, never single entries. The unit is a top-level block,
+  or one key down inside `tls`, `ssh`, `ipsec`, `certificates` and `key_sizes`.
+- A level with nothing to change is left out. It still has to be in `profile.levels`.
+- A target's level comes from the host file (`classification` column, or `level`), then
+  `--level`, then `profile.default_level`. A level the profile does not list is an error.
+- In JSON the level stays in `target.classification`, so ISM output does not change.
+
+### 4.5 `checks` (E11)
+
+```yaml
+checks:
+  "tls.version": "on"
+  "domain.spf": "off"
+```
+
+A check that is `"on"` must have its parameters and its weight, or the load stops. A check
+left out is `"off"`. Reports list the checks that are off.
+
+| Check | Findings | Parameters | Step |
+|---|---|---|---|
+| `tls.version` | `tls_version_not_approved` | `tls.approved_versions` | exists |
+| `tls.cipher_family` | `cipher_not_aes_gcm` | `tls.required_cipher_family` | exists, wired to the profile in E11 |
+| `tls.cipher_suites` | `cipher_suite_not_accepted` | `tls.cipher_suites`: TLS version, then the exact IANA suite names | N1 |
+| `tls.symmetric` | `symmetric_<classification>`, `no_encryption` | `tls.symmetric` | exists |
+| `tls.forward_secrecy` | `no_forward_secrecy`, `static_rsa_key_transport_accepted` | none | exists |
+| `tls.accepted_suites` | `unapproved_cipher_accepted` | `tls.symmetric` or `tls.cipher_suites` | exists (`--deep`) |
+| `tls.capability` | `capability_exceeds_default_negotiation` | none | exists |
+| `certificate.key_size` | `key_size_below_minimum`, `key_size_below_preferred`, `curve_below_preferred`, `classification_curve_violation` | `key_sizes` | exists; by role in N2 |
+| `certificate.milestones` | charged in the score only | `profile.milestones` | exists, optional in E7 |
+| `certificate.validity` | `certificate_validity_too_long` | `certificates.<role>.max_days` | N2 |
+| `ssh.version` | `ssh_version_not_approved` | `ssh.approved_protocol_versions` | exists |
+| `ipsec.version` | `ike_version_not_approved` | `ipsec.approved_versions` | exists |
+| `ipsec.encryption_family` | `ipsec_encryption_not_aes_gcm` | `ipsec.required_encryption_family` | exists, wired in E11 |
+| `ipsec.integrity` | `ipsec_no_integrity_without_aead` | none | exists |
+| `domain.spf` | `spf_absent`, `spf_not_hard_fail` | none | exists |
+| `domain.dmarc` | `dmarc_absent`, `dmarc_policy_not_reject` | none | exists |
+| `domain.dkim` | `dkim_not_found_with_common_selectors` | none | exists |
+| `domain.mta_sts` | `mta_sts_absent`, `mta_sts_not_enforcing` | none | exists |
+| `domain.hsts` | `hsts_absent` | none | exists |
+| `domain.dnssec` | `dnssec_algorithm_not_accepted` | `domain.dnssec.accepted_algorithms` | N3, later |
+
+Always on, because they are the measurement itself: classifying the key exchange, the
+certificate chain and every SSH and IPsec algorithm (`key_exchange_not_approved`,
+`signature_not_approved`, `unapproved_algorithm_offered`), certificate validation (`expired`,
+`hostname_mismatch`, `self_signed` and the rest), and the cases with no protection at all
+(`no_tls_offered`, `null_or_export_cipher`, `broken_stream_cipher`, `obsolete_cipher`,
+`weak_dh_parameters`).
+
+Certificate roles for N2 are `leaf`, `intermediate` and `root`. Size and lifetime limits may
+differ by role:
+
+```yaml
+key_sizes:
+  "RSA": {minimum_bits: 2048, by_role: {"root": {minimum_bits: 4096}}}
+certificates:
+  "leaf": {max_days: 398}
+```
+
+(The numbers above only show the shape. They are not from any standard.)
+
+### 4.6 `controls` and the reference list (E3, E4)
+
+```yaml
+controls:
+  "tls_version_not_approved": "ISM-1139"
+  "no_forward_secrecy": "ISM-1372, ISM-1453"
+```
+
+- The engine emits only the finding key. Where the profile gives a reference, output shows
+  `tls_version_not_approved (ISM-1139)`. Where it gives none, the key stands alone.
+- Other code matches findings by the start of the string, so a key is never a prefix of
+  another key unless they mean the same family.
+- **Check:** every match of `profile.references.pattern`, anywhere in the profile's files,
+  must be in the reference list. The list is a text file: `#` comments, then one reference
+  per line, optionally followed by a tab and a title.
+
+### 4.7 `not_observable`
+
+A map from reference to the reason a scan cannot see it. It feeds the coverage page and the
+report, so an absent requirement is explained and never silently missing. The existing
+`ipsec.not_observable` map stays where it is.
+
+### 4.8 `remediation`
+
+As today. `readiness.<state>` and `findings.<key or classification name>`, each with
+`priority` (1 is first), `effort`, `action` and `why`.
+
+`effort` is `config`, `certificate`, `vendor` or `design`. `config` and `certificate` mean
+the owner can fix it today. `vendor` means it waits on someone else. Reports can group by
+that, so no separate "result state" is needed.
+
+**Check:** every finding an enabled check can emit, and every readiness state, has an entry.
+
+### 4.9 `text` (E8)
+
+Wording that belongs to the standard and is fixed in code today: the report subtitle
+("LATICE Locate phase"), the method paragraph and its standard-specific notes, the footer
+citation, the short table labels for findings, the SARIF tag and the CBOM properties. E8
+moves each one into this block and lists the ids here. Until then `pqc selftest --offline`
+names any id a profile is missing.
+
+## 5. The scoring file (E2)
+
+Same three blocks as `scoring.yaml` today: `confidentiality`, `authentication`,
+`readiness_band`.
+
+- Every classification name has a weight under `key_exchange` and `signature_algorithm`,
+  and every name the `hashes` table uses has one under `hashes`. Every scored finding of an
+  enabled check has a weight. A missing weight stops the load; it is never read as zero.
+- `readiness_band.levels` is always `0` to `5`, so bands compare across profiles. The
+  profile gives each one its `name`, `summary`, plain-language `verdict` and `legend`. Rules
+  use the profile's own readiness states and finding keys.
+- Bands come from evidence, never from the weighted score.
+- Milestone weights are needed only when `profile.milestones` exists.
+
+## 6. Self-test cases (E12)
+
+Same format as `selftest.yaml`, with an optional `level` per case. `expect.readiness` uses
+the profile's own state names.
+
+A profile's cases may use only host and port pairs that are already in `rules/selftest.yaml`.
+The offline check enforces it. That file is the full list of hosts PQScan will contact on
+its own.
+
+## 7. What `pqc selftest --offline` checks for every profile (E3)
+
+1. It loads: name rule, required blocks, types, no unknown keys.
+2. Every reference cited is in the reference list.
+3. Every table uses declared classification names, and no algorithm is in two lists.
+4. Every classification and every enabled check has its weight.
+5. Every enabled check has its parameters; every finding has advice.
+6. Band rules name only known readiness states and finding keys.
+7. Self-test cases stay inside the shared host list.
+8. The coverage page lists every cited reference, measured or not.
+9. The scoring invariants hold under this profile: weaker never scores better, no
+   encryption is the worst case, unmeasured is never a pass, the band ignores criticality.
+
+## 8. Choosing a profile at run time (E9)
+
+One profile per run. In order:
+
+1. `--profile`, by name or alias.
+2. `PQSCAN_PROFILE`, or a saved first-run answer.
+3. `tld_hints`, only when every target in the run points to the same profile.
+4. The fallback in `common.yaml` (decision (b) in section 10).
+
+The run prints which profile was used and why. The server's location is never used.
+
+## 9. Requests
+
+A profile project does not edit Core files. It writes to `docs/requests/<name>.md`:
+
+```
+## R3: add brainpool TLS 1.3 groups to common.yaml
+Status: open            (open, answered, done, declined)
+Asked: 2026-12-15, NCA profile
+Need: brainpoolP384r1tls13 (0x0020) and ...; source: RFC 8734, IANA registry link
+Answer:                 (Core writes here: what was done, in which commit, or why not)
+```
+
+Core answers every request in that file. Nothing is settled in chat only.
+
+## 10. Open decisions
+
+**(a) The three ISM-shaped names** (`NOT_APPROVED_AFTER_2030`, `pure_pq_approved`,
+`hybrid_transitional`). Three ways:
+
+| Option | ISM output | NCS-2 output | Engine work |
+|---|---|---|---|
+| 1. Keep the names for all profiles, change labels only | unchanged | says `pure_pq_approved` for a hybrid and `..._AFTER_2030` where NCS-2 has no date. Not true | small |
+| 2. Rename to neutral names for all profiles | **JSON and CSV change** for every current user | true | medium |
+| 3. Names are profile data (section 4.2). ISM keeps its names | unchanged | true, in NCS-2's own words | larger, all in E6 |
+
+Recommendation: **option 3.** It is the only one that changes nothing for ISM users and
+says nothing false under NCS-2. Cost: JSON values differ by profile. The band (0 to 5) and
+the two scores stay the same across profiles, and `metadata.profile` says which names apply.
+
+Three finding keys also carry ISM words. `cipher_not_aes_gcm` and
+`ipsec_encryption_not_aes_gcm` show only when their checks are on. `classification_curve_violation`
+would also show under NCS-2, for a curve not allowed at the target's level; the word is odd
+there but not wrong. Recommendation: leave all three.
+
+**(b) The profile when none is given.** Recommendation: **`asd_ism`**, as today, and print
+one line saying so. Existing commands and CI jobs keep their results with no new flag. A
+first-run question cannot be the only way, because CI has no one to answer it.
+
+## 11. Differences from the build plan
+
+- `tls_groups`, `group_aliases` and `default_client_groups` move to `common.yaml` (the plan
+  allowed either). A profile asks for new codepoints by request.
+- `level_curve_rules` is not a separate block. Curves per level are written with `levels`
+  like every other per-level rule.
+- Self-test expectations are a file per profile, not extra keys in `selftest.yaml`.
