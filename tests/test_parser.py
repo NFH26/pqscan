@@ -104,3 +104,77 @@ def test_ssh_algorithms_are_classified_from_the_profile(dummy_engine):
     assert dummy_engine.ssh_ignored("ext-info-s")
     assert dummy_engine.ssh_ignored("kex-strict-s-v00@openssh.com")
     assert not dummy_engine.ssh_ignored("curve25519-sha256")
+
+
+# --------------------------------------------------------------------------------------
+# ML-DSA certificate keys are named and classified by parameter set
+# --------------------------------------------------------------------------------------
+
+def _golden_certificate(name: str, engine):
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parent / "golden" / "certs" / f"{name}.pem").read_text(encoding="ascii")
+    end = "-----END CERTIFICATE-----"
+    return parse_certificate_pem(text.split(end)[0] + end, engine)
+
+
+@pytest.mark.parametrize(("fixture", "algorithm", "classification"), [
+    ("mldsa87-chain", "ML-DSA-87", "APPROVED"),
+    ("mldsa65-chain", "ML-DSA-65", "TRANSITIONAL"),
+])
+def test_a_real_ml_dsa_certificate_key_is_named_by_its_parameter_set(dummy_engine, fixture, algorithm, classification):
+    """It used to come out as the library's class name, MLDSA87PublicKey, which no profile
+    lists, so the key of a real post-quantum certificate was reported as unclassified."""
+    certificate = _golden_certificate(fixture, dummy_engine)
+    assert certificate.pub_key_algo == algorithm
+    assert certificate.pub_key_classification == classification
+    # The key and the signature now agree, as they should for one algorithm.
+    assert certificate.sig_classification == classification
+
+
+def test_an_ml_dsa_44_key_is_not_approved(dummy_engine):
+    assert dummy_engine.classify_public_key("ML-DSA-44") == "NOT_APPROVED"
+
+
+def test_an_unlisted_parameter_set_falls_back_to_its_family_not_to_a_pass(dummy_engine):
+    assert dummy_engine.classify_public_key("ML-DSA-99") == "REVIEW"
+    assert dummy_engine.classify_public_key("ML-DSA") == "REVIEW"
+    # A family is matched on a whole name: RSA does not swallow RSASSA, DH does not swallow DHX.
+    assert dummy_engine.classify_public_key("RSAX") == "REVIEW"
+    assert dummy_engine.classify_public_key("rsa") == "NOT_APPROVED_AFTER_2030"
+
+
+def test_a_post_quantum_certificate_is_not_counted_as_classical(dummy_engine, monkeypatch):
+    import io
+
+    from rich.console import Console
+
+    from pqc_scan import reporters
+    from pqc_scan.models import HostFinding, Target
+
+    certificate = _golden_certificate("mldsa87-chain", dummy_engine)
+    findings = [
+        HostFinding(target=Target(hostname=f"h{index}.example"), certificate_fingerprints=[certificate.fingerprint_sha256])
+        for index in range(2)
+    ]
+    buffer = io.StringIO()
+    monkeypatch.setattr(reporters, "Console", lambda *a, **k: Console(file=buffer, width=160, no_color=True))
+    reporters.Reporter(
+        findings, {certificate.fingerprint_sha256: certificate}, "asd_ism", wide=True, engine=dummy_engine,
+    ).write_terminal()
+    assert "Classical certs   0 of 2" in buffer.getvalue()
+
+
+@pytest.mark.parametrize(("call", "argument"), [
+    ("classify_key_exchange", "made-up-group"),
+    ("classify_signature", "made-up-signature"),
+    ("classify_public_key", "MadeUpKey"),
+])
+def test_the_warning_for_an_unknown_algorithm_names_the_algorithm(dummy_engine, caplog, call, argument):
+    """Three log lines printed the literal text {algorithm} where the name belonged."""
+    import logging
+
+    with caplog.at_level(logging.WARNING, logger="pqc_scan.parsers"):
+        assert getattr(dummy_engine, call)(argument) == "REVIEW"
+    assert argument in caplog.text and "{" not in caplog.text
+    assert "Classified as REVIEW" in caplog.text

@@ -356,7 +356,11 @@ class Reporter:
         classical_hosts = sum(
             all(
                 (self.certs.get(fingerprint) is not None)
-                and self.certs[fingerprint].pub_key_algo.upper() not in post_quantum_keys
+                and not any(
+                    self.certs[fingerprint].pub_key_algo.upper() == key
+                    or self.certs[fingerprint].pub_key_algo.upper().startswith(key + "-")
+                    for key in post_quantum_keys
+                )
                 for fingerprint in finding.certificate_fingerprints
             )
             for finding in certificate_hosts

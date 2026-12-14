@@ -8,8 +8,8 @@
    "issuer": "CN=Golden mldsa65 Root",
    "not_after": "2027-06-01T00:00:00Z",
    "not_before": "2026-01-01T00:00:00Z",
-   "pub_key_algo": "MLDSA65PublicKey",
-   "pub_key_classification": "REVIEW",
+   "pub_key_algo": "ML-DSA-65",
+   "pub_key_classification": "TRANSITIONAL",
    "pub_key_curve": null,
    "pub_key_size": null,
    "sans": [
@@ -147,8 +147,8 @@
    "issuer": "CN=Golden mldsa87 Root",
    "not_after": "2027-06-01T00:00:00Z",
    "not_before": "2026-01-01T00:00:00Z",
-   "pub_key_algo": "MLDSA87PublicKey",
-   "pub_key_classification": "REVIEW",
+   "pub_key_algo": "ML-DSA-87",
+   "pub_key_classification": "APPROVED",
    "pub_key_curve": null,
    "pub_key_size": null,
    "sans": [
@@ -250,8 +250,8 @@
    "issuer": "CN=Golden mldsa65 Root",
    "not_after": "2035-06-01T00:00:00Z",
    "not_before": "2026-01-01T00:00:00Z",
-   "pub_key_algo": "MLDSA65PublicKey",
-   "pub_key_classification": "REVIEW",
+   "pub_key_algo": "ML-DSA-65",
+   "pub_key_classification": "TRANSITIONAL",
    "pub_key_curve": null,
    "pub_key_size": null,
    "sans": [],
@@ -364,8 +364,8 @@
    "issuer": "CN=Golden mldsa87 Root",
    "not_after": "2035-06-01T00:00:00Z",
    "not_before": "2026-01-01T00:00:00Z",
-   "pub_key_algo": "MLDSA87PublicKey",
-   "pub_key_classification": "REVIEW",
+   "pub_key_algo": "ML-DSA-87",
+   "pub_key_classification": "APPROVED",
    "pub_key_curve": null,
    "pub_key_size": null,
    "sans": [],
@@ -3679,7 +3679,7 @@
        "notValidBefore": "2026-01-01T00:00:00+00:00",
        "signatureAlgorithmRef": "crypto/algorithm/signature/ML-DSA-87",
        "subjectName": "mldsa87.golden.example",
-       "subjectPublicKeyRef": "crypto/algorithm/public-key/MLDSA87PublicKey"
+       "subjectPublicKeyRef": "crypto/algorithm/public-key/ML-DSA-87"
       }
      },
      "name": "mldsa87.golden.example",
@@ -3690,7 +3690,7 @@
       },
       {
        "name": "pqscan:public-key-classification",
-       "value": "REVIEW"
+       "value": "APPROVED"
       },
       {
        "name": "pqscan:signature-classification",
@@ -3714,7 +3714,7 @@
        "notValidBefore": "2026-01-01T00:00:00+00:00",
        "signatureAlgorithmRef": "crypto/algorithm/signature/ML-DSA-87",
        "subjectName": "Golden mldsa87 Root",
-       "subjectPublicKeyRef": "crypto/algorithm/public-key/MLDSA87PublicKey"
+       "subjectPublicKeyRef": "crypto/algorithm/public-key/ML-DSA-87"
       }
      },
      "name": "Golden mldsa87 Root",
@@ -3725,7 +3725,7 @@
       },
       {
        "name": "pqscan:public-key-classification",
-       "value": "REVIEW"
+       "value": "APPROVED"
       },
       {
        "name": "pqscan:signature-classification",
@@ -3749,7 +3749,7 @@
        "notValidBefore": "2026-01-01T00:00:00+00:00",
        "signatureAlgorithmRef": "crypto/algorithm/signature/ML-DSA-65",
        "subjectName": "mldsa65.golden.example",
-       "subjectPublicKeyRef": "crypto/algorithm/public-key/MLDSA65PublicKey"
+       "subjectPublicKeyRef": "crypto/algorithm/public-key/ML-DSA-65"
       }
      },
      "name": "mldsa65.golden.example",
@@ -3760,7 +3760,7 @@
       },
       {
        "name": "pqscan:public-key-classification",
-       "value": "REVIEW"
+       "value": "TRANSITIONAL"
       },
       {
        "name": "pqscan:signature-classification",
@@ -3784,7 +3784,7 @@
        "notValidBefore": "2026-01-01T00:00:00+00:00",
        "signatureAlgorithmRef": "crypto/algorithm/signature/ML-DSA-65",
        "subjectName": "Golden mldsa65 Root",
-       "subjectPublicKeyRef": "crypto/algorithm/public-key/MLDSA65PublicKey"
+       "subjectPublicKeyRef": "crypto/algorithm/public-key/ML-DSA-65"
       }
      },
      "name": "Golden mldsa65 Root",
@@ -3795,7 +3795,7 @@
       },
       {
        "name": "pqscan:public-key-classification",
-       "value": "REVIEW"
+       "value": "TRANSITIONAL"
       },
       {
        "name": "pqscan:signature-classification",
@@ -7548,7 +7548,7 @@
    "│       Services   domain 5  ipsec 8  ssh 6  tls 25                                                                                                            │",
    "│     Conf ready   6.1%                                   Conf spread   0-25 5  26-50 3  51-75 2  76-100 23                                                    │",
    "│     Auth ready   16.2%                                  Auth spread   0-25 9  26-50 5  51-75 10  76-100 13                                                   │",
-   "│  Avg conf/auth   77.7 / 59.0                        Classical certs   17 of 18                                                                               │",
+   "│  Avg conf/auth   77.7 / 59.0                        Classical certs   15 of 18                                                                               │",
    "│   Not measured   7 of 44                                                                                                                                     │",
    "│        Profile   asd_ism 2026.09.1                          OpenSSL   golden                                                                                 │",
    "│                                                                                                                                                              │",

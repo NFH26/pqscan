@@ -115,7 +115,7 @@ class RuleEngine:
                     if g.strip().lower() == t_lower:
                         return classification_str
 
-        _log.warning("Unrecognised key exchange group: '{group_name}'")
+        _log.warning("Unrecognised key exchange group: %r. Classified as %s.", group_name, self.unknown_class)
         return self.unknown_class
 
     def resolve_level(self, level: str | None) -> str:
@@ -290,7 +290,7 @@ class RuleEngine:
         key_exchange_class = self.classify_key_exchange(sig_name)
         if key_exchange_class != self.unknown_class:
             return key_exchange_class
-        _log.warning("Unrecognised signature algorithm: '{sig_name}'. Defaulting to REVIEW.")
+        _log.warning("Unrecognised signature algorithm: %r. Classified as %s.", sig_name, self.unknown_class)
         return self.unknown_class
 
     def ssh_ignored(self, name: str) -> bool:
@@ -336,12 +336,26 @@ class RuleEngine:
     def classify_public_key(self, algorithm: str) -> str:
         if not algorithm:
             return self.unknown_class
-        algorithms = self.rules.get("public_key_algorithms", {})
-        for name, classification in algorithms.items():
-            if str(name).lower() == algorithm.strip().lower():
-                return str(classification)
-        _log.warning("Unrecognised public key algorithm: '{algorithm}'. Defaulting to REVIEW.")
+        algorithms = {str(name).lower(): str(value) for name, value in self.rules.get("public_key_algorithms", {}).items()}
+        wanted = algorithm.strip().lower()
+        if wanted in algorithms:
+            return algorithms[wanted]
+        # A parameter set the profile does not list falls back to its family: ML-DSA-99 to
+        # ML-DSA. The longest matching name wins.
+        family = max((name for name in algorithms if wanted.startswith(name + "-")), key=len, default=None)
+        if family:
+            return algorithms[family]
+        _log.warning("Unrecognised public key algorithm: %r. Classified as %s.", algorithm, self.unknown_class)
         return self.unknown_class
+
+# The cryptography library's ML-DSA key classes, by the name of the parameter set. Looked up
+# by class name so an older library without ML-DSA support still imports this module.
+_ML_DSA_KEYS = {
+    "MLDSA44PublicKey": "ML-DSA-44",
+    "MLDSA65PublicKey": "ML-DSA-65",
+    "MLDSA87PublicKey": "ML-DSA-87",
+}
+
 
 def _public_key_details(public_key: object) -> tuple[str, int | None, str | None]:
     if isinstance(public_key, rsa.RSAPublicKey):
@@ -358,6 +372,13 @@ def _public_key_details(public_key: object) -> tuple[str, int | None, str | None
         return "DH", public_key.key_size, None
     if isinstance(public_key, dsa.DSAPublicKey):
         return "DSA", public_key.key_size, None
+    # ML-DSA keys are named by their parameter set, because that is what a standard rules on:
+    # ML-DSA-44, ML-DSA-65 and ML-DSA-87 are three different answers. The class name
+    # (MLDSA87PublicKey) used to be reported as the algorithm, which no profile lists, so a
+    # real ML-DSA certificate came out unclassified.
+    parameter_set = _ML_DSA_KEYS.get(type(public_key).__name__)
+    if parameter_set:
+        return parameter_set, None, None
     return type(public_key).__name__, getattr(public_key, "key_size", None), None
 
 

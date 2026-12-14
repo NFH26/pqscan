@@ -46,6 +46,14 @@ compared on every test run.
   (anonymous DH) and ISM-1553 (TLS compression) were shown as measured. No code checked
   either. They are now under "Observable, but not measured yet", and the README count is 42
   controls, down from 44. No scan result changes: the checks were never there.
+- **A certificate with an ML-DSA key is now named and classified.** The key was reported
+  under the library's class name (`MLDSA87PublicKey`), which no profile lists, so it came out
+  as `REVIEW`. It is now `ML-DSA-87`, `ML-DSA-65` or `ML-DSA-44`, classified by parameter
+  set, the same way the signature already was. The terminal summary no longer counts these
+  certificates as classical. Scores do not move: they are worked out from the signature.
+- **Three warnings now name the algorithm they are about.** The lines for an unknown key
+  exchange group, signature algorithm and public key printed the text `{algorithm}` instead
+  of the name.
 
 ### Rule profile
 

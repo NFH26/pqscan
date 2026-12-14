@@ -158,7 +158,13 @@ pq_readiness:
 # Approved asymmetric algorithms are DH, ECDH, ECDSA, ML-DSA, ML-KEM, RSA (ISM p4).
 # Anything absent from that list is not approved, however common it is in practice.
 public_key_algorithms:
-  "ML-DSA": "APPROVED"                      # parameter set decides; see signature_patterns
+  # ISM-1991: "ML-DSA-65 or ML-DSA-87 is used, preferably ML-DSA-87." ML-DSA-65 is not
+  # approved beyond 2030 and ML-DSA-44 is not an approved parameter set. The same positions
+  # as signature_patterns below.
+  "ML-DSA-87": "APPROVED"
+  "ML-DSA-65": "TRANSITIONAL"
+  "ML-DSA-44": "NOT_APPROVED"
+  "ML-DSA": "REVIEW"                        # ML-DSA with an unidentified parameter set
   "RSA": "NOT_APPROVED_AFTER_2030"          # ISM-0476, retires end of 2030
   "ECDSA": "NOT_APPROVED_AFTER_2030"        # ISM-0475, retires end of 2030
   "DH": "NOT_APPROVED_AFTER_2030"           # ISM-0472, retires end of 2030
