@@ -1810,6 +1810,12 @@ def test_every_spelling_of_a_suite_comes_to_its_iana_name():
     assert profile.suite_iana_name("AES128-CCM8") == "TLS_RSA_WITH_AES_128_CCM_8"
     assert profile.suite_iana_name("TLS_AES_256_GCM_SHA384") == "TLS_AES_256_GCM_SHA384"
     assert profile.suite_iana_name("MADE-UP-SUITE") is None and profile.suite_iana_name(None) is None
+    # Suites the OpenSSL of this test run may not have, and another build does.
+    assert profile.suite_iana_name("SEED-SHA") == "TLS_RSA_WITH_SEED_CBC_SHA"
+    assert profile.suite_iana_name("DHE-RSA-SEED-SHA") == "TLS_DHE_RSA_WITH_SEED_CBC_SHA"
+    assert profile.suite_iana_name("IDEA-CBC-SHA") == "TLS_RSA_WITH_IDEA_CBC_SHA"
+    assert profile.suite_iana_name("DES-CBC3-SHA") == "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
+    assert profile.suite_iana_name("RC4-SHA") == "TLS_RSA_WITH_RC4_128_SHA"
 
 
 def test_the_suite_table_covers_what_this_openssl_can_negotiate():
