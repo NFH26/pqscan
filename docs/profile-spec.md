@@ -378,6 +378,19 @@ certificates of that role that were actually received. If none was received, the
 the rule was not observed for that role. The same holds for an intermediate that is missing
 from the chain.
 
+**Two more lines say what a row did not see**, under every profile. Each adds no points and
+moves no band, and each takes a reference from `controls` if the profile gives its key one.
+
+- `certificate (not observed: no certificate was read)`: a TLS endpoint whose handshake was
+  measured and from which the scan read no certificate. The band comes from the handshake
+  and stays. The authentication score is not measured. A server that offers no TLS, and an
+  endpoint that was not measured at all, do not get the line.
+- `ike_peer_authentication (not observed: it needs credentials; the authentication risk is
+  the integrity transform only)`: every IKE gateway that answered. The authentication score
+  of an IKE row is the integrity transform and nothing else. Who the gateway is, and how it
+  proves it, is settled in IKE_AUTH, which needs credentials. The explanation of the score
+  says the same.
+
 ### 4.6 `controls` and the reference list (E3, E4)
 
 ```yaml
@@ -431,6 +444,12 @@ standard has nothing to say.
 
 Text is escaped before it goes into the HTML report. A long text can be written as a block
 (`|-`); its line breaks are kept in the HTML source and mean nothing to the reader.
+
+The name of a domain row is not in `text`. It follows the domain checks the profile runs,
+from `domain_rows` in `common.yaml`: "Email/web" when email checks and the web check run,
+and the name of the checks when they all sit in one group, such as "HSTS". So "HSTS ok"
+never reads as "Email/web ok". `domain_verdict_meaning` stays the profile's line for what
+the row means.
 
 ## 5. The scoring file (E2)
 

@@ -506,6 +506,7 @@
     "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
     "tls12-static-rsa.golden.example:443 (tls)",
     "tls12-weak-suites-accepted.golden.example:443 (tls)",
+    "tls13-certificate-not-read.golden.example:443 (tls)",
     "tls13-classical-chacha20.golden.example:443 (tls)",
     "tls13-classical-pq-capable.golden.example:443 (tls)",
     "tls13-expired-wrong-host.golden.example:443 (tls)",
@@ -1538,6 +1539,36 @@
       {
        "name": "pqscan:endpoint",
        "value": "tls13-expired-wrong-host.golden.example:443"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "classical_only"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "OS"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/tls13-certificate-not-read.golden.example/443/TLSv1.3",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "tls",
+       "version": "TLSv1.3"
+      }
+     },
+     "name": "TLSv1.3 on tls13-certificate-not-read.golden.example:443",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "tls13-certificate-not-read.golden.example:443"
       },
       {
        "name": "pqscan:pq-readiness",
@@ -5117,7 +5148,7 @@
     "TLSv1",
     "Obsolete TLS",
     "not_supported",
-    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453), obsolete_cipher, obsolete_tls (TLSv1)",
+    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), obsolete_cipher, obsolete_tls (TLSv1)",
     "100",
     "40",
     "REVIEW (obsolete_tls (TLSv1))",
@@ -5129,7 +5160,7 @@
     "TLSv1.2",
     "Obsolete TLS",
     "not_supported",
-    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_encryption (ISM-0469, ISM-1369), no_forward_secrecy (ISM-1372, ISM-1453), null_or_export_cipher, obsolete_tls (TLSv1.2)",
+    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_encryption (ISM-0469, ISM-1369), no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), null_or_export_cipher, obsolete_tls (TLSv1.2)",
     "100",
     "40",
     "REVIEW (obsolete_tls (TLSv1.2))",
@@ -5141,7 +5172,7 @@
     "TLSv1.2",
     "Obsolete TLS",
     "not_supported",
-    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453), broken_stream_cipher, obsolete_tls (TLSv1.2)",
+    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), broken_stream_cipher, obsolete_tls (TLSv1.2)",
     "100",
     "40",
     "REVIEW (obsolete_tls (TLSv1.2))",
@@ -5170,6 +5201,18 @@
     "100",
     "NOT_APPROVED_AFTER_2030 (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
     "None"
+   ],
+   [
+    "tls13-certificate-not-read.golden.example:443",
+    "tls",
+    "TLSv1.3",
+    "secp384r1",
+    "not_supported",
+    "certificate (not observed: no certificate was read)",
+    "100",
+    "",
+    "None",
+    "the certificate chain could not be read"
    ],
    [
     "tls13-self-signed-ed25519.golden.example:443",
@@ -5441,7 +5484,7 @@
     "IKEv2",
     "ECP_384",
     "not_supported",
-    "None",
+    "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)",
     "40",
     "0",
     "None",
@@ -5453,7 +5496,7 @@
     "IKEv2",
     "MODP_2048",
     "not_supported",
-    "ipsec_encryption_not_aes_gcm (ISM-1771)",
+    "ipsec_encryption_not_aes_gcm (ISM-1771), ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)",
     "100",
     "50",
     "None",
@@ -5465,7 +5508,7 @@
     "IKEv2",
     "MODP_1024",
     "not_supported",
-    "ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96",
+    "ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96, ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)",
     "100",
     "100",
     "None",
@@ -5477,7 +5520,7 @@
     "IKEv2",
     "ML_KEM_1024",
     "supported",
-    "None",
+    "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)",
     "0",
     "0",
     "None",
@@ -5489,7 +5532,7 @@
     "IKEv2",
     "ML_KEM_768",
     "supported",
-    "key_exchange_transitional (ISM-1995, informational)",
+    "key_exchange_transitional (ISM-1995, informational), ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)",
     "25",
     "0",
     "None",
@@ -5501,7 +5544,7 @@
     "IKEv2",
     "ML_KEM_512",
     "not_supported",
-    "ipsec_transform_not_accepted (ISM-0471): ML_KEM_512",
+    "ipsec_transform_not_accepted (ISM-0471): ML_KEM_512, ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)",
     "100",
     "0",
     "None",
@@ -5513,7 +5556,7 @@
     "IKEv2",
     "ECP_256",
     "not_supported",
-    "ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_no_integrity_without_aead (ISM-0998)",
+    "ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_no_integrity_without_aead (ISM-0998), ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)",
     "100",
     "20",
     "None",
@@ -5525,7 +5568,7 @@
     "IKEv1",
     "MODP_2048",
     "not_supported",
-    "ike_version_not_approved (ISM-1233), ipsec_encryption_not_aes_gcm (ISM-1771)",
+    "ike_version_not_approved (ISM-1233), ipsec_encryption_not_aes_gcm (ISM-1771), ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)",
     "100",
     "70",
     "None",
@@ -5549,7 +5592,7 @@
     "IKEv2",
     "MODP_2048",
     "not_supported",
-    "ipsec_transform_not_accepted (ISM-0471): MODP_2048",
+    "ipsec_transform_not_accepted (ISM-0471): MODP_2048, ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)",
     "100",
     "0",
     "None",
@@ -5561,7 +5604,7 @@
     "IKEv2",
     "CURVE25519",
     "not_supported",
-    "ipsec_transform_not_accepted (ISM-0471): CURVE25519",
+    "ipsec_transform_not_accepted (ISM-0471): CURVE25519, ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)",
     "100",
     "0",
     "None",
@@ -5573,7 +5616,7 @@
     "IKEv2",
     "ECP_256",
     "not_supported",
-    "ipsec_transform_not_accepted (ISM-0471): ECP_256",
+    "ipsec_transform_not_accepted (ISM-0471): ECP_256, ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)",
     "100",
     "0",
     "None",
@@ -5694,6 +5737,7 @@
    "| `tls12-rc4.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453) |",
    "| `starttls-refused.golden.example:21` | tls | unknown | classical_only | 0 Unprotected | 100 | n/a | no_tls_offered (ISM-1139) |",
    "| `tls13-expired-wrong-host.golden.example:443` | tls | x25519 | classical_only | 2 Sound classical | 100 | 100 | key_size_below_preferred (informational), expired, hostname_mismatch |",
+   "| `tls13-certificate-not-read.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | n/a | certificate (not observed: no certificate was read) |",
    "| `tls13-self-signed-ed25519.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), certificate_key_not_accepted (ISM-0471): Ed25519, self_signed |",
    "| `tls13-secret-p384.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | none |",
    "| `tls13-top-secret-p256.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471, ISM-1768), curve_below_preferred (informational), classification_curve_violation (ISM-1761/1762/1763/1764) |",
@@ -5707,14 +5751,14 @@
    "| `ssh-secret-classical.golden.example:22` | ssh | ecdh-sha2-nistp384 | classical_only | 1 Dated | 100 | 50 | unapproved_algorithm_offered (ISM-0471): curve25519-sha256, diffie-hellman-group14-sha256, ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs) |",
    "| `ssh-secret-group-exchange.golden.example:22` | ssh | ecdh-sha2-nistp384 | classical_only | 2 Sound classical | 100 | 50 | ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs) |",
    "| `ssh-top-secret-p256.golden.example:22` | ssh | ecdh-sha2-nistp256 | classical_only | 1 Dated | 100 | 50 | unapproved_algorithm_offered (ISM-0471): ecdh-sha2-nistp256 |",
-   "| `ike-modp2048-cbc.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | 50 | ipsec_encryption_not_aes_gcm (ISM-1771) |",
-   "| `ike-modp1024-3des.golden.example:500` | ipsec | MODP_1024 | classical_only | 1 Dated | 100 | 100 | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96 |",
-   "| `ike-mlkem512.golden.example:500` | ipsec | ML_KEM_512 | classical_only | 1 Dated | 100 | 0 | ipsec_transform_not_accepted (ISM-0471): ML_KEM_512 |",
-   "| `ike-cbc-without-integrity.golden.example:500` | ipsec | ECP_256 | classical_only | 0 Unprotected | 100 | 20 | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_no_integrity_without_aead (ISM-0998) |",
-   "| `ike-version-1.golden.example:500` | ipsec | MODP_2048 | classical_only | 0 Unprotected | 100 | 70 | ike_version_not_approved (ISM-1233), ipsec_encryption_not_aes_gcm (ISM-1771) |",
-   "| `ike-secret-modp2048.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | 0 | ipsec_transform_not_accepted (ISM-0471): MODP_2048 |",
-   "| `ike-secret-curve25519.golden.example:500` | ipsec | CURVE25519 | classical_only | 1 Dated | 100 | 0 | ipsec_transform_not_accepted (ISM-0471): CURVE25519 |",
-   "| `ike-top-secret-ecp256.golden.example:500` | ipsec | ECP_256 | classical_only | 1 Dated | 100 | 0 | ipsec_transform_not_accepted (ISM-0471): ECP_256 |",
+   "| `ike-modp2048-cbc.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | 50 | ipsec_encryption_not_aes_gcm (ISM-1771), ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only) |",
+   "| `ike-modp1024-3des.golden.example:500` | ipsec | MODP_1024 | classical_only | 1 Dated | 100 | 100 | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96, ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only) |",
+   "| `ike-mlkem512.golden.example:500` | ipsec | ML_KEM_512 | classical_only | 1 Dated | 100 | 0 | ipsec_transform_not_accepted (ISM-0471): ML_KEM_512, ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only) |",
+   "| `ike-cbc-without-integrity.golden.example:500` | ipsec | ECP_256 | classical_only | 0 Unprotected | 100 | 20 | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_no_integrity_without_aead (ISM-0998), ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only) |",
+   "| `ike-version-1.golden.example:500` | ipsec | MODP_2048 | classical_only | 0 Unprotected | 100 | 70 | ike_version_not_approved (ISM-1233), ipsec_encryption_not_aes_gcm (ISM-1771), ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only) |",
+   "| `ike-secret-modp2048.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | 0 | ipsec_transform_not_accepted (ISM-0471): MODP_2048, ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only) |",
+   "| `ike-secret-curve25519.golden.example:500` | ipsec | CURVE25519 | classical_only | 1 Dated | 100 | 0 | ipsec_transform_not_accepted (ISM-0471): CURVE25519, ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only) |",
+   "| `ike-top-secret-ecp256.golden.example:500` | ipsec | ECP_256 | classical_only | 1 Dated | 100 | 0 | ipsec_transform_not_accepted (ISM-0471): ECP_256, ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only) |",
    "| `direct-sha1-intermediate.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), key_size_below_preferred (informational) |",
    "| `direct-rsa1024-leaf.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | key_size_below_minimum (ISM-0472/0474/0475/0476) |",
    "| `direct-slh-dsa-chain.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), certificate_key_not_accepted (ISM-0471): SLH-DSA |",
@@ -5722,11 +5766,11 @@
    "| `ssh-unknown-names.golden.example:22` | ssh | new-kex@example.org | classical_only | 1 Dated | 70 | 100 | unapproved_algorithm_offered (ISM-0471): ssh-ed25519-cert-v01@openssh.com |",
    "| `tls13-hybrid-stronger-group-available.golden.example:443` | tls | X25519MLKEM768 | hybrid_transitional | 4 PQ in use | 58 | 84 | symmetric_not_approved_after_2030, capability_exceeds_default_negotiation, key_exchange_transitional (ISM-1995, informational) |",
    "| `ssh-openssh-hybrid.golden.example:22` | ssh | mlkem768x25519-sha256 | hybrid_transitional | 4 PQ in use | 40 | 100 | unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com, key_exchange_transitional (ISM-1995, informational), unapproved_algorithm_offered (ISM-0471): ssh-ed25519 |",
-   "| `ike-ecp384-gcm.golden.example:500` | ipsec | ECP_384 | classical_only | 2 Sound classical | 40 | 0 | none |",
+   "| `ike-ecp384-gcm.golden.example:500` | ipsec | ECP_384 | classical_only | 2 Sound classical | 40 | 0 | ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only) |",
    "| `ssh-approved-only.golden.example:22` | ssh | mlkem1024nistp384-sha384 | hybrid_transitional | 4 PQ in use | 26 | 0 | none |",
    "| `tls13-hybrid-rsa-chain.golden.example:443` | tls | X25519MLKEM768 | hybrid_transitional | 4 PQ in use | 25 | 65 | key_exchange_transitional (ISM-1995, informational), key_size_below_preferred (informational) |",
    "| `tls13-secret-hybrid.golden.example:443` | tls | X25519MLKEM768 | hybrid_transitional | 4 PQ in use | 25 | 70 | key_exchange_transitional (ISM-1995, informational) |",
-   "| `ike-mlkem768.golden.example:500` | ipsec | ML_KEM_768 | hybrid_transitional | 4 PQ in use | 25 | 0 | key_exchange_transitional (ISM-1995, informational) |",
+   "| `ike-mlkem768.golden.example:500` | ipsec | ML_KEM_768 | hybrid_transitional | 4 PQ in use | 25 | 0 | key_exchange_transitional (ISM-1995, informational), ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only) |",
    "| `tls13-secp384r1mlkem1024-mldsa65.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_transitional | 4 PQ in use | 20 | 20 | none |",
    "| `tls13-pure-mlkem1024-mldsa87.golden.example:443` | tls | MLKEM1024 | pure_pq_approved | 5 PQ approved | 0 | 0 | none |",
    "| `tls-connection-reset.golden.example:443` | tls | unknown | unknown | n/a | n/a | n/a | none |",
@@ -5734,7 +5778,7 @@
    "| `tls-connect-timeout.golden.example:443` | tls | unknown | unknown | n/a | n/a | n/a | none |",
    "| `ssh-no-kexinit.golden.example:22` | ssh | unknown | unknown | n/a | n/a | n/a | none |",
    "| `ssh-secret-group-exchange-only.golden.example:22` | ssh | diffie-hellman-group-exchange-sha256 | unknown | n/a | n/a | 50 | ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs) |",
-   "| `ike-mlkem1024.golden.example:500` | ipsec | ML_KEM_1024 | pure_pq_approved | 5 PQ approved | 0 | 0 | none |",
+   "| `ike-mlkem1024.golden.example:500` | ipsec | ML_KEM_1024 | pure_pq_approved | 5 PQ approved | 0 | 0 | ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only) |",
    "| `ike-no-response.golden.example:500` | ipsec | unknown | unknown | n/a | n/a | n/a | none |",
    "| `domain-all-controls-met.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | none |",
    "| `domain-nothing-published.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 80 | spf_absent (ISM-0574), dmarc_absent (ISM-1540), mta_sts_absent (ISM-1589) |",
@@ -5748,7 +5792,7 @@
    "",
    "1. **Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.** (config)",
    "   - Why: No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.",
-   "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-ecp384-gcm.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-secret-curve25519.golden.example:500 (ipsec)`, `ike-secret-modp2048.golden.example:500 (ipsec)`, `ike-top-secret-ecp256.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`, `ssh-legacy.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`, `starttls-refused.golden.example:21 (starttls:ftp)`, `tls10-only-3des.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-secret-ffdhe2048.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`, `tls13-secret-sha256.golden.example:443 (tls)`, `tls13-secret-x25519.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`, `tls13-top-secret-p256-group.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`, `tls13-top-secret-sha256.golden.example:443 (tls)`",
+   "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-ecp384-gcm.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-secret-curve25519.golden.example:500 (ipsec)`, `ike-secret-modp2048.golden.example:500 (ipsec)`, `ike-top-secret-ecp256.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`, `ssh-legacy.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`, `starttls-refused.golden.example:21 (starttls:ftp)`, `tls10-only-3des.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-certificate-not-read.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-secret-ffdhe2048.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`, `tls13-secret-sha256.golden.example:443 (tls)`, `tls13-secret-x25519.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`, `tls13-top-secret-p256-group.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`, `tls13-top-secret-sha256.golden.example:443 (tls)`",
    "2. **Use ephemeral ECDHE key exchange.** (config)",
    "   - Why: ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy.",
    "   - Applies to: `tls10-only-3des.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`",
@@ -6557,6 +6601,31 @@
        "ruleId": "no_forward_secrecy"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls10-only-3des.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls10-only-3des.golden.example:443 (tls): certificate (not observed: no certificate was read)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 0
+       },
+       "ruleId": "certificate"
+      },
+      {
        "level": "error",
        "locations": [
         {
@@ -6682,6 +6751,31 @@
        "ruleId": "no_forward_secrecy"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-null-cipher.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-null-cipher.golden.example:443 (tls): certificate (not observed: no certificate was read)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 0
+       },
+       "ruleId": "certificate"
+      },
+      {
        "level": "error",
        "locations": [
         {
@@ -6780,6 +6874,31 @@
         "readiness_band": 0
        },
        "ruleId": "no_forward_secrecy"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-rc4.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-rc4.golden.example:443 (tls): certificate (not observed: no certificate was read)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 0
+       },
+       "ruleId": "certificate"
       },
       {
        "level": "error",
@@ -6905,6 +7024,31 @@
         "readiness_band": 2
        },
        "ruleId": "hostname_mismatch"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-certificate-not-read.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-certificate-not-read.golden.example:443 (tls): certificate (not observed: no certificate was read)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "certificate"
       },
       {
        "level": "error",
@@ -7432,7 +7576,7 @@
        "ruleId": "unapproved_algorithm_offered"
       },
       {
-       "level": "error",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -7457,7 +7601,7 @@
        "ruleId": "ssh_key_exchange_strength"
       },
       {
-       "level": "error",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -7532,6 +7676,31 @@
        "ruleId": "unapproved_algorithm_offered"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-ecp384-gcm.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-ecp384-gcm.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": 40,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "ike_peer_authentication"
+      },
+      {
        "level": "error",
        "locations": [
         {
@@ -7555,6 +7724,31 @@
         "readiness_band": 1
        },
        "ruleId": "ipsec_encryption_not_aes_gcm"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-modp2048-cbc.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-modp2048-cbc.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+       },
+       "properties": {
+        "authentication_score": 50,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ike_peer_authentication"
       },
       {
        "level": "error",
@@ -7612,6 +7806,56 @@
         {
          "physicalLocation": {
           "artifactLocation": {
+           "uri": "ipsec://ike-modp1024-3des.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-modp1024-3des.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+       },
+       "properties": {
+        "authentication_score": 100,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ike_peer_authentication"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-mlkem1024.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-mlkem1024.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": 0,
+        "pq_readiness": "pure_pq_approved",
+        "readiness_band": 5
+       },
+       "ruleId": "ike_peer_authentication"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
            "uri": "ipsec://ike-mlkem768.golden.example:500"
           },
           "region": {
@@ -7630,6 +7874,31 @@
         "readiness_band": 4
        },
        "ruleId": "key_exchange_transitional"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-mlkem768.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-mlkem768.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": 25,
+        "pq_readiness": "hybrid_transitional",
+        "readiness_band": 4
+       },
+       "ruleId": "ike_peer_authentication"
       },
       {
        "level": "error",
@@ -7655,6 +7924,31 @@
         "readiness_band": 1
        },
        "ruleId": "ipsec_transform_not_accepted"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-mlkem512.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-mlkem512.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ike_peer_authentication"
       },
       {
        "level": "error",
@@ -7707,6 +8001,31 @@
        "ruleId": "ipsec_no_integrity_without_aead"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-cbc-without-integrity.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-cbc-without-integrity.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+       },
+       "properties": {
+        "authentication_score": 20,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 0
+       },
+       "ruleId": "ike_peer_authentication"
+      },
+      {
        "level": "error",
        "locations": [
         {
@@ -7757,6 +8076,31 @@
        "ruleId": "ipsec_encryption_not_aes_gcm"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-version-1.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-version-1.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+       },
+       "properties": {
+        "authentication_score": 70,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 0
+       },
+       "ruleId": "ike_peer_authentication"
+      },
+      {
        "level": "error",
        "locations": [
         {
@@ -7780,6 +8124,31 @@
         "readiness_band": 1
        },
        "ruleId": "ipsec_transform_not_accepted"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-secret-modp2048.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-secret-modp2048.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ike_peer_authentication"
       },
       {
        "level": "error",
@@ -7807,6 +8176,31 @@
        "ruleId": "ipsec_transform_not_accepted"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-secret-curve25519.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-secret-curve25519.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ike_peer_authentication"
+      },
+      {
        "level": "error",
        "locations": [
         {
@@ -7830,6 +8224,31 @@
         "readiness_band": 1
        },
        "ruleId": "ipsec_transform_not_accepted"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-top-secret-ecp256.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-top-secret-ecp256.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ike_peer_authentication"
       },
       {
        "level": "note",
@@ -8581,6 +9000,22 @@
         },
         {
          "fullDescription": {
+          "text": "certificate (not observed: no certificate was read)"
+         },
+         "id": "certificate",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "certificate"
+         }
+        },
+        {
+         "fullDescription": {
           "text": "obsolete_cipher"
          },
          "id": "obsolete_cipher",
@@ -8801,6 +9236,22 @@
          },
          "shortDescription": {
           "text": "ssh key exchange strength"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+         },
+         "id": "ike_peer_authentication",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "ike peer authentication"
          }
         },
         {
@@ -9086,12 +9537,12 @@
   "terminal_details": [
    "╭─────────────────────────────────────────────────────────────── PQC Readiness  profile asd_ism ───────────────────────────────────────────────────────────────╮",
    "│                                                                                                                                                              │",
-   "│      Endpoints   58 on 58 host(s)                        PQ readiness   CLASSICAL 38  HYBRID 7  PQ 2  UNKNOWN 7                                              │",
-   "│       Services   domain 5  ipsec 12  ssh 10  tls 31                                                                                                          │",
-   "│     Conf ready   4.3%                                     Conf spread   0-25 6  26-50 3  51-75 2  76-100 36                                                  │",
+   "│      Endpoints   59 on 59 host(s)                        PQ readiness   CLASSICAL 39  HYBRID 7  PQ 2  UNKNOWN 7                                              │",
+   "│       Services   domain 5  ipsec 12  ssh 10  tls 32                                                                                                          │",
+   "│     Conf ready   4.2%                                     Conf spread   0-25 6  26-50 3  51-75 2  76-100 37                                                  │",
    "│     Auth ready   19.6%                                    Auth spread   0-25 13  26-50 9  51-75 15  76-100 14                                                │",
-   "│  Avg conf/auth   83.2 / 55.5                          Classical certs   21 of 24                                                                             │",
-   "│   Not measured   7 of 58                                                                                                                                     │",
+   "│  Avg conf/auth   83.5 / 55.5                          Classical certs   21 of 24                                                                             │",
+   "│   Not measured   7 of 59                                                                                                                                     │",
    "│        Profile   asd_ism 2026.09.1                            OpenSSL   golden                                                                               │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
@@ -9109,6 +9560,7 @@
    " tls12-rc4.golden.example:443 tls    TLSv1.2   obsolete TLS                        0 Unprotected             100          40   REVIEW                   native",
    " starttls-refused.golden.example:…   n/a       unknown                             0 Unprotected             100         n/a   none                     native",
    " tls13-expired-wrong-host.golden.…   TLSv1.3   x25519                              2 Sound classical         100         100   NOT_APPROVED_AFTER_20…   native",
+   " tls13-certificate-not-read.golde…   TLSv1.3   secp384r1                           2 Sound classical         100         n/a   none                     native",
    " tls13-self-signed-ed25519.golden…   TLSv1.3   x25519                              1 Dated                   100         100   REVIEW                   native",
    " tls13-secret-p384.golden.example…   TLSv1.3   secp384r1                           2 Sound classical         100          70   NOT_APPROVED_AFTER_20…   native",
    " tls13-top-secret-p256.golden.exa…   TLSv1.3   secp384r1                           1 Dated                   100         100   NOT_APPROVED_AFTER_20…   native",
@@ -9164,6 +9616,7 @@
    "Status: 5 pure post-quantum, ASD-approved beyond 2030  4 post-quantum in use  3 supports it but does not use it  2 sound classical  1 dated  0 unprotected",
    "UNKNOWN not measured  email/web = domain row, DNS and HSTS controls only, no PQ verdict",
    "Risk 0 = already meets the profile, 100 = worst. Lower is better.",
+   "IKE rows: Auth risk is the integrity transform only. Peer authentication is not observed.",
    "",
    "Recommendations",
    "",
@@ -9186,7 +9639,7 @@
    "                                                                                                                  (ipsec),",
    "                                                                                                                  ike-top-secret-ecp256.golden.example:500",
    "                                                                                                                  (ipsec), ike-version-1.golden.example:500",
-   "                                                                                                                  (ipsec) +26 more in the report",
+   "                                                                                                                  (ipsec) +27 more in the report",
    "  2   config        Use ephemeral ECDHE key exchange.                                                             tls10-only-3des.golden.example:443 (tls),",
    "                                                                                                                  tls12-null-cipher.golden.example:443 (tls),",
    "                                                                                                                  tls12-rc4.golden.example:443 (tls),",
@@ -9213,6 +9666,7 @@
    "  Host                                 Detail",
    " ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
    "  starttls-refused.golden.example:21   the server does not offer AUTH TLS",
+   "  tls13-certificate-not-read.golden…   the certificate chain could not be read",
    "  tls-connection-reset.golden.examp…   ConnectionResetError: TLS connection failed",
    "  tls-dns-failure.golden.example:443   gaierror: [Errno -2] Name or service not known",
    "  tls-connect-timeout.golden.exampl…   timed out after 10.0s during TCP connect",
@@ -9253,6 +9707,7 @@
    " tls12-static-rsa-no-named-curve.golden.…   Not ready             Enable TLS 1.3 and disable TLS 1.2 and earlier.",
    " tls12-static-rsa.golden.example            Not ready             Enable TLS 1.3 and disable TLS 1.2 and earlier.",
    " tls12-weak-suites-accepted.golden.examp…   Not ready             Enable TLS 1.3 and disable TLS 1.2 and earlier.",
+   " tls13-certificate-not-read.golden.examp…   Not ready             Enable a post-quantum key exchange.",
    " tls13-classical-chacha20.golden.example    Not ready             Enable a post-quantum key exchange.",
    " tls13-expired-wrong-host.golden.example    Not ready             Enable a post-quantum key exchange.",
    " tls13-mlkem512.golden.example              Not ready             Enable a post-quantum key exchange.",
@@ -9286,7 +9741,7 @@
    " tls-connection-reset.golden.example        Not measured          Could not connect: ConnectionResetError: TLS connection failed",
    " tls-dns-failure.golden.example             Not measured          Could not find this host (DNS).",
    "",
-   "58 endpoints checked: 6 unsafe today, 31 not ready, 1 quick fix, 7 almost ready, 2 ready, 4 email/web, 7 not measured",
+   "59 endpoints checked: 6 unsafe today, 32 not ready, 1 quick fix, 7 almost ready, 2 ready, 4 email/web, 7 not measured",
    "Unsafe today = weak or no encryption now, before any quantum computer",
    "Not ready = classical crypto only",
    "Quick fix = supports post-quantum but does not use it, usually one setting",
@@ -10444,6 +10899,7 @@
      "cipher_not_aes_gcm (ISM-1369)",
      "symmetric_not_approved",
      "no_forward_secrecy (ISM-1372, ISM-1453)",
+     "certificate (not observed: no certificate was read)",
      "obsolete_cipher"
     ],
     "service": "tls",
@@ -10541,6 +10997,7 @@
      "symmetric_not_approved",
      "no_encryption (ISM-0469, ISM-1369)",
      "no_forward_secrecy (ISM-1372, ISM-1453)",
+     "certificate (not observed: no certificate was read)",
      "null_or_export_cipher"
     ],
     "service": "tls",
@@ -10637,6 +11094,7 @@
      "cipher_not_aes_gcm (ISM-1369)",
      "symmetric_not_approved",
      "no_forward_secrecy (ISM-1372, ISM-1453)",
+     "certificate (not observed: no certificate was read)",
      "broken_stream_cipher"
     ],
     "service": "tls",
@@ -10845,6 +11303,83 @@
     "version": "TLSv1.3"
    },
    "id": "tls13-expired-wrong-host"
+  },
+  {
+   "actions": [
+    {
+     "action": "Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.",
+     "effort": "config",
+     "hosts": [
+      "tls13-certificate-not-read.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "classical_only",
+     "why": "No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "No certificates collected.",
+    "authentication_score": null,
+    "best_supported_group": "secp256r1",
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": "TLS_AES_256_GCM_SHA384",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_APPROVED_AFTER_2030 (+80)\n    pq_state not_supported (+20)\n    subtotal 100 x criticality medium 1.0 = 100",
+    "confidentiality_score": 100,
+    "groups_supported": [
+     "x25519",
+     "secp256r1",
+     "secp384r1"
+    ],
+    "handshake_errors": [
+     "the certificate chain could not be read"
+    ],
+    "max_supported_tls": null,
+    "negotiated_group": "secp384r1",
+    "not_testable_reason": null,
+    "observations": {
+     "cipher_suite": "TLS_AES_256_GCM_SHA384",
+     "negotiated_group": "secp384r1",
+     "tls_version": "TLSv1.3"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "SecP256r1MLKEM768",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_groups_supported": [],
+    "pq_readiness": "classical_only",
+    "pq_status": "not_supported",
+    "probe_method": "native",
+    "readiness_band": 2,
+    "readiness_band_name": "Sound classical",
+    "rule_findings": [
+     "certificate (not observed: no certificate was read)"
+    ],
+    "service": "tls",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "tls13-certificate-not-read.golden.example",
+     "owner": "Unknown",
+     "port": 443,
+     "protocol": "tls",
+     "system_name": "Unknown"
+    },
+    "tls_version": "TLSv1.3",
+    "validation_failures": [],
+    "version": "TLSv1.3"
+   },
+   "id": "tls13-certificate-not-read"
   },
   {
    "actions": [
@@ -12971,7 +13506,7 @@
       }
      ]
     },
-    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    subtotal 0 x criticality medium 1.0 = 0",
+    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only\n    subtotal 0 x criticality medium 1.0 = 0",
     "authentication_score": 0,
     "best_supported_group": null,
     "capability_exceeds_default": false,
@@ -13010,7 +13545,9 @@
     "probe_method": "native",
     "readiness_band": 2,
     "readiness_band_name": "Sound classical",
-    "rule_findings": [],
+    "rule_findings": [
+     "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+    ],
     "service": "ipsec",
     "target": {
      "classification": "OS",
@@ -13073,7 +13610,7 @@
       }
      ]
     },
-    "authentication_explanation": "integrity AUTH_HMAC_SHA2_256_128 -> NOT_APPROVED_AFTER_2030 (ISM-0998) (+50)\n    subtotal 50 x criticality medium 1.0 = 50",
+    "authentication_explanation": "integrity AUTH_HMAC_SHA2_256_128 -> NOT_APPROVED_AFTER_2030 (ISM-0998) (+50)\n    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only\n    subtotal 50 x criticality medium 1.0 = 50",
     "authentication_score": 50,
     "best_supported_group": null,
     "capability_exceeds_default": false,
@@ -13115,7 +13652,8 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "ipsec_encryption_not_aes_gcm (ISM-1771)"
+     "ipsec_encryption_not_aes_gcm (ISM-1771)",
+     "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
     ],
     "service": "ipsec",
     "target": {
@@ -13179,7 +13717,7 @@
       }
      ]
     },
-    "authentication_explanation": "integrity AUTH_HMAC_SHA1_96 -> NOT_APPROVED (ISM-0998) (+100)\n    subtotal 100 x criticality medium 1.0 = 100",
+    "authentication_explanation": "integrity AUTH_HMAC_SHA1_96 -> NOT_APPROVED (ISM-0998) (+100)\n    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only\n    subtotal 100 x criticality medium 1.0 = 100",
     "authentication_score": 100,
     "best_supported_group": null,
     "capability_exceeds_default": false,
@@ -13220,7 +13758,8 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "ipsec_encryption_not_aes_gcm (ISM-1771)",
-     "ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96"
+     "ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96",
+     "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
     ],
     "service": "ipsec",
     "target": {
@@ -13284,7 +13823,7 @@
       }
      ]
     },
-    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    subtotal 0 x criticality medium 1.0 = 0",
+    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only\n    subtotal 0 x criticality medium 1.0 = 0",
     "authentication_score": 0,
     "best_supported_group": null,
     "capability_exceeds_default": false,
@@ -13323,7 +13862,9 @@
     "probe_method": "native",
     "readiness_band": 5,
     "readiness_band_name": "PQ approved",
-    "rule_findings": [],
+    "rule_findings": [
+     "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+    ],
     "service": "ipsec",
     "target": {
      "classification": "OS",
@@ -13386,7 +13927,7 @@
       }
      ]
     },
-    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    subtotal 0 x criticality medium 1.0 = 0",
+    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only\n    subtotal 0 x criticality medium 1.0 = 0",
     "authentication_score": 0,
     "best_supported_group": null,
     "capability_exceeds_default": false,
@@ -13426,7 +13967,8 @@
     "readiness_band": 4,
     "readiness_band_name": "PQ in use",
     "rule_findings": [
-     "key_exchange_transitional (ISM-1995, informational)"
+     "key_exchange_transitional (ISM-1995, informational)",
+     "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
     ],
     "service": "ipsec",
     "target": {
@@ -13490,7 +14032,7 @@
       }
      ]
     },
-    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    subtotal 0 x criticality medium 1.0 = 0",
+    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only\n    subtotal 0 x criticality medium 1.0 = 0",
     "authentication_score": 0,
     "best_supported_group": null,
     "capability_exceeds_default": false,
@@ -13530,7 +14072,8 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "ipsec_transform_not_accepted (ISM-0471): ML_KEM_512"
+     "ipsec_transform_not_accepted (ISM-0471): ML_KEM_512",
+     "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
     ],
     "service": "ipsec",
     "target": {
@@ -13594,7 +14137,7 @@
       }
      ]
     },
-    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    ipsec_no_integrity_without_aead (+20)\n    subtotal 20 x criticality medium 1.0 = 20",
+    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    ipsec_no_integrity_without_aead (+20)\n    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only\n    subtotal 20 x criticality medium 1.0 = 20",
     "authentication_score": 20,
     "best_supported_group": null,
     "capability_exceeds_default": false,
@@ -13635,7 +14178,8 @@
     "readiness_band_name": "Unprotected",
     "rule_findings": [
      "ipsec_encryption_not_aes_gcm (ISM-1771)",
-     "ipsec_no_integrity_without_aead (ISM-0998)"
+     "ipsec_no_integrity_without_aead (ISM-0998)",
+     "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
     ],
     "service": "ipsec",
     "target": {
@@ -13701,7 +14245,7 @@
       }
      ]
     },
-    "authentication_explanation": "integrity AUTH_HMAC_SHA2_256_128 -> NOT_APPROVED_AFTER_2030 (ISM-0998) (+50)\n    ike_version_not_approved (+20)\n    subtotal 70 x criticality medium 1.0 = 70",
+    "authentication_explanation": "integrity AUTH_HMAC_SHA2_256_128 -> NOT_APPROVED_AFTER_2030 (ISM-0998) (+50)\n    ike_version_not_approved (+20)\n    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only\n    subtotal 70 x criticality medium 1.0 = 70",
     "authentication_score": 70,
     "best_supported_group": null,
     "capability_exceeds_default": false,
@@ -13742,7 +14286,8 @@
     "readiness_band_name": "Unprotected",
     "rule_findings": [
      "ike_version_not_approved (ISM-1233)",
-     "ipsec_encryption_not_aes_gcm (ISM-1771)"
+     "ipsec_encryption_not_aes_gcm (ISM-1771)",
+     "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
     ],
     "service": "ipsec",
     "target": {
@@ -13875,7 +14420,7 @@
       }
      ]
     },
-    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    subtotal 0 x criticality medium 1.0 = 0",
+    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only\n    subtotal 0 x criticality medium 1.0 = 0",
     "authentication_score": 0,
     "best_supported_group": null,
     "capability_exceeds_default": false,
@@ -13915,7 +14460,8 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "ipsec_transform_not_accepted (ISM-0471): MODP_2048"
+     "ipsec_transform_not_accepted (ISM-0471): MODP_2048",
+     "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
     ],
     "service": "ipsec",
     "target": {
@@ -13979,7 +14525,7 @@
       }
      ]
     },
-    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    subtotal 0 x criticality medium 1.0 = 0",
+    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only\n    subtotal 0 x criticality medium 1.0 = 0",
     "authentication_score": 0,
     "best_supported_group": null,
     "capability_exceeds_default": false,
@@ -14019,7 +14565,8 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "ipsec_transform_not_accepted (ISM-0471): CURVE25519"
+     "ipsec_transform_not_accepted (ISM-0471): CURVE25519",
+     "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
     ],
     "service": "ipsec",
     "target": {
@@ -14083,7 +14630,7 @@
       }
      ]
     },
-    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    subtotal 0 x criticality medium 1.0 = 0",
+    "authentication_explanation": "integrity NONE -> APPROVED (ISM-0998) (+0)\n    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only\n    subtotal 0 x criticality medium 1.0 = 0",
     "authentication_score": 0,
     "best_supported_group": null,
     "capability_exceeds_default": false,
@@ -14123,7 +14670,8 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "ipsec_transform_not_accepted (ISM-0471): ECP_256"
+     "ipsec_transform_not_accepted (ISM-0471): ECP_256",
+     "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
     ],
     "service": "ipsec",
     "target": {

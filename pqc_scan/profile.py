@@ -11,6 +11,8 @@ import contextlib
 import copy
 import datetime
 import re
+from collections.abc import Iterable
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -483,6 +485,41 @@ def common() -> dict[str, Any]:
     seventeen groups used to parse a rule file seventeen times per host.
     """
     return read_checked(RULES_DIR / "common.yaml", "COMMON")
+
+
+@dataclass(frozen=True)
+class DomainRowWords:
+    """How reports name a domain row, for the domain checks one profile runs."""
+
+    label: str      # "Email/web", or "HSTS" for a profile that checks nothing else
+    lower: str      # the label inside a sentence: "email/web", "HSTS"
+    legend: str     # what the terminal legend says of the row
+    checked: str    # what the row checked, for "checked only ..."
+
+
+def domain_row_words(checks_on: Iterable[str] | None = None) -> DomainRowWords:
+    """Name a domain row after the domain checks that run.
+
+    `checks_on` is the profile's checks that are on. None means every domain check, which is
+    what a report of a profile this install does not have falls back to. A row is named by
+    its groups when checks from more than one group run ("Email/web"), and by the checks
+    themselves when they all sit in one group ("HSTS"), so a pass on one check is never
+    worded as a pass on email.
+    """
+    words = common()["domain_rows"]
+    every = [check for checks in words["groups"].values() for check in checks]
+    running = [check for check in every if checks_on is None or check in set(checks_on)]
+    groups = [name for name, checks in words["groups"].items() if any(check in running for check in checks)]
+    if len(groups) != 1:
+        # More than one group, or no domain check at all, where no domain row is produced.
+        shown = groups or list(words["groups"])
+        label = "/".join(str(name) for name in shown)
+        return DomainRowWords(
+            label=label, lower=label[:1].lower() + label[1:],
+            legend=str(words["several_groups"]["legend"]), checked=str(words["several_groups"]["checked"]),
+        )
+    label = ", ".join(str(words["names"][check]) for check in running)
+    return DomainRowWords(label=label, lower=label, legend=str(words["one_group"]["legend"]), checked=label)
 
 
 def tls_group_codepoints() -> dict[str, int]:

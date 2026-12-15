@@ -406,6 +406,13 @@ COMMON = Struct({
     "finite_field_group_bits": Map(INT),
     "tls_suite_names": Map(STR),
     "tls13_suites": Seq(STR),
+    # How reports name a domain row, from the domain checks a profile runs.
+    "domain_rows": Struct({
+        "groups": Map(Seq(STR)),
+        "names": Map(STR),
+        "several_groups": Struct({"legend": STR, "checked": STR}),
+        "one_group": Struct({"legend": STR}),
+    }),
 })
 
 

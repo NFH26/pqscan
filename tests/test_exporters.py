@@ -100,3 +100,22 @@ def test_every_registered_format_is_documented():
     for name, fmt in FORMATS.items():
         assert fmt.description and fmt.extension, name
         assert callable(fmt.writer), name
+
+
+def test_a_not_observed_line_is_a_sarif_note_whatever_the_score(tmp_path):
+    import json
+
+    from pqc_scan.exporters import write_sarif
+    from pqc_scan.models import HostFinding, Target
+    from pqc_scan.parsers import RuleEngine
+
+    engine = RuleEngine("asd_ism")
+    finding = HostFinding(
+        target=Target(hostname="vpn.example", port=500, protocol="ipsec"), service="ipsec",
+        confidentiality_score=100, authentication_score=0,
+        rule_findings=["ipsec_encryption_not_aes_gcm (ISM-1771)", "ike_peer_authentication (not observed: it needs credentials)"],
+    )
+    path = tmp_path / "out.sarif"
+    write_sarif(path, [finding], {}, engine, {})
+    levels = {item["ruleId"]: item["level"] for item in json.loads(path.read_text())["runs"][0]["results"]}
+    assert levels == {"ipsec_encryption_not_aes_gcm": "error", "ike_peer_authentication": "note"}

@@ -185,6 +185,30 @@ ipsec_aead_markers:
   - "CCM"
   - "CHACHA20_POLY1305"
 
+# How reports name a domain row: after what was checked, so "ok" never claims more than that.
+# Which domain checks run is the profile's business (its `checks`). The names here are the
+# names of the mechanisms, the same under every profile.
+#   groups   the checks of each group, and the word for the group
+#   names    the name of each check
+# With checks on in more than one group, the row is named by the groups: "Email/web". With
+# checks on in one group only, it is named by those checks: "HSTS".
+domain_rows:
+  groups:
+    "Email": ["domain.spf", "domain.dmarc", "domain.dkim", "domain.mta_sts"]
+    "web": ["domain.hsts"]
+  names:
+    "domain.spf": "SPF"
+    "domain.dmarc": "DMARC"
+    "domain.dkim": "DKIM"
+    "domain.mta_sts": "MTA-STS"
+    "domain.hsts": "HSTS"
+  # What the terminal legend and the note under the HTML chart say of these rows.
+  several_groups:
+    legend: "domain row, DNS and HSTS controls only, no PQ verdict"
+    checked: "email and web controls"
+  one_group:
+    legend: "domain row, no PQ verdict"
+
 # Certificate key types that are post-quantum signature algorithms. A fact about the
 # algorithm, used to count how many hosts still serve only classical certificates.
 post_quantum_signature_keys:

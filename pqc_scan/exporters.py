@@ -129,9 +129,12 @@ def write_sarif(path: Path, findings, certificates, engine, metadata, reporter=N
                     "properties": {"tags": ["cryptography", "post-quantum", *profile_tag]},
                 }
             score = finding.confidentiality_score or 0
+            # A line that says what the scan did not see is neither good nor bad, so it is a
+            # note whatever the endpoint's score. Everything else takes the endpoint's level.
+            not_observed = "(not observed" in tag
             results.append({
                 "ruleId": rule_id,
-                "level": "error" if score >= 75 else "warning" if score >= 40 else "note",
+                "level": "note" if not_observed else "error" if score >= 75 else "warning" if score >= 40 else "note",
                 "message": {"text": f"{endpoint} ({finding.service}): {tag}"},
                 "locations": [{
                     "physicalLocation": {

@@ -241,10 +241,40 @@ class Scorer:
                 auth_score += points
                 auth_explanation.append(f"{failure} (+{points})")
         auth_score += self._class_points(finding, {}, engine, auth_weights, auth_explanation)
+        # Unknown must not read as good. This score is the integrity transform and nothing
+        # else. Who the gateway is, and how it proves it (a certificate, a shared key), is
+        # settled in IKE_AUTH, which needs credentials, so the scan does not see it. The
+        # score is unchanged; the row and the explanation say what it leaves out.
+        auth_explanation.append(self.IKE_PEER_AUTH_LINE)
+        note = f"{engine.cite('ike_peer_authentication')} ({self.IKE_PEER_AUTH_NOTE})"
+        if note not in finding.rule_findings:
+            finding.rule_findings.append(note)
         finding.authentication_score = min(auth_weights["cap"], int(auth_score * auth_multiplier))
         finding.authentication_explanation = "\n    ".join(auth_explanation) + (
             f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score}"
         )
+
+    # What a row and its explanation say of the part of IKE the scan cannot reach.
+    IKE_PEER_AUTH_NOTE = "not observed: it needs credentials; the authentication risk is the integrity transform only"
+    IKE_PEER_AUTH_LINE = "peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only"
+    # What a TLS row says when the handshake was measured and no certificate was read.
+    CERTIFICATE_NOT_READ_NOTE = "not observed: no certificate was read"
+
+    @classmethod
+    def _note_certificate_not_read(
+        cls, finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine,
+    ) -> None:
+        """Say so when a TLS endpoint answered and the scan read no certificate from it.
+
+        The band comes from the handshake and it stays. Nothing about the certificate was
+        judged, though, and no certificate must not read as a clean certificate: the row
+        gets a "not observed" line. No points and no band change.
+        """
+        if any(certs_map.get(fingerprint) for fingerprint in finding.certificate_fingerprints):
+            return
+        note = f"{engine.cite('certificate')} ({cls.CERTIFICATE_NOT_READ_NOTE})"
+        if note not in finding.rule_findings:
+            finding.rule_findings.append(note)
 
     # The four IKEv2 tables of a profile, with the place each transform is kept on a finding.
     _IKE_TABLES = (("dh_groups", "key_exchange"), ("encryption", "cipher"), ("prf", "prf"), ("integrity", "mac"))
@@ -835,13 +865,19 @@ class Scorer:
             obsolete_penalty = auth_weights.get("obsolete_tls_penalty", 40)
             finding.authentication_score = min(auth_weights["cap"], int(obsolete_penalty * auth_multiplier))
             finding.authentication_explanation = f"obsolete_tls review penalty ({obsolete_penalty}) x criticality {criticality} {auth_multiplier} = {finding.authentication_score}"
+            self._note_certificate_not_read(finding, certs_map, engine)
             return
 
         if not finding.certificate_fingerprints:
             finding.chain_classification = None
             finding.authentication_score = None
             finding.authentication_explanation = "No certificates collected."
+            # A server that offered no TLS has no certificate to read, and an endpoint that
+            # was not measured says so already. The line is for a handshake that was measured.
+            if finding.confidentiality_score is not None and "no_tls_offered" not in finding.validation_failures:
+                self._note_certificate_not_read(finding, certs_map, engine)
             return
+        self._note_certificate_not_read(finding, certs_map, engine)
 
         if len(finding.certificate_fingerprints) == 1:
             leaf_cert = certs_map.get(finding.certificate_fingerprints[0])

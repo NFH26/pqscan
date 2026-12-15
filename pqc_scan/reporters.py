@@ -12,6 +12,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from pqc_scan import profile as rule_files
+from pqc_scan import schema
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.remediation import actions_for, consolidate, endpoint_label
@@ -110,6 +111,11 @@ class Reporter:
         self.checks_off: list[str] = label_engine.checks_off() if label_engine else []
         # Wording that belongs to the standard. Empty for a profile this install lacks.
         self.text: dict = label_engine.rules["text"] if label_engine else {}
+        # A domain row is named after the domain checks this profile runs, so "ok" on a row
+        # never claims more than was checked.
+        self.domain = rule_files.domain_row_words(
+            [check for check in schema.CHECKS if label_engine.check_on(check)] if label_engine else None
+        )
 
         # How each readiness state is shown. The states, their wording and their tone are the
         # profile's; the two the engine sets itself are the same under every profile.
@@ -117,12 +123,12 @@ class Reporter:
         self.readiness_html: dict[str, tuple[str, str]] = {
             **{item["name"]: (item["label"], item["tone"]) for item in states},
             "unknown": ("Not determined", "muted"),
-            "not_applicable": ("Email/web only", "muted"),
+            "not_applicable": (f"{self.domain.label} only", "muted"),
         }
         self.readiness_style: dict[str, tuple[str, str]] = {
             **{item["name"]: (item["short"], self.TONE_STYLE[item["tone"]]) for item in states},
             "unknown": ("UNKNOWN", "dim"),
-            "not_applicable": ("EMAIL/WEB", "cyan"),
+            "not_applicable": (self.domain.label.upper(), "cyan"),
         }
         # Worst first: the host needing attention is the first thing read.
         self.readiness_order: tuple[str, ...] = (
@@ -142,7 +148,7 @@ class Reporter:
         verdict_order: list[str] = []
         self.verdict_meaning = {
             # Which domain checks a profile runs is its own business, so it words this line.
-            "Email/web": self.text.get("domain_verdict_meaning", "domain checks, no post-quantum verdict"),
+            self.domain.label: self.text.get("domain_verdict_meaning", "domain checks, no post-quantum verdict"),
             "Not measured": "could not connect, never counted as a pass",
         }
         for band in sorted(levels):
@@ -152,7 +158,7 @@ class Reporter:
                 self.verdict_meaning[name] = levels[band]["verdict_meaning"]
         # The verdict of the top band is the one result that needs no explaining.
         self.top_verdict = levels[max(levels)]["verdict"] if levels else None
-        self.verdict_order = (*verdict_order, "Email/web", "Not measured")
+        self.verdict_order = (*verdict_order, self.domain.label, "Not measured")
         # The default terminal view: one plain verdict and one fix per endpoint. The scores,
         # bands and findings table are still there behind --details and in every file report.
         self.simple = simple
@@ -167,12 +173,13 @@ class Reporter:
     def _readiness_key(self, finding: HostFinding) -> str:
         return finding.pq_readiness if finding.pq_readiness in self.readiness_style else "unknown"
 
-    @staticmethod
-    def _email_web_result(finding: HostFinding) -> tuple[str, tuple | None]:
+    def _email_web_result(self, finding: HostFinding) -> tuple[str, tuple | None]:
         """What a domain row shows where a TLS row shows its readiness: the outcome of the
-        email and web checks, coloured by the authentication risk they produced."""
+        domain checks the profile runs, named for those checks and coloured by the
+        authentication risk they produced."""
         failures = len(finding.validation_failures)
-        text = "email/web ok" if not failures else f"email/web {failures} issue{'s' if failures > 1 else ''}"
+        name = self.domain.lower
+        text = f"{name} ok" if not failures else f"{name} {failures} issue{'s' if failures > 1 else ''}"
         score = finding.authentication_score
         return text, (_risk_band(score) if score is not None else None)
 
@@ -242,11 +249,10 @@ class Reporter:
         "timeout": "No answer before the timeout.",
     }
 
-    @staticmethod
-    def _site_cell(finding: HostFinding) -> str:
+    def _site_cell(self, finding: HostFinding) -> str:
         """The name a person would type: a bare hostname for an ordinary website."""
         if finding.service == "domain" or finding.target.port == 0:
-            return f"{finding.target.hostname} [dim](email/web)[/dim]"
+            return f"{finding.target.hostname} [dim]({self.domain.lower})[/dim]"
         protocol = finding.target.protocol or ""
         label = protocol if protocol.startswith("starttls:") else finding.service
         if finding.target.port == 443 and label == "tls":
@@ -257,8 +263,9 @@ class Reporter:
         """(group, label, style) for one endpoint."""
         if finding.pq_readiness == "not_applicable":
             failures = len(finding.validation_failures)
-            label = "Email/web ok" if not failures else f"Email/web: {failures} issue{'s' if failures > 1 else ''}"
-            return "Email/web", label, "green" if not failures else "yellow"
+            name = self.domain.label
+            label = f"{name} ok" if not failures else f"{name}: {failures} issue{'s' if failures > 1 else ''}"
+            return name, label, "green" if not failures else "yellow"
         if finding.readiness_band is None:
             return "Not measured", "Not measured", "dim"
         label, style = self.verdicts[finding.readiness_band]
@@ -317,7 +324,12 @@ class Reporter:
 
         counts = Counter(row[1] for row in rows)
         total = len(rows)
-        parts = [f"{counts[group]} {group.lower()}" for group in self.verdict_order if counts[group]]
+        # A verdict is a few words and reads in lower case. The domain row's name may be the
+        # name of a mechanism, such as HSTS, which keeps its capitals.
+        parts = [
+            f"{counts[group]} {self.domain.lower if group == self.domain.label else group.lower()}"
+            for group in self.verdict_order if counts[group]
+        ]
         noun = "endpoint" if total == 1 else "endpoints"
         if total > 1:
             console.print(f"[bold]{total} {noun} checked:[/bold] " + ", ".join(parts))
@@ -509,11 +521,18 @@ class Reporter:
         if "unknown" in keys.values():
             legend += "  [dim]UNKNOWN not measured[/dim]"
         if "not_applicable" in keys.values():
-            legend += "  [dim]email/web = domain row, DNS and HSTS controls only, no PQ verdict[/dim]"
+            legend += f"  [dim]{self.domain.lower} = {self.domain.legend}[/dim]"
         console.print(
             f"[dim]Status:[/dim] {legend}"
             "\n[dim]Risk 0 = already meets the profile, 100 = worst. Lower is better.[/dim]"
         )
+        if any(f.service == "ipsec" and f.authentication_score is not None for f in self.findings):
+            # A 0 in that column must not read as "authentication is fine": the scan sees the
+            # integrity transform and not who the gateway is.
+            console.print(
+                "[dim]IKE rows: Auth risk is the integrity transform only. "
+                "Peer authentication is not observed.[/dim]"
+            )
         if compact:
             console.print("[dim]Narrow terminal: columns hidden. Use --wide or a wider window.[/dim]")
 
@@ -721,6 +740,9 @@ class Reporter:
                 "total": total,
                 "pq_total": pq_total,
                 "domain_rows": domain_rows,
+                # How a domain row is named, and what it checked, for this profile.
+                "domain_name": self.domain.lower,
+                "domain_checked": self.domain.checked,
                 "conf_measured": len(conf),
                 "auth_measured": len(auth),
                 "readiness": {row["key"]: row["count"] for row in readiness_rows},

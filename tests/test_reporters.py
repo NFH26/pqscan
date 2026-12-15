@@ -241,3 +241,18 @@ def test_html_readiness_percentages_leave_out_domain_rows():
     domain = next(row for row in context["rows"] if row["readiness_key"] == "not_applicable")
     assert domain["readiness_label"] == "email/web ok"
     assert domain["host"] == "d0.example"
+
+
+def test_the_terminal_says_what_the_ike_auth_risk_covers(capsys):
+    from pqc_scan.models import HostFinding, Target
+
+    gateway = HostFinding(
+        target=Target(hostname="vpn.example", port=500, protocol="ipsec"), service="ipsec",
+        pq_readiness="classical_only", negotiated_group="ECP_384", confidentiality_score=40,
+        authentication_score=0, readiness_band=2, readiness_band_name="Sound classical",
+    )
+    line = "IKE rows: Auth risk is the integrity transform only."
+    Reporter([gateway], {}, "asd_ism", wide=True).write_terminal()
+    assert line in " ".join(capsys.readouterr().out.split())
+    Reporter([_tls_row("web.example", "hybrid_transitional")], {}, "asd_ism", wide=True).write_terminal()
+    assert line not in " ".join(capsys.readouterr().out.split())

@@ -301,7 +301,9 @@ def test_none_beside_an_aead_that_is_not_aes_gcm_cites_ism_0998(monkeypatch, enc
 @pytest.mark.parametrize("encryption", ["ENCR_AES_GCM_16", "ENCR_AES_GCM_12", "ENCR_AES_GCM_8"])
 def test_none_beside_aes_gcm_is_what_the_control_asks_for(monkeypatch, encryption):
     finding = _gateway(monkeypatch, encryption, "NONE")
-    assert not any("integrity" in item for item in finding.rule_findings)
+    # No finding about integrity. The note on peer authentication names the integrity
+    # transform too, and it is not one: every gateway carries it.
+    assert not any(item.startswith("ipsec_") and "integrity" in item for item in finding.rule_findings)
 
 
 def test_none_beside_a_cipher_that_is_not_an_aead_keeps_the_stronger_finding_alone(monkeypatch):

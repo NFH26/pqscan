@@ -836,7 +836,12 @@ def test_the_ism_runs_every_check_the_engine_has():
     assert engine.checks_off() == []
     assert engine.checks_not_in_standard() == ["tls.cipher_suites", "tls.encrypt_then_mac", "certificate.validity"]
     assert not engine.check_on("tls.cipher_suites")
-    keys = {engine.without_reference(item).split(":")[0] for item in _weak_tls12(engine).rule_findings}
+    # This host is built without a certificate, so it also carries the "not observed" line,
+    # which is no check's finding.
+    keys = {
+        engine.without_reference(item).split(":")[0]
+        for item in _weak_tls12(engine).rule_findings if "(not observed" not in item
+    }
     assert keys == {
         "tls_version_not_approved", "cipher_not_aes_gcm", "symmetric_not_approved_after_2030",
         "no_forward_secrecy", "unapproved_cipher_accepted", "static_rsa_key_transport_accepted",
@@ -2556,3 +2561,151 @@ def test_the_ism_names_a_rejected_ike_transform(monkeypatch):
     assert _named(_probed(monkeypatch, engine, "ipsec", _ike(group="MODP_2048")), IKE_FINDING) == []
     secret = _probed(monkeypatch, engine, "ipsec", _ike(group="MODP_2048"), "S")
     assert _named(secret, IKE_FINDING) == ["ipsec_transform_not_accepted (ISM-0471): MODP_2048"]
+
+
+# --------------------------------------------------------------------------------------
+# Unknown must not read as good: three places a report now says what it did not see
+# --------------------------------------------------------------------------------------
+
+CERTIFICATE_NOTE = "certificate (not observed: no certificate was read)"
+
+
+def _tls_without_certificate(engine, group: str = "secp384r1", **changes):
+    from pqc_scan.models import HostFinding
+    from pqc_scan.scoring import Scorer
+
+    fields = {
+        "tls_version": "TLSv1.3", "cipher_suite": "TLS_AES_256_GCM_SHA384", "negotiated_group": group,
+        "pq_status": "not_supported",
+    }
+    fields.update(changes)
+    finding = HostFinding(target=Target(hostname="x.example"), service="tls", **fields)
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, {}, engine)
+    scorer.assign_readiness_band(finding)
+    return finding
+
+
+def test_a_tls_host_whose_certificate_was_not_read_keeps_its_band_and_says_so():
+    engine = RuleEngine("asd_ism")
+    with_chain = _chain(engine, None, *_full_chain())
+    without = _tls_without_certificate(engine)
+    # The band comes from the handshake, and both rows had the same one.
+    assert without.readiness_band is not None and without.readiness_band == with_chain.readiness_band
+    assert without.confidentiality_score == with_chain.confidentiality_score
+    # Nothing about the certificate was judged, and the row says so.
+    assert without.authentication_score is None
+    assert CERTIFICATE_NOTE in without.rule_findings
+    assert _named(with_chain, "certificate (not observed") == []
+
+
+def test_the_certificate_line_is_only_for_a_handshake_that_was_measured():
+    engine = RuleEngine("asd_ism")
+    # No TLS on offer: there is no certificate to read, and the row says why already.
+    refused = _tls_without_certificate(
+        engine, group="unknown", tls_version=None, cipher_suite=None, pq_status="not_determinable",
+        validation_failures=["no_tls_offered"],
+    )
+    assert _named(refused, "certificate (not observed") == []
+    # Not measured at all: no band, and no second line saying the same.
+    unreached = _tls_without_certificate(engine, group="unknown", tls_version=None, cipher_suite=None, pq_status="not_determinable")
+    assert unreached.readiness_band is None
+    assert _named(unreached, "certificate (not observed") == []
+
+
+def test_an_obsolete_tls_host_says_its_certificate_was_not_read():
+    engine = RuleEngine("asd_ism")
+    old = _tls_without_certificate(
+        engine, group="rsa_kx", tls_version=None, cipher_suite="TLS_RSA_WITH_3DES_EDE_CBC_SHA",
+        obsolete_tls_only=True, max_supported_tls="TLSv1", validation_failures=["obsolete_cipher"],
+    )
+    assert CERTIFICATE_NOTE in old.rule_findings
+
+
+def test_the_certificate_line_adds_no_points_and_carries_the_profiles_reference(rules_copy):
+    _rewrite(rules_copy / "asd_ism.yaml", '\ncontrols:\n', '\ncontrols:\n  "certificate": "MADE-UP-9"\n')
+    finding = _tls_without_certificate(RuleEngine("asd_ism"))
+    assert "certificate (MADE-UP-9) (not observed: no certificate was read)" in finding.rule_findings
+    assert "certificate" not in finding.confidentiality_explanation
+    assert finding.authentication_explanation == "No certificates collected."
+
+
+IKE_NOTE = "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+
+
+def test_an_ike_row_says_what_its_authentication_score_is_and_is_not(monkeypatch):
+    engine = RuleEngine("asd_ism")
+    finding = _probed(monkeypatch, engine, "ipsec", _ike())
+    assert IKE_NOTE in finding.rule_findings
+    assert "peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only" in finding.authentication_explanation
+    # No score change: the score is still the weight of the integrity transform's class.
+    integrity_class = finding.algorithms["mac"][0]["classification"]
+    assert finding.authentication_score == engine.scoring["authentication"]["signature_algorithm"][integrity_class]
+    # A note moves no band: this gateway was band 2 before the note existed.
+    assert finding.readiness_band == 2
+
+
+def test_an_ike_gateway_that_did_not_answer_gets_no_peer_authentication_line(monkeypatch):
+    from pqc_scan.ike_probe import IKEObservation
+
+    silent = _probed(monkeypatch, RuleEngine("asd_ism"), "ipsec", IKEObservation(responded=False))
+    assert _named(silent, "ike_peer_authentication") == []
+    assert silent.readiness_band is None
+
+
+def test_a_domain_row_is_named_after_the_checks_that_run():
+    every = profile.domain_row_words(None)
+    assert (every.label, every.lower, every.checked) == ("Email/web", "email/web", "email and web controls")
+    only_web = profile.domain_row_words(["domain.hsts", "tls.version"])
+    assert (only_web.label, only_web.lower, only_web.checked) == ("HSTS", "HSTS", "HSTS")
+    assert only_web.legend == "domain row, no PQ verdict"
+    two = profile.domain_row_words(["domain.spf", "domain.dmarc"])
+    assert two.label == "SPF, DMARC" and two.lower == "SPF, DMARC"
+    assert profile.domain_row_words(["domain.spf", "domain.hsts"]).label == "Email/web"
+
+
+def test_every_domain_check_has_a_group_and_a_name():
+    from pqc_scan import schema
+
+    words = profile.common()["domain_rows"]
+    grouped = [check for checks in words["groups"].values() for check in checks]
+    domain_checks = [check for check in schema.CHECKS if check.startswith("domain.")]
+    assert sorted(grouped) == sorted(domain_checks) and len(set(grouped)) == len(grouped)
+    assert sorted(words["names"]) == sorted(domain_checks)
+
+
+def _domain_finding(failures: list[str] | None = None):
+    from pqc_scan.models import HostFinding
+
+    return HostFinding(
+        target=Target(hostname="example.org", port=0, protocol="domain"), service="domain",
+        pq_readiness="not_applicable", authentication_score=20 if failures else 0,
+        validation_failures=list(failures or []),
+    )
+
+
+def test_reports_name_a_domain_row_by_what_the_profile_checks(rules_copy, capsys):
+    from pqc_scan.reporters import Reporter
+
+    # The ISM runs the email checks and the web check: the row is "Email/web", as before.
+    ism = Reporter([_domain_finding()], {}, "asd_ism", engine=RuleEngine("asd_ism"))
+    assert ism._verdict(_domain_finding())[:2] == ("Email/web", "Email/web ok")
+    assert ism._email_web_result(_domain_finding())[0] == "email/web ok"
+
+    # A standard with no email rules: the row is named for the one check that ran.
+    _switch(rules_copy, "domain.spf", "domain.dmarc", "domain.dkim", "domain.mta_sts", to="not_in_standard")
+    engine = RuleEngine("asd_ism")
+    reporter = Reporter([_domain_finding(), _domain_finding(["hsts_absent"])], {}, "asd_ism", engine=engine, simple=True)
+    assert reporter._verdict(_domain_finding())[:2] == ("HSTS", "HSTS ok")
+    assert reporter._verdict(_domain_finding(["hsts_absent"]))[:2] == ("HSTS", "HSTS: 1 issue")
+    assert reporter._email_web_result(_domain_finding())[0] == "HSTS ok"
+    assert reporter.readiness_style["not_applicable"][0] == "HSTS"
+    assert reporter.readiness_html["not_applicable"][0] == "HSTS only"
+    assert reporter.verdict_order[-2:] == ("HSTS", "Not measured")
+    reporter.write_terminal()
+    plain = capsys.readouterr().out
+    assert "HSTS ok" in plain and "HSTS: 1 issue" in plain and "(HSTS)" in plain
+    assert "mail" not in plain.lower()
+    context = reporter._html_context()
+    assert context["summary"]["domain_name"] == "HSTS" and context["summary"]["domain_checked"] == "HSTS"
+    assert {row["readiness_label"] for row in context["rows"]} == {"HSTS ok", "HSTS 1 issue"}

@@ -163,6 +163,13 @@ def _tls_samples() -> list[dict[str, Any]]:
              cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="x25519",
              supported_groups=["x25519", "secp256r1"],
              validation_failures=["expired", "hostname_mismatch"])},
+        # The handshake was measured and no certificate was read. The band stays; the row
+        # says the certificate was not observed.
+        {"id": "tls13-certificate-not-read", "target": {},
+         "observation": HostObservation(
+             tls_version="TLSv1.3", cipher_suite="TLS_AES_256_GCM_SHA384",
+             negotiated_group="secp384r1", supported_groups=["x25519", "secp256r1", "secp384r1"],
+             errors=["the certificate chain could not be read"])},
         {"id": "tls13-self-signed-ed25519", "target": {},
          "observation": HostObservation(
              pems=_pems("ed25519-selfsigned"), tls_version="TLSv1.3",

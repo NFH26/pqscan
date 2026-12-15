@@ -63,7 +63,8 @@ Each endpoint gets one verdict:
 | **Not measured** | Could not connect. Never counted as a pass |
 
 A domain row (`example.com (email/web)`) shows the SPF, DMARC, MTA-STS and HSTS result instead,
-because those controls say nothing about post-quantum.
+because those controls say nothing about post-quantum. Under a profile that checks HSTS only,
+the row is named `(HSTS)`.
 
 **What to do** is the single most useful change for that endpoint. The HTML report has every
 recommendation, the ISM control behind it, and each endpoint's measurements.

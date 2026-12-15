@@ -176,7 +176,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
   <div class="legend">
     {% for row in summary.readiness_rows %}<div><span class="sw" style="background:{{ row.color }}"></span>{{ row.label }} &mdash; {{ row.count }} ({{ row.pct }}%)</div>{% endfor %}
   </div>
-  {% if summary.domain_rows %}<p class="sub" style="margin-top:10px">Percentages are of the {{ summary.pq_total }} endpoints with a key exchange. {{ summary.domain_rows }} domain row(s) checked only email and web controls and are not counted.</p>{% endif %}
+  {% if summary.domain_rows %}<p class="sub" style="margin-top:10px">Percentages are of the {{ summary.pq_total }} endpoints with a key exchange. {{ summary.domain_rows }} domain row(s) checked only {{ summary.domain_checked }} and are not counted.</p>{% endif %}
 </div>
 
 <h2>Score distribution</h2>
@@ -203,7 +203,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
   <select id="readiness" aria-label="Filter by readiness">
     <option value="">All readiness states</option>
     {% for row in summary.readiness_rows %}<option value="{{ row.key }}">{{ row.label }}</option>{% endfor %}
-    {% if summary.domain_rows %}<option value="not_applicable">Domain (email/web only)</option>{% endif %}
+    {% if summary.domain_rows %}<option value="not_applicable">Domain ({{ summary.domain_name }} only)</option>{% endif %}
   </select>
   <span class="sub" id="count"></span>
 </div>

@@ -38,7 +38,8 @@ Every row carries a `pq_readiness` value. It is the same in the JSON, CSV, Markd
 `not_applicable` rows are left out of the readiness counts, the "Not measured" count and the
 HTML readiness percentages. In the terminal and HTML tables they show the result of the email
 and web checks (for example `email/web ok` or `email/web 2 issues`), coloured by their
-authentication risk.
+authentication risk. The row is named after the domain checks the profile runs: under a
+profile that has no email rules and checks HSTS only, it reads `HSTS ok` or `HSTS 1 issue`.
 
 ```bash
 jq '.findings[] | select(.pq_readiness == "unknown") | .target.hostname' findings.json
