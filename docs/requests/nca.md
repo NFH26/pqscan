@@ -228,7 +228,7 @@ shapes above are the ones in spec 4.5 and stay as written.
 - `max_days` is compared with notAfter minus notBefore in whole days.
 
 ## R5: key exchange by level (TLS, SSH, IKE), and the AES key length in IKE
-Status: answered
+Status: done
 Asked: 2026-12-15, NCA profile
 Need: confirm that key exchange tables may be replaced per level in 0.7.0, from the probe to the
 band. The loader already accepts the block below; it is left out of the profile until then, and
@@ -319,12 +319,13 @@ Also: `classify_ipsec` gets the transform name only. AES-128 is basic and AES-25
 advanced (2-2-2-1-1, 2-2-2-1-2). Please let a table name the key length,
 for example `ENCR_AES_GCM_16_256`, with the bare name as the fallback.
 
-Answer: Accepted for 0.7.0, with one change (Core, 2026-12-15; plan agreed by Nayef). In
-progress; the commits will be named here.
+Answer: Done on `core/0.7.0`, with one change to what was asked (Core, 2026-12-15; plan agreed
+by Nayef). Commits af47b60, 6b75dd3, f96cd6b and fa59862. The contract is in
+docs/profile-spec.md, sections 4.2, 4.3, 4.4 and 5.
 
-- **Key exchange by level.** Confirmed for TLS, SSH and IKE, from the probe to the band: every
-  probe, the scorer and the band read the tables at the target's level. Core tests it with the
-  advanced block above on a scratch copy of your profile.
+- **Key exchange by level.** Confirmed for TLS, SSH and IKE, from the probe to the band. A
+  level may replace `key_exchange_groups`, `ssh.key_exchange` and `ipsec.dh_groups`. Core now
+  has its own tests for this with made-up tables.
 - **A post-quantum state that raises a finding.** Yes, and without a new role. A readiness
   state may carry `finding: "<key>"`. An endpoint in that state lists the finding, with the
   reference `controls` gives it. The band comes from `requires_readiness` in the scoring file,
@@ -333,10 +334,37 @@ progress; the commits will be named here.
   role it does not know.
 - The finding adds no points of its own; the classification's weight is the score. A profile
   that wants a token weight for it names the finding under `confidentiality.informational` in
-  its scoring file, and the label then says "informational". The ISM does this for ML-KEM-768
-  (`key_exchange_transitional`, ISM-1995).
-- **AES key length in IKE.** Accepted: a table may list `ENCR_AES_GCM_16_256`. The transform
-  with its key length is looked up first, then the bare name.
+  its scoring file, and the label then says "informational".
+- One more key, which you do not need for this block: `finding_only_for: ["<name>", ...]` on
+  the state limits the finding to some algorithms of the state.
+- **AES key length in IKE.** Done: a table may list `ENCR_AES_GCM_16_256`. The transform with
+  the key length the responder chose is looked up first, then the bare name.
+
+**Tried on a scratch copy of your profile** (5dce1c6, not edited in the repo), with the block
+above put in, `role: "below_level"` left out, `"BELOW_LEVEL": 20` added to the three scoring
+tables that list `OPEN_READING`, and `pq_below_level` added to band 4:
+
+| At advanced | Result |
+|---|---|
+| X25519MLKEM768, SecP256r1MLKEM768, MLKEM768 on TLS | `pq_below_level`, band 4, `key_exchange_below_level (NCS2-2-5-4-2)`, confidentiality 20 |
+| SecP384r1MLKEM1024 on TLS | `hybrid_accepted`, band 5 |
+| MLKEM1024 on TLS | `pq_open_reading`, band 4 |
+| P-384 on TLS | `classical_only`, band 2 |
+| FFDH-3072 on TLS | `classical_only`, band 1, `key_exchange_not_approved` |
+| SSH offering `mlkem768x25519-sha256` as its best method | `pq_below_level`, band 4, with the finding |
+| IKE `ML_KEM_768` | `pq_below_level`, band 4, with the finding |
+| IKE `ECP_384` | `classical_only`, band 1, confidentiality 100 |
+
+At basic, the 41 offline samples that go through the probes give findings identical to those
+your profile gives today, in every field.
+
+What you will need to change when you add the block:
+
+- Five of your tests pin today's classes at advanced and fail with it:
+  `test_an_open_reading_is_never_a_breach` for advanced with X25519MLKEM768, SecP256r1MLKEM768
+  and MLKEM768, and `test_ipsec_transforms_by_level` for `ML_KEM_768` and `ECP_384`.
+- An IKE group that is not accepted gets band 1 and the full score, and no finding names it
+  yet. That finding is `ipsec_transform_not_accepted`, in R12.
 
 ## R6: judge the type of the certificate's own key
 Status: answered
