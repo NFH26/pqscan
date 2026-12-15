@@ -230,9 +230,14 @@ _TABLES: dict[str, Any] = {
     "public_key_algorithms": Map(STR),
     "signature_patterns": Seq(Struct({"pattern": STR, "classification": STR})),
     "hashes": TABLE,
-    "key_sizes": Map(Struct({}, {"minimum_bits": INT, "preferred_bits": INT, "preferred_curve": STR})),
+    "key_sizes": Map(Struct({}, {
+        "minimum_bits": INT, "preferred_bits": INT, "preferred_curve": STR,
+        # Certificate role -> a minimum for that role, where it differs from the one above.
+        "by_role": Map(Struct({}, {"minimum_bits": INT})),
+    })),
     # Certificate role (leaf, intermediate, root) -> the limits on certificates in that role.
-    "certificates": Map(Struct({}, {"allowed_curves": Seq(STR)})),
+    # Certificate role (CERTIFICATE_ROLES) -> the limits for a certificate in that role.
+    "certificates": Map(Struct({}, {"allowed_curves": Seq(STR), "max_days": INT})),
     "tls": _TLS,
     "ssh": _SSH,
     "ipsec": _IPSEC,
@@ -353,6 +358,8 @@ SCORING = Struct({
             # Milestone name -> what a certificate that outlives it is charged.
             "certificate_outlives": Map(Struct({"points": INT, "label": STR})),
             "classification_curve_violation": INT,
+            # Needed when the check certificate.validity is on.
+            "certificate_validity_too_long": INT,
         },
     ),
     "readiness_band": Struct({
@@ -413,6 +420,9 @@ CHECKS: dict[str, Check] = {
     ),
     "tls.capability": Check(),
     "certificate.key_size": Check(("key_sizes",)),
+    # How long a certificate may be valid, by role: certificates.<role>.max_days. The limits
+    # may exist at some levels only, so there is nothing it needs at the base.
+    "certificate.validity": Check((), ("authentication.certificate_validity_too_long",)),
     # Its limits may exist at some levels only, so there is nothing it needs at the base.
     "certificate.curves": Check((), ("authentication.classification_curve_violation",)),
     "certificate.milestones": Check(("profile.milestones",), ("authentication.certificate_outlives",)),
@@ -432,6 +442,10 @@ CHECKS: dict[str, Check] = {
 # so reports list it as not assessed. NOT_IN_STANDARD: the standard has no such rule, so there
 # is nothing to assess and nothing to report; the coverage page says so once.
 NOT_IN_STANDARD = "not_in_standard"
+
+# The roles a certificate can have in a chain. The leaf is the first one sent. A root is a
+# later certificate that signs itself. Anything between is an intermediate.
+CERTIFICATE_ROLES = ("leaf", "intermediate", "root")
 SWITCH = ("on", "off", NOT_IN_STANDARD)
 
 # Readiness values the engine sets itself, so no profile may use them as state names.

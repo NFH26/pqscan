@@ -339,6 +339,27 @@ class RuleEngine:
         out the finding. A label that carries no reference is returned whole."""
         return self._reference_cut.split(label, maxsplit=1)[0]
 
+    @staticmethod
+    def certificate_role(index: int, certificate: CertificateData) -> str:
+        """The role of a certificate in the chain a server sent: the first is the leaf, a
+        later one that signs itself is a root, and anything else is an intermediate."""
+        if index == 0:
+            return "leaf"
+        return "root" if certificate.is_self_signed else "intermediate"
+
+    def judged_roles(self) -> list[str]:
+        """The certificate roles this profile judges at this level: the leaf always, and any
+        other role it names under `certificates`."""
+        named = self.rules.get("certificates") or {}
+        return [role for role in schema.CERTIFICATE_ROLES if role == "leaf" or role in named]
+
+    def minimum_key_bits(self, algorithm: str, role: str) -> int:
+        """The smallest key of this type a certificate in this role may have: the role's own
+        minimum where the profile gives one, the general one otherwise, 0 where neither."""
+        limits = (self.rules.get("key_sizes") or {}).get(algorithm) or {}
+        own = ((limits.get("by_role") or {}).get(role) or {}).get("minimum_bits")
+        return int(own if own is not None else limits.get("minimum_bits", 0))
+
     def suite_accepted(self, suite: str, tls_version: str) -> bool:
         """Is this cipher suite on the profile's list for this TLS version, at this level?
 

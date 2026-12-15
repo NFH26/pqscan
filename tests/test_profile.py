@@ -834,7 +834,7 @@ def test_the_ism_runs_every_check_the_engine_has():
     for is marked as no part of the standard, which no report shows."""
     engine = RuleEngine("asd_ism")
     assert engine.checks_off() == []
-    assert engine.checks_not_in_standard() == ["tls.cipher_suites", "tls.encrypt_then_mac"]
+    assert engine.checks_not_in_standard() == ["tls.cipher_suites", "tls.encrypt_then_mac", "certificate.validity"]
     assert not engine.check_on("tls.cipher_suites")
     keys = {engine.without_reference(item).split(":")[0] for item in _weak_tls12(engine).rule_findings}
     assert keys == {
@@ -1999,3 +1999,153 @@ def test_a_check_the_profile_leaves_out_is_not_assessed_not_gone(rules_copy):
     engine = RuleEngine("asd_ism")
     assert engine.checks_off() == ["tls.cipher_suites"]
     assert "tls.cipher_suites" not in engine.checks_not_in_standard()
+
+
+# --------------------------------------------------------------------------------------
+# Certificate limits by role: leaf, intermediate, root
+# --------------------------------------------------------------------------------------
+
+ROLE_RULES = '''
+levels:
+  "NC":
+    certificates:
+      "leaf":
+        max_days: 400
+      "intermediate":
+        max_days: 2000
+        allowed_curves: ["secp384r1"]
+      "root":
+        max_days: 8000
+    key_sizes:
+      "RSA":
+        minimum_bits: 2048
+        preferred_bits: 2048
+        by_role:
+          "root":
+            minimum_bits: 4096
+    controls:
+      "certificate_validity_too_long": "ISM-1139"
+      "certificate_root": "ISM-1139"
+'''
+
+
+@pytest.fixture
+def roles(rules_copy):
+    """The ISM with made-up limits by certificate role at NC and the validity check on."""
+    path = rules_copy / "asd_ism.yaml"
+    _rewrite(path, "\nlevels:\n", ROLE_RULES)
+    _rewrite(path, '  "certificate.validity": "not_in_standard"\n', '  "certificate.validity": "on"\n')
+    _rewrite(rules_copy / "scoring.yaml", "  classification_curve_violation: 30\n",
+             "  classification_curve_violation: 30\n  certificate_validity_too_long: 15\n")
+    return RuleEngine("asd_ism")
+
+
+def _cert(name: str, days: int = 300, algorithm: str = "RSA", bits: int = 4096, curve: str | None = None, root: bool = False):
+    from pqc_scan.models import CertificateData
+
+    start = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
+    return CertificateData(
+        fingerprint_sha256=name.ljust(64, "0"), subject_cn=name, issuer="CN=issuer", pub_key_algo=algorithm,
+        pub_key_size=bits, pub_key_curve=curve, sig_algo="sha384WithRSAEncryption", sig_hash="sha384",
+        not_before=start, not_after=start + datetime.timedelta(days=days), is_self_signed=root, is_ca=name != "leaf",
+    )
+
+
+def _chain(engine, level: str | None, *certificates):
+    from pqc_scan.models import HostFinding
+    from pqc_scan.scoring import Scorer
+
+    by_print = {certificate.fingerprint_sha256: certificate for certificate in certificates}
+    finding = HostFinding(
+        target=Target(hostname="x.example", classification=level), service="tls", tls_version="TLSv1.3",
+        cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1", pq_status="not_supported",
+        certificate_fingerprints=list(by_print),
+    )
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, by_print, engine)
+    scorer.assign_readiness_band(finding)
+    return finding
+
+
+def _full_chain(**changes):
+    parts = {"leaf": _cert("leaf"), "inter": _cert("inter", days=1500), "root": _cert("root", days=7000, root=True)}
+    parts.update(changes)
+    return parts["leaf"], parts["inter"], parts["root"]
+
+
+def test_a_chain_inside_every_limit_raises_nothing(roles):
+    finding = _chain(roles, "NC", *_full_chain())
+    assert [item for item in finding.rule_findings if "certificate" in item or "key_size_below_minimum" in item] == []
+
+
+def test_validity_is_judged_by_the_limit_of_each_role(roles):
+    clean = _chain(roles, "NC", *_full_chain())
+    long_leaf = _chain(roles, "NC", *_full_chain(leaf=_cert("leaf", days=401)))
+    assert "certificate_validity_too_long (ISM-1139): leaf leaf, 401 days, limit 400" in long_leaf.rule_findings
+    assert long_leaf.authentication_score == clean.authentication_score + 15
+    assert "certificate_validity_too_long (ISM-1139): leaf leaf, 401 days, limit 400 (+15)" in long_leaf.authentication_explanation
+    # The limit itself is inside it.
+    assert _named(_chain(roles, "NC", *_full_chain(leaf=_cert("leaf", days=400))), "certificate_validity_too_long") == []
+    # 1500 days is fine for an intermediate and far too long for a leaf.
+    assert _named(_chain(roles, "NC", *_full_chain(inter=_cert("inter", days=2001))), "certificate_validity_too_long") == [
+        "certificate_validity_too_long (ISM-1139): intermediate inter, 2001 days, limit 2000"
+    ]
+    assert _named(_chain(roles, "NC", *_full_chain(root=_cert("root", days=8001, root=True))), "certificate_validity_too_long") == [
+        "certificate_validity_too_long (ISM-1139): root root, 8001 days, limit 8000"
+    ]
+
+
+def test_two_certificates_over_their_limit_are_both_named_and_charged_once(roles):
+    clean = _chain(roles, "NC", *_full_chain())
+    both = _chain(roles, "NC", *_full_chain(leaf=_cert("leaf", days=500), inter=_cert("inter", days=2500)))
+    assert len(_named(both, "certificate_validity_too_long")) == 2
+    assert both.authentication_score == clean.authentication_score + 15
+
+
+def test_a_role_can_have_its_own_minimum_key_size(roles):
+    small_root = _chain(roles, "NC", *_full_chain(root=_cert("root", days=7000, bits=2048, root=True)))
+    assert _named(small_root, "key_size_below_minimum") == [
+        "key_size_below_minimum (ISM-0472/0474/0475/0476): root root, RSA 2048 bits, minimum 4096"
+    ]
+    # The same size is inside the general minimum, which is the one for an intermediate.
+    assert _named(_chain(roles, "NC", *_full_chain(inter=_cert("inter", days=1500, bits=2048))), "key_size_below_minimum") == []
+    assert _named(_chain(roles, "NC", *_full_chain(inter=_cert("inter", days=1500, bits=1024))), "key_size_below_minimum")
+    assert roles.at("NC").minimum_key_bits("RSA", "root") == 4096 and roles.at("NC").minimum_key_bits("RSA", "leaf") == 2048
+
+
+def test_the_curve_list_of_a_role_is_applied_to_that_role(roles):
+    wrong = _chain(roles, "NC", *_full_chain(inter=_cert("inter", days=1500, algorithm="ECDSA", bits=256, curve="secp256r1")))
+    assert any(item.startswith("classification_curve_violation") and "intermediate inter, secp256r1" in item for item in wrong.rule_findings)
+    right = _chain(roles, "NC", *_full_chain(inter=_cert("inter", days=1500, algorithm="ECDSA", bits=384, curve="P-384")))
+    assert _named(right, "classification_curve_violation") == []
+
+
+def test_a_role_the_server_did_not_send_is_not_observed(roles):
+    leaf, inter, _ = _full_chain()
+    full = _chain(roles, "NC", *_full_chain())
+    short = _chain(roles, "NC", leaf, inter)
+    assert "certificate_root (ISM-1139) (not observed: the server sent no root certificate)" in short.rule_findings
+    assert (short.authentication_score, short.readiness_band) == (full.authentication_score, full.readiness_band)
+    assert not any("not observed" in item for item in full.rule_findings)
+
+
+def test_a_profile_that_names_no_other_role_judges_the_leaf_alone(roles):
+    # The base level names no role, as the ISM does: a weak intermediate is not this check's business.
+    weak = _full_chain(inter=_cert("inter", days=9000, bits=1024), root=_cert("root", days=9000, bits=1024, root=True))
+    base = _chain(roles, None, *weak)
+    assert _named(base, "key_size_below_minimum") == [] and _named(base, "certificate_validity_too_long") == []
+    assert not any("not observed" in item for item in base.rule_findings)
+    assert roles.judged_roles() == ["leaf"] and roles.at("NC").judged_roles() == ["leaf", "intermediate", "root"]
+    assert RuleEngine("asd_ism").at("TS").judged_roles() == ["leaf"]
+
+
+@pytest.mark.parametrize(("old", "new", "expected"), [
+    ('      "root":\n        max_days: 8000\n', '      "issuer":\n        max_days: 8000\n', "levels.NC.certificates.issuer: not a certificate role"),
+    ('          "root":\n            minimum_bits: 4096\n', '          "ca":\n            minimum_bits: 4096\n', "levels.NC.key_sizes.RSA.by_role.ca: not a certificate role"),
+    ("  certificate_validity_too_long: 15\n", "", "checks.certificate.validity is on but the scoring file has no"),
+])
+def test_role_rules_that_cannot_work_stop_the_load(roles, rules_copy, old, new, expected):
+    name = "scoring.yaml" if old.startswith("  certificate_validity_too_long") else "asd_ism.yaml"
+    _rewrite(rules_copy / name, old, new)
+    with pytest.raises(profile.ProfileError, match=re.escape(expected)):
+        RuleEngine("asd_ism")

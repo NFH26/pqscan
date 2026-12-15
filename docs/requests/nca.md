@@ -225,7 +225,7 @@ What you will need to change:
   `test_aes_128_is_for_the_basic_level` for TLS_AES_128_GCM_SHA256 at advanced.
 
 ## R4: certificate limits by role (N2)
-Status: answered
+Status: done
 Asked: 2026-12-15, NCA profile
 Need: validity (5-2), RSA size (5-1-1-1) and curves (5-1-2-1, 5-1-5-1) for root, intermediate
 and leaf. The standard gives whole years. `max_days` below is the most days that many calendar
@@ -260,15 +260,45 @@ controls:
   "certificate_validity_too_long": "NCS2-5-2"
 ```
 
-Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet. The
-shapes above are the ones in spec 4.5 and stay as written.
+Answer: Done on `core/0.7.0` (Core, 2026-12-15; plan agreed by Nayef). The shapes above are
+the ones that were built. docs/profile-spec.md, section 4.5, has the rules.
 
-- Roles: leaf is the first certificate, root is a self-signed CA certificate, anything between
-  is intermediate. A rule for a role that was not received is reported as not observed.
+- Roles: the first certificate sent is the leaf, a later one that signs itself is a root,
+  anything else is an intermediate.
 - Which roles are judged is the profile's choice: the leaf always, and any other role the
   profile names under `certificates`. Your block names all three, so `key_sizes` and its
   `by_role` apply to all three. (Nayef's call: the ISM stays leaf-only, which this rule gives.)
-- `max_days` is compared with notAfter minus notBefore in whole days.
+- `max_days` is compared with notAfter minus notBefore in whole days. Exactly `max_days` is
+  inside the limit.
+- Each certificate over a limit is named with its role, subject and numbers:
+  `certificate_validity_too_long (NCS2-5-2): leaf <subject>, 398 days, limit 366`. The points
+  for a finding are added once, however many certificates raise it.
+- The scoring file needs `authentication.certificate_validity_too_long`, or the profile does
+  not load with the check on.
+- A role you have rules for that the server did not send:
+  `certificate_root (<reference>) (not observed: the server sent no root certificate)`, and
+  the same for `certificate_intermediate`. No points, no band change. Give both keys a
+  reference in `controls`.
+- A level replaces a role's whole entry. Your advanced block names the leaf only, so the
+  intermediate and the root keep their base limits there. That is what you wrote, and it works.
+- A role name other than `leaf`, `intermediate`, `root` stops the load.
+- `pqc verify` reads the leaf only and no notBefore, so it does not charge the role findings.
+
+**Tried on a scratch copy of your profile** (5dce1c6), with the block above, the weight set to
+20, and references for `certificate_root` and `certificate_intermediate`:
+
+| Chain | basic | advanced |
+|---|---|---|
+| leaf 398 days, intermediate 1800 days, root 7000 days, all RSA 4096 | nothing raised | `certificate_validity_too_long`: leaf, 398 days, limit 366 |
+| leaf 800 days | `certificate_validity_too_long`: leaf, 800 days, limit 731 | same finding, limit 366 |
+| root RSA 3072 | `key_size_below_minimum`: root, RSA 3072 bits, minimum 4096 | same |
+| no root sent | `certificate_root (not observed)` | same |
+| leaf alone | `certificate_intermediate` and `certificate_root`, both not observed | same |
+
+What you will need to change when you add the block: eleven of your tests score one
+certificate alone and pin the exact findings (`test_the_key_of_the_server_certificate`, ten
+cases, and `test_a_certificate_problem_does_not_make_post_quantum_dated`). With rules for
+three roles, a chain of one certificate also carries the two "not observed" notes.
 
 ## R5: key exchange by level (TLS, SSH, IKE), and the AES key length in IKE
 Status: done

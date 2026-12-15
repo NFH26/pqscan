@@ -331,6 +331,83 @@ class Scorer:
         explanation.append(f"{label} (+{points})")
         return int(points)
 
+    @staticmethod
+    def _judge_by_role(
+        finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine,
+        auth_weights: dict[str, Any], explanation: list[str],
+    ) -> int:
+        """The limits a profile sets by certificate role, and the points they add.
+
+        The leaf's key size and curve are judged where they always were. This adds the
+        intermediate and the root, for a profile that names those roles under
+        `certificates`, and how long each judged certificate is valid. Each finding is
+        charged once however many certificates raise it. A role the profile has rules for
+        that the server did not send is reported as not observed: no points, no band.
+        """
+        role_rules = engine.rules.get("certificates") or {}
+        judged = engine.judged_roles()
+        key_rules = engine.rules.get("key_sizes") or {}
+        seen: set[str] = set()
+        charged: dict[str, int] = {}
+
+        def raise_once(key: str, detail: str, points: int) -> None:
+            label = f"{engine.cite(key)}: {detail}"
+            already = any(Scorer._tag(item) == key for item in finding.rule_findings)
+            if label not in finding.rule_findings:
+                finding.rule_findings.append(label)
+            if not already and key not in charged:
+                charged[key] = points
+                explanation.append(f"{label} (+{points})")
+
+        for index, fingerprint in enumerate(finding.certificate_fingerprints):
+            certificate = certs_map.get(fingerprint)
+            if certificate is None:
+                continue
+            role = engine.certificate_role(index, certificate)
+            seen.add(role)
+            if role not in judged:
+                continue
+            limits = role_rules.get(role) or {}
+            name = certificate.subject_cn or "Unknown"
+            if role != "leaf":
+                algorithm, bits = certificate.pub_key_algo, certificate.pub_key_size
+                if (
+                    engine.check_on("certificate.key_size") and algorithm in key_rules and bits is not None
+                    and bits < engine.minimum_key_bits(algorithm, role)
+                ):
+                    raise_once(
+                        "key_size_below_minimum",
+                        f"{role} {name}, {algorithm} {bits} bits, minimum {engine.minimum_key_bits(algorithm, role)}",
+                        (auth_weights.get("key_size") or {}).get("below_minimum", 0),
+                    )
+                allowed = limits.get("allowed_curves")
+                if (
+                    engine.check_on("certificate.curves") and allowed is not None and certificate.pub_key_curve
+                    and canonical_group(certificate.pub_key_curve) not in {canonical_group(curve) for curve in allowed}
+                ):
+                    raise_once(
+                        "classification_curve_violation", f"{role} {name}, {certificate.pub_key_curve}",
+                        auth_weights["classification_curve_violation"],
+                    )
+            most = limits.get("max_days")
+            if (
+                engine.check_on("certificate.validity") and most is not None
+                and certificate.not_before is not None and certificate.not_after is not None
+            ):
+                days = (certificate.not_after - certificate.not_before).days
+                if days > most:
+                    raise_once(
+                        "certificate_validity_too_long", f"{role} {name}, {days} days, limit {most}",
+                        auth_weights["certificate_validity_too_long"],
+                    )
+        if finding.certificate_fingerprints:
+            for role in judged:
+                if role not in seen and role_rules.get(role):
+                    note = f"{engine.cite('certificate_' + role)} (not observed: the server sent no {role} certificate)"
+                    if note not in finding.rule_findings:
+                        finding.rule_findings.append(note)
+        return sum(charged.values())
+
     def list_validation_failures(self, finding: HostFinding) -> None:
         """Add what the probes found wrong to the endpoint's list of findings, once each.
 
@@ -730,7 +807,7 @@ class Scorer:
         info_notes = 0
         if engine.check_on("certificate.key_size") and leaf_cert and leaf_cert.pub_key_algo in key_rules:
             rules = key_rules[leaf_cert.pub_key_algo]
-            if leaf_cert.pub_key_size is not None and leaf_cert.pub_key_size < rules.get("minimum_bits", 0):
+            if leaf_cert.pub_key_size is not None and leaf_cert.pub_key_size < engine.minimum_key_bits(leaf_cert.pub_key_algo, "leaf"):
                 points = key_weight.get("below_minimum", 0)
                 auth_score += points
                 auth_explanation.append(f"{engine.cite('key_size_below_minimum')} (+{points})")
@@ -757,6 +834,7 @@ class Scorer:
             auth_score += points
             auth_explanation.append(f"{engine.cite('classification_curve_violation')} (+{points})")
             finding.rule_findings.append(engine.cite("classification_curve_violation"))
+        auth_score += self._judge_by_role(finding, certs_map, engine, auth_weights, auth_explanation)
         # ISM wording matters here: controls phrased "is used" are mandatory and carry a real
         # penalty, while "preferably" is a preference. The cap keeps preferences from adding
         # up to look like a breach.

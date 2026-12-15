@@ -275,10 +275,10 @@ A domain check that is off sends no lookup at all. A family named by
 | `tls.forward_secrecy` | `no_forward_secrecy`, `static_rsa_key_transport_accepted` | none | exists |
 | `tls.accepted_suites` | `unapproved_cipher_accepted` | `tls.symmetric` or `tls.cipher_suites` | exists (`--deep`) |
 | `tls.capability` | `capability_exceeds_default_negotiation` | none | exists |
-| `certificate.key_size` | `key_size_below_minimum`, `key_size_below_preferred`, `curve_below_preferred` | `key_sizes` | exists; by role in N2 |
-| `certificate.curves` | `classification_curve_violation` | `certificates.<role>.allowed_curves` | exists for the leaf; other roles in N2 |
+| `certificate.key_size` | `key_size_below_minimum`, `key_size_below_preferred`, `curve_below_preferred` | `key_sizes`, with `by_role` for a role's own minimum | exists; by role since 0.7.0 |
+| `certificate.curves` | `classification_curve_violation` | `certificates.<role>.allowed_curves` | exists; every role since 0.7.0 |
 | `certificate.milestones` | charged in the score only | `profile.milestones` | exists, optional in E7 |
-| `certificate.validity` | `certificate_validity_too_long` | `certificates.<role>.max_days` | N2 |
+| `certificate.validity` | `certificate_validity_too_long` | `certificates.<role>.max_days`. Weight `authentication.certificate_validity_too_long` | exists (0.7.0) |
 | `ssh.version` | `ssh_version_not_approved` | `ssh.approved_protocol_versions` | exists |
 | `ipsec.version` | `ike_version_not_approved` | `ipsec.approved_versions` | exists |
 | `ipsec.encryption_family` | `ipsec_encryption_not_aes_gcm` | `ipsec.required_encryption_family` | exists, wired in E11 |
@@ -298,7 +298,7 @@ certificate chain and every SSH and IPsec algorithm (`key_exchange_not_approved`
 `weak_dh_parameters`).
 
 Certificate roles are `leaf`, `intermediate` and `root`. Size, curve and lifetime limits
-may differ by role (N2):
+may differ by role:
 
 ```yaml
 key_sizes:
@@ -309,7 +309,25 @@ certificates:
 
 (The numbers above only show the shape. They are not from any standard.)
 
-**A role the scan did not see is "not observed", never a pass.** Servers usually do not send
+- **Which certificate has which role.** The first certificate the server sends is the leaf.
+  A later one that signs itself is a root. Anything else is an intermediate.
+- **Which roles are judged.** The leaf always. An intermediate or a root only where the
+  profile names that role under `certificates`, at the target's level. A profile that names
+  no other role judges the leaf alone, as the ISM does.
+- **Key size.** `key_sizes.<algorithm>.minimum_bits` holds for every judged role.
+  `by_role.<role>.minimum_bits` replaces it for that role. The preferred size and the
+  preferred curve are notes on the leaf only.
+- **Lifetime.** `max_days` is compared with notAfter minus notBefore in whole days. Exactly
+  `max_days` is inside the limit.
+- **One charge per finding.** Every certificate over a limit is named, with its role, its
+  subject and the numbers. The points for a finding are added once, however many
+  certificates raise it.
+- A role name other than the three stops the load.
+
+**A role the scan did not see is "not observed", never a pass.** The label is
+`certificate_<role> (<reference>) (not observed: the server sent no <role> certificate)`,
+with the reference `controls` gives `certificate_root` or `certificate_intermediate`. It
+adds no points and moves no band. Servers usually do not send
 the root certificate. A rule for a role (key size, curve, lifetime) is judged only on
 certificates of that role that were actually received. If none was received, the report says
 the rule was not observed for that role. The same holds for an intermediate that is missing

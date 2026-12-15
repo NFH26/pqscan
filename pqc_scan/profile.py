@@ -257,6 +257,21 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
                     problems.append(
                         f"levels.{level}.tls.cipher_suites.{version}: {suite} is not an IANA cipher suite name in common.yaml"
                     )
+    role_tables = [("certificates", rules.get("certificates") or {})]
+    role_tables += [(f"levels.{level}.certificates", overlay.get("certificates") or {})
+                    for level, overlay in (rules.get("levels") or {}).items()]
+    for where, table in role_tables:
+        for role in table:
+            if role not in schema.CERTIFICATE_ROLES:
+                problems.append(f"{where}.{role}: not a certificate role (leaf, intermediate, root)")
+    size_tables = [("key_sizes", rules.get("key_sizes") or {})]
+    size_tables += [(f"levels.{level}.key_sizes", overlay.get("key_sizes") or {})
+                    for level, overlay in (rules.get("levels") or {}).items()]
+    for where, table in size_tables:
+        for algorithm, limits in table.items():
+            for role in (limits or {}).get("by_role") or {}:
+                if role not in schema.CERTIFICATE_ROLES:
+                    problems.append(f"{where}.{algorithm}.by_role.{role}: not a certificate role (leaf, intermediate, root)")
     families = common().get("cipher_families", {})
     for check, state in rules["checks"].items():
         if check not in schema.CHECKS:
