@@ -7,8 +7,8 @@ Format: docs/profile-spec.md, section 9.
 - **0.7.0, frozen:** R3, R4, R5, R6, R20, and the ISM changes Nayef has approved. One part of
   R12 was pulled in by Nayef on 2026-12-15: the finding that names a rejected IKE transform,
   `ipsec_transform_not_accepted`.
-- **0.7.1:** R7 to R19 and R21, with the rest of R12 (the new names and the wider offer). A
-  status of "answered" on one of those means "agreed, to be built in 0.7.1".
+- **0.7.1:** R7 to R19, R21 and R22, with the rest of R12 (the new names and the wider offer).
+  A status of "answered" on one of those means "agreed, to be built in 0.7.1".
 - **State on 2026-12-15:** everything in the 0.7.0 list is built and on `core/0.7.0`. Nayef
   approved the one batch of ISM changes that day. After the profile branch is rebased onto
   it, the profile needs these, each explained in the answer named:
@@ -22,7 +22,8 @@ Format: docs/profile-spec.md, section 9.
     `blocked_by_findings` (R4 and the change to R4).
 - New requests and changes arrive in `docs/requests/nca-inbox.md` on the profile branch. Core
   moves each one into this file and answers it here. The entries marked "Change to Rn" below
-  were moved from the inbox at 87044d5 on 2026-12-15, word for word.
+  were moved from the inbox at 87044d5 on 2026-12-15, word for word. The change to R17 and R22
+  were moved from the inbox at c5d67c3 the same day.
 
 ## R1: update the tests that assume nca_ncs2 is not installed
 Status: done
@@ -545,7 +546,7 @@ loads today and gives these bands.
 The AES key length in IKE is unchanged:
 
 `classify_ipsec` gets the transform name only. AES with a 128-bit or 192-bit key is basic
-(NCS2-2-1-1) and with a 256-bit key is advanced (NCS2-2-1-2). Please let a table name the key
+(NCS2-2-2-1-1) and with a 256-bit key is advanced (NCS2-2-2-1-2). Please let a table name the key
 length, for example `ENCR_AES_GCM_16_256`, with the bare name as the fallback.
 
 Answer to this change: Checked against what was built (Core, 2026-12-15).
@@ -565,7 +566,7 @@ Answer to this change: Checked against what was built (Core, 2026-12-15).
 - `brainpoolP512r1` and `brainpoolP384r1` in `ipsec.dh_groups`: they load. The IKE probe does
   not report those names until R12 (0.7.1), so until then they match nothing.
 - `ACCEPTED: []` for IKE is right for now: the probe does not read an additional key
-  exchange (RFC 9370).
+  exchange (RFC 9370). That is R22, for 0.7.1.
 - **AES key length in IKE:** built (af47b60). `ENCR_AES_GCM_16_256` is looked up first, then
   the bare name.
 
@@ -608,12 +609,16 @@ Need: three changes to R6.
   through R20, with effort "vendor".
 - ML-DSA-44 cites open point 5.
 
+*(Core, 2026-12-15, after Nayef's final review: "ML-DSA-65 is basic only" in the block below is
+one reading, not settled. It is open point 8 of the profile: NCS2-5-1-6-1 can be read to allow
+ML-DSA-65 below the root at advanced. The comment in the block now says so.)*
+
 ```yaml
 levels:
   "advanced":
     public_key_algorithms:
       "ML-DSA-87": "NOT_PAIRED"                           # NCS2-2-5-6-2 alone, NCS2-2-5-2
-      "ML-DSA-65": "NOT_ACCEPTED"                         # basic only, NCS2-2-5-6-1
+      "ML-DSA-65": "NOT_ACCEPTED"                         # basic only by NCS2-2-5-6-1; open point 8
       "ML-DSA-44": "NOT_ACCEPTED"                         # NCS2-2-5-6 footnote 10, open point 5
       "ML-DSA": "REVIEW"
       "SLH-DSA": "REVIEW"                                 # the parameter set decides, NCS2-2-5-7; NOT_PAIRED at best
@@ -737,9 +742,13 @@ Need: three changes to R8.
 - The fix for `rsa_pkcs1_*` in the handshake is "config": it is the server's own choice.
 - The IANA SignatureScheme registry has ML-DSA alone and no hybrid with it, so nothing is
   `ACCEPTED` yet (2-5-2). `mldsa65` and `mldsa87` are `NOT_PAIRED`, with a finding through R20.
-- A table for the advanced level: no SHA-256 (2-3-1-1) and no ML-DSA-65 (basic only, 2-5-6-1).
+- A table for the advanced level: no SHA-256 (2-3-1-1) and no ML-DSA-65 (basic only by 2-5-6-1,
+  which is open point 8: 5-1-6-1 can be read to allow it below the root at advanced).
   SHA-384 and BrainpoolP384r1 at advanced follow open points of the profile. `mldsa44` is allowed
   only on constrained systems, which a scan cannot see.
+
+*(Core, 2026-12-15, after Nayef's final review: the words on ML-DSA-65 above and in the block
+below were changed to name open point 8. They read "basic only" as plain fact before.)*
 
 ```yaml
 tls:
@@ -757,7 +766,7 @@ levels:
         "NOT_PAIRED": ["mldsa87"]                         # NCS2-2-5-2; NCS2-2-5-6-2
         "NOT_QUANTUM_SAFE": ["ecdsa_secp384r1_sha384", "ecdsa_secp521r1_sha512", "ed448", "ecdsa_brainpoolP384r1tls13_sha384", "ecdsa_brainpoolP512r1tls13_sha512", "rsa_pss_rsae_sha384", "rsa_pss_rsae_sha512", "rsa_pss_pss_sha384", "rsa_pss_pss_sha512"]  # NCS2-3-8-1; RSA: NCS2-4-3-4 footnote 25
         "REVIEW": []
-        "NOT_ACCEPTED": ["mldsa65", "rsa_pss_rsae_sha256", "rsa_pss_pss_sha256", "rsa_pkcs1_sha1", "rsa_pkcs1_sha256", "rsa_pkcs1_sha384", "rsa_pkcs1_sha512", "ecdsa_sha1", "ecdsa_secp256r1_sha256", "ed25519", "mldsa44"]  # mldsa65: basic only, NCS2-2-5-6-1; SHA-256: NCS2-2-3-1-1
+        "NOT_ACCEPTED": ["mldsa65", "rsa_pss_rsae_sha256", "rsa_pss_pss_sha256", "rsa_pkcs1_sha1", "rsa_pkcs1_sha256", "rsa_pkcs1_sha384", "rsa_pkcs1_sha512", "ecdsa_sha1", "ecdsa_secp256r1_sha256", "ed25519", "mldsa44"]  # mldsa65: basic only by NCS2-2-5-6-1, open point 8; SHA-256: NCS2-2-3-1-1
 checks:
   "tls.signature_scheme": "on"
 controls:
@@ -926,7 +935,8 @@ Answer to the request as first asked (the answer to the change below holds where
 - A transform whose class has the role `not_accepted` raises `ipsec_transform_not_accepted`,
   naming the transform, under every profile. This one part is built for 0.7.0. See the answer
   to the change below.
-- A hybrid by RFC 9370 is not offered in 0.7.0 or 0.7.1. Your note under NCS2-2-5-2 stays right.
+- A hybrid by RFC 9370 is not offered in 0.7.0. Offering and reading it is R22, for 0.7.1.
+  Your note under NCS2-2-5-2 stays right until then.
 
 ### Change to R12: the class of each new IKE name (from the inbox, 2026-12-15)
 Status: answered
@@ -1123,6 +1133,44 @@ which is Nayef's decision for each profile. On TLS 1.2, where the groups are not
 one by one, it is "not observed". Under the ISM this would be a result change, so Nayef sees
 it first.
 
+### Change to R17: accepted groups that fall short of NCS2-2-5-2 or the level (from the inbox, 2026-12-15)
+Status: answered
+Asked: 2026-12-15, NCA profile (Nayef's review of 537a598). For 0.7.1, with R17 and R20.
+Need: R17 judges the groups a server accepts on the class with the role `not_accepted`. Under
+NCS-2 the most common case falls outside it: a server that picks SecP384r1MLKEM1024 and still
+accepts X25519MLKEM768 from a client that offers only that group. X25519MLKEM768 is NOT_PAIRED at
+basic and BELOW_LEVEL at advanced, which have no role (see R20), so R17 as answered says nothing.
+4-3-2-2 still limits the server to accepted algorithms, and 2-5-2 and 2-5-4-2 rule that group out.
+
+The group probe already asks for each group on its own on TLS 1.3 (`groups_supported`), so the
+evidence is there.
+
+```yaml
+class_findings:
+  tls.accepted_groups:
+    "NOT_PAIRED": ["post_quantum_group_accepted_below_choice"]
+    "BELOW_LEVEL": ["post_quantum_group_accepted_below_choice"]
+controls:
+  "post_quantum_group_accepted_below_choice": "NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2"
+```
+
+Raised only where the group the server picks is ranked above the accepted one, so a server whose
+best group is X25519MLKEM768 gets the R20 finding for its choice and not this one too. A key of
+its own, apart from `unapproved_group_accepted`, so Nayef can decide its band apart: most public
+sites that offer SecP384r1MLKEM1024 will keep X25519MLKEM768 for browsers. On TLS 1.2, "not
+observed", as in R17.
+
+Answer to this change: Accepted for 0.7.1, built with R17 (Core, 2026-12-15).
+
+- `tls.accepted_groups` becomes one more table that `class_findings` can name. It is judged on
+  the groups the probe found the server accepts on TLS 1.3, other than the one it picks.
+- The finding is raised only where the group the server picks is of a better class than the
+  accepted one, by the order of your `classifications` list.
+- It is a key of its own, so it moves no band unless a profile names it under
+  `blocked_by_findings`. That is Nayef's decision.
+- On TLS 1.2 it is "not observed", as in R17.
+- The ISM has no `class_findings` block, so this part changes no ISM result.
+
 ## R18: the HPKE algorithms in an ECH config (3-7-2-1)
 Status: answered
 Asked: 2026-12-15, NCA profile. For 0.7.1 or later.
@@ -1135,7 +1183,7 @@ The usual KEM is DHKEM(X25519, HKDF-SHA256), 0x0020 in the IANA HPKE registry (r
 2026-12-15), and X25519 is not in 2-4-3. The profile would add one table each for the KEM, the KDF
 and the AEAD. A site without an ECH config is "not observed".
 
-Answer: Accepted for 0.7.1 or later (Core, 2026-12-15). It needs a DNS lookup
+Answer: Accepted for 0.7.1 (Core, 2026-12-15; scope set by Nayef). It needs a DNS lookup
 for the HTTPS or SVCB record and a reader for the ECH config, and a public test host in
 `selftest.yaml`, which Nayef adds. Core will check the RFC and the IANA HPKE registry when it
 is built. A site with no ECH config is "not observed".
@@ -1288,3 +1336,64 @@ Answer: Accepted for 0.7.1, as you suggest (Core, 2026-12-15): when the stripped
 name matches nothing, it is tried again with `@openssh.com` added. Checked: under `asd_ism`
 both `sk-` names read `REVIEW` today, and they still will, because that profile lists
 neither. Whether the ISM should list them is Nayef's call and would be an ISM result change.
+
+## R22: IKE hybrids by additional key exchange (RFC 9370)
+Status: answered
+Asked: 2026-12-15, NCA profile. For 0.7.1.
+Need: NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. In IKEv2 that
+hybrid is RFC 9370: a classical group in Transform Type 4 and ML-KEM in an Additional Key Exchange
+transform. The probe offers and reads Transform Types 1 to 4 only, so:
+
+- a gateway that runs P-384 with ML-KEM-768 as ADDKE1 reads as P-384 alone, "classical_only", in
+  band 1 or 2, where it meets 2-5-2 at basic;
+- the only post-quantum IKE result the profile can give is ML-KEM in Transform Type 4, which is
+  NOT_PAIRED.
+
+It is observable, from IKE_SA_INIT alone:
+
+- RFC 9370 section 2.2.1: additional key exchanges are "negotiated using the standard IKEv2
+  mechanism via SA payload", in IKE_SA_INIT. Types 6 to 12 are ADDKE1 to ADDKE7.
+- RFC 9370 section 2.1: the responder returns the transforms it chose "in the IKE_SA_INIT
+  response message". Section 2.2.1 shows an SAr1 with the chosen ADDKE transforms and the
+  declined ones left out.
+- The additional KE payloads themselves travel in IKE_INTERMEDIATE, which is encrypted (section
+  2.2.2), so the probe needs only the SA payload of the response, not the exchange.
+- IANA, Transform Type 4 - Key Exchange Method Transform IDs (shared by ADDKE1 to ADDKE7):
+  35 ml-kem-512, 36 ml-kem-768, 37 ml-kem-1024 (draft-ietf-ipsecme-ikev2-mlkem, section 2.2,
+  registry updated 2026-11-13). 0 is NONE. The probe already names 35 to 37.
+- Section 2.2.1: an initiator may add NONE to an ADDKE type it treats as optional, and a type left
+  out counts as NONE. So the probe can offer ADDKE1 with ML-KEM-1024, ML-KEM-768 and NONE, and a
+  gateway without post-quantum still answers. Core should check how gateways that do not know
+  types 6 to 12 treat the proposal (RFC 7296 section 3.3.6), and offer a second proposal without
+  them if needed.
+
+What the profile needs:
+
+```yaml
+checks:
+  "ipsec.additional_key_exchange": "on"
+```
+
+The engine judges the pair: Transform Type 4 against `ipsec.dh_groups` and each chosen ADDKE
+against the same table, and the pair is a hybrid where one is post-quantum and the other an
+accepted classical group. With the tables as they are: P-384 with ML-KEM-768 or ML-KEM-1024 at
+basic, P-521 with ML-KEM-1024 at advanced, take the readiness state `hybrid_accepted`. P-521 with
+ML-KEM-768 at advanced is `pq_below_level`. ML-KEM in Transform Type 4 stays NOT_PAIRED. Where the
+gateway declines every ADDKE, the result is as today. The names to report: `ADDKE1:ML_KEM_768`
+and so on, in `ipsec.dh_groups` or a field of their own, as Core prefers.
+
+Answer: Accepted for 0.7.1 (Core, 2026-12-15; Nayef set the release on 2026-12-15).
+
+- The probe will offer ADDKE1 with ML-KEM-1024, ML-KEM-768 and NONE, and read the chosen
+  additional key exchanges from the SA payload of the IKE_SA_INIT response.
+- Before it is built, Core checks how a gateway that does not know Transform Types 6 to 12
+  answers, as you ask. If it refuses the proposal, a second proposal without them is sent, so
+  a gateway measured today is still measured.
+- The pair is judged as you describe: Transform Type 4 and each chosen ADDKE against
+  `ipsec.dh_groups` at the target's level. The names are reported as `ADDKE1:ML_KEM_768`.
+- The check is `ipsec.additional_key_exchange`. A profile that leaves it out gets today's
+  result.
+- Under the ISM this can change a result for a gateway that runs such a hybrid, so Nayef sees
+  that diff first.
+- Until then a gateway with an RFC 9370 hybrid reads as its classical group alone. Your note
+  under NCS2-2-5-2 stays right for 0.7.0.
