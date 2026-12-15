@@ -207,22 +207,25 @@ def test_the_unused_keys_are_gone_from_the_ism_profile():
 def test_every_installed_profile_is_checked():
     from pqc_scan import checks
 
-    assert profile.available_profiles() == ["asd_ism"]
+    # Whatever is installed: the ISM always, and any other profile that ships beside it.
+    installed = profile.available_profiles()
+    assert "asd_ism" in installed
     results = checks.run_offline_checks()
     assert all(item.ok for item in results), [(item.name, item.detail) for item in results if not item.ok]
-    assert {item.profile for item in results} == {"", "asd_ism"}
+    assert {item.profile for item in results} == {"", *installed}
 
 
 def test_a_second_profile_is_found_and_checked_with_no_code_change(rules_copy):
     """The point of the whole exercise: a profile is a file, and adding one needs no code."""
     from pqc_scan import checks
 
+    installed = profile.available_profiles()
     text = (rules_copy / "asd_ism.yaml").read_text(encoding="utf-8")
     (rules_copy / "second.yaml").write_text(text.replace('name: "asd_ism"', 'name: "second"'), encoding="utf-8")
 
-    assert profile.available_profiles() == ["asd_ism", "second"]
+    assert profile.available_profiles() == sorted([*installed, "second"])
     results = checks.run_offline_checks()
-    assert {item.profile for item in results} == {"", "asd_ism", "second"}
+    assert {item.profile for item in results} == {"", *installed, "second"}
     # With two profiles a reader has to be told which one a line is about.
     assert any(item.name.endswith("[second]") for item in results)
 
@@ -742,7 +745,9 @@ def test_another_standard_words_its_own_report(rules_copy, tmp_path):
 
 @pytest.mark.parametrize("name", [
     "../asd_ism", "../../etc/passwd", "/etc/passwd", "asd_ism/../asd_ism", "asd_ism.yaml",
-    "..", " ", "ASD_ISM", "asd ism", "scoring", "common", "port_map", "selftest", "nca_ncs2",
+    # The last one is a well-formed name with no file behind it. Made up on purpose: a real
+    # standard's name would become an installed profile one day.
+    "..", " ", "ASD_ISM", "asd ism", "scoring", "common", "port_map", "selftest", "zz_not_installed",
 ])
 def test_a_name_that_is_not_an_installed_profile_is_refused_before_any_file_is_read(name, monkeypatch):
     """`--profile ../../x` used to go straight into a file path. Now a name is looked up in
@@ -774,21 +779,23 @@ def test_the_name_inside_the_file_must_be_the_file_name(rules_copy):
 def test_a_misnamed_profile_file_is_not_loaded_and_the_offline_check_says_so(rules_copy, file_name):
     from pqc_scan import checks
 
+    installed = profile.available_profiles()
     text = (rules_copy / "asd_ism.yaml").read_text(encoding="utf-8")
     (rules_copy / file_name).write_text(text, encoding="utf-8")
-    assert profile.available_profiles() == ["asd_ism"]
+    assert profile.available_profiles() == installed
     result = checks.check_profile_names()
     assert not result.ok and file_name in result.detail
 
 
 def test_the_list_of_profiles_follows_the_folder(rules_copy):
     """The list is cached, so it must notice a file that appears or goes."""
-    assert profile.available_profiles() == ["asd_ism"]
+    installed = profile.available_profiles()
+    assert "asd_ism" in installed and "second" not in installed
     text = (rules_copy / "asd_ism.yaml").read_text(encoding="utf-8")
     (rules_copy / "second.yaml").write_text(text.replace('name: "asd_ism"', 'name: "second"'), encoding="utf-8")
-    assert profile.available_profiles() == ["asd_ism", "second"]
+    assert profile.available_profiles() == sorted([*installed, "second"])
     (rules_copy / "second.yaml").unlink()
-    assert profile.available_profiles() == ["asd_ism"]
+    assert profile.available_profiles() == installed
 
 
 # --------------------------------------------------------------------------------------

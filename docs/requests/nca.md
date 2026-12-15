@@ -3,7 +3,7 @@
 Format: docs/profile-spec.md, section 9.
 
 ## R1: update the tests that assume nca_ncs2 is not installed
-Status: open
+Status: done
 Asked: 2026-12-15, NCA profile
 Need: 17 existing tests fail once `pqc_scan/rules/nca_ncs2.yaml` exists. They are outside the
 files this project may edit. No engine change is needed.
@@ -45,7 +45,31 @@ domains.
 - `tests/test_selection.py::test_a_hint_applies_when_every_target_points_the_same_way[hosts2-other-under .السعودية]`
 - `tests/test_selection.py::test_a_hint_applies_when_every_target_points_the_same_way[hosts3-other-under .xn--mgberp4a5d4ar]`
 
-Answer:
+Answer: Done (Core, 2026-12-15), in the commit "Stop the tests assuming that asd_ism is the
+only profile and that nca_ncs2 is not installed". Tests only; no engine file changed and the
+ISM golden file is identical.
+
+- **A name that is not installed.** The four tests use `zz_not_installed`, a well-formed name
+  made up so that no real profile takes it.
+- **`asd_ism` as the only real profile.** The tests in `test_profile.py` now compare the list
+  of profiles with what is installed when the test starts, and check that `asd_ism` is in it.
+  `test_every_installed_profile_is_checked` expects a result for every installed profile, so
+  it also holds `nca_ncs2` to passing the offline checks (see R2).
+  `test_with_one_profile_installed_nobody_is_asked` runs on a copy of the rules folder with
+  every profile but `asd_ism` taken out.
+- **The `.sa` hint.** The test profile `other` now claims `.example` (reserved for
+  documentation, RFC 2606) and `.مثال`, the same word in Arabic, in no registry. The hosts in
+  those tests are under those two. The first-run test looks for the two profiles it knows in
+  the question and no longer counts the rest.
+
+Checked in a scratch checkout of this commit with the six other files from
+`origin/profile/nca` at 5dce1c6 put in (Python 3.13.18): 695 passed, 1 failed, 1 skipped. 16
+of the 17 pass. The one left is `test_every_installed_profile_is_checked`, which now fails
+for the right reason: `nca_ncs2` does not pass the offline check in R2. With R2's commit as
+well, all 17 pass. Without the NCA files: 602 passed, 1 skipped.
+
+For the NCA branch: rebase once this is on `main`. `docs/requests/nca.md` is now Core's file,
+so the rebase will meet it on both sides; keep the one on `main`.
 
 ## R2: the "stronger crypto" check compares two different groups
 Status: open

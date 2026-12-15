@@ -211,6 +211,11 @@ def test_the_level_column_is_another_name_for_classification(tmp_path, monkeypat
     assert "NOPE" in capsys.readouterr().out
 
 
+# A well-formed profile name that is not installed. Made up on purpose: the name of a real
+# standard would stop being "not installed" the day its profile ships.
+NOT_INSTALLED = "zz_not_installed"
+
+
 def test_an_unknown_profile_stops_the_run_and_lists_the_valid_names(tmp_path, monkeypatch, capsys):
     """Not a fallback to the default: the user asked for a standard this install lacks."""
     from pqc_scan import cli
@@ -220,14 +225,14 @@ def test_an_unknown_profile_stops_the_run_and_lists_the_valid_names(tmp_path, mo
     with pytest.raises(SystemExit) as exit_info:
         cli.scan(
             target="example.test", input_file=None, protocol=None, discover_services=False,
-            operator="test", engagement="test", profile="nca_ncs2", rate_limit=100.0,
+            operator="test", engagement="test", profile=NOT_INSTALLED, rate_limit=100.0,
             verbose=False, explain=False, confirm_authorised=True, report_dir=None, deep=False,
             json_out=None, cbom_out=None, out_dir=None, formats=None, flat=False,
             cache_dir=str(tmp_path / "cache"),
         )
     assert exit_info.value.code == 2
     output = " ".join(capsys.readouterr().out.split())
-    assert "'nca_ncs2' is not an installed profile" in output and "asd_ism" in output
+    assert f"'{NOT_INSTALLED}' is not an installed profile" in output and "asd_ism" in output
 
 
 def test_an_unknown_profile_in_the_environment_stops_the_run(tmp_path, monkeypatch, capsys):
@@ -246,7 +251,7 @@ def test_level_applies_to_targets_that_name_none_and_is_checked(tmp_path, monkey
     assert "--level" in output and "NOPE" in output
 
 
-@pytest.mark.parametrize("stored", ["../../../etc/passwd", "nca_ncs2", 7, None])
+@pytest.mark.parametrize("stored", ["../../../etc/passwd", NOT_INSTALLED, 7, None])
 def test_report_does_not_trust_the_profile_name_in_the_cache(tmp_path, monkeypatch, capsys, stored):
     """`pqc report` builds nothing from the cache but data. The profile name in it used to go
     into a file path; now it is looked up among the installed profiles, and anything else
