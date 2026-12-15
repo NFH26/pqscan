@@ -199,6 +199,11 @@ _SSH = Struct({}, {
     "host_keys": TABLE,
     "ciphers": TABLE,
     "macs": TABLE,
+    # Key exchange method -> why the scan cannot tell how strong it is. A method here is
+    # still classified by `key_exchange`. An endpoint that offers it also lists
+    # `ssh_key_exchange_strength` as not observed, so a limit the scan could not check is
+    # never read as met.
+    "not_measured": Map(STR),
 })
 _IPSEC = Struct({}, {
     "approved_versions": Seq(INT),

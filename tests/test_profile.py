@@ -1547,3 +1547,63 @@ def test_an_ike_group_is_judged_by_the_table_of_the_targets_level(key_exchange_b
 
     kept = _probed(monkeypatch, engine, "ipsec", _ike_choosing("ML_KEM_1024"), "NC")
     assert (kept.pq_readiness, kept.readiness_band) == ("pure_pq_approved", 5)
+
+
+# --------------------------------------------------------------------------------------
+# An SSH method whose strength the scan cannot measure
+# --------------------------------------------------------------------------------------
+
+NOT_MEASURED = """levels:
+  "NC":
+    ssh:
+      not_measured:
+        "diffie-hellman-group-exchange-sha256": "made-up reason"
+        "diffie-hellman-group1-sha1": "made-up reason"
+    controls:
+      "ssh_key_exchange_strength": "ISM-1759"
+"""
+
+
+@pytest.fixture
+def ssh_not_measured(rules_copy):
+    path = rules_copy / "asd_ism.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert text.count("\nlevels:\n") == 1 and '\n  "NC":' not in text
+    path.write_text(text.replace("\nlevels:\n", "\n" + NOT_MEASURED), encoding="utf-8")
+    return RuleEngine("asd_ism")
+
+
+def test_an_ssh_method_the_scan_cannot_measure_is_reported_as_not_observed(ssh_not_measured, monkeypatch):
+    engine = ssh_not_measured
+    offer = _ssh_offering("ecdh-sha2-nistp384", "diffie-hellman-group-exchange-sha256", "diffie-hellman-group1-sha1")
+    label = "ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, made-up reason)"
+
+    base = _probed(monkeypatch, engine, "ssh", offer)
+    assert not any("ssh_key_exchange_strength" in item for item in base.rule_findings)
+
+    level = _probed(monkeypatch, engine, "ssh", offer, "NC")
+    assert label in level.rule_findings
+    # The method keeps its classification, and the note costs nothing.
+    classes = {item["name"]: item["classification"] for item in level.algorithms["key_exchange"]}
+    assert classes["diffie-hellman-group-exchange-sha256"] == "NOT_APPROVED_AFTER_2030"
+    assert level.confidentiality_score == base.confidentiality_score
+    # A method the profile rejects is a breach already; it is not also "not observed".
+    assert sum("ssh_key_exchange_strength" in item for item in level.rule_findings) == 1
+    # Not offered, not mentioned.
+    without = _probed(monkeypatch, engine, "ssh", _ssh_offering("ecdh-sha2-nistp384"), "NC")
+    assert not any("ssh_key_exchange_strength" in item for item in without.rule_findings)
+
+
+def test_a_profile_can_keep_an_unmeasured_method_out_of_the_sound_band(ssh_not_measured, rules_copy, monkeypatch):
+    offer = _ssh_offering("ecdh-sha2-nistp384", "diffie-hellman-group-exchange-sha256")
+    sound = _probed(monkeypatch, ssh_not_measured, "ssh", offer, "NC")
+    measured = _probed(monkeypatch, ssh_not_measured, "ssh", _ssh_offering("ecdh-sha2-nistp384"), "NC")
+    if "ssh_key_exchange_strength" in ssh_not_measured.scoring["readiness_band"]["levels"][2]["blocked_by_findings"]:
+        assert (sound.readiness_band, measured.readiness_band) == (1, 2)
+        return
+    assert (sound.readiness_band, measured.readiness_band) == (2, 2)
+    _rewrite(rules_copy / "scoring.yaml", '        - "ssh_version_not_approved"            # ISM-1506\n',
+             '        - "ssh_version_not_approved"            # ISM-1506\n        - "ssh_key_exchange_strength"\n')
+    blocked = _probed(monkeypatch, RuleEngine("asd_ism"), "ssh", offer, "NC")
+    assert blocked.readiness_band == 1
+    assert _probed(monkeypatch, RuleEngine("asd_ism"), "ssh", _ssh_offering("ecdh-sha2-nistp384"), "NC").readiness_band == 2

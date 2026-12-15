@@ -99,6 +99,19 @@ class Scorer:
             finding.rule_findings.extend(labels)
         deciding = [item["name"] for item in kex if item["classification"] == best_kex]
         conf_score += self._readiness_finding(finding, engine, readiness, deciding, conf_weights, conf_explanation)
+        # A method whose strength is settled only when the exchange runs. The table judges
+        # the method; what it would actually use was not measured, and the report says so.
+        # One the profile already rejects needs no such note.
+        not_measured = {
+            str(name).lower(): why for name, why in ((engine.rules.get("ssh") or {}).get("not_measured") or {}).items()
+        }
+        for item in kex:
+            why = not_measured.get(str(item["name"]).lower())
+            if why is None or engine.is_not_accepted(item["classification"]):
+                continue
+            label = f"{engine.cite('ssh_key_exchange_strength')} (not observed: {item['name']}, {why})"
+            if label not in finding.rule_findings:
+                finding.rule_findings.append(label)
         finding.confidentiality_score = min(conf_weights["cap"], int(conf_score * conf_multiplier))
         finding.confidentiality_explanation = "\n    ".join(conf_explanation) + (
             f"\n    subtotal {conf_score} x criticality {criticality} {conf_multiplier} = {finding.confidentiality_score}"

@@ -186,7 +186,7 @@ An algorithm appears in one list only. An empty list is written `[]`.
 | `signature_patterns` | ordered list of `pattern` and `classification` | first match wins, so `ml-dsa` goes before `dsa` |
 | `hashes` | hash names | |
 | `tls.symmetric` | substrings of a cipher suite name | a suite in the first classification is clean; any other gives the finding `symmetric_<classification in lower case>` |
-| `ssh.key_exchange`, `ssh.host_keys`, `ssh.ciphers`, `ssh.macs` | names as sent in KEXINIT | `ssh.ignore` lists signalling entries |
+| `ssh.key_exchange`, `ssh.host_keys`, `ssh.ciphers`, `ssh.macs` | names as sent in KEXINIT | `ssh.ignore` lists signalling entries. `ssh.not_measured` is a map from a key exchange method to the reason the scan cannot tell how strong it is, such as a DH modulus the server picks when the exchange runs. The method keeps its classification. An endpoint that offers it also lists `ssh_key_exchange_strength (<reference>) (not observed: <method>, <reason>)`, with no points. A profile that must not show such an endpoint as sound names `ssh_key_exchange_strength` under `blocked_by_findings` in its scoring file. A method the profile rejects is not listed this way |
 | `ipsec.encryption`, `ipsec.prf`, `ipsec.integrity`, `ipsec.dh_groups` | IKEv2 transform names | an encryption transform may be listed with its key length, `ENCR_AES_GCM_16_256`. The engine looks up the name with the length the responder chose first, and the bare name second, so a table may list both |
 
 ### 4.4 `levels` (E5)
