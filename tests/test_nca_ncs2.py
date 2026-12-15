@@ -82,12 +82,12 @@ def test_every_citation_is_a_section_of_the_standard():
     assert result.ok, result.detail
 
 
-def test_the_seven_open_points_are_each_marked_once():
+def test_the_eight_open_points_are_each_marked_once():
     result = check_rule_files(NAME)
     assert result.ok, result.detail
     text = (RULES / f"{NAME}.yaml").read_text(encoding="utf-8")
-    assert sorted(re.findall(r"verify: open point (\d)", text)) == list("1234567")
-    assert result.detail.startswith("7 entries")
+    assert sorted(re.findall(r"verify: open point (\d)", text)) == list("12345678")
+    assert result.detail.startswith("8 entries")
 
 
 def test_the_coverage_page_lists_every_section_of_the_standard():
@@ -702,3 +702,13 @@ def test_every_table_of_a_level_lists_what_the_base_table_lists():
         original = base[where.removeprefix("levels.advanced.")]
         expected = {str(n).lower() for bucket, entries in original.items() if bucket != schema.NO_ENCRYPTION for n in entries}
         assert names == expected, where
+
+
+@pytest.mark.parametrize("key", ["classical_only", "pq_not_paired", "key_exchange_not_approved"])
+def test_key_exchange_advice_covers_both_levels(engine, key):
+    """A level cannot change the advice, so each line names what fits at basic and at advanced:
+    in IKE, P-384 at basic and P-521 at advanced (NCS2-2-4-3-2)."""
+    remediation = engine.rules["remediation"]
+    entry = remediation["readiness"].get(key) or remediation["findings"][key]
+    assert "at basic" in entry["action"] and "at advanced" in entry["action"]
+    assert "P-521" in entry["action"]

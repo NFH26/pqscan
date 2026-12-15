@@ -15,8 +15,8 @@
 # (2-4-1-7) and a separate SSH MAC (4-5-4). The engine cannot raise a finding from a class yet, so
 # until request R20 is done a scan gives the class, the points and the band, and not the finding.
 #
-# Seven points can be read two ways. Each is marked once for checking, with both readings. Points
-# 1 to 3 are reported as a note and never as a breach. Points 4 to 7 follow one reading until the
+# Eight points can be read two ways. Each is marked once for checking, with both readings. Points
+# 1 to 3 are reported as a note and never as a breach. Points 4 to 8 follow one reading until the
 # NCA says, and the entry names it:
 #   1  the SSH lists in 4-5 against the curves in 2-4-3 and the hybrid rule in 2-5-2
 #   2  IPsec GCM and CCM with a 96-bit tag (4-2-4)
@@ -25,6 +25,7 @@
 #   5  ML-KEM-512 and ML-DSA-44, kept for constrained systems (2-5-4 footnote 10)
 #   6  BrainpoolP384r1 certificate keys at the advanced level (5-1-5-1)
 #   7  the TLS finite-field groups, which come from RFC 7919 (3-6-2)
+#   8  ML-DSA-65 and SLH-DSA-128/192 certificate signatures at the advanced level (5-1-6-1)
 # Two more are marked in docs/requests/nca.md, beside the rules they belong to: R7 and R9.
 
 profile:
@@ -95,8 +96,7 @@ classifications:
 # a classical half that is not accepted, and ML-KEM alone has none. They are NOT_PAIRED: band 4,
 # because they do protect traffic against a quantum computer, and a finding (R20).
 # This is the basic level. NCS2-1-2 lets a basic target use basic or advanced items, so both
-# are listed together. Groups per level wait for Core, so an advanced target is judged by this
-# same table for now; the report says so (text.method_notes).
+# are listed together. An advanced target is judged by the table under levels.advanced.
 key_exchange_groups:
   "ACCEPTED":
     - "SecP384r1MLKEM1024"     # NCS2-2-5-4-2 with P-384, NCS2-2-4-3-1
@@ -208,7 +208,7 @@ public_key_algorithms:
 # The body of the standard says "at least 3072 bits" (NCS2-2-4-1-3, NCS2-2-4-2-3). Annex E says
 # "greater than 3072"; the body is what is followed here.
 # There is no ECDSA entry: the list of curves below already settles the size.
-# A root RSA key needs 4096 bits (NCS2-5-1-1-1). Sizes by role wait for Core.
+# A root RSA key needs 4096 bits (NCS2-5-1-1-1), set by role below.
 key_sizes:
   "RSA":
     minimum_bits: 3072                      # NCS2-2-4-1-3, NCS2-5-1-4-1
@@ -699,6 +699,12 @@ levels:
         classification: "NOT_ACCEPTED"      # NCS2-5-1-9
       - pattern: "ml-?dsa-?87$"
         classification: "NOT_PAIRED"        # NCS2-2-5-2; NCS2-2-5-6-2 alone
+      # verify: open point 8. Reading one, followed here: NCS2-1-2 holds an advanced target to the
+      # advanced items, and NCS2-2-5-6-1 and NCS2-2-5-7-1 make ML-DSA-65 and SLH-DSA-128/192
+      # basic, so they are NOT_ACCEPTED. Reading two: NCS2-5-1-6-1 accepts "the algorithms
+      # accepted for the basic or advanced level" for intermediate and end-user certificates, at
+      # any level, so a signature by an intermediate CA with these keys would be NOT_PAIRED, as at
+      # basic. A root (NCS2-5-1-3-1) accepts the advanced level only, under either reading.
       - pattern: "ml-?dsa-?(65|44)"
         classification: "NOT_ACCEPTED"      # ML-DSA-65 is basic only, NCS2-2-5-6-1
       - pattern: "ml-?dsa"
@@ -1101,7 +1107,7 @@ remediation:
     "classical_only":
       priority: 1
       effort: "config"
-      action: "Enable a post-quantum key exchange. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384. On SSH, add mlkem1024nistp384-sha384 where the server has it, and mlkem768x25519-sha256 where it does not. On IKEv2, keep a classical group such as P-384 and add ML-KEM as an additional key exchange."
+      action: "Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced."
       why: "NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists."
     "pq_open_reading":
       priority: 3
@@ -1112,7 +1118,7 @@ remediation:
     "pq_not_paired":
       priority: 3
       effort: "vendor"
-      action: "Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first. On IKEv2, use a classical group such as P-384 and add ML-KEM as an additional key exchange."
+      action: "Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced."
       why: "NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers."
     # Also the advice for the finding key_exchange_below_level.
     "pq_below_level":
@@ -1169,12 +1175,12 @@ remediation:
     "weak_dh_parameters":
       priority: 1
       effort: "config"
-      action: "Remove DHE cipher suites, or use a group of at least 3072 bits until you can."
+      action: "Remove the DHE cipher suites. NCS2-4-3 lists none at either level; until they are gone, use a group of at least 3072 bits at basic."
       why: "NCS2-2-4-2-3 asks for at least 3072 bits."
     "key_exchange_not_approved":
       priority: 1
       effort: "config"
-      action: "Replace this key exchange. Use SecP384r1MLKEM1024, and P-384 for clients that are still classical. P-256 and X25519 are not accepted, alone or inside a hybrid, and DH needs at least 3072 bits."
+      action: "Replace this key exchange. On TLS use SecP384r1MLKEM1024, with P-384 for clients that are still classical, at both levels. On SSH use mlkem1024nistp384-sha384, with P-384 at basic and P-521 at advanced. On IKEv2 use P-384 at basic and P-521 at advanced, with ML-KEM as an additional key exchange. P-256 and X25519 are not accepted, alone or inside a hybrid. Finite-field DH needs at least 3072 bits at basic and is not accepted at advanced."
       why: "NCS2-4-1-1 limits protocols to the algorithms in sections 2 and 3, and NCS2-2-4-3 lists P-384, P-521, Curve448 and two Brainpool curves. Chrome and Firefox both offer P-384."
     "unapproved_algorithm_offered":
       priority: 1
@@ -1204,7 +1210,7 @@ remediation:
     "key_size_below_minimum":
       priority: 1
       effort: "certificate"
-      action: "Reissue the certificate with an RSA key of at least 3072 bits, or with a P-384 key."
+      action: "Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels."
       why: "NCS2-5-1-4-1 asks for at least 3072 bits."
     "classification_curve_violation":
       priority: 1
@@ -1234,7 +1240,7 @@ remediation:
     "ipsec_no_integrity_without_aead":
       priority: 1
       effort: "config"
-      action: "Use ENCR_AES_GCM_16, or add an HMAC-SHA2 integrity transform."
+      action: "Use ENCR_AES_GCM_16, with a 128-bit or 256-bit key at basic and a 256-bit key at advanced, or add an HMAC-SHA2 integrity transform: SHA-256 or stronger at basic, SHA-512 at advanced."
       why: "NCS2-4-2-3 pairs this kind of cipher with a message authentication code."
     "expired":
       priority: 1
