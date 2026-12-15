@@ -21,6 +21,11 @@ Format: docs/profile-spec.md, section 9.
     self-test does not run this case, which is why 43 correct did not show it.
   - `docs/ncs2-coverage.md`, open point 2, says "No finding". The profile raises the note
     `ipsec_tag_open_reading` for a 96-bit tag, with no points and no band change.
+- **One line of the profile changed by Core, on Nayef's word (2026-12-16):** `profile.title`
+  in `nca_ncs2.yaml` is now `"NCA NCS-2:2026"` (it was `"NCA NCS-2"`). The line a scan prints
+  reads `Profile: nca_ncs2 (NCA NCS-2:2026), ...`, so a run started with the short name `nca`
+  still says which standard and year judged it. Keep it when the profile branch next rebases.
+  Nothing else in the profile's files was touched.
 - New requests and changes arrive in `docs/requests/nca-inbox.md` on the profile branch. Core
   moves each one into this file and answers it here. The entries marked "Change to Rn" below
   were moved from the inbox at 87044d5 on 2026-12-15, word for word. The change to R17 and R22

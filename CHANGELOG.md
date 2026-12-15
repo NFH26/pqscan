@@ -297,6 +297,8 @@ For profile authors. The contract is [docs/profile-spec.md](docs/profile-spec.md
 - Unknown must not read as good: the unlisted IKE group and the ML-DSA key with an unread
   parameter set.
 - An IKE authentication result that does not read as peer authentication.
+- The SARIF and CBOM files name the profile. Today neither says which standard judged the
+  results; the CBOM carries the rules version only.
 - From the NCS-2 profile, each written out in `docs/requests/nca.md`:
   - R7 hash strength against key strength, R8 the signature in the TLS handshake, R9 DNSSEC.
   - R10 a top-level `not_observable` block, R11 Brainpool groups in TLS.

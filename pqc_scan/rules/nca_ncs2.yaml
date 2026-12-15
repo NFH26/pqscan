@@ -31,7 +31,7 @@
 profile:
   spec: "1"
   name: "nca_ncs2"
-  title: "NCA NCS-2"
+  title: "NCA NCS-2:2026"
   aliases: ["ncs2", "nca"]
   # The second entry is the Arabic country domain. The engine also matches its DNS spelling.
   tld_hints: ["sa", "السعودية"]

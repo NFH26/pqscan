@@ -261,7 +261,8 @@ def test_nca_is_a_short_name_of_the_ncs2_profile_and_saudi_is_not_a_name():
         pytest.skip("the NCS-2 profile is not installed")
     choice = choose_profile("nca", [], environ={})
     assert choice.name == "nca_ncs2"
-    assert choice.line().startswith("Profile: nca_ncs2 (")
+    # The line names the profile in full and the standard with its year, whichever name chose it.
+    assert choice.line() == "Profile: nca_ncs2 (NCA NCS-2:2026), set with --profile"
     with pytest.raises(profile.ProfileError, match="not an installed profile"):
         choose_profile("saudi", [], environ={})
 
