@@ -278,6 +278,7 @@ def verify_hosts(input_path: str, scan_path: str, host: str | None = None, timeo
 def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_name: str | None = None) -> tuple[int | None, int | None]:
     """Recompute scores from OpenSSL facts without calling the scanner scorer."""
     from pqc_scan.parsers import RuleEngine, cipher_match_name
+    from pqc_scan.profile import suite_iana_name
 
     # The same weights file the scanner used, read as data. The arithmetic below is this
     # function's own, which is the point of an independent check.
@@ -318,6 +319,10 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
             and not any(token in cipher_name for token in ("ecdhe", "dhe"))
         ):
             base += protocol_weights["no_forward_secrecy"]
+        if engine.check_on("tls.cipher_suites") and actual.get("cipher_suite") and tls_version:
+            listed = (tls_rules.get("cipher_suites") or {}).get(tls_version) or []
+            if suite_iana_name(str(actual["cipher_suite"])) not in listed:
+                base += protocol_weights["cipher_suite_not_accepted"]
         # A readiness state may raise a note that carries a token weight (profile-spec 4.2).
         notes = weights["confidentiality"].get("informational") or {}
         for state in engine.rules.get("pq_readiness", []):

@@ -742,13 +742,17 @@ ssh:
 # Checks
 # ---------------------------------------------------------------------------
 # Which of the engine's checks run under this profile. A check that is "on" must have its
-# parameters and its weights, or the file does not load. A check left out is off, and reports
-# list the checks that are off as not assessed. The ISM has a control behind every one.
+# parameters and its weights, or the file does not load. A check that is "off", or left out,
+# is one the ISM has a control for that this profile does not assess, and reports list it as
+# not assessed. A check marked "not_in_standard" is a rule the ISM does not have: it is shown
+# in no report and named once in docs/ism-coverage.md.
 checks:
   "tls.version": "on"                 # ISM-1139
   "tls.cipher_family": "on"           # ISM-1369
   "tls.symmetric": "on"               # approved symmetric algorithms; ISM-0469 for no encryption
   "tls.forward_secrecy": "on"         # ISM-1372, ISM-1453
+  # The ISM judges a suite by what is in it (ISM-1369, ISM-1372, ISM-1453) and lists none by name.
+  "tls.cipher_suites": "not_in_standard"
   "tls.accepted_suites": "on"         # ISM-0471
   "tls.capability": "on"              # supports a stronger group than it negotiates
   "certificate.key_size": "on"        # ISM-0472, ISM-0474, ISM-0475, ISM-0476

@@ -6,6 +6,7 @@ because it is what stops a second profile from moving the first one's results.
 """
 import asyncio
 import datetime
+import re
 
 import pytest
 
@@ -829,9 +830,12 @@ def _weak_tls12(engine):
 
 
 def test_the_ism_runs_every_check_the_engine_has():
-    """So the ISM report lists nothing as not assessed, and stays as it was."""
+    """So the ISM report lists nothing as not assessed. The one check the ISM has no rule
+    for is marked as no part of the standard, which no report shows."""
     engine = RuleEngine("asd_ism")
     assert engine.checks_off() == []
+    assert engine.checks_not_in_standard() == ["tls.cipher_suites"]
+    assert not engine.check_on("tls.cipher_suites")
     keys = {engine.without_reference(item).split(":")[0] for item in _weak_tls12(engine).rule_findings}
     assert keys == {
         "tls_version_not_approved", "cipher_not_aes_gcm", "symmetric_not_approved_after_2030",
@@ -850,6 +854,7 @@ def test_the_ism_runs_every_check_the_engine_has():
 ])
 def test_a_check_that_is_off_raises_no_finding_and_costs_nothing(rules_copy, check, gone):
     """A check the standard does not have is not a finding under that profile."""
+    already_off = RuleEngine("asd_ism").checks_off()
     before = _weak_tls12(RuleEngine("asd_ism"))
     _switch(rules_copy, check)
     engine = RuleEngine("asd_ism")
@@ -859,7 +864,7 @@ def test_a_check_that_is_off_raises_no_finding_and_costs_nothing(rules_copy, che
         return {engine.without_reference(item).split(":")[0] for item in finding.rule_findings}
 
     assert keys(before) - keys(after) == gone
-    assert engine.checks_off() == [check]
+    assert [item for item in engine.checks_off() if item not in already_off] == [check]
     for key in gone:
         assert key not in after.confidentiality_explanation
 
@@ -869,13 +874,14 @@ def test_a_check_left_out_of_the_profile_is_off(rules_copy):
     text = path.read_text(encoding="utf-8")
     line = '  "tls.capability": "on"              # supports a stronger group than it negotiates\n'
     assert text.count(line) == 1
+    already_off = RuleEngine("asd_ism").checks_off()
     path.write_text(text.replace(line, ""), encoding="utf-8")
-    assert RuleEngine("asd_ism").checks_off() == ["tls.capability"]
+    assert [item for item in RuleEngine("asd_ism").checks_off() if item not in already_off] == ["tls.capability"]
 
 
 @pytest.mark.parametrize(("old", "new", "expected"), [
     ('"tls.version": "on" ', '"tls.versions": "on" ', "checks.tls.versions: the engine has no such check"),
-    ('"tls.version": "on" ', '"tls.version": "yes" ', 'checks.tls.version: must be "on" or "off"'),
+    ('"tls.version": "on" ', '"tls.version": "yes" ', 'checks.tls.version: must be "on", "off" or "not_in_standard"'),
     ('"tls.version": "on" ', "\"tls.version\": on ", "checks.tls.version: expected a string, found a true or false"),
     ('  approved_versions: ["TLSv1.3"]                      # ISM-1139\n', "",
      "checks.tls.version is on but the profile has no tls.approved_versions"),
@@ -950,12 +956,19 @@ def test_the_domain_probe_sends_only_the_lookups_that_are_wanted(monkeypatch):
 
 def test_the_report_lists_checks_that_did_not_run(rules_copy, tmp_path):
     """A requirement nobody looked at must never be read as one that was met."""
-    html, _, _, _ = _one_finding_report(RuleEngine("asd_ism"), tmp_path / "all")
-    assert "Not assessed under this profile" not in html
+    engine = RuleEngine("asd_ism")
+    html, _, _, _ = _one_finding_report(engine, tmp_path / "all")
+    off = engine.checks_off()
+    if off:
+        assert f"<b>Not assessed under this profile:</b> {', '.join(off)}." in html
+    else:
+        assert "Not assessed under this profile" not in html
 
     _switch(rules_copy, "domain.spf", "tls.capability")
-    html, _, _, _ = _one_finding_report(RuleEngine("asd_ism"), tmp_path / "some")
-    assert "<b>Not assessed under this profile:</b> tls.capability, domain.spf." in html
+    engine = RuleEngine("asd_ism")
+    html, _, _, _ = _one_finding_report(engine, tmp_path / "some")
+    assert {"tls.capability", "domain.spf"} <= set(engine.checks_off())
+    assert f"<b>Not assessed under this profile:</b> {', '.join(engine.checks_off())}." in html
 
 
 # --------------------------------------------------------------------------------------
@@ -1784,3 +1797,204 @@ def test_a_rejected_hash_is_named_even_when_the_signature_name_does_not_carry_it
     rejected = scored("TS", "sha256")
     assert "signature_not_approved (ISM-0471, ISM-1768)" in rejected.rule_findings and rejected.readiness_band == 1
     assert "signature_not_approved (ISM-0471)" in scored("OS", "sha1").rule_findings
+
+
+# Cipher suites accepted by name (the check tls.cipher_suites)
+# --------------------------------------------------------------------------------------
+
+def test_every_spelling_of_a_suite_comes_to_its_iana_name():
+    assert profile.suite_iana_name("ECDHE-RSA-AES128-GCM-SHA256") == "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+    assert profile.suite_iana_name("ecdhe-rsa-aes128-gcm-sha256") == "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+    assert profile.suite_iana_name("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256") == "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+    assert profile.suite_iana_name("ECDHE-RSA-AES128-SHA") == "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+    assert profile.suite_iana_name("AES128-CCM8") == "TLS_RSA_WITH_AES_128_CCM_8"
+    assert profile.suite_iana_name("TLS_AES_256_GCM_SHA384") == "TLS_AES_256_GCM_SHA384"
+    assert profile.suite_iana_name("MADE-UP-SUITE") is None and profile.suite_iana_name(None) is None
+
+
+def test_the_suite_table_covers_what_this_openssl_can_negotiate():
+    import ssl
+
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.set_ciphers("ALL:COMPLEMENTOFALL:@SECLEVEL=0")
+    names = [item["name"] for item in context.get_ciphers() if "PSK" not in item["name"] and "SRP" not in item["name"]]
+    assert names
+    assert [name for name in names if profile.suite_iana_name(name) is None] == []
+    # Every suite the raw fallback hello can report is in the table too.
+    assert [name for name in profile.tls12_fallback_suites().values() if profile.suite_iana_name(name) is None] == []
+
+
+SUITE_LISTS = '''  cipher_suites:
+    "TLSv1.2":
+      - "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+      - "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"
+    "TLSv1.3":
+      - "TLS_AES_256_GCM_SHA384"
+'''
+
+
+@pytest.fixture
+def suites_by_name(rules_copy):
+    """The ISM with a made-up list of suites, the check on, and stricter lists at NC."""
+    path = rules_copy / "asd_ism.yaml"
+    _rewrite(path, '  approved_versions: ["TLSv1.3"]                      # ISM-1139\n',
+             '  approved_versions: ["TLSv1.3"]                      # ISM-1139\n' + SUITE_LISTS)
+    _rewrite(path, '  "tls.cipher_suites": "not_in_standard"\n', '  "tls.cipher_suites": "on"\n')
+    _rewrite(path, "\nlevels:\n", '''
+levels:
+  "NC":
+    tls:
+      cipher_suites:
+        "TLSv1.3": ["TLS_CHACHA20_POLY1305_SHA256"]
+    controls:
+      "cipher_suite_not_accepted": "ISM-1369"
+''')
+    _rewrite(rules_copy / "scoring.yaml", '    "cipher_not_aes_gcm": 20\n',
+             '    "cipher_not_aes_gcm": 20\n    "cipher_suite_not_accepted": 30\n')
+    return RuleEngine("asd_ism")
+
+
+def _suite(engine, suite: str, version: str, level: str | None = None, accepted: list[str] | None = None):
+    from pqc_scan.models import HostFinding
+    from pqc_scan.scoring import Scorer
+
+    finding = HostFinding(
+        target=Target(hostname="x.example", classification=level), service="tls", tls_version=version,
+        cipher_suite=suite, negotiated_group="secp384r1", pq_status="not_supported",
+        accepted_cipher_suites=accepted or [],
+    )
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, {}, engine)
+    scorer.assign_readiness_band(finding)
+    return finding
+
+
+def _named(finding, key: str) -> list[str]:
+    return [item for item in finding.rule_findings if item.startswith(key)]
+
+
+def test_a_suite_on_the_list_is_accepted_under_either_name(suites_by_name):
+    for name in ("ECDHE-RSA-AES256-GCM-SHA384", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"):
+        assert _named(_suite(suites_by_name, name, "TLSv1.2"), "cipher_suite_not_accepted") == []
+    assert _named(_suite(suites_by_name, "TLS_AES_256_GCM_SHA384", "TLSv1.3"), "cipher_suite_not_accepted") == []
+
+
+def test_a_suite_that_is_not_on_the_list_is_named_and_charged(suites_by_name):
+    listed = _suite(suites_by_name, "ECDHE-RSA-AES256-GCM-SHA384", "TLSv1.2")
+    other = _suite(suites_by_name, "ECDHE-RSA-AES128-GCM-SHA256", "TLSv1.2")
+    assert _named(other, "cipher_suite_not_accepted") == ["cipher_suite_not_accepted: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"]
+    assert "cipher_suite_not_accepted: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 (+30)" in other.confidentiality_explanation
+    # The same cipher inside, a MAC the list does not have: only the name tells them apart.
+    sha1 = _suite(suites_by_name, "ECDHE-RSA-AES128-SHA", "TLSv1.2")
+    assert _named(sha1, "cipher_suite_not_accepted") == ["cipher_suite_not_accepted: TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"]
+    assert listed.confidentiality_score is not None
+
+
+def test_a_suite_is_judged_by_the_list_of_its_own_version(suites_by_name):
+    # On the TLS 1.3 list, and negotiated on a version that has no list: not accepted.
+    old = _suite(suites_by_name, "ECDHE-RSA-AES256-GCM-SHA384", "TLSv1.1")
+    assert _named(old, "cipher_suite_not_accepted")
+    # A TLS 1.2 name is not on the TLS 1.3 list, and the other way round.
+    assert _named(_suite(suites_by_name, "TLS_AES_128_GCM_SHA256", "TLSv1.3"), "cipher_suite_not_accepted")
+
+
+def test_a_name_with_no_known_iana_form_is_on_no_list(suites_by_name):
+    odd = _suite(suites_by_name, "MADE-UP-SUITE", "TLSv1.2")
+    assert _named(odd, "cipher_suite_not_accepted") == ["cipher_suite_not_accepted: MADE-UP-SUITE"]
+
+
+def test_the_suite_list_of_the_targets_level_is_used_with_its_reference(suites_by_name):
+    assert _named(_suite(suites_by_name, "TLS_AES_256_GCM_SHA384", "TLSv1.3", "NC"), "cipher_suite_not_accepted") == [
+        "cipher_suite_not_accepted (ISM-1369): TLS_AES_256_GCM_SHA384"
+    ]
+    assert _named(_suite(suites_by_name, "TLS_CHACHA20_POLY1305_SHA256", "TLSv1.3", "NC"), "cipher_suite_not_accepted") == []
+    # The level's tls block names TLS 1.3 only, so TLS 1.2 has no accepted suite there.
+    assert _named(_suite(suites_by_name, "ECDHE-RSA-AES256-GCM-SHA384", "TLSv1.2", "NC"), "cipher_suite_not_accepted")
+
+
+def test_with_a_deep_scan_an_accepted_suite_off_the_list_counts(suites_by_name):
+    accepted = ["TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"]
+    finding = _suite(suites_by_name, "ECDHE-RSA-AES256-GCM-SHA384", "TLSv1.2", accepted=accepted)
+    assert _named(finding, "cipher_suite_not_accepted") == []
+    assert any(item.startswith("unapproved_cipher_accepted") and "1 suite(s)" in item for item in finding.rule_findings)
+    clean = _suite(suites_by_name, "ECDHE-RSA-AES256-GCM-SHA384", "TLSv1.2", accepted=accepted[:1])
+    assert not _named(clean, "unapproved_cipher_accepted")
+
+
+def test_verify_and_the_scanner_agree_on_a_suite_off_the_list(suites_by_name):
+    from pqc_scan.verify import independent_scores
+
+    facts = {
+        "group": "secp384r1", "pq_groups": [], "tls_version": "TLSv1.2",
+        "cipher_suite": "ECDHE-RSA-AES128-GCM-SHA256", "leaf_signature": "sha384WithRSAEncryption",
+        "leaf_hash": "sha384", "leaf_key": "rsaEncryption 3072", "intermediate_signatures": [],
+        "validation_failures": [], "leaf_not_after": "Jan 1 2027 00:00:00 GMT",
+    }
+    target = {"criticality": "low", "data_lifetime_years": 0}
+    from pqc_scan.models import HostFinding
+    from pqc_scan.scoring import Scorer
+
+    finding = HostFinding(
+        target=Target(hostname="x.example", criticality="low"), service="tls", tls_version="TLSv1.2",
+        cipher_suite="ECDHE-RSA-AES128-GCM-SHA256", negotiated_group="secp384r1", pq_status="not_supported",
+    )
+    Scorer(suites_by_name).calculate_scores(finding, {}, suites_by_name)
+    assert independent_scores(facts, target, "asd_ism")[0] == finding.confidentiality_score
+
+
+@pytest.mark.parametrize(("old", "new", "expected"), [
+    ('      - "TLS_AES_256_GCM_SHA384"\n', '      - "TLS_AES_256_GCM_SHA999"\n', "TLS_AES_256_GCM_SHA999 is not an IANA cipher suite name"),
+    ('      - "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"\n', '      - "ECDHE-RSA-AES256-GCM-SHA384"\n', "ECDHE-RSA-AES256-GCM-SHA384 is not an IANA cipher suite name"),
+    ('        "TLSv1.3": ["TLS_CHACHA20_POLY1305_SHA256"]\n', '        "TLSv1.3": ["TLS_CHACHA20_POLY1305"]\n', "levels.NC.tls.cipher_suites.TLSv1.3: TLS_CHACHA20_POLY1305 is not"),
+    (SUITE_LISTS, "", "checks.tls.cipher_suites is on but the profile has no tls.cipher_suites"),
+    ('    "cipher_suite_not_accepted": 30\n', "", "checks.tls.cipher_suites is on but the scoring file has no"),
+])
+def test_a_suite_list_that_cannot_work_stops_the_load(suites_by_name, rules_copy, old, new, expected):
+    name = "scoring.yaml" if old.startswith('    "cipher_suite_not_accepted"') else "asd_ism.yaml"
+    _rewrite(rules_copy / name, old, new)
+    with pytest.raises(profile.ProfileError, match=re.escape(expected)):
+        RuleEngine("asd_ism")
+
+
+# --------------------------------------------------------------------------------------
+# A check that is no part of the standard
+# --------------------------------------------------------------------------------------
+
+def test_a_check_that_is_no_part_of_the_standard_is_not_listed_as_not_assessed(rules_copy, tmp_path):
+    """"Not assessed" has to mean a gap. A rule the standard does not have is not one."""
+    _switch(rules_copy, "tls.capability", to="not_in_standard")
+    _switch(rules_copy, "domain.spf")
+    engine = RuleEngine("asd_ism")
+    assert "tls.capability" in engine.checks_not_in_standard()
+    assert engine.checks_off() == ["domain.spf"]
+    assert not engine.check_on("tls.capability")
+    html, _, _, _ = _one_finding_report(engine, tmp_path / "report")
+    assert "<b>Not assessed under this profile:</b> domain.spf." in html
+    assert "tls.capability" not in html and "not_in_standard" not in html
+
+
+def test_a_check_that_is_no_part_of_the_standard_raises_nothing(rules_copy):
+    before = _weak_tls12(RuleEngine("asd_ism"))
+    assert any("capability_exceeds_default_negotiation" in item for item in before.rule_findings)
+    _switch(rules_copy, "tls.capability", to="not_in_standard")
+    after = _weak_tls12(RuleEngine("asd_ism"))
+    assert not any("capability_exceeds_default_negotiation" in item for item in after.rule_findings)
+    assert after.confidentiality_score == before.confidentiality_score
+
+
+def test_the_coverage_page_has_to_name_a_check_that_is_no_part_of_the_standard(rules_copy):
+    from pqc_scan import checks
+
+    assert checks.check_coverage_doc_is_complete("asd_ism").ok
+    _switch(rules_copy, "domain.dkim", to="not_in_standard")
+    result = checks.check_coverage_doc_is_complete("asd_ism")
+    assert not result.ok
+    assert "domain.dkim is marked not_in_standard and docs/ism-coverage.md does not name it" in result.detail
+
+
+def test_a_check_the_profile_leaves_out_is_not_assessed_not_gone(rules_copy):
+    # A check the engine gains later must not vanish from a profile's reports by default.
+    path = rules_copy / "asd_ism.yaml"
+    _rewrite(path, '  "tls.cipher_suites": "not_in_standard"\n', "")
+    engine = RuleEngine("asd_ism")
+    assert engine.checks_off() == ["tls.cipher_suites"] and engine.checks_not_in_standard() == []

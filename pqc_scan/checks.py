@@ -321,6 +321,13 @@ def check_coverage_doc_is_complete(name: str) -> CheckResult:
         f"{reference} is cited by the tool but missing from docs/{page}"
         for reference in sorted(_cited_references(name, pattern) - on_page)
     ]
+    # A check the profile marks as no part of its standard is shown in no report. The page
+    # is the one place that says so, so it has to name each one.
+    problems += [
+        f"{check} is marked not_in_standard and docs/{page} does not name it"
+        for check in RuleEngine(name).checks_not_in_standard()
+        if f"`{check}`" not in coverage
+    ]
     # The README speaks for the profile a scan uses when none is named, so its count is
     # checked against that profile's page only.
     if name == RuleEngine().profile_name:

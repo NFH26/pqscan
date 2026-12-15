@@ -110,6 +110,15 @@ of a hit is absence of evidence.
 
 **DNSSEC and RDP have zero ISM controls.** They are not measured, and not for want of trying.
 
+## Checks that are not part of the ISM
+
+PQScan can run these checks for other standards. The ISM has no such rule, so they do not
+run under this profile and no report mentions them.
+
+| Check | Why it is not part of the ISM |
+|---|---|
+| `tls.cipher_suites` | Compares the negotiated cipher suite with a list of suites accepted by name. The ISM lists no suites. It sets what a suite must contain: AES-GCM (ISM-1369), ephemeral DH or ECDH (ISM-1372) and forward secrecy (ISM-1453), and those are measured above |
+
 ## Observable, but not measured yet
 
 A scan could see these. PQScan does not look yet, so they are listed here and not above. Until

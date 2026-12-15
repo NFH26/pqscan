@@ -20,6 +20,8 @@ specific to either.
    - A name the profile does not list gets the profile's `unknown` classification.
    - A check that is on but could not be observed is reported as "not observed".
    - A check that is off is listed as "not assessed under this profile".
+   - A check the profile marks as no part of its standard is shown in no report, and named
+     on the coverage page.
    - A key the engine does not read stops the load. A profile cannot claim a check that
      never runs.
 3. **A profile never changes another profile's results.** Wire facts are shared; positions
@@ -186,6 +188,7 @@ An algorithm appears in one list only. An empty list is written `[]`.
 | `signature_patterns` | ordered list of `pattern` and `classification` | first match wins, so `ml-dsa` goes before `dsa` |
 | `hashes` | hash names | |
 | `tls.symmetric` | substrings of a cipher suite name | a suite in the first classification is clean; any other gives the finding `symmetric_<classification in lower case>` |
+| `tls.cipher_suites` | TLS version, then a list of IANA cipher suite names | not a classification table: the suites the standard accepts by name on that version (`"TLSv1.2"`, `"TLSv1.3"`). Read by the check `tls.cipher_suites`. A negotiated suite is brought to its IANA name through `tls_suite_names` in `common.yaml`, so the list never holds OpenSSL names, and a name that is not a known IANA name stops the load. A suite that is not on the list for its version gives `cipher_suite_not_accepted: <IANA name>`, with the weight `confidentiality.protocol.cipher_suite_not_accepted`. A version with no list has no accepted suite. A name with no known IANA form is on no list. With `--deep`, a suite the server accepts that is not on the list counts under `unapproved_cipher_accepted`. A level replaces the whole `cipher_suites` map, so it lists every version it accepts. To keep such an endpoint out of a band, the scoring file names `cipher_suite_not_accepted` under `blocked_by_findings` |
 | `ssh.key_exchange`, `ssh.host_keys`, `ssh.ciphers`, `ssh.macs` | names as sent in KEXINIT | `ssh.ignore` lists signalling entries. `ssh.not_measured` is a map from a key exchange method to the reason the scan cannot tell how strong it is, such as a DH modulus the server picks when the exchange runs. The method keeps its classification. An endpoint that offers it also lists `ssh_key_exchange_strength (<reference>) (not observed: <method>, <reason>)`, with no points. A profile that must not show such an endpoint as sound names `ssh_key_exchange_strength` under `blocked_by_findings` in its scoring file. A method the profile rejects is not listed this way |
 | `ipsec.encryption`, `ipsec.prf`, `ipsec.integrity`, `ipsec.dh_groups` | IKEv2 transform names | an encryption transform may be listed with its key length, `ENCR_AES_GCM_16_256`. The engine looks up the name with the length the responder chose first, and the bare name second, so a table may list both |
 
@@ -237,12 +240,26 @@ levels:
 checks:
   "tls.version": "on"
   "domain.spf": "off"
+  "tls.cipher_suites": "not_in_standard"
 ```
 
-A check that is `"on"` must have its parameters and its weight, or the load stops. A check
-left out is `"off"`. Reports list the checks that are off, under "Not assessed under this
-profile". A check id the engine does not have stops the load, so a check that arrives in a
-later step (N1 to N3 below) can be switched on only once that step is merged.
+A check has one of three states:
+
+| State | Meaning | In reports | On the coverage page |
+|---|---|---|---|
+| `"on"` | the check runs. Its parameters and its weight must exist, or the load stops | its findings | the references it cites |
+| `"off"` | the standard has this rule and the profile does not assess it | listed under "Not assessed under this profile" | as the author sees fit |
+| `"not_in_standard"` | the standard has no such rule, so there is nothing to assess | not shown anywhere | named once, with the reason. The offline check fails if the page does not name it |
+
+- A check left out of `checks` is `"off"`. A check the engine gains later therefore shows as
+  not assessed under every profile until its author says which of the three it is. Nothing
+  disappears from a report by default.
+- "Not assessed" is for a requirement the standard has that nobody looked at, and for a
+  check that could not be carried out. "Not part of this standard" is never mixed into it:
+  a reader of a report must be able to take every "not assessed" line as a gap.
+- A check that is `"off"` or `"not_in_standard"` raises no finding and costs no points.
+- A check id the engine does not have stops the load, so a check that arrives in a later
+  step (N1 to N3 below) can be switched on only once that step is merged.
 
 A domain check that is off sends no lookup at all. A family named by
 `tls.required_cipher_family` or `ipsec.required_encryption_family` must be one that
@@ -252,7 +269,7 @@ A domain check that is off sends no lookup at all. A family named by
 |---|---|---|---|
 | `tls.version` | `tls_version_not_approved` | `tls.approved_versions` | exists |
 | `tls.cipher_family` | `cipher_not_aes_gcm` | `tls.required_cipher_family` | exists, wired to the profile in E11 |
-| `tls.cipher_suites` | `cipher_suite_not_accepted` | `tls.cipher_suites`: TLS version, then the exact IANA suite names | N1 |
+| `tls.cipher_suites` | `cipher_suite_not_accepted` | `tls.cipher_suites`: TLS version, then the exact IANA suite names | exists (0.7.0) |
 | `tls.symmetric` | `symmetric_<classification>`, `no_encryption` | `tls.symmetric` | exists |
 | `tls.forward_secrecy` | `no_forward_secrecy`, `static_rsa_key_transport_accepted` | none | exists |
 | `tls.accepted_suites` | `unapproved_cipher_accepted` | `tls.symmetric` or `tls.cipher_suites` | exists (`--deep`) |
@@ -399,7 +416,8 @@ shown and agreed before the file is rewritten.
 5. Every enabled check has its parameters; every finding has advice.
 6. Band rules name only known readiness states and finding keys.
 7. Self-test cases stay inside the shared host list.
-8. The coverage page lists every cited reference, measured or not.
+8. The coverage page lists every cited reference, measured or not, and names every check
+   the profile marks `"not_in_standard"`.
 9. The scoring invariants hold under this profile: weaker never scores better, no
    encryption is the worst case, unmeasured is never a pass, the band ignores criticality.
 

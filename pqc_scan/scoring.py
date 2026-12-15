@@ -7,7 +7,7 @@ import yaml
 from pqc_scan import schema
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name
-from pqc_scan.profile import canonical_group, is_post_quantum
+from pqc_scan.profile import canonical_group, is_post_quantum, suite_iana_name
 
 
 class Scorer:
@@ -461,6 +461,19 @@ class Scorer:
             and not any(token in cipher_name for token in ("ecdhe", "dhe"))
         ):
             confidentiality_findings.append((engine.cite("no_forward_secrecy"), protocol_weights["no_forward_secrecy"]))
+        # The exact suite, where the standard lists the suites it accepts by name. The other
+        # checks judge what is inside a suite; this one judges the name. A version the
+        # profile gives no list for has no accepted suite, and a name this tool cannot
+        # bring to its IANA form is on no list.
+        if (
+            engine.check_on("tls.cipher_suites") and finding.cipher_suite and finding.tls_version
+            and not engine.suite_accepted(finding.cipher_suite, finding.tls_version)
+        ):
+            shown = suite_iana_name(finding.cipher_suite) or finding.cipher_suite
+            confidentiality_findings.append((
+                f"{engine.cite('cipher_suite_not_accepted')}: {shown}",
+                protocol_weights["cipher_suite_not_accepted"],
+            ))
         # What the server ACCEPTS, not just what it prefers. A downgrade attack does not ask
         # the server for its favourite suite.
         accepted = [cipher_match_name(name) for name in finding.accepted_cipher_suites]
@@ -474,6 +487,16 @@ class Scorer:
             name for name in accepted
             if any(token and token in name for token in weak_tokens)
         })
+        if engine.check_on("tls.cipher_suites"):
+            # With an exact list, a suite the server accepts that is not on it counts too.
+            # The enumeration runs below TLS 1.3, so the version asked about is the one
+            # the suites were accepted on.
+            listed_for = finding.tls_version or finding.max_supported_tls or ""
+            weak_accepted = sorted({
+                *weak_accepted,
+                *(cipher_match_name(name) for name in finding.accepted_cipher_suites
+                  if not engine.suite_accepted(name, listed_for)),
+            })
         if engine.check_on("tls.accepted_suites") and weak_accepted:
             confidentiality_findings.append((
                 f"{engine.cite('unapproved_cipher_accepted')}: {len(weak_accepted)} suite(s)",

@@ -191,6 +191,9 @@ _TLS = Struct({}, {
     "approved_versions": Seq(STR),
     "required_cipher_family": STR,
     "symmetric": TABLE,
+    # TLS version -> the cipher suites accepted on it, by IANA name. A version with no list
+    # has no accepted suite. Read by the check tls.cipher_suites.
+    "cipher_suites": Map(Seq(STR)),
 })
 _SSH = Struct({}, {
     "approved_protocol_versions": Seq(STR),
@@ -379,6 +382,8 @@ COMMON = Struct({
     "tls12_dhe_suites": Seq(STR),
     "tls12_fallback_suites": Seq(Struct({"code": STR, "name": STR})),
     "finite_field_group_bits": Map(INT),
+    "tls_suite_names": Map(STR),
+    "tls13_suites": Seq(STR),
 })
 
 
@@ -399,6 +404,7 @@ CHECKS: dict[str, Check] = {
     "tls.cipher_family": Check(("tls.required_cipher_family",), ("confidentiality.protocol.cipher_not_aes_gcm",)),
     "tls.symmetric": Check(("tls.symmetric",), ("confidentiality.protocol.no_encryption",)),
     "tls.forward_secrecy": Check((), ("confidentiality.protocol.no_forward_secrecy",)),
+    "tls.cipher_suites": Check(("tls.cipher_suites",), ("confidentiality.protocol.cipher_suite_not_accepted",)),
     "tls.accepted_suites": Check(
         ("tls.symmetric",),
         ("confidentiality.protocol.unapproved_cipher_accepted", "confidentiality.protocol.no_forward_secrecy"),
@@ -420,7 +426,11 @@ CHECKS: dict[str, Check] = {
     "domain.mta_sts": Check(),
     "domain.hsts": Check(),
 }
-SWITCH = ("on", "off")
+# "on": the check runs. "off": the standard has the rule and this profile does not assess it,
+# so reports list it as not assessed. NOT_IN_STANDARD: the standard has no such rule, so there
+# is nothing to assess and nothing to report; the coverage page says so once.
+NOT_IN_STANDARD = "not_in_standard"
+SWITCH = ("on", "off", NOT_IN_STANDARD)
 
 # Readiness values the engine sets itself, so no profile may use them as state names.
 # "unknown": the endpoint could not be measured. "not_applicable": there is no key exchange

@@ -167,19 +167,55 @@ Footnote 24 accepts the CBC suites only with encrypt-then-MAC. If the probe can 
 `encrypt_then_mac` extension (RFC 7366), please expose it. If not, the profile will say so in a
 note.
 
-Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet.
+Answer: Built on `core/0.7.0`, except encrypt-then-MAC, which comes next. (Core, 2026-12-15.)
 
 - `tls.cipher_suites`, keyed by TLS version as above, the check `tls.cipher_suites` and the
-  finding `cipher_suite_not_accepted`. A level replaces the whole `cipher_suites` table, so the
-  advanced block above is the right shape.
-- Names: a completed handshake reports OpenSSL's name (`ECDHE-RSA-AES128-GCM-SHA256`), and the
-  lists above are IANA names. Core adds a table of TLS 1.2 suites to `common.yaml` with both
-  names, so the profile keeps IANA names and nothing else is needed from you.
+  finding `cipher_suite_not_accepted: <IANA name>`. A level replaces the whole `cipher_suites`
+  map, so the advanced block above is the right shape.
+- The scoring file needs the weight `confidentiality.protocol.cipher_suite_not_accepted`, or
+  the profile does not load with the check on.
+- Names: the lists hold IANA names only. Core brings a negotiated suite to its IANA name
+  through `tls_suite_names` in `common.yaml` (89 TLS 1.2 suites, from OpenSSL). A name in
+  your lists that is not a known IANA name stops the load. All 15 names above are known.
+- A version with no list has no accepted suite. A level's `tls.cipher_suites` must list every
+  version it accepts.
 - Band 2: put `cipher_suite_not_accepted` in `blocked_by_findings` in your scoring file.
 - With `--deep`, a suite the server accepts that is not on the list counts under
-  `tls.accepted_suites`.
+  `unapproved_cipher_accepted`.
 - Encrypt-then-MAC: Core will offer the extension in its own TLS 1.2 hello and report whether
   the server took it. The key a profile uses for the rule will be written here when it exists.
+
+**Tried on a scratch copy of your profile** (5dce1c6), with the block above, the weight set to
+40 and the finding in both `blocked_by_findings` lists:
+
+| Negotiated suite | basic | advanced |
+|---|---|---|
+| ECDHE-RSA-AES128-GCM-SHA256 (TLS 1.2) | accepted | not accepted, band 1 |
+| ECDHE-RSA-AES256-GCM-SHA384 (TLS 1.2) | accepted | accepted |
+| ECDHE-RSA-AES128-SHA, SHA-1 MAC (TLS 1.2) | not accepted, band 1 | not accepted |
+| ECDHE-RSA-AES128-SHA256 (TLS 1.2) | accepted | not accepted |
+| AES128-CCM8 (TLS 1.2) | not accepted | not accepted |
+| DHE-RSA-AES256-GCM-SHA384 (TLS 1.2) | not accepted | not accepted |
+| TLS_AES_128_GCM_SHA256 (TLS 1.3) | accepted | not accepted |
+| TLS_AES_256_GCM_SHA384 (TLS 1.3) | accepted | accepted |
+| TLS_AES_128_CCM_SHA256 (TLS 1.3) | not accepted | not accepted |
+
+What you will need to change:
+
+- Without the block, your test `test_the_standard_sets_no_date_and_no_email_rule` fails:
+  it pins the list of checks that are off, and `tls.cipher_suites` is in that list until you
+  switch it on.
+- **A check now has three states** (docs/profile-spec.md, section 4.5; decided by Nayef).
+  `"on"` runs. `"off"` means the standard has the rule and the profile does not assess it:
+  reports list it under "Not assessed under this profile". `"not_in_standard"` means the
+  standard has no such rule: no report shows it, and your coverage page must name it once,
+  or the offline check fails. A check you leave out counts as `"off"`. So for each check that
+  is off today, say which of the two it is. The email checks and `certificate.milestones`
+  read like `"not_in_standard"` from your own comments; that is your call.
+- With the block, four of your tests pin today's results and fail:
+  `test_a_measured_dh_prime_needs_3072_bits` for 3072 and 4096 bits (a DHE suite is on no
+  list, so band 1), `test_static_rsa_key_transport_is_dated`, and
+  `test_aes_128_is_for_the_basic_level` for TLS_AES_128_GCM_SHA256 at advanced.
 
 ## R4: certificate limits by role (N2)
 Status: answered

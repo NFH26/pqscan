@@ -285,10 +285,21 @@ class RuleEngine:
             raise KeyError(f"no such check: {check}")
         return self.rules["checks"].get(check) == "on"
 
+    def checks_not_in_standard(self) -> list[str]:
+        """The checks this profile marks as no part of its standard, in the engine's order.
+        They do not run and no report lists them: there is no requirement to have missed.
+        The profile's coverage page names each one."""
+        return [check for check in schema.CHECKS if self.rules["checks"].get(check) == schema.NOT_IN_STANDARD]
+
     def checks_off(self) -> list[str]:
-        """The checks the engine has that this profile does not run, in the engine's order.
-        Reports list them, so a requirement nobody looked at is never mistaken for one met."""
-        return [check for check in schema.CHECKS if not self.check_on(check)]
+        """The checks the standard has a rule for that this profile does not run, in the
+        engine's order. Reports list them, so a requirement nobody looked at is never mistaken
+        for one met. A check the profile leaves out counts: only the profile saying
+        "not_in_standard" takes a check off this list."""
+        return [
+            check for check in schema.CHECKS
+            if self.rules["checks"].get(check) not in ("on", schema.NOT_IN_STANDARD)
+        ]
 
     def in_required_family(self, protocol: str, cipher: str | None) -> bool:
         """Is this cipher in the family the profile requires for the protocol?"""
@@ -327,6 +338,16 @@ class RuleEngine:
         becomes `dmarc_policy_not_reject`. For the terminal table, where the reference crowds
         out the finding. A label that carries no reference is returned whole."""
         return self._reference_cut.split(label, maxsplit=1)[0]
+
+    def suite_accepted(self, suite: str, tls_version: str) -> bool:
+        """Is this cipher suite on the profile's list for this TLS version, at this level?
+
+        The list holds IANA names. A suite reported under OpenSSL's name is brought to its
+        IANA name first; one with no known IANA name is on no list.
+        """
+        listed = ((self.rules.get("tls") or {}).get("cipher_suites") or {}).get(tls_version) or []
+        name = profile.suite_iana_name(suite)
+        return name is not None and name in listed
 
     def probe_groups(self) -> list[str]:
         """The TLS groups the capability probe tries under this profile.

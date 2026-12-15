@@ -244,13 +244,26 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
             node = node[part]
         return True
 
+    for version, suites in ((rules.get("tls") or {}).get("cipher_suites") or {}).items():
+        for suite in suites or []:
+            if suite not in known_suite_names():
+                problems.append(
+                    f"tls.cipher_suites.{version}: {suite} is not an IANA cipher suite name in common.yaml"
+                )
+    for level, overlay in (rules.get("levels") or {}).items():
+        for version, suites in ((overlay.get("tls") or {}).get("cipher_suites") or {}).items():
+            for suite in suites or []:
+                if suite not in known_suite_names():
+                    problems.append(
+                        f"levels.{level}.tls.cipher_suites.{version}: {suite} is not an IANA cipher suite name in common.yaml"
+                    )
     families = common().get("cipher_families", {})
     for check, state in rules["checks"].items():
         if check not in schema.CHECKS:
             problems.append(f"checks.{check}: the engine has no such check")
             continue
         if state not in schema.SWITCH:
-            problems.append(f'checks.{check}: must be "on" or "off", in quotes')
+            problems.append(f'checks.{check}: must be "on", "off" or "not_in_standard", in quotes')
             continue
         if state != "on":
             continue
@@ -506,6 +519,34 @@ def tls12_fallback_suites() -> dict[int, str]:
     """Codepoint to OpenSSL name, in offer order, for the TLS 1.2 suites tried in a raw
     ClientHello when the normal handshake is refused."""
     return {int(str(entry["code"]), 16): str(entry["name"]) for entry in common()["tls12_fallback_suites"]}
+
+
+def suite_iana_name(suite: str | None) -> str | None:
+    """The IANA name of a cipher suite, whichever way it was reported, or None when the name
+    is not one this tool knows.
+
+    A completed handshake below TLS 1.3 reports OpenSSL's name (ECDHE-RSA-AES128-GCM-SHA256);
+    the raw probes and TLS 1.3 report the IANA name already. A profile lists IANA names.
+    """
+    if not suite:
+        return None
+    known = _suite_names()
+    return known.get(str(suite).strip().upper())
+
+
+def _suite_names() -> dict[str, str]:
+    """Every spelling of a suite, in upper case, to its IANA name. Built from common.yaml on
+    each call, so it follows that file's cache and needs none of its own."""
+    table = common()
+    names = {str(openssl).upper(): str(iana) for openssl, iana in table["tls_suite_names"].items()}
+    names.update({str(iana).upper(): str(iana) for iana in table["tls_suite_names"].values()})
+    names.update({str(iana).upper(): str(iana) for iana in table["tls13_suites"]})
+    return names
+
+
+def known_suite_names() -> set[str]:
+    """Every IANA cipher suite name a profile may list."""
+    return set(_suite_names().values())
 
 
 def finite_field_group_bits() -> dict[str, int]:
