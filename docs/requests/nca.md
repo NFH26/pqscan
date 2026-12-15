@@ -236,40 +236,15 @@ What you will need to change:
 ## R4: certificate limits by role (N2)
 Status: done
 Asked: 2026-12-15, NCA profile
+**Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R4" below differ, the change is right.
 Need: validity (5-2), RSA size (5-1-1-1) and curves (5-1-2-1, 5-1-5-1) for root, intermediate
 and leaf. The standard gives whole years. `max_days` below is the most days that many calendar
 years can hold, so a certificate issued for exactly 2 years never fails because of a leap day.
 A role that was not received stays "not observed".
 
-```yaml
-key_sizes:
-  "RSA":
-    minimum_bits: 3072                                    # NCS2-5-1-4-1
-    by_role:
-      "root": {minimum_bits: 4096}                        # NCS2-5-1-1-1
-certificates:
-  "leaf":
-    max_days: 731                                         # 2 years, NCS2-5-2-3
-    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # NCS2-5-1-5-1
-  "intermediate":
-    max_days: 1827                                        # 5 years, NCS2-5-2-2
-    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # NCS2-5-1-5-1
-  "root":
-    max_days: 7305                                        # 20 years, NCS2-5-2-1
-    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # NCS2-5-1-2-1
-levels:
-  "advanced":
-    certificates:
-      "leaf":
-        max_days: 366                                     # 1 year, NCS2-5-2-4
-        allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]
-checks:
-  "certificate.validity": "on"
-controls:
-  "certificate_validity_too_long": "NCS2-5-2"
-```
+*(A YAML block stood here. It was superseded on 2026-12-15 and removed, so that only one value can be read. The block under "Change to R4" below is the request as it now reads.)*
 
-Answer: Done on `core/0.7.0` (Core, 2026-12-15; plan agreed by Nayef). The shapes above are
+Answer to the request as first asked (the answer to the change below holds where the two differ): Done on `core/0.7.0` (Core, 2026-12-15; plan agreed by Nayef). The shapes above are
 the ones that were built. docs/profile-spec.md, section 4.5, has the rules.
 
 - Roles: the first certificate sent is the leaf, a later one that signs itself is a root,
@@ -376,6 +351,7 @@ waits for 0.7.1 (Core, 2026-12-15).
 ## R5: key exchange by level (TLS, SSH, IKE), and the AES key length in IKE
 Status: done
 Asked: 2026-12-15, NCA profile
+**Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R5" below differ, the change is right.
 Need: confirm that key exchange tables may be replaced per level in 0.7.0, from the probe to the
 band. The loader already accepts the block below; it is left out of the profile until then, and
 the report tells the reader that advanced targets are judged by the basic lists.
@@ -395,77 +371,17 @@ advanced tables, whose readiness state is post-quantum, sits in band 4, and rais
 `key_exchange_below_level` when it is the negotiated group (TLS, IKE) or the best offered method
 (SSH). The names are suggestions. The keys `role: "below_level"` and `finding:` do not exist yet.
 
-```yaml
-# base profile, added once Core supports it
-classifications:
-  - name: "ACCEPTED"
-  - name: "OPEN_READING"
-  - name: "BELOW_LEVEL"                   # post-quantum, but not at the target's level
-    role: "below_level"
-  - name: "NOT_QUANTUM_SAFE"
-  - name: "REVIEW"
-    role: "unknown"
-  - name: "NOT_ACCEPTED"
-    role: "not_accepted"
-pq_readiness:
-  - name: "pq_below_level"
-    post_quantum: true
-    from: ["BELOW_LEVEL"]
-    finding: "key_exchange_below_level"
-    label: "Post-quantum, below this level"
-    short: "PQ (level)"
-    tone: "warning"
-    tile: "Post-quantum, below the level"
-    note: "post-quantum in use, with a parameter set the advanced level does not accept"
-controls:
-  "key_exchange_below_level": "NCS2-2-5-4-2"
-remediation:
-  readiness:
-    "pq_below_level":
-      priority: 2
-      effort: "config"
-      action: "Move to ML-KEM-1024: SecP384r1MLKEM1024 on TLS 1.3, mlkem1024nistp384-sha384 on SSH, ML_KEM_1024 on IKEv2."
-      why: "At the advanced level NCS2-2-5-4-2 accepts ML-KEM-1024 only."
-# scoring file
-#   confidentiality.key_exchange."BELOW_LEVEL": 20
-#   authentication.signature_algorithm."BELOW_LEVEL": 20
-#   readiness_band.levels.4.requires_readiness: ["pq_open_reading", "pq_below_level"]
-levels:
-  "advanced":
-    key_exchange_groups:
-      "ACCEPTED": ["SecP384r1MLKEM1024"]                  # NCS2-2-5-4-2, NCS2-2-4-3-1 footnote 8
-      "OPEN_READING": ["MLKEM1024"]                       # alone, not a hybrid: open point 1
-      "BELOW_LEVEL": ["X25519MLKEM768", "SecP256r1MLKEM768", "MLKEM768"]  # NCS2-2-5-4-2
-      "NOT_QUANTUM_SAFE": ["p-521", "x448", "secp384r1"]  # NCS2-2-4-3-2, NCS2-2-4-3-1 footnote 8
-      "REVIEW": []
-      "NOT_ACCEPTED": ["x25519", "secp256r1", "secp224r1", "ffdhe2048", "ffdhe3072", "ffdhe4096", "ffdhe6144", "ffdhe8192", "MLKEM512", "rsa_kx", "anon_dh"]  # FFDH: NCS2-2-4-2-2
-    ssh:
-      key_exchange:
-        "ACCEPTED": ["mlkem1024nistp384-sha384"]          # NCS2-4-5-3-2
-        "OPEN_READING": ["mlkem1024-sha384"]              # NCS2-4-5-3-2, open point 2
-        "BELOW_LEVEL": ["mlkem768x25519-sha256", "mlkem768nistp256-sha256", "mlkem768-sha256", "mlkem512-sha256"]  # NCS2-4-5-3-1 only
-        "NOT_QUANTUM_SAFE": ["ecdh-sha2-nistp521", "curve448-sha512"]  # NCS2-4-5-3-2
-        "REVIEW": []
-        "NOT_ACCEPTED": ["ecdh-sha2-nistp384", "curve25519-sha256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp256", "sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com", "diffie-hellman-group1-sha1", "diffie-hellman-group14-sha1", "diffie-hellman-group14-sha256", "diffie-hellman-group15-sha512", "diffie-hellman-group16-sha512", "diffie-hellman-group17-sha512", "diffie-hellman-group18-sha512", "diffie-hellman-group-exchange-sha1", "diffie-hellman-group-exchange-sha256", "rsa1024-sha1", "rsa2048-sha256", "ecdh-sha2-1.3.132.0.10"]
-    ipsec:
-      dh_groups:
-        "ACCEPTED": []
-        "OPEN_READING": ["ML_KEM_1024"]
-        "BELOW_LEVEL": ["ML_KEM_768"]                     # NCS2-2-5-4-2
-        "NOT_QUANTUM_SAFE": ["ECP_521", "CURVE448"]       # NCS2-2-4-3-2
-        "REVIEW": []
-        "NOT_ACCEPTED": ["ECP_384", "ECP_256", "CURVE25519", "MODP_768", "MODP_1024", "MODP_1536", "MODP_2048", "MODP_3072", "MODP_4096", "MODP_6144", "MODP_8192", "ML_KEM_512"]
-```
+*(A YAML block stood here. It was superseded on 2026-12-15 and removed, so that only one value can be read. The block under "Change to R5" below is the request as it now reads.)*
 
 Expected with this in place, at advanced: X25519MLKEM768 band 4 with `key_exchange_below_level`;
 SecP384r1MLKEM1024 band 5; P-384 on TLS band 2; FFDH-3072 band 1. At basic nothing changes.
 The blocks without `BELOW_LEVEL` were tried in a throwaway clone and load today.
 
 Also: `classify_ipsec` gets the transform name only. AES-128 is basic and AES-256 is
-advanced (2-2-2-1-1, 2-2-2-1-2). Please let a table name the key length,
+advanced (2-2-1-1, 2-2-1-2). Please let a table name the key length,
 for example `ENCR_AES_GCM_16_256`, with the bare name as the fallback.
 
-Answer: Done on `core/0.7.0`, with one change to what was asked (Core, 2026-12-15; plan agreed
+Answer to the request as first asked (the answer to the change below holds where the two differ): Done on `core/0.7.0`, with one change to what was asked (Core, 2026-12-15; plan agreed
 by Nayef). Commits af47b60, 6b75dd3, f96cd6b and fa59862. The contract is in
 docs/profile-spec.md, sections 4.2, 4.3, 4.4 and 5.
 
@@ -606,7 +522,7 @@ loads today and gives these bands.
 The AES key length in IKE is unchanged:
 
 `classify_ipsec` gets the transform name only. AES with a 128-bit or 192-bit key is basic
-(NCS2-2-2-1-1) and with a 256-bit key is advanced (NCS2-2-2-1-2). Please let a table name the key
+(NCS2-2-1-1) and with a 256-bit key is advanced (NCS2-2-1-2). Please let a table name the key
 length, for example `ENCR_AES_GCM_16_256`, with the bare name as the fallback.
 
 Answer to this change: Checked against what was built (Core, 2026-12-15).
@@ -633,6 +549,7 @@ Answer to this change: Checked against what was built (Core, 2026-12-15).
 ## R6: judge the type of the certificate's own key
 Status: answered
 Asked: 2026-12-15, NCA profile
+**Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R6" below differ, the change is right.
 Need: `public_key_algorithms` is shown in the inventory and never scored. NCS-2 5-1-4 to 5-1-6
 say which key types a certificate may have. An Ed25519 leaf is caught by its curve today; a DSA
 or ML-DSA-44 leaf raises nothing. Please judge the leaf key at the target's level and raise a
@@ -641,32 +558,12 @@ finding when its class has the role `not_accepted`. Suggested names below.
 RSA stays at advanced, because 4-3-4 footnote 25 accepts it as an exception for certificates that
 meet 5-1.
 
-```yaml
-levels:
-  "advanced":
-    public_key_algorithms:
-      "ML-DSA-87": "ACCEPTED"                             # NCS2-2-5-6-2
-      "ML-DSA-65": "NOT_ACCEPTED"                         # basic only, NCS2-2-5-6-1
-      "ML-DSA-44": "NOT_ACCEPTED"                         # NCS2-2-5-6 footnote 10
-      "ML-DSA": "REVIEW"
-      "SLH-DSA": "REVIEW"                                 # the parameter set decides, NCS2-2-5-7
-      "RSA": "NOT_QUANTUM_SAFE"                           # NCS2-4-3-4 footnote 25
-      "ECDSA": "NOT_QUANTUM_SAFE"
-      "Ed448": "NOT_QUANTUM_SAFE"
-      "DH": "NOT_ACCEPTED"                                # NCS2-2-4-2-2
-      "Ed25519": "NOT_ACCEPTED"
-      "DSA": "NOT_ACCEPTED"
-      "Unknown": "REVIEW"
-checks:
-  "certificate.key_type": "on"
-controls:
-  "certificate_key_not_accepted": "NCS2-5-1-4, NCS2-5-1-5, NCS2-5-1-6"
-```
+*(A YAML block stood here. It was superseded on 2026-12-15 and removed, so that only one value can be read. The block under "Change to R6" below is the request as it now reads.)*
 
 The RSA public exponent is in the certificate too. NCS-2 2-4-1-6 asks for an odd exponent larger
 than 2^16. A small addition, if you agree: `key_sizes: {"RSA": {minimum_exponent: 65537}}`.
 
-Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet.
+Answer to the request as first asked (the answer to the change below holds where the two differ): Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet.
 
 - The check `certificate.key_type` judges the leaf key by `public_key_algorithms` at the
   target's level and raises `certificate_key_not_accepted` when its class has the role
@@ -733,6 +630,7 @@ Answer to this change: Accepted for 0.7.0 (Core, 2026-12-15). Not built yet.
 ## R7: hash strength against key strength (5-1-10)
 Status: answered
 Asked: 2026-12-15, NCA profile
+**Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R7" below differ, the change is right.
 Need: 5-1-10 says the strength of the asymmetric key matches the strength of the hash. The key
 that matters is the one that **signed**, so it is the issuer's key, which is the next certificate
 in the chain. If the issuer was not received, the rule is "not observed".
@@ -741,21 +639,9 @@ The standard gives no table of strengths. The one below is the usual mapping of 
 part 1 (RSA 3072 is 128 bits, P-384 is 192, P-521 is 256), where a hash gives half its length
 against collisions. A stronger hash than needed passes. The block name is a suggestion.
 
-```yaml
-certificates:
-  "hash_strength":                                        # NCS2-5-1-10
-    "RSA": ["sha256", "sha384", "sha512", "sha512-256", "sha3-256", "sha3-384", "sha3-512"]
-    "secp384r1": ["sha384", "sha512", "sha3-384", "sha3-512"]
-    "brainpoolP384r1": ["sha384", "sha512", "sha3-384", "sha3-512"]
-    "p-521": ["sha512", "sha3-512"]
-    "brainpoolP512r1": ["sha512", "sha3-512"]
-checks:
-  "certificate.hash_strength": "on"
-controls:
-  "certificate_hash_below_key_strength": "NCS2-5-1-10"
-```
+*(A YAML block stood here. It was superseded on 2026-12-15 and removed, so that only one value can be read. The block under "Change to R7" below is the request as it now reads.)*
 
-Answer: Accepted for 0.7.0, with two changes (Core, 2026-12-15; plan agreed by Nayef). Not
+Answer to the request as first asked (the answer to the change below holds where the two differ): Accepted, now for 0.7.1 (scope set by Nayef on 2026-12-15), with two changes (Core, 2026-12-15; plan agreed by Nayef). Not
 done yet.
 
 - The rule is as you describe: the hash of a certificate's signature is held against the key
@@ -798,26 +684,16 @@ first answer to R7 said.
 ## R8: the signature in the TLS handshake (PSS, 2-4-1-7)
 Status: answered
 Asked: 2026-12-15, NCA profile
+**Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R8" below differ, the change is right.
 Need: the scheme the server signs its own handshake with. It is in `ServerKeyExchange` in TLS 1.2
 and in `CertificateVerify` in TLS 1.3. NCS-2 2-4-1-7 and 3-8-2 name PSS for RSA. TLS 1.3 always
 uses PSS for RSA (RFC 9846), so the case to catch is TLS 1.2 with `rsa_pkcs1_*`. This is the
 server's own choice, so it is a real finding and not an open reading. Names from the IANA TLS
 SignatureScheme registry, read on 2026-12-15.
 
-```yaml
-tls:
-  signature_schemes:
-    "ACCEPTED": ["mldsa65", "mldsa87"]                    # NCS2-2-5-6-1, NCS2-2-5-6-2
-    "NOT_QUANTUM_SAFE": ["ecdsa_secp384r1_sha384", "ecdsa_secp521r1_sha512", "ed448", "ecdsa_brainpoolP384r1tls13_sha384", "ecdsa_brainpoolP512r1tls13_sha512", "rsa_pss_rsae_sha256", "rsa_pss_rsae_sha384", "rsa_pss_rsae_sha512", "rsa_pss_pss_sha256", "rsa_pss_pss_sha384", "rsa_pss_pss_sha512"]  # NCS2-3-8-1, NCS2-3-8-2
-    "REVIEW": []
-    "NOT_ACCEPTED": ["rsa_pkcs1_sha1", "rsa_pkcs1_sha256", "rsa_pkcs1_sha384", "rsa_pkcs1_sha512", "ecdsa_sha1", "ecdsa_secp256r1_sha256", "ed25519", "mldsa44"]  # NCS2-2-4-1-7, NCS2-2-4-3
-checks:
-  "tls.signature_scheme": "on"
-controls:
-  "tls_signature_not_accepted": "NCS2-2-4-1-7, NCS2-3-8"
-```
+*(A YAML block stood here. It was superseded on 2026-12-15 and removed, so that only one value can be read. The block under "Change to R8" below is the request as it now reads.)*
 
-Answer: Accepted for 0.7.0 for TLS 1.2 (Core, 2026-12-15; plan agreed by Nayef). Not done
+Answer to the request as first asked (the answer to the change below holds where the two differ): Accepted, now for 0.7.1 (scope set by Nayef on 2026-12-15), for TLS 1.2 (Core, 2026-12-15; plan agreed by Nayef). Not done
 yet.
 
 - TLS 1.2: the scheme is read from `ServerKeyExchange` in Core's own hello, which offers PSS
@@ -873,21 +749,14 @@ a table name the engine does not have stops the load.
 ## R9: DNSSEC algorithm (N3, 4-4-1)
 Status: answered
 Asked: 2026-12-15, NCA profile
+**Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R9" below differ, the change is right.
 Need: 4-4-1 accepts two zone signing algorithms, at both levels.
 
-```yaml
-domain:
-  dnssec:
-    accepted_algorithms: ["ECDSAP384SHA384", "ED448"]     # NCS2-4-4-1
-checks:
-  "domain.dnssec": "on"
-controls:
-  "dnssec_algorithm_not_accepted": "NCS2-4-4-1"
-```
+*(A YAML block stood here. It was superseded on 2026-12-15 and removed, so that only one value can be read. The block under "Change to R9" below is the request as it now reads.)*
 
 The names are the mnemonics of the IANA DNSSEC algorithm registry, numbers 14 and 16.
 
-Answer: Accepted, for 0.7.1 (Nayef's call, 2026-12-15). It needs a new DNS query type and
+Answer to the request as first asked (the answer to the change below holds where the two differ): Accepted, for 0.7.1 (Nayef's call, 2026-12-15). It needs a new DNS query type and
 one decision first: what an unsigned zone reports. Until then keep NCS2-4-4-1 under
 `not_observable` (R10).
 
@@ -932,21 +801,14 @@ R9 is built. Core will read the IANA registries again at that time.
 ## R10: a top-level `not_observable` block
 Status: answered
 Asked: 2026-12-15, NCA profile
+**Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R10" below differ, the change is right.
 Need: spec section 4.7 describes a top-level `not_observable` map, and `schema.py` does not know
 the key, so a profile that uses it does not load. Only `ipsec.not_observable` works. Until this is
 done the reasons are on the coverage page only, and DNSSEC is not named in the report.
 
-```yaml
-not_observable:
-  "NCS2-4-4-1": "DNSSEC algorithms are not checked yet."
-  "NCS2-4-4-2": "Message authentication between DNS servers needs their shared key."
-  "NCS2-5-1-8": "PQScan does not test certificates for conformance with RFC 5280."
-  "NCS2-6-1": "A certificate does not say where its private key is kept."
-  "NCS2-6-2": "Key management is an internal process."
-  "NCS2-7-1": "Random number generation happens inside the device."
-```
+*(A YAML block stood here. It was superseded on 2026-12-15 and removed, so that only one value can be read. The block under "Change to R10" below is the request as it now reads.)*
 
-Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet. The spec
+Answer to the request as first asked (the answer to the change below holds where the two differ): Accepted, now for 0.7.1 (scope set by Nayef on 2026-12-15) (Core, 2026-12-15; plan agreed by Nayef). Not done yet. The spec
 promised the block and the schema did not have it; that is Core's miss. The block above will
 load as written, and the report will list its entries with the checks that were not assessed.
 
@@ -996,7 +858,7 @@ group_aliases:
 The profile would add all four names to `key_exchange_groups` under `NOT_QUANTUM_SAFE`. Please
 keep the certificate curve names `brainpoolP384r1` and `brainpoolP512r1` as they are.
 
-Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet. Core
+Answer: Accepted, now for 0.7.1 (scope set by Nayef on 2026-12-15) (Core, 2026-12-15; plan agreed by Nayef). Not done yet. Core
 checks the four codepoints against the IANA registry before adding them. The TLS 1.2 group
 probe will offer only the groups the profile in use classifies, so adding these does not
 change what a scan under another profile sends. Certificate curve names stay
@@ -1005,6 +867,7 @@ change what a scan under another profile sends. Certificate curve names stay
 ## R12: IKE transforms the probe does not name or offer
 Status: answered
 Asked: 2026-12-15, NCA profile
+**Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R12" below differ, the change is right.
 Need: names for these transforms, from the IANA IKEv2 registry, read on 2026-12-15. The profile
 already lists the encryption names. Today they would show as `ENCR_27` or `GROUP_29` and be
 classified as `REVIEW`.
@@ -1028,14 +891,14 @@ no named finding, so the reader sees the band and not the reason; a finding such
 `ipsec_transform_not_accepted` would fix that. And GMAC (4-2-1, 4-2-2) needs no work here, because
 RFC 4543 does not allow it in the key exchange.
 
-Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet.
+Answer to the request as first asked (the answer to the change below holds where the two differ): Accepted, now for 0.7.1 (scope set by Nayef on 2026-12-15) (Core, 2026-12-15; plan agreed by Nayef). Not done yet.
 
 - Names: added after each number is checked against the IANA IKEv2 registry.
 - Offer: the wider proposal is sent as a second attempt, only when the gateway refuses the
   first. So a gateway measured today gets the same answer, and one that refused is measured.
 - A transform whose class has the role `not_accepted` raises `ipsec_transform_not_accepted`,
   naming the transform, under every profile.
-- A hybrid by RFC 9370 is not offered in 0.7.0. Your note under NCS2-2-5-2 stays right.
+- A hybrid by RFC 9370 is not offered in 0.7.0 or 0.7.1. Your note under NCS2-2-5-2 stays right.
 
 ### Change to R12: the class of each new IKE name (from the inbox, 2026-12-15)
 Status: answered
@@ -1054,6 +917,7 @@ and no finding names it.
 ## R13: name SLH-DSA certificate signatures
 Status: answered
 Asked: 2026-12-15, NCA profile
+**Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R13" below differ, the change is right.
 Need: NCS-2 2-5-7 accepts SLH-DSA. The `cryptography` library names the ML-DSA signature OIDs and
 not the SLH-DSA ones, so such a certificate cannot match the profile's pattern and reads as
 `REVIEW`. OIDs as OpenSSL 4.1.1 lists them, each `2.16.840.1.101.3.4.3.<n>`:
@@ -1066,7 +930,7 @@ not the SLH-DSA ones, so such a certificate cannot match the profile's pattern a
 
 With the name in `sig_algo`, the patterns already in the profile decide the rest, by level.
 
-Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet. The
+Answer to the request as first asked (the answer to the change below holds where the two differ): Accepted, now for 0.7.1 (scope set by Nayef on 2026-12-15) (Core, 2026-12-15; plan agreed by Nayef). Not done yet. The
 twelve OIDs go into `common.yaml` as names, after a check against the NIST registry, and the
 parser uses them where the library gives no name.
 
@@ -1105,7 +969,7 @@ Need: three gaps in how far the probe looks. No profile change is needed for any
 3. 2-4-2-4 asks for safe primes in FFDH. The named groups have them. For a prime the server makes
    itself, the probe has the value and reads only its size.
 
-Answer: 1 and 2 accepted for 0.7.0; 3 for 0.7.1 (Core, 2026-12-15; Nayef's calls). Not
+Answer: 1, 2 and 3 accepted, all now for 0.7.1 (Core, 2026-12-15; scope set by Nayef). Not
 done yet.
 
 1. A new check, `tls.accepted_versions`: Core asks the server for each older version in turn
@@ -1119,6 +983,7 @@ done yet.
 ## R15: show an open reading beside the host it applies to
 Status: answered
 Asked: 2026-12-15, NCA profile
+**Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R15" below differ, the change is right.
 Need: an informational finding for an algorithm in a class that is neither best nor not accepted.
 Nayef asked for the open points to be "reported as notes, not hard fails". For key exchange this
 works through the readiness state. For certificate signatures (points 3 and 5), SSH MACs (point 6)
@@ -1127,7 +992,7 @@ report, and the advice under `remediation.findings."NOT_QUANTUM_SAFE"` is never 
 finding such as `signature_note: NOT_QUANTUM_SAFE`, with no points and no effect on the band,
 would be enough.
 
-Answer: Accepted for 0.7.0, with one change (Core, 2026-12-15; plan agreed by Nayef). Not
+Answer to the request as first asked (the answer to the change below holds where the two differ): Accepted, now for 0.7.1 (scope set by Nayef on 2026-12-15), with one change (Core, 2026-12-15; plan agreed by Nayef). Not
 done yet. The profile says which classifications give a note: `note: true` on the
 classification. An algorithm in such a class that decides a result (a certificate signature,
 an SSH algorithm, an IKE transform) then adds a finding named after what it is, such as
@@ -1152,12 +1017,13 @@ R15 is dropped: one way to do this is enough.
 ## R16: golden file for nca_ncs2
 Status: answered
 Asked: 2026-12-15, NCA profile
+**Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R16" below differ, the change is right.
 Need: Core writes the golden file for this profile. Please wait for R2, and for Nayef's word that
 the profile is final. Cases worth having, with the band each one gives today: X25519MLKEM768 with
 a P-256 certificate (4), SecP384r1MLKEM1024 (5), P-384 on TLS 1.2 (2), X25519 where P-384 or a
 hybrid is also accepted (1), P-384 where a hybrid is also accepted (3), ML-KEM-512 (1).
 
-Answer: Accepted (Core, 2026-12-15; plan agreed by Nayef). After the 0.7.0 work, Core builds
+Answer to the request as first asked (the answer to the change below holds where the two differ): Accepted (Core, 2026-12-15; plan agreed by Nayef). After the 0.7.0 work, Core builds
 `tests/golden/nca_ncs2.json` from a scratch checkout with your profile as it is. Nayef's call:
 the cases in your list that the 44 observations lack are added to both profiles' golden files.
 Anything the profile needs changed comes back to you through Nayef as a note.
