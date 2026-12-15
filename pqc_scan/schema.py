@@ -232,12 +232,19 @@ _TABLES: dict[str, Any] = {
     "hashes": TABLE,
     "key_sizes": Map(Struct({}, {
         "minimum_bits": INT, "preferred_bits": INT, "preferred_curve": STR,
+        # The smallest public exponent an RSA key may have.
+        "minimum_exponent": INT,
         # Certificate role -> a minimum for that role, where it differs from the one above.
         "by_role": Map(Struct({}, {"minimum_bits": INT})),
     })),
     # Certificate role (leaf, intermediate, root) -> the limits on certificates in that role.
     # Certificate role (CERTIFICATE_ROLES) -> the limits for a certificate in that role.
-    "certificates": Map(Struct({}, {"allowed_curves": Seq(STR), "max_days": INT})),
+    "certificates": Map(Struct({}, {
+        "allowed_curves": Seq(STR), "max_days": INT,
+        # Key types a certificate in this role may not have, named as public_key_algorithms
+        # names them. For a rule that holds for one role only.
+        "not_accepted_key_types": Seq(STR),
+    })),
     "tls": _TLS,
     "ssh": _SSH,
     "ipsec": _IPSEC,
@@ -420,6 +427,9 @@ CHECKS: dict[str, Check] = {
     ),
     "tls.capability": Check(),
     "certificate.key_size": Check(("key_sizes",)),
+    # The type of the leaf key, by public_key_algorithms at the target's level, and the key
+    # types a role may not have (certificates.<role>.not_accepted_key_types).
+    "certificate.key_type": Check(("public_key_algorithms",)),
     # How long a certificate may be valid, by role: certificates.<role>.max_days. The limits
     # may exist at some levels only, so there is nothing it needs at the base.
     "certificate.validity": Check((), ("authentication.certificate_validity_too_long",)),

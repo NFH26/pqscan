@@ -758,6 +758,7 @@ checks:
   "tls.accepted_suites": "on"         # ISM-0471
   "tls.capability": "on"              # supports a stronger group than it negotiates
   "certificate.key_size": "on"        # ISM-0472, ISM-0474, ISM-0475, ISM-0476
+  "certificate.key_type": "on"        # ISM-0471: the type of the certificate's own key
   "certificate.curves": "on"          # ISM-1761 to ISM-1764, at S and TS
   "certificate.milestones": "on"      # the 2028 and 2030 dates
   # The ISM sets no limit on how long a certificate may be valid.
@@ -792,6 +793,7 @@ controls:
   "key_exchange_not_approved": "ISM-0471"
   "key_exchange_transitional": "ISM-1995"
   "signature_not_approved": "ISM-0471"
+  "certificate_key_not_accepted": "ISM-0471"
   "unapproved_algorithm_offered": "ISM-0471"
   "key_size_below_minimum": "ISM-0472/0474/0475/0476"
   "classification_curve_violation": "ISM-1761/1762/1763/1764"

@@ -278,6 +278,7 @@ A domain check that is off sends no lookup at all. A family named by
 | `certificate.key_size` | `key_size_below_minimum`, `key_size_below_preferred`, `curve_below_preferred` | `key_sizes`, with `by_role` for a role's own minimum | exists; by role since 0.7.0 |
 | `certificate.curves` | `classification_curve_violation` | `certificates.<role>.allowed_curves` | exists; every role since 0.7.0 |
 | `certificate.milestones` | charged in the score only | `profile.milestones` | exists, optional in E7 |
+| `certificate.key_type` | `certificate_key_not_accepted: <type>`; `<role>_key_type_not_accepted` | `public_key_algorithms`; `certificates.<role>.not_accepted_key_types` | exists (0.7.0). The leaf key is classified by `public_key_algorithms` at the target's level. A class with the role `not_accepted` is named. The key counts in the authentication score on the scale of `signature_algorithm`, as the weaker of the chain's signatures and the leaf key, so a key no worse than the signatures adds nothing |
 | `certificate.validity` | `certificate_validity_too_long` | `certificates.<role>.max_days`. Weight `authentication.certificate_validity_too_long` | exists (0.7.0) |
 | `ssh.version` | `ssh_version_not_approved` | `ssh.approved_protocol_versions` | exists |
 | `ipsec.version` | `ike_version_not_approved` | `ipsec.approved_versions` | exists |
@@ -317,6 +318,15 @@ certificates:
 - **Key size.** `key_sizes.<algorithm>.minimum_bits` holds for every judged role.
   `by_role.<role>.minimum_bits` replaces it for that role. The preferred size and the
   preferred curve are notes on the leaf only.
+- **RSA exponent.** `key_sizes."RSA".minimum_exponent` is the smallest public exponent an
+  RSA key may have, for every judged role: `key_exponent_below_minimum`, charged like a key
+  below its minimum size. It belongs to the check `certificate.key_size`.
+- **Key types of one role.** `certificates.<role>.not_accepted_key_types` names key types a
+  certificate in that role may not have, as `public_key_algorithms` names them. The finding
+  is `<role>_key_type_not_accepted`. It adds no points of its own; a profile moves a band
+  with it by naming it under `blocked_by_findings`. Where the list names parameter sets of a
+  family and the key was read without one, the rule is "not observed" for that certificate.
+  It belongs to the check `certificate.key_type`.
 - **Lifetime.** `max_days` is compared with notAfter minus notBefore in whole days. Exactly
   `max_days` is inside the limit.
 - **One charge per finding.** Every certificate over a limit is named, with its role, its

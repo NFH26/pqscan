@@ -330,8 +330,13 @@ controls:
   "root_key_type_not_accepted": "NCS2-5-1-3-1"
 ```
 
-Answer to this change: Accepted for 0.7.0, built together with R6, with one part that
-waits for 0.7.1 (Core, 2026-12-15).
+Answer to this change: Built together with R6, on the branch `batch/0.7.0`, with one part
+that waits for 0.7.1 (Core, 2026-12-15). It reaches `core/0.7.0` when Nayef has seen the one
+batch of ISM changes for 0.7.0.
+
+**Decided by Nayef on 2026-12-15:** a certificate lifetime that is too long does not block
+band 2, the same as validity under the ISM. It stays a finding. So do not name
+`certificate_validity_too_long` under `blocked_by_findings`.
 
 - `certificates.<role>.not_accepted_key_types` is accepted for any role, with the finding
   `<role>_key_type_not_accepted`, so `root_key_type_not_accepted` as you wrote it. It is judged
@@ -340,7 +345,11 @@ waits for 0.7.1 (Core, 2026-12-15).
 - `ML-DSA-65` and `ML-DSA-44` work with the names the engine reports today.
 - **The SLH-DSA names depend on R13, which is now 0.7.1.** Until then the engine reports an
   SLH-DSA key as `SLH-DSA`, with no parameter set. In 0.7.0 an SLH-DSA root is reported as
-  "not observed" on this rule. It is not read as a pass, and it is not a finding.
+  `root_key_type (<reference>) (not observed: SLH-DSA key of <subject>, its parameter set was
+  not read)`. It is not read as a pass, and it is not a finding. Give `root_key_type` a
+  reference in `controls` beside `root_key_type_not_accepted`.
+- The finding adds no points of its own. To move a band with it, name it under
+  `blocked_by_findings`.
 - The signature route is not built. When the server does not send the root, nothing shows
   that the issuer of the last certificate is a root, so the rule is "not observed"
   (`certificate_root`, as R4 already reports). When the root is sent, its key is read
@@ -611,7 +620,11 @@ class_findings:                                           # R20
     "NOT_PAIRED": ["certificate_key_not_paired"]
 ```
 
-Answer to this change: Accepted for 0.7.0 (Core, 2026-12-15). Not built yet.
+Answer to this change: Built on the branch `batch/0.7.0` (Core, 2026-12-15). It reaches
+`core/0.7.0` when Nayef has seen the one batch of ISM changes for 0.7.0, because the ISM
+switches this check on. `key_sizes: {"RSA": {minimum_exponent: 65537}}` is built too:
+`key_exponent_below_minimum`, for every judged role, under the check `certificate.key_size`.
+The label of the key finding carries the type: `certificate_key_not_accepted (<reference>): DSA`.
 
 - The check `certificate.key_type` judges the leaf key by `public_key_algorithms` at the
   target's level. A class with the role `not_accepted` gives `certificate_key_not_accepted`.

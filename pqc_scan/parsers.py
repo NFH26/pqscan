@@ -502,7 +502,8 @@ def _public_key_details(public_key: object) -> tuple[str, int | None, str | None
 
 def parse_certificate_pem(pem_data: str, engine: RuleEngine) -> CertificateData:
     certificate = x509.load_pem_x509_certificate(pem_data.encode("ascii"))
-    public_key_algo, public_key_size, public_key_curve = _public_key_details(certificate.public_key())
+    public_key = certificate.public_key()
+    public_key_algo, public_key_size, public_key_curve = _public_key_details(public_key)
     try:
         raw_cn = certificate.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value
         subject_cn = raw_cn.decode("utf-8", "replace") if isinstance(raw_cn, bytes) else raw_cn
@@ -540,6 +541,7 @@ def parse_certificate_pem(pem_data: str, engine: RuleEngine) -> CertificateData:
         pub_key_algo=public_key_algo,
         pub_key_size=public_key_size,
         pub_key_curve=public_key_curve,
+        pub_key_exponent=public_key.public_numbers().e if isinstance(public_key, rsa.RSAPublicKey) else None,
         sig_algo=sig_algo,
         sig_hash=sig_hash,
         is_self_signed=certificate.subject == certificate.issuer,

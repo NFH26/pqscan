@@ -5146,7 +5146,7 @@
     "TLSv1.3",
     "x25519",
     "not_supported",
-    "signature_not_approved (ISM-0471), self_signed",
+    "signature_not_approved (ISM-0471), certificate_key_not_accepted (ISM-0471): Ed25519, self_signed",
     "100",
     "100",
     "REVIEW (Single certificate; chain not established)",
@@ -5626,7 +5626,7 @@
     "TLSv1.3",
     "x25519",
     "not_supported",
-    "signature_not_approved (ISM-0471)",
+    "signature_not_approved (ISM-0471), certificate_key_not_accepted (ISM-0471): SLH-DSA",
     "100",
     "100",
     "NOT_APPROVED (SLH-DSA-SHA2-128s intermediate: Hash CA)",
@@ -5651,7 +5651,7 @@
    "| `tls12-rc4.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453) |",
    "| `starttls-refused.golden.example:21` | tls | unknown | classical_only | 0 Unprotected | 100 | n/a | no_tls_offered (ISM-1139) |",
    "| `tls13-expired-wrong-host.golden.example:443` | tls | x25519 | classical_only | 2 Sound classical | 100 | 100 | key_size_below_preferred (informational), expired, hostname_mismatch |",
-   "| `tls13-self-signed-ed25519.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), self_signed |",
+   "| `tls13-self-signed-ed25519.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), certificate_key_not_accepted (ISM-0471): Ed25519, self_signed |",
    "| `tls13-secret-p384.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | none |",
    "| `tls13-top-secret-p256.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471, ISM-1768), curve_below_preferred (informational), classification_curve_violation (ISM-1761/1762/1763/1764) |",
    "| `tls13-secret-x25519.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 70 | capability_exceeds_default_negotiation, key_exchange_not_approved (ISM-0471, ISM-1759, ISM-1761) |",
@@ -5674,7 +5674,7 @@
    "| `ike-top-secret-ecp256.golden.example:500` | ipsec | ECP_256 | classical_only | 1 Dated | 100 | 0 | none |",
    "| `direct-sha1-intermediate.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), key_size_below_preferred (informational) |",
    "| `direct-rsa1024-leaf.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | key_size_below_minimum (ISM-0472/0474/0475/0476) |",
-   "| `direct-slh-dsa-chain.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471) |",
+   "| `direct-slh-dsa-chain.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), certificate_key_not_accepted (ISM-0471): SLH-DSA |",
    "| `tls13-classical-pq-capable.golden.example:443` | tls | x25519 | classical_only | 3 PQ capable | 80 | 70 | capability_exceeds_default_negotiation |",
    "| `ssh-unknown-names.golden.example:22` | ssh | new-kex@example.org | classical_only | 1 Dated | 70 | 100 | unapproved_algorithm_offered (ISM-0471): ssh-ed25519-cert-v01@openssh.com |",
    "| `tls13-hybrid-stronger-group-available.golden.example:443` | tls | X25519MLKEM768 | hybrid_transitional | 4 PQ in use | 58 | 84 | symmetric_not_approved_after_2030, capability_exceeds_default_negotiation, key_exchange_transitional (ISM-1995, informational) |",
@@ -6886,6 +6886,31 @@
         "readiness_band": 1
        },
        "ruleId": "signature_not_approved"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-self-signed-ed25519.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-self-signed-ed25519.golden.example:443 (tls): certificate_key_not_accepted (ISM-0471): Ed25519"
+       },
+       "properties": {
+        "authentication_score": 100,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "certificate_key_not_accepted"
       },
       {
        "level": "error",
@@ -8136,6 +8161,31 @@
         "readiness_band": 1
        },
        "ruleId": "signature_not_approved"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://direct-slh-dsa-chain.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "direct-slh-dsa-chain.golden.example:443 (tls): certificate_key_not_accepted (ISM-0471): SLH-DSA"
+       },
+       "properties": {
+        "authentication_score": 100,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "certificate_key_not_accepted"
       }
      ],
      "tool": {
@@ -8461,6 +8511,22 @@
          },
          "shortDescription": {
           "text": "signature not approved"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "certificate_key_not_accepted (ISM-0471): Ed25519"
+         },
+         "id": "certificate_key_not_accepted",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "certificate key not accepted"
          }
         },
         {
@@ -10635,6 +10701,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "signature_not_approved (ISM-0471)",
+     "certificate_key_not_accepted (ISM-0471): Ed25519",
      "self_signed"
     ],
     "service": "tls",
@@ -14274,7 +14341,8 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "signature_not_approved (ISM-0471)"
+     "signature_not_approved (ISM-0471)",
+     "certificate_key_not_accepted (ISM-0471): SLH-DSA"
     ],
     "service": "tls",
     "target": {

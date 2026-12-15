@@ -1057,6 +1057,7 @@ def test_a_level_keeps_the_key_sizes_and_references_it_does_not_replace():
     assert secret["key_sizes"]["RSA"] == {"minimum_bits": 3072, "preferred_bits": 3072}
     changed = {key for key in base["controls"] if base["controls"][key] != secret["controls"][key]}
     assert changed == {"key_size_below_minimum", "key_exchange_not_approved", "ipsec_dh_group", "signature_not_approved"}
+    assert "certificate_key_not_accepted" in base["controls"]
     # One reference exists at S and TS only: what an SSH group exchange could not show.
     assert set(secret["controls"]) - set(base["controls"]) == {"ssh_key_exchange_strength"}
     assert set(base["controls"]) <= set(secret["controls"])
@@ -2053,7 +2054,7 @@ def _cert(name: str, days: int = 300, algorithm: str = "RSA", bits: int = 4096, 
     return CertificateData(
         fingerprint_sha256=name.ljust(64, "0"), subject_cn=name, issuer="CN=issuer", pub_key_algo=algorithm,
         pub_key_size=bits, pub_key_curve=curve, sig_algo="sha384WithRSAEncryption", sig_hash="sha384",
-        not_before=start, not_after=start + datetime.timedelta(days=days), is_self_signed=root, is_ca=name != "leaf",
+        sig_classification="NOT_APPROVED_AFTER_2030", not_before=start, not_after=start + datetime.timedelta(days=days), is_self_signed=root, is_ca=name != "leaf",
     )
 
 
@@ -2155,3 +2156,108 @@ def test_role_rules_that_cannot_work_stop_the_load(roles, rules_copy, old, new, 
     _rewrite(rules_copy / name, old, new)
     with pytest.raises(profile.ProfileError, match=re.escape(expected)):
         RuleEngine("asd_ism")
+
+
+# --------------------------------------------------------------------------------------
+# The type of a certificate's own key (the check certificate.key_type)
+# --------------------------------------------------------------------------------------
+
+def test_a_leaf_key_of_a_type_the_profile_rejects_is_named():
+    engine = RuleEngine("asd_ism")
+    rejected = _chain(engine, None, _cert("leaf", algorithm="Ed25519", bits=256, curve="ed25519"))
+    assert "certificate_key_not_accepted (ISM-0471): Ed25519" in rejected.rule_findings
+    assert rejected.readiness_band == 1
+    fine = _chain(engine, None, _cert("leaf", algorithm="RSA", bits=3072))
+    assert _named(fine, "certificate_key_not_accepted") == [] and fine.readiness_band == 2
+
+
+def test_the_leaf_key_counts_as_the_weaker_of_key_and_signatures():
+    engine = RuleEngine("asd_ism")
+    weights = engine.scoring["authentication"]["signature_algorithm"]
+    same = _chain(engine, None, _cert("leaf", algorithm="RSA", bits=3072))
+    worse = _chain(engine, None, _cert("leaf", algorithm="DSA", bits=3072))
+    # RSA is in the same class as the signature on it, so it adds nothing. DSA is not approved.
+    assert "leaf key" not in same.authentication_explanation
+    extra = weights["NOT_APPROVED"] - weights["NOT_APPROVED_AFTER_2030"]
+    assert f"leaf key DSA -> NOT_APPROVED (+{extra})" in worse.authentication_explanation
+    assert worse.authentication_score == min(100, same.authentication_score + extra)
+
+
+def test_the_key_type_is_judged_by_the_table_of_the_targets_level(rules_copy):
+    _rewrite(rules_copy / "asd_ism.yaml", "\nlevels:\n", '''
+levels:
+  "NC":
+    public_key_algorithms:
+      "RSA": "NOT_APPROVED"
+      "ECDSA": "NOT_APPROVED_AFTER_2030"
+''')
+    engine = RuleEngine("asd_ism")
+    leaf = _cert("leaf", algorithm="RSA", bits=3072)
+    assert _named(_chain(engine, None, leaf), "certificate_key_not_accepted") == []
+    assert _named(_chain(engine, "NC", leaf), "certificate_key_not_accepted") == ["certificate_key_not_accepted (ISM-0471): RSA"]
+
+
+def test_with_the_key_type_check_off_the_key_is_not_judged(rules_copy):
+    _switch(rules_copy, "certificate.key_type")
+    engine = RuleEngine("asd_ism")
+    finding = _chain(engine, None, _cert("leaf", algorithm="DSA", bits=3072))
+    assert _named(finding, "certificate_key_not_accepted") == [] and "leaf key" not in finding.authentication_explanation
+
+
+@pytest.fixture
+def key_rules(roles, rules_copy):
+    """The made-up role limits, with a minimum RSA exponent and key types a root may not have."""
+    path = rules_copy / "asd_ism.yaml"
+    _rewrite(path, '      "root":\n        max_days: 8000\n',
+             '      "root":\n        max_days: 8000\n        not_accepted_key_types: ["ML-DSA-65", "SLH-DSA-SHA2-128"]\n')
+    _rewrite(path, "        preferred_bits: 2048\n        by_role:\n",
+             "        preferred_bits: 2048\n        minimum_exponent: 65537\n        by_role:\n")
+    _rewrite(path, '      "certificate_root": "ISM-1139"\n',
+             '      "certificate_root": "ISM-1139"\n      "root_key_type_not_accepted": "ISM-0471"\n')
+    return RuleEngine("asd_ism")
+
+
+def test_an_rsa_exponent_below_the_minimum_is_named(key_rules):
+    small = _cert("leaf")
+    small.pub_key_exponent = 3
+    usual = _cert("leaf")
+    usual.pub_key_exponent = 65537
+    assert _named(_chain(key_rules, "NC", small, *_full_chain()[1:]), "key_exponent_below_minimum") == [
+        "key_exponent_below_minimum: leaf leaf, exponent 3, minimum 65537"
+    ]
+    assert _named(_chain(key_rules, "NC", usual, *_full_chain()[1:]), "key_exponent_below_minimum") == []
+    # Not read is not judged, and a level without the rule does not ask.
+    assert _named(_chain(key_rules, "NC", *_full_chain()), "key_exponent_below_minimum") == []
+    assert _named(_chain(key_rules, None, small), "key_exponent_below_minimum") == []
+
+
+def test_the_exponent_is_read_from_a_real_certificate_and_kept_out_of_the_outputs():
+    from pathlib import Path
+
+    from pqc_scan.parsers import parse_certificate_pem
+
+    text = (Path(__file__).parent / "golden" / "certs" / "rsa3072-chain.pem").read_text(encoding="ascii")
+    end = "-----END CERTIFICATE-----"
+    leaf = parse_certificate_pem(text.split(end)[0] + end, RuleEngine("asd_ism"))
+    assert leaf.pub_key_algo == "RSA" and leaf.pub_key_exponent == 65537
+    assert "pub_key_exponent" not in leaf.model_dump() and "pub_key_exponent" not in leaf.model_dump_json()
+
+
+def test_a_role_may_bar_key_types_of_its_own(key_rules):
+    def root(algorithm: str):
+        return _cert("root", days=7000, algorithm=algorithm, bits=4096, root=True)
+
+    leaf, inter, _ = _full_chain()
+    barred = _chain(key_rules, "NC", leaf, inter, root("ML-DSA-65"))
+    assert _named(barred, "root_key_type_not_accepted") == ["root_key_type_not_accepted (ISM-0471): root root, ML-DSA-65"]
+    assert _named(_chain(key_rules, "NC", leaf, inter, root("ML-DSA-87")), "root_key_type") == []
+    # The same key type in another role is not this rule's business.
+    assert _named(_chain(key_rules, "NC", leaf, _cert("inter", days=1500, algorithm="ML-DSA-65"), root("ML-DSA-87")), "root_key_type") == []
+    # A family whose parameter set was not read cannot be judged: not a pass, not a finding.
+    unread = _chain(key_rules, "NC", leaf, inter, root("SLH-DSA"))
+    assert _named(unread, "root_key_type_not_accepted") == []
+    assert [item for item in unread.rule_findings if item.startswith("root_key_type")] == [
+        "root_key_type (not observed: SLH-DSA key of root, its parameter set was not read)"
+    ]
+    # No root sent: the role is not observed at all.
+    assert any(item.startswith("certificate_root") and "not observed" in item for item in _chain(key_rules, "NC", leaf, inter).rule_findings)

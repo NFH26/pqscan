@@ -355,7 +355,7 @@ class Scorer:
             already = any(Scorer._tag(item) == key for item in finding.rule_findings)
             if label not in finding.rule_findings:
                 finding.rule_findings.append(label)
-            if not already and key not in charged:
+            if not already and key not in charged and points:
                 charged[key] = points
                 explanation.append(f"{label} (+{points})")
 
@@ -389,6 +389,30 @@ class Scorer:
                         "classification_curve_violation", f"{role} {name}, {certificate.pub_key_curve}",
                         auth_weights["classification_curve_violation"],
                     )
+            minimum_exponent = (key_rules.get(certificate.pub_key_algo) or {}).get("minimum_exponent")
+            if (
+                engine.check_on("certificate.key_size") and minimum_exponent is not None
+                and certificate.pub_key_exponent is not None and certificate.pub_key_exponent < minimum_exponent
+            ):
+                raise_once(
+                    "key_exponent_below_minimum",
+                    f"{role} {name}, exponent {certificate.pub_key_exponent}, minimum {minimum_exponent}",
+                    (auth_weights.get("key_size") or {}).get("below_minimum", 0),
+                )
+            barred = [str(item).lower() for item in limits.get("not_accepted_key_types") or []]
+            key_type = (certificate.pub_key_algo or "").lower()
+            if engine.check_on("certificate.key_type") and barred and key_type:
+                if key_type in barred:
+                    raise_once(f"{role}_key_type_not_accepted", f"{role} {name}, {certificate.pub_key_algo}", 0)
+                elif any(item.startswith(key_type + "-") for item in barred):
+                    # The list names parameter sets of this family and the key was read without
+                    # one, so the rule cannot be judged. Not a pass and not a finding.
+                    note = (
+                        f"{engine.cite(role + '_key_type')} (not observed: {certificate.pub_key_algo} key of {name}, "
+                        "its parameter set was not read)"
+                    )
+                    if note not in finding.rule_findings:
+                        finding.rule_findings.append(note)
             most = limits.get("max_days")
             if (
                 engine.check_on("certificate.validity") and most is not None
@@ -755,6 +779,19 @@ class Scorer:
                 f"{weakest_signature.subject_cn or 'Unknown'} -> "
                 f"{weakest_signature_class} (+{signature_points})"
             )
+        # The type of the leaf key, at the target's level. It is scored on the same scale as
+        # the signatures: the weaker of the two is what counts, so a key worse than every
+        # signature adds the difference and a key no worse adds nothing.
+        first = certs_map.get(finding.certificate_fingerprints[0]) if finding.certificate_fingerprints else None
+        if engine.check_on("certificate.key_type") and first is not None and first.pub_key_algo:
+            key_class = engine.classify_public_key(first.pub_key_algo)
+            if engine.is_not_accepted(key_class):
+                finding.rule_findings.append(f"{engine.cite('certificate_key_not_accepted')}: {first.pub_key_algo}")
+            charged = auth_weights["signature_algorithm"][weakest_signature_class] if weakest_signature is not None else 0
+            extra = auth_weights["signature_algorithm"][key_class] - charged
+            if extra > 0:
+                auth_score += extra
+                auth_explanation.append(f"leaf key {first.pub_key_algo} -> {key_class} (+{extra})")
 
         # The worst hash anywhere in the chain, counted once. A hash the profile does not
         # list is not charged here; the signature classification already covers it.

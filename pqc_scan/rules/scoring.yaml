@@ -240,6 +240,7 @@ readiness_band:
         - "unapproved_algorithm_offered"        # ISM-0471
         - "key_exchange_not_approved"           # ISM-0471
         - "signature_not_approved"              # ISM-0471, e.g. SHA-1 in the chain
+        - "certificate_key_not_accepted"        # ISM-0471, a key type that is not approved
         - "key_size_below_minimum"              # ISM-0472, 0474, 0475, 0476
         - "classification_curve_violation"      # ISM-1761 to 1764
         - "ssh_version_not_approved"            # ISM-1506

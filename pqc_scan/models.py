@@ -33,6 +33,9 @@ class CertificateData(BaseModel):
     pub_key_algo: str = ""
     pub_key_size: int | None = None
     pub_key_curve: str | None = None
+    # The RSA public exponent. Read for the profiles that set a minimum for it, and kept out
+    # of every output: the inventory has no column for it.
+    pub_key_exponent: int | None = Field(default=None, exclude=True)
     sig_algo: str = ""
     sig_hash: str | None = None
     is_self_signed: bool = False
