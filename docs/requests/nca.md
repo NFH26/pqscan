@@ -115,7 +115,7 @@ on TLS 1.3 passes; the same group scoring better on TLS 1.2 fails; a ladder out 
 fails; the ISM profile as shipped passes.
 
 ## R3: exact TLS cipher suites by level (N1, `tls.cipher_suites`)
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: compare the suite name with the lists in NCS-2 4-3-3 to 4-3-6. Today only the cipher
 inside the suite is judged, so `ECDHE-RSA-AES128-SHA` (SHA-1 MAC), `AES128-CCM_8` and every DHE
@@ -167,10 +167,22 @@ Footnote 24 accepts the CBC suites only with encrypt-then-MAC. If the probe can 
 `encrypt_then_mac` extension (RFC 7366), please expose it. If not, the profile will say so in a
 note.
 
-Answer:
+Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet.
+
+- `tls.cipher_suites`, keyed by TLS version as above, the check `tls.cipher_suites` and the
+  finding `cipher_suite_not_accepted`. A level replaces the whole `cipher_suites` table, so the
+  advanced block above is the right shape.
+- Names: a completed handshake reports OpenSSL's name (`ECDHE-RSA-AES128-GCM-SHA256`), and the
+  lists above are IANA names. Core adds a table of TLS 1.2 suites to `common.yaml` with both
+  names, so the profile keeps IANA names and nothing else is needed from you.
+- Band 2: put `cipher_suite_not_accepted` in `blocked_by_findings` in your scoring file.
+- With `--deep`, a suite the server accepts that is not on the list counts under
+  `tls.accepted_suites`.
+- Encrypt-then-MAC: Core will offer the extension in its own TLS 1.2 hello and report whether
+  the server took it. The key a profile uses for the rule will be written here when it exists.
 
 ## R4: certificate limits by role (N2)
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: validity (5-2), RSA size (5-1-1-1) and curves (5-1-2-1, 5-1-5-1) for root, intermediate
 and leaf. The standard gives whole years. `max_days` below is the most days that many calendar
@@ -205,10 +217,18 @@ controls:
   "certificate_validity_too_long": "NCS2-5-2"
 ```
 
-Answer:
+Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet. The
+shapes above are the ones in spec 4.5 and stay as written.
+
+- Roles: leaf is the first certificate, root is a self-signed CA certificate, anything between
+  is intermediate. A rule for a role that was not received is reported as not observed.
+- Which roles are judged is the profile's choice: the leaf always, and any other role the
+  profile names under `certificates`. Your block names all three, so `key_sizes` and its
+  `by_role` apply to all three. (Nayef's call: the ISM stays leaf-only, which this rule gives.)
+- `max_days` is compared with notAfter minus notBefore in whole days.
 
 ## R5: key exchange by level (TLS, SSH, IKE), and the AES key length in IKE
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: confirm that key exchange tables may be replaced per level in 0.7.0, from the probe to the
 band. The loader already accepts the block below; it is left out of the profile until then, and
@@ -299,10 +319,27 @@ Also: `classify_ipsec` gets the transform name only. AES-128 is basic and AES-25
 advanced (2-2-2-1-1, 2-2-2-1-2). Please let a table name the key length,
 for example `ENCR_AES_GCM_16_256`, with the bare name as the fallback.
 
-Answer:
+Answer: Accepted for 0.7.0, with one change (Core, 2026-12-15; plan agreed by Nayef). In
+progress; the commits will be named here.
+
+- **Key exchange by level.** Confirmed for TLS, SSH and IKE, from the probe to the band: every
+  probe, the scorer and the band read the tables at the target's level. Core tests it with the
+  advanced block above on a scratch copy of your profile.
+- **A post-quantum state that raises a finding.** Yes, and without a new role. A readiness
+  state may carry `finding: "<key>"`. An endpoint in that state lists the finding, with the
+  reference `controls` gives it. The band comes from `requires_readiness` in the scoring file,
+  as it does now. So `BELOW_LEVEL` is an ordinary classification with no `role`, and the state
+  `pq_below_level` is as you wrote it. Please drop `role: "below_level"`: the loader refuses a
+  role it does not know.
+- The finding adds no points of its own; the classification's weight is the score. A profile
+  that wants a token weight for it names the finding under `confidentiality.informational` in
+  its scoring file, and the label then says "informational". The ISM does this for ML-KEM-768
+  (`key_exchange_transitional`, ISM-1995).
+- **AES key length in IKE.** Accepted: a table may list `ENCR_AES_GCM_16_256`. The transform
+  with its key length is looked up first, then the bare name.
 
 ## R6: judge the type of the certificate's own key
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: `public_key_algorithms` is shown in the inventory and never scored. NCS-2 5-1-4 to 5-1-6
 say which key types a certificate may have. An Ed25519 leaf is caught by its curve today; a DSA
@@ -337,10 +374,18 @@ controls:
 The RSA public exponent is in the certificate too. NCS-2 2-4-1-6 asks for an odd exponent larger
 than 2^16. A small addition, if you agree: `key_sizes: {"RSA": {minimum_exponent: 65537}}`.
 
-Answer:
+Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet.
+
+- The check `certificate.key_type` judges the leaf key by `public_key_algorithms` at the
+  target's level and raises `certificate_key_not_accepted` when its class has the role
+  `not_accepted`. A level may replace `public_key_algorithms`, as in the block above.
+- The class of the leaf key also counts in the authentication score, as the weakest of the
+  chain's signatures and the leaf key.
+- `key_sizes: {"RSA": {minimum_exponent: 65537}}`: accepted. The finding will be
+  `key_exponent_below_minimum`.
 
 ## R7: hash strength against key strength (5-1-10)
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: 5-1-10 says the strength of the asymmetric key matches the strength of the hash. The key
 that matters is the one that **signed**, so it is the issuer's key, which is the next certificate
@@ -364,10 +409,19 @@ controls:
   "certificate_hash_below_key_strength": "NCS2-5-1-10"
 ```
 
-Answer:
+Answer: Accepted for 0.7.0, with two changes (Core, 2026-12-15; plan agreed by Nayef). Not
+done yet.
+
+- The rule is as you describe: the hash of a certificate's signature is held against the key
+  that signed it, which is the next certificate in the chain. No issuer received: not observed.
+- The table cannot sit inside `certificates`, because that block is keyed by role. It becomes
+  a block of its own, `certificate_hash_strength`, keyed by the signing key: a curve name for
+  an elliptic-curve key, the algorithm name otherwise.
+- From Nayef: mark the table `verify:` in the profile, because the strengths are a reading of
+  NIST SP 800-57 and not the standard's own text.
 
 ## R8: the signature in the TLS handshake (PSS, 2-4-1-7)
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: the scheme the server signs its own handshake with. It is in `ServerKeyExchange` in TLS 1.2
 and in `CertificateVerify` in TLS 1.3. NCS-2 2-4-1-7 and 3-8-2 name PSS for RSA. TLS 1.3 always
@@ -388,10 +442,17 @@ controls:
   "tls_signature_not_accepted": "NCS2-2-4-1-7, NCS2-3-8"
 ```
 
-Answer:
+Answer: Accepted for 0.7.0 for TLS 1.2 (Core, 2026-12-15; plan agreed by Nayef). Not done
+yet.
+
+- TLS 1.2: the scheme is read from `ServerKeyExchange` in Core's own hello, which offers PSS
+  and PKCS#1 schemes in the order OpenSSL does, so the server chooses as it would for a real
+  client. `tls.signature_schemes`, the check and the finding are as above.
+- TLS 1.3: `CertificateVerify` is encrypted and Python does not expose the scheme, so it is
+  reported as not observed. It is never assumed.
 
 ## R9: DNSSEC algorithm (N3, 4-4-1)
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: 4-4-1 accepts two zone signing algorithms, at both levels.
 
@@ -407,10 +468,12 @@ controls:
 
 The names are the mnemonics of the IANA DNSSEC algorithm registry, numbers 14 and 16.
 
-Answer:
+Answer: Accepted, for 0.7.1 (Nayef's call, 2026-12-15). It needs a new DNS query type and
+one decision first: what an unsigned zone reports. Until then keep NCS2-4-4-1 under
+`not_observable` (R10).
 
 ## R10: a top-level `not_observable` block
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: spec section 4.7 describes a top-level `not_observable` map, and `schema.py` does not know
 the key, so a profile that uses it does not load. Only `ipsec.not_observable` works. Until this is
@@ -426,10 +489,12 @@ not_observable:
   "NCS2-7-1": "Random number generation happens inside the device."
 ```
 
-Answer:
+Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet. The spec
+promised the block and the schema did not have it; that is Core's miss. The block above will
+load as written, and the report will list its entries with the checks that were not assessed.
 
 ## R11: Brainpool groups in common.yaml
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: NCS-2 2-4-3-1 and 2-4-3-2 accept BrainpoolP384r1 and BrainpoolP512r1. Codepoints from the
 IANA TLS Supported Groups registry, read on 2026-12-15:
@@ -456,10 +521,14 @@ group_aliases:
 The profile would add all four names to `key_exchange_groups` under `NOT_QUANTUM_SAFE`. Please
 keep the certificate curve names `brainpoolP384r1` and `brainpoolP512r1` as they are.
 
-Answer:
+Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet. Core
+checks the four codepoints against the IANA registry before adding them. The TLS 1.2 group
+probe will offer only the groups the profile in use classifies, so adding these does not
+change what a scan under another profile sends. Certificate curve names stay
+`brainpoolP384r1` and `brainpoolP512r1`.
 
 ## R12: IKE transforms the probe does not name or offer
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: names for these transforms, from the IANA IKEv2 registry, read on 2026-12-15. The profile
 already lists the encryption names. Today they would show as `ENCR_27` or `GROUP_29` and be
@@ -484,10 +553,17 @@ no named finding, so the reader sees the band and not the reason; a finding such
 `ipsec_transform_not_accepted` would fix that. And GMAC (4-2-1, 4-2-2) needs no work here, because
 RFC 4543 does not allow it in the key exchange.
 
-Answer:
+Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet.
+
+- Names: added after each number is checked against the IANA IKEv2 registry.
+- Offer: the wider proposal is sent as a second attempt, only when the gateway refuses the
+  first. So a gateway measured today gets the same answer, and one that refused is measured.
+- A transform whose class has the role `not_accepted` raises `ipsec_transform_not_accepted`,
+  naming the transform, under every profile.
+- A hybrid by RFC 9370 is not offered in 0.7.0. Your note under NCS2-2-5-2 stays right.
 
 ## R13: name SLH-DSA certificate signatures
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: NCS-2 2-5-7 accepts SLH-DSA. The `cryptography` library names the ML-DSA signature OIDs and
 not the SLH-DSA ones, so such a certificate cannot match the profile's pattern and reads as
@@ -501,10 +577,12 @@ not the SLH-DSA ones, so such a certificate cannot match the profile's pattern a
 
 With the name in `sig_algo`, the patterns already in the profile decide the rest, by level.
 
-Answer:
+Answer: Accepted for 0.7.0 (Core, 2026-12-15; plan agreed by Nayef). Not done yet. The
+twelve OIDs go into `common.yaml` as names, after a check against the NIST registry, and the
+parser uses them where the library gives no name.
 
 ## R14: what a TLS 1.3 server still accepts below TLS 1.3, and safe primes
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: three gaps in how far the probe looks. No profile change is needed for any of them.
 
@@ -516,10 +594,19 @@ Need: three gaps in how far the probe looks. No profile change is needed for any
 3. 2-4-2-4 asks for safe primes in FFDH. The named groups have them. For a prime the server makes
    itself, the probe has the value and reads only its size.
 
-Answer:
+Answer: 1 and 2 accepted for 0.7.0; 3 for 0.7.1 (Core, 2026-12-15; Nayef's calls). Not
+done yet.
+
+1. A new check, `tls.accepted_versions`: Core asks the server for each older version in turn
+   and raises `unapproved_tls_version_accepted` for one it accepts that is not in
+   `tls.approved_versions`. Your profile approves TLS 1.2, so only TLS 1.0, TLS 1.1 and SSL
+   count, as 4-3-1 has it. Whether it carries points is your scoring file's choice. (Under
+   the ISM it is a note with no points.)
+2. `--deep` will list the TLS 1.2 suites of a server that prefers TLS 1.3.
+3. Safe primes: 0.7.1. It needs a primality test on the server's value.
 
 ## R15: show an open reading beside the host it applies to
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: an informational finding for an algorithm in a class that is neither best nor not accepted.
 Nayef asked for the open points to be "reported as notes, not hard fails". For key exchange this
@@ -529,14 +616,22 @@ report, and the advice under `remediation.findings."NOT_QUANTUM_SAFE"` is never 
 finding such as `signature_note: NOT_QUANTUM_SAFE`, with no points and no effect on the band,
 would be enough.
 
-Answer:
+Answer: Accepted for 0.7.0, with one change (Core, 2026-12-15; plan agreed by Nayef). Not
+done yet. The profile says which classifications give a note: `note: true` on the
+classification. An algorithm in such a class that decides a result (a certificate signature,
+an SSH algorithm, an IKE transform) then adds a finding named after what it is, such as
+`signature_note`, with the class and the reference. No points and no effect on the band. A
+class without the mark gives no note, so marking `NOT_QUANTUM_SAFE` is your choice.
 
 ## R16: golden file for nca_ncs2
-Status: open
+Status: answered
 Asked: 2026-12-15, NCA profile
 Need: Core writes the golden file for this profile. Please wait for R2, and for Nayef's word that
 the profile is final. Cases worth having, with the band each one gives today: X25519MLKEM768 with
 a P-256 certificate (4), SecP384r1MLKEM1024 (5), P-384 on TLS 1.2 (2), X25519 where P-384 or a
 hybrid is also accepted (1), P-384 where a hybrid is also accepted (3), ML-KEM-512 (1).
 
-Answer:
+Answer: Accepted (Core, 2026-12-15; plan agreed by Nayef). After the 0.7.0 work, Core builds
+`tests/golden/nca_ncs2.json` from a scratch checkout with your profile as it is. Nayef's call:
+the cases in your list that the 44 observations lack are added to both profiles' golden files.
+Anything the profile needs changed comes back to you through Nayef as a note.
