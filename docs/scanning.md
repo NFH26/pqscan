@@ -133,8 +133,8 @@ never consulted.
 ### `--level`
 
 A standard may set different rules for different levels. The ISM does, by data classification:
-`NC`, `OS`, `P`, `S` and `TS`. At `S` and `TS` it limits the curves a certificate may use and
-raises the RSA and DH minimum to 3072 bits.
+`NC`, `OS`, `P`, `S` and `TS`. At `S` and `TS` it limits the curves a certificate and a key
+exchange may use and raises the RSA and DH minimum to 3072 bits.
 
 ```bash
 pqc --input hosts.csv --level S     # hosts that name no level are judged at SECRET

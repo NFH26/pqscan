@@ -387,7 +387,11 @@ def test_a_level_replaces_only_the_tables_it_names():
     # Everything the level did not name is the base table itself.
     assert secret.rules["hashes"] is engine.rules["hashes"]
     assert secret.scoring is engine.scoring
-    assert secret.replaced == frozenset({"certificates", "key_sizes", "controls"})
+    assert secret.replaced == frozenset({"certificates", "key_sizes", "controls", "key_exchange_groups", "ssh", "ipsec"})
+    # Inside a protocol block only the key exchange table is the level's own.
+    assert secret.rules["ssh"]["host_keys"] is engine.rules["ssh"]["host_keys"]
+    assert secret.rules["ipsec"]["encryption"] is engine.rules["ipsec"]["encryption"]
+    assert secret.rules["ipsec"]["pq_readiness"] is engine.rules["ipsec"]["pq_readiness"]
 
 
 def test_a_level_that_changes_nothing_is_the_base_rules():
@@ -1041,15 +1045,17 @@ def test_a_level_keeps_the_key_sizes_and_references_it_does_not_replace():
     assert secret["key_sizes"]["ECDH"] == base["key_sizes"]["ECDH"]
     assert secret["key_sizes"]["RSA"] == {"minimum_bits": 3072, "preferred_bits": 3072}
     changed = {key for key in base["controls"] if base["controls"][key] != secret["controls"][key]}
-    assert changed == {"key_size_below_minimum"}
-    assert set(secret["controls"]) == set(base["controls"])
+    assert changed == {"key_size_below_minimum", "key_exchange_not_approved", "ipsec_dh_group"}
+    # One reference exists at S and TS only: what an SSH group exchange could not show.
+    assert set(secret["controls"]) - set(base["controls"]) == {"ssh_key_exchange_strength"}
+    assert set(base["controls"]) <= set(secret["controls"])
 
 
 def test_a_level_cannot_give_a_reference_that_is_not_text(rules_copy):
     _rewrite(
         rules_copy / "asd_ism.yaml",
-        '      "key_size_below_minimum": "ISM-1759, ISM-1765"\n  "TS":',
-        '      "key_size_below_minimum": 1765\n  "TS":',
+        '      "key_size_below_minimum": "ISM-1759, ISM-1765"\n      "key_exchange_not_approved": "ISM-0471, ISM-1759, ISM-1761"',
+        '      "key_size_below_minimum": 1765\n      "key_exchange_not_approved": "ISM-0471, ISM-1759, ISM-1761"',
     )
     with pytest.raises(profile.ProfileError, match="key_size_below_minimum"):
         RuleEngine("asd_ism")
@@ -1607,3 +1613,81 @@ def test_a_profile_can_keep_an_unmeasured_method_out_of_the_sound_band(ssh_not_m
     blocked = _probed(monkeypatch, RuleEngine("asd_ism"), "ssh", offer, "NC")
     assert blocked.readiness_band == 1
     assert _probed(monkeypatch, RuleEngine("asd_ism"), "ssh", _ssh_offering("ecdh-sha2-nistp384"), "NC").readiness_band == 2
+
+
+# The ISM's key exchange at SECRET and TOP SECRET (ISM-1759, ISM-1761, ISM-1762)
+# --------------------------------------------------------------------------------------
+
+AFTER_2030, REJECTED = "NOT_APPROVED_AFTER_2030", "NOT_APPROVED"
+
+
+@pytest.mark.parametrize("group, protected, secret, top_secret", [
+    ("secp384r1", AFTER_2030, AFTER_2030, AFTER_2030),
+    ("p-521", AFTER_2030, AFTER_2030, AFTER_2030),
+    ("secp256r1", AFTER_2030, AFTER_2030, REJECTED),          # ISM-1762
+    ("x25519", AFTER_2030, REJECTED, REJECTED),               # ISM-1761, ISM-1762
+    ("x448", AFTER_2030, REJECTED, REJECTED),
+    ("ffdhe2048", AFTER_2030, REJECTED, REJECTED),            # ISM-1759
+    ("ffdhe3072", AFTER_2030, AFTER_2030, AFTER_2030),
+    # ISM-1995 and ISM-1996 apply at every level.
+    ("MLKEM1024", "APPROVED", "APPROVED", "APPROVED"),
+    ("MLKEM768", "TRANSITIONAL", "TRANSITIONAL", "TRANSITIONAL"),
+    ("X25519MLKEM768", "TRANSITIONAL", "TRANSITIONAL", "TRANSITIONAL"),
+    ("SecP256r1MLKEM768", "TRANSITIONAL", "TRANSITIONAL", "TRANSITIONAL"),
+    ("SecP384r1MLKEM1024", "TRANSITIONAL", "TRANSITIONAL", "TRANSITIONAL"),
+    ("MLKEM512", REJECTED, REJECTED, REJECTED),
+    ("rsa_kx", REJECTED, REJECTED, REJECTED),
+])
+def test_ism_tls_groups_by_level(group, protected, secret, top_secret):
+    engine = RuleEngine("asd_ism")
+    assert [engine.at(level).classify_key_exchange(group) for level in ("P", "S", "TS")] == [protected, secret, top_secret]
+
+
+@pytest.mark.parametrize("method, protected, secret, top_secret", [
+    ("ecdh-sha2-nistp384", AFTER_2030, AFTER_2030, AFTER_2030),
+    ("ecdh-sha2-nistp256", AFTER_2030, AFTER_2030, REJECTED),
+    ("curve25519-sha256", AFTER_2030, REJECTED, REJECTED),
+    ("curve25519-sha256@libssh.org", AFTER_2030, REJECTED, REJECTED),
+    ("diffie-hellman-group14-sha256", AFTER_2030, REJECTED, REJECTED),      # 2048 bits
+    ("diffie-hellman-group15-sha512", AFTER_2030, AFTER_2030, AFTER_2030),  # 3072 bits
+    ("diffie-hellman-group-exchange-sha256", AFTER_2030, AFTER_2030, AFTER_2030),
+    ("sntrup761x25519-sha512", AFTER_2030, REJECTED, REJECTED),
+    ("mlkem768x25519-sha256", "TRANSITIONAL", "TRANSITIONAL", "TRANSITIONAL"),
+    ("mlkem768nistp256-sha256", "TRANSITIONAL", "TRANSITIONAL", "TRANSITIONAL"),
+    ("mlkem1024nistp384-sha384", "TRANSITIONAL", "TRANSITIONAL", "TRANSITIONAL"),
+    ("diffie-hellman-group1-sha1", REJECTED, REJECTED, REJECTED),
+])
+def test_ism_ssh_key_exchange_by_level(method, protected, secret, top_secret):
+    engine = RuleEngine("asd_ism")
+    assert [engine.at(level).classify_ssh("key_exchange", method) for level in ("P", "S", "TS")] == [protected, secret, top_secret]
+
+
+@pytest.mark.parametrize("group, protected, secret, top_secret", [
+    ("ECP_384", "TRANSITIONAL", "TRANSITIONAL", "TRANSITIONAL"),
+    ("MODP_3072", "TRANSITIONAL", "TRANSITIONAL", "TRANSITIONAL"),
+    ("ECP_521", AFTER_2030, AFTER_2030, AFTER_2030),
+    ("ECP_256", AFTER_2030, AFTER_2030, REJECTED),
+    ("MODP_2048", AFTER_2030, REJECTED, REJECTED),
+    ("CURVE25519", AFTER_2030, REJECTED, REJECTED),
+    ("CURVE448", AFTER_2030, REJECTED, REJECTED),
+    ("ML_KEM_1024", "APPROVED", "APPROVED", "APPROVED"),
+    ("ML_KEM_768", "TRANSITIONAL", "TRANSITIONAL", "TRANSITIONAL"),
+    ("MODP_1024", REJECTED, REJECTED, REJECTED),
+])
+def test_ism_ike_groups_by_level(group, protected, secret, top_secret):
+    engine = RuleEngine("asd_ism")
+    assert [engine.at(level).classify_ipsec("dh_groups", group) for level in ("P", "S", "TS")] == [protected, secret, top_secret]
+
+
+def test_every_name_in_a_base_key_exchange_table_is_placed_at_each_level():
+    # A level replaces the whole table, so a name left out would silently become unknown.
+    engine = RuleEngine("asd_ism")
+
+    def names(table):
+        return {str(name).lower() for group in table.values() for name in group or []}
+
+    for level in ("S", "TS"):
+        view = engine.at(level).rules
+        assert names(view["key_exchange_groups"]) == names(engine.rules["key_exchange_groups"])
+        assert names(view["ssh"]["key_exchange"]) == names(engine.rules["ssh"]["key_exchange"])
+        assert names(view["ipsec"]["dh_groups"]) == names(engine.rules["ipsec"]["dh_groups"])

@@ -243,6 +243,10 @@ readiness_band:
         - "key_size_below_minimum"              # ISM-0472, 0474, 0475, 0476
         - "classification_curve_violation"      # ISM-1761 to 1764
         - "ssh_version_not_approved"            # ISM-1506
+        # Not a breach that was seen: a limit that could not be checked. At S and TS an SSH
+        # server that offers group exchange may hand out a modulus below ISM-1759, and the
+        # scan cannot tell. "Sound" would be a pass nobody measured.
+        - "ssh_key_exchange_strength"           # ISM-1759, not observed
         - "ipsec_encryption_not_aes_gcm"        # ISM-1771
     1:
       name: "Dated"

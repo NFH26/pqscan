@@ -178,6 +178,28 @@ def _tls_samples() -> list[dict[str, Any]]:
              pems=_pems("ecdsa-p256-chain"), tls_version="TLSv1.3",
              cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
              supported_groups=["secp384r1"])},
+        # The key exchange itself at the two higher levels. The certificates are fine at
+        # both, so whatever these report comes from the group alone.
+        {"id": "tls13-secret-x25519", "target": {"classification": "S"},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="x25519",
+             supported_groups=["x25519", "secp384r1"])},
+        {"id": "tls13-secret-ffdhe2048", "target": {"classification": "S"},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="ffdhe2048",
+             supported_groups=["ffdhe2048"])},
+        {"id": "tls13-secret-hybrid", "target": {"classification": "S"},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="X25519MLKEM768",
+             supported_groups=["X25519MLKEM768", "secp384r1"])},
+        {"id": "tls13-top-secret-p256-group", "target": {"classification": "TS"},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp256r1",
+             supported_groups=["secp256r1", "secp384r1"])},
         {"id": "tls-connection-reset", "target": {},
          "observation": HostObservation(errors=["ConnectionResetError: TLS connection failed"])},
         {"id": "tls-dns-failure", "target": {},
@@ -235,6 +257,28 @@ def _ssh_samples() -> list[dict[str, Any]]:
              banner="SSH-2.0-golden", protocol_version="2.0",
              errors=["timed out after 10.0s during SSH key exchange init"],
              not_testable_reason="timeout")},
+        {"id": "ssh-secret-classical", "target": {"classification": "S"},
+         "observation": SSHObservation(
+             banner="SSH-2.0-golden", protocol_version="2.0", software="golden",
+             kex_algorithms=["curve25519-sha256", "ecdh-sha2-nistp384",
+                             "diffie-hellman-group14-sha256", "diffie-hellman-group16-sha512",
+                             "diffie-hellman-group-exchange-sha256"],
+             host_key_algorithms=["rsa-sha2-512"],
+             ciphers=["aes256-gcm@openssh.com"], macs=["hmac-sha2-512-etm@openssh.com"])},
+        # Nothing on offer is rejected at S. What keeps this one out of the sound band is the
+        # group exchange, whose modulus the scan does not measure.
+        {"id": "ssh-secret-group-exchange", "target": {"classification": "S"},
+         "observation": SSHObservation(
+             banner="SSH-2.0-golden", protocol_version="2.0", software="golden",
+             kex_algorithms=["ecdh-sha2-nistp384", "diffie-hellman-group-exchange-sha256"],
+             host_key_algorithms=["rsa-sha2-512"],
+             ciphers=["aes256-gcm@openssh.com"], macs=["hmac-sha2-512-etm@openssh.com"])},
+        {"id": "ssh-top-secret-p256", "target": {"classification": "TS"},
+         "observation": SSHObservation(
+             banner="SSH-2.0-golden", protocol_version="2.0", software="golden",
+             kex_algorithms=["ecdh-sha2-nistp256"],
+             host_key_algorithms=["rsa-sha2-512"],
+             ciphers=["aes256-gcm@openssh.com"], macs=["hmac-sha2-512-etm@openssh.com"])},
     ]
 
 
@@ -271,6 +315,15 @@ def _ipsec_samples() -> list[dict[str, Any]]:
              errors=["no IKE response from ike-no-response.golden.example:500 after 10.0s "
                      "(no responder, or UDP filtered in between)"],
              not_testable_reason="no_ike_response")},
+        {"id": "ike-secret-modp2048", "target": {"classification": "S"},
+         "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="MODP_2048")},
+        {"id": "ike-secret-curve25519", "target": {"classification": "S"},
+         "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="CURVE25519")},
+        {"id": "ike-top-secret-ecp256", "target": {"classification": "TS"},
+         "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ECP_256")},
     ]
 
 

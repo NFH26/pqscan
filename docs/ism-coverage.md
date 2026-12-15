@@ -75,9 +75,16 @@ Answered from one unauthenticated, plaintext `IKE_SA_INIT` exchange.
 | ISM-2073 | A post-quantum transition plan exists |
 | ISM-2082, ISM-2083 | Cryptographic bill of materials — see [Output formats](outputs.md#cbom) |
 
-Certificate checks also apply the profile's `levels` rules for the level you set per host
-(`NC`, `OS`, `P`, `S`, `TS`), because ASD sets different minimum curve strengths by
-classification.
+Certificate and key exchange checks also apply the profile's `levels` rules for the level you
+set per host (`NC`, `OS`, `P`, `S`, `TS`), because ASD sets different minimum curve strengths
+and DH sizes by classification. At `S` the key exchange of TLS, SSH and IKEv2 must use ECDH
+on P-256, P-384 or P-521 (ISM-1761) or DH of at least 3072 bits (ISM-1759). At `TS` P-256 is
+out as well (ISM-1762). ML-KEM-768, ML-KEM-1024 and the hybrids are judged the same at every
+level, since ISM-1995 and ISM-1996 apply to all of them. One thing is not measured: the
+modulus an SSH server picks for `diffie-hellman-group-exchange-sha256`. At `S` and `TS` a
+server that offers that method lists `ssh_key_exchange_strength (ISM-1759) (not observed: ...)`
+and cannot be placed in the "Sound classical" band, so the missing measurement is never read
+as meeting ISM-1759.
 
 ## Not observable, and stated as such
 
