@@ -101,7 +101,8 @@ def test_independent_score_check_uses_profile_weights():
         {"criticality": "medium", "data_lifetime_years": 0},
     )
 
-    assert confidentiality == 20
+    # 20 for a transitional key exchange, 5 for the ISM-1995 note on ML-KEM-768.
+    assert confidentiality == 25
     assert authentication == 65
 
 
@@ -119,4 +120,4 @@ def test_verify_and_the_scanner_agree_on_aes_128():
     confidentiality, _ = independent_scores(facts, {"criticality": "medium", "data_lifetime_years": 0})
     scanner = _scored(negotiated_group="X25519MLKEM768", tls_version="TLSv1.3",
                       cipher_suite="TLS_AES_128_GCM_SHA256", pq_status="supported")
-    assert confidentiality == scanner.confidentiality_score == 30
+    assert confidentiality == scanner.confidentiality_score == 35

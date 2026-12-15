@@ -1215,7 +1215,7 @@ def test_a_ladder_out_of_order_is_still_caught(rules_copy):
     _rewrite(rules_copy / "scoring.yaml", '"APPROVED": 0                        # pure ML-KEM-1024', '"APPROVED": 60')
     result = checks.check_weaker_crypto_never_scores_better("asd_ism")
     assert not result.ok
-    assert "MLKEM1024 on TLSv1.3 scored 60, worse than MLKEM768 on TLSv1.3 at 20" in result.detail
+    assert "MLKEM1024 on TLSv1.3 scored 60, worse than MLKEM768 on TLSv1.3 at 25" in result.detail
 
 
 def test_the_ism_profile_passes_the_check_as_shipped():

@@ -143,6 +143,17 @@ pq_readiness:
     tone: "warning"
     tile: "Hybrid, transitional"
     note: "approved now, not beyond 2030"
+    # ISM-1995: "... ML-KEM-768 or ML-KEM-1024 is used, preferably ML-KEM-1024." A preference,
+    # so a note: token weight in the scoring file, no band change. Raised only for a key
+    # exchange built on ML-KEM-768. One built on ML-KEM-1024 already meets the preference.
+    finding: "key_exchange_transitional"
+    finding_only_for:
+      - "MLKEM768"                    # TLS
+      - "X25519MLKEM768"
+      - "SecP256r1MLKEM768"
+      - "mlkem768x25519-sha256"       # SSH
+      - "mlkem768nistp256-sha256"
+      - "ML_KEM_768"                  # IKEv2
   - name: "classical_only"
     post_quantum: false
     from: ["NOT_APPROVED_AFTER_2030", "NOT_APPROVED", "REVIEW"]
@@ -521,6 +532,7 @@ controls:
   "unapproved_cipher_accepted": "ISM-0471"
   "no_tls_offered": "ISM-1139"
   "key_exchange_not_approved": "ISM-0471"
+  "key_exchange_transitional": "ISM-1995"
   "signature_not_approved": "ISM-0471"
   "unapproved_algorithm_offered": "ISM-0471"
   "key_size_below_minimum": "ISM-0472/0474/0475/0476"

@@ -68,7 +68,8 @@ Use `--explain` to see it:
 cloudflare.com:443
 Confidentiality:
 key exchange X25519MLKEM768 -> TRANSITIONAL (+20)
-    subtotal 20 x criticality medium 1.0 = 20
+    key_exchange_transitional (ISM-1995, informational) (+5)
+    subtotal 25 x criticality medium 1.0 = 25
 
 Authentication:
 weakest signature in chain: ecdsa-with-SHA256 on cloudflare.com -> NOT_APPROVED_AFTER_2030 (+50)
@@ -77,9 +78,9 @@ weakest signature in chain: ecdsa-with-SHA256 on cloudflare.com -> NOT_APPROVED_
     subtotal 65 x criticality medium 1.0 = 65 (capped at 100)
 ```
 
-Those are the 20 and 65 the summary table prints. A host file entry marked `criticality,low`
+Those are the 25 and 65 the summary table prints. A host file entry marked `criticality,low`
 with `data_lifetime_years,7` would score the same endpoint differently: `+10` for the data
-lifetime and a `0.7` multiplier, so `30 x 0.7 = 21`.
+lifetime and a `0.7` multiplier, so `35 x 0.7 = 24`.
 
 Every line names a rule, its ISM control where one applies, and its points. **The lines add up
 to the subtotal.** The subtotal is multiplied by criticality and capped at 100.

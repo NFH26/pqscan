@@ -70,7 +70,7 @@ Answered from one unauthenticated, plaintext `IKE_SA_INIT` exchange.
 | ISM-1766 | SHA-2 output size |
 | ISM-1917 | Support for ML-DSA-87, ML-KEM-1024, SHA-384, SHA-512, AES-256 by 2030 |
 | ISM-1991 | ML-DSA-65 or ML-DSA-87, preferably 87 |
-| ISM-1995 | ML-KEM-768 or ML-KEM-1024, preferably 1024 |
+| ISM-1995 | ML-KEM-768 or ML-KEM-1024, preferably 1024. A key exchange built on ML-KEM-768 gets the note `key_exchange_transitional` |
 | ISM-1996 | A hybrid has at least one approved half |
 | ISM-2073 | A post-quantum transition plan exists |
 | ISM-2082, ISM-2083 | Cryptographic bill of materials — see [Output formats](outputs.md#cbom) |

@@ -655,7 +655,7 @@
    100
   ],
   "hybrid, RSA chain": [
-   20,
+   25,
    65
   ],
   "not measured": [
@@ -4243,8 +4243,8 @@
     "TLSv1.3",
     "X25519MLKEM768",
     "supported",
-    "key_size_below_preferred (informational)",
-    "20",
+    "key_exchange_transitional (ISM-1995, informational), key_size_below_preferred (informational)",
+    "25",
     "65",
     "NOT_APPROVED_AFTER_2030 (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
     "None"
@@ -4255,8 +4255,8 @@
     "TLSv1.3",
     "X25519MLKEM768",
     "supported",
-    "symmetric_not_approved_after_2030, capability_exceeds_default_negotiation, curve_below_preferred (informational)",
-    "52",
+    "symmetric_not_approved_after_2030, capability_exceeds_default_negotiation, key_exchange_transitional (ISM-1995, informational), curve_below_preferred (informational)",
+    "58",
     "84",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
     "None"
@@ -4507,8 +4507,8 @@
     "SSH-2.0",
     "mlkem768x25519-sha256",
     "supported",
-    "unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com, unapproved_algorithm_offered (ISM-0471): ssh-ed25519",
-    "35",
+    "unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com, key_exchange_transitional (ISM-1995, informational), unapproved_algorithm_offered (ISM-0471): ssh-ed25519",
+    "40",
     "100",
     "None",
     "None"
@@ -4627,8 +4627,8 @@
     "IKEv2",
     "ML_KEM_768",
     "supported",
-    "None",
-    "20",
+    "key_exchange_transitional (ISM-1995, informational)",
+    "25",
     "0",
     "None",
     "None"
@@ -4798,13 +4798,13 @@
    "| `direct-slh-dsa-chain.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471) |",
    "| `tls13-classical-pq-capable.golden.example:443` | tls | x25519 | classical_only | 3 PQ capable | 80 | 70 | capability_exceeds_default_negotiation |",
    "| `ssh-unknown-names.golden.example:22` | ssh | new-kex@example.org | classical_only | 1 Dated | 70 | 100 | unapproved_algorithm_offered (ISM-0471): ssh-ed25519-cert-v01@openssh.com |",
-   "| `tls13-hybrid-stronger-group-available.golden.example:443` | tls | X25519MLKEM768 | hybrid_transitional | 4 PQ in use | 52 | 84 | symmetric_not_approved_after_2030, capability_exceeds_default_negotiation, curve_below_preferred (informational) |",
+   "| `tls13-hybrid-stronger-group-available.golden.example:443` | tls | X25519MLKEM768 | hybrid_transitional | 4 PQ in use | 58 | 84 | symmetric_not_approved_after_2030, capability_exceeds_default_negotiation, key_exchange_transitional (ISM-1995, informational) |",
+   "| `ssh-openssh-hybrid.golden.example:22` | ssh | mlkem768x25519-sha256 | hybrid_transitional | 4 PQ in use | 40 | 100 | unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com, key_exchange_transitional (ISM-1995, informational), unapproved_algorithm_offered (ISM-0471): ssh-ed25519 |",
    "| `ike-ecp384-gcm.golden.example:500` | ipsec | ECP_384 | classical_only | 2 Sound classical | 40 | 0 | none |",
-   "| `ssh-openssh-hybrid.golden.example:22` | ssh | mlkem768x25519-sha256 | hybrid_transitional | 4 PQ in use | 35 | 100 | unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com, unapproved_algorithm_offered (ISM-0471): ssh-ed25519 |",
    "| `ssh-approved-only.golden.example:22` | ssh | mlkem1024nistp384-sha384 | hybrid_transitional | 4 PQ in use | 26 | 0 | none |",
-   "| `tls13-hybrid-rsa-chain.golden.example:443` | tls | X25519MLKEM768 | hybrid_transitional | 4 PQ in use | 20 | 65 | key_size_below_preferred (informational) |",
+   "| `tls13-hybrid-rsa-chain.golden.example:443` | tls | X25519MLKEM768 | hybrid_transitional | 4 PQ in use | 25 | 65 | key_exchange_transitional (ISM-1995, informational), key_size_below_preferred (informational) |",
+   "| `ike-mlkem768.golden.example:500` | ipsec | ML_KEM_768 | hybrid_transitional | 4 PQ in use | 25 | 0 | key_exchange_transitional (ISM-1995, informational) |",
    "| `tls13-secp384r1mlkem1024-mldsa65.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_transitional | 4 PQ in use | 20 | 20 | none |",
-   "| `ike-mlkem768.golden.example:500` | ipsec | ML_KEM_768 | hybrid_transitional | 4 PQ in use | 20 | 0 | none |",
    "| `tls13-pure-mlkem1024-mldsa87.golden.example:443` | tls | MLKEM1024 | pure_pq_approved | 5 PQ approved | 0 | 0 | none |",
    "| `tls-connection-reset.golden.example:443` | tls | unknown | unknown | n/a | n/a | n/a | none |",
    "| `tls-dns-failure.golden.example:443` | tls | unknown | unknown | n/a | n/a | n/a | none |",
@@ -4894,11 +4894,36 @@
         }
        ],
        "message": {
+        "text": "tls13-hybrid-rsa-chain.golden.example:443 (tls): key_exchange_transitional (ISM-1995, informational)"
+       },
+       "properties": {
+        "authentication_score": 65,
+        "confidentiality_score": 25,
+        "pq_readiness": "hybrid_transitional",
+        "readiness_band": 4
+       },
+       "ruleId": "key_exchange_transitional"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-hybrid-rsa-chain.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
         "text": "tls13-hybrid-rsa-chain.golden.example:443 (tls): key_size_below_preferred (informational)"
        },
        "properties": {
         "authentication_score": 65,
-        "confidentiality_score": 20,
+        "confidentiality_score": 25,
         "pq_readiness": "hybrid_transitional",
         "readiness_band": 4
        },
@@ -4923,7 +4948,7 @@
        },
        "properties": {
         "authentication_score": 84,
-        "confidentiality_score": 52,
+        "confidentiality_score": 58,
         "pq_readiness": "hybrid_transitional",
         "readiness_band": 4
        },
@@ -4948,7 +4973,7 @@
        },
        "properties": {
         "authentication_score": 84,
-        "confidentiality_score": 52,
+        "confidentiality_score": 58,
         "pq_readiness": "hybrid_transitional",
         "readiness_band": 4
        },
@@ -4969,11 +4994,36 @@
         }
        ],
        "message": {
+        "text": "tls13-hybrid-stronger-group-available.golden.example:443 (tls): key_exchange_transitional (ISM-1995, informational)"
+       },
+       "properties": {
+        "authentication_score": 84,
+        "confidentiality_score": 58,
+        "pq_readiness": "hybrid_transitional",
+        "readiness_band": 4
+       },
+       "ruleId": "key_exchange_transitional"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-hybrid-stronger-group-available.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
         "text": "tls13-hybrid-stronger-group-available.golden.example:443 (tls): curve_below_preferred (informational)"
        },
        "properties": {
         "authentication_score": 84,
-        "confidentiality_score": 52,
+        "confidentiality_score": 58,
         "pq_readiness": "hybrid_transitional",
         "readiness_band": 4
        },
@@ -6030,7 +6080,7 @@
        "ruleId": "classification_curve_violation"
       },
       {
-       "level": "note",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -6048,14 +6098,39 @@
        },
        "properties": {
         "authentication_score": 100,
-        "confidentiality_score": 35,
+        "confidentiality_score": 40,
         "pq_readiness": "hybrid_transitional",
         "readiness_band": 4
        },
        "ruleId": "unapproved_algorithm_offered"
       },
       {
-       "level": "note",
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ssh://ssh-openssh-hybrid.golden.example:22"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ssh-openssh-hybrid.golden.example:22 (ssh): key_exchange_transitional (ISM-1995, informational)"
+       },
+       "properties": {
+        "authentication_score": 100,
+        "confidentiality_score": 40,
+        "pq_readiness": "hybrid_transitional",
+        "readiness_band": 4
+       },
+       "ruleId": "key_exchange_transitional"
+      },
+      {
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -6073,7 +6148,7 @@
        },
        "properties": {
         "authentication_score": 100,
-        "confidentiality_score": 35,
+        "confidentiality_score": 40,
         "pq_readiness": "hybrid_transitional",
         "readiness_band": 4
        },
@@ -6228,6 +6303,31 @@
         "readiness_band": 1
        },
        "ruleId": "ipsec_encryption_not_aes_gcm"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-mlkem768.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-mlkem768.golden.example:500 (ipsec): key_exchange_transitional (ISM-1995, informational)"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": 25,
+        "pq_readiness": "hybrid_transitional",
+        "readiness_band": 4
+       },
+       "ruleId": "key_exchange_transitional"
       },
       {
        "level": "error",
@@ -6860,6 +6960,22 @@
        "informationUri": "https://github.com/NFH26/pqscan",
        "name": "pqscan",
        "rules": [
+        {
+         "fullDescription": {
+          "text": "key_exchange_transitional (ISM-1995, informational)"
+         },
+         "id": "key_exchange_transitional",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "key exchange transitional"
+         }
+        },
         {
          "fullDescription": {
           "text": "key_size_below_preferred (informational)"
@@ -7499,7 +7615,7 @@
    "│       Services   domain 5  ipsec 8  ssh 6  tls 25                                                                                                            │",
    "│     Conf ready   5.9%                                   Conf spread   0-25 5  26-50 3  51-75 2  76-100 24                                                    │",
    "│     Auth ready   16.2%                                  Auth spread   0-25 9  26-50 5  51-75 10  76-100 13                                                   │",
-   "│  Avg conf/auth   78.3 / 59.0                        Classical certs   15 of 18                                                                               │",
+   "│  Avg conf/auth   78.9 / 59.0                        Classical certs   15 of 18                                                                               │",
    "│   Not measured   6 of 44                                                                                                                                     │",
    "│        Profile   asd_ism 2026.09.1                          OpenSSL   golden                                                                                 │",
    "│                                                                                                                                                              │",
@@ -7534,12 +7650,12 @@
    " ssh-unknown-names.golden.example…   SSH-2.0    new-kex@example.org              1 Dated                     70         100   none                     native",
    " ike-ecp384-gcm.golden.example:50…   IKEv2      ECP_384                          2 Sound classical           40           0   none                     native",
    "",
-   " tls13-hybrid-stronger-group-avai…   TLSv1.3    X25519MLKEM768 (can: MLKEM102…   4 PQ in use                 52          84   NOT_APPROVED_AFTER_20…   native",
-   " ssh-openssh-hybrid.golden.exampl…   SSH-2.0    mlkem768x25519-sha256            4 PQ in use                 35         100   none                     native",
+   " tls13-hybrid-stronger-group-avai…   TLSv1.3    X25519MLKEM768 (can: MLKEM102…   4 PQ in use                 58          84   NOT_APPROVED_AFTER_20…   native",
+   " ssh-openssh-hybrid.golden.exampl…   SSH-2.0    mlkem768x25519-sha256            4 PQ in use                 40         100   none                     native",
    " ssh-approved-only.golden.example…   SSH-2.0    mlkem1024nistp384-sha384         4 PQ in use                 26           0   none                     native",
-   " tls13-hybrid-rsa-chain.golden.ex…   TLSv1.3    X25519MLKEM768                   4 PQ in use                 20          65   NOT_APPROVED_AFTER_20…   native",
+   " tls13-hybrid-rsa-chain.golden.ex…   TLSv1.3    X25519MLKEM768                   4 PQ in use                 25          65   NOT_APPROVED_AFTER_20…   native",
+   " ike-mlkem768.golden.example:500 …   IKEv2      ML_KEM_768                       4 PQ in use                 25           0   none                     native",
    " tls13-secp384r1mlkem1024-mldsa65…   TLSv1.3    SecP384r1MLKEM1024               4 PQ in use                 20          20   TRANSITIONAL             native",
-   " ike-mlkem768.golden.example:500 …   IKEv2      ML_KEM_768                       4 PQ in use                 20           0   none                     native",
    "",
    " tls13-pure-mlkem1024-mldsa87.gol…   TLSv1.3    MLKEM1024                        5 PQ approved                0           0   APPROVED                 native",
    " ike-mlkem1024.golden.example:500…   IKEv2      ML_KEM_1024                      5 PQ approved                0           0   none                     native",
@@ -7714,8 +7830,8 @@
     "chain_classification": "NOT_APPROVED_AFTER_2030",
     "chain_classification_reason": "sha256WithRSAEncryption intermediate: Golden RSA Issuing CA",
     "cipher_suite": "TLS_AES_256_GCM_SHA384",
-    "confidentiality_explanation": "key exchange X25519MLKEM768 -> TRANSITIONAL (+20)\n    subtotal 20 x criticality medium 1.0 = 20",
-    "confidentiality_score": 20,
+    "confidentiality_explanation": "key exchange X25519MLKEM768 -> TRANSITIONAL (+20)\n    key_exchange_transitional (ISM-1995, informational) (+5)\n    subtotal 25 x criticality medium 1.0 = 25",
+    "confidentiality_score": 25,
     "groups_supported": [
      "X25519MLKEM768",
      "x25519",
@@ -7749,6 +7865,7 @@
     "readiness_band": 4,
     "readiness_band_name": "PQ in use",
     "rule_findings": [
+     "key_exchange_transitional (ISM-1995, informational)",
      "key_size_below_preferred (informational)"
     ],
     "service": "tls",
@@ -7825,8 +7942,8 @@
     "chain_classification": "NOT_APPROVED_AFTER_2030",
     "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
     "cipher_suite": "TLS_AES_128_GCM_SHA256",
-    "confidentiality_explanation": "key exchange X25519MLKEM768 -> TRANSITIONAL (+20)\n    symmetric_not_approved_after_2030 (+10)\n    data_lifetime > 5y (+10)\n    subtotal 40 x criticality high 1.3 = 52",
-    "confidentiality_score": 52,
+    "confidentiality_explanation": "key exchange X25519MLKEM768 -> TRANSITIONAL (+20)\n    symmetric_not_approved_after_2030 (+10)\n    key_exchange_transitional (ISM-1995, informational) (+5)\n    data_lifetime > 5y (+10)\n    subtotal 45 x criticality high 1.3 = 58",
+    "confidentiality_score": 58,
     "groups_supported": [
      "X25519MLKEM768",
      "MLKEM1024",
@@ -7862,6 +7979,7 @@
     "rule_findings": [
      "symmetric_not_approved_after_2030",
      "capability_exceeds_default_negotiation",
+     "key_exchange_transitional (ISM-1995, informational)",
      "curve_below_preferred (informational)"
     ],
     "service": "tls",
@@ -9813,8 +9931,8 @@
     "chain_classification": null,
     "chain_classification_reason": "standard",
     "cipher_suite": "aes256-gcm@openssh.com",
-    "confidentiality_explanation": "best key exchange offered -> TRANSITIONAL (+20)\n    unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com (+15)\n    subtotal 35 x criticality medium 1.0 = 35",
-    "confidentiality_score": 35,
+    "confidentiality_explanation": "best key exchange offered -> TRANSITIONAL (+20)\n    unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com (+15)\n    key_exchange_transitional (ISM-1995, informational) (+5)\n    subtotal 40 x criticality medium 1.0 = 40",
+    "confidentiality_score": 40,
     "groups_supported": [
      "mlkem768x25519-sha256",
      "sntrup761x25519-sha512",
@@ -9843,6 +9961,7 @@
     "readiness_band_name": "PQ in use",
     "rule_findings": [
      "unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com",
+     "key_exchange_transitional (ISM-1995, informational)",
      "unapproved_algorithm_offered (ISM-0471): ssh-ed25519"
     ],
     "service": "ssh",
@@ -10836,8 +10955,8 @@
     "chain_classification": null,
     "chain_classification_reason": "standard",
     "cipher_suite": "ENCR_AES_GCM_16",
-    "confidentiality_explanation": "IKE D-H group ML_KEM_768 -> TRANSITIONAL (ISM-0999) (+20)\n    subtotal 20 x criticality medium 1.0 = 20",
-    "confidentiality_score": 20,
+    "confidentiality_explanation": "IKE D-H group ML_KEM_768 -> TRANSITIONAL (ISM-0999) (+20)\n    key_exchange_transitional (ISM-1995, informational) (+5)\n    subtotal 25 x criticality medium 1.0 = 25",
+    "confidentiality_score": 25,
     "groups_supported": [
      "ML_KEM_768"
     ],
@@ -10867,7 +10986,9 @@
     "probe_method": "native",
     "readiness_band": 4,
     "readiness_band_name": "PQ in use",
-    "rule_findings": [],
+    "rule_findings": [
+     "key_exchange_transitional (ISM-1995, informational)"
+    ],
     "service": "ipsec",
     "target": {
      "classification": "OS",

@@ -32,6 +32,12 @@ confidentiality:
   # A TRANSITIONAL hybrid DOES offer a PQ group and must not be charged this.
   no_pq_group_offered: 20
 
+  # Notes, not breaches. ISM-1995 says "preferably ML-KEM-1024", so a key exchange built on
+  # ML-KEM-768 is approved and takes the same token weight as the other "preferably" items.
+  informational:
+    "key_exchange_transitional": 5
+  informational_note_cap: 10
+
   # Harvest-now-decrypt-later exposure: the longer the data must stay confidential,
   # the worse a non-PQ key exchange is today.
   data_lifetime_years:

@@ -8,6 +8,14 @@ without any code changing.
 
 ## [Unreleased]
 
+### Results that change
+
+What a scan of the same endpoint reports differently from 0.6.0, under the ISM profile.
+
+| What is scanned | 0.6.0 | Now |
+|---|---|---|
+| A key exchange built on ML-KEM-768, on TLS, SSH or IKEv2 (`X25519MLKEM768`, `SecP256r1MLKEM768`, `MLKEM768`, `mlkem768x25519-sha256`, `mlkem768nistp256-sha256`, `ML_KEM_768`) | no finding of its own | the note `key_exchange_transitional (ISM-1995, informational)`, 5 points on the confidentiality score before the criticality multiplier. ISM-1995 approves ML-KEM-768 and prefers ML-KEM-1024. The band stays 4. A key exchange built on ML-KEM-1024 is not noted |
+
 ## [0.6.0] - 2026-12-15
 
 The engine no longer has the ISM built in. A standard is now a rule profile: data in

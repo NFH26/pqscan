@@ -354,7 +354,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <div class="num">24</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 78.3 across 34 measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average 78.9 across 34 measured endpoints.</p>
   </div>
   
   <div class="card">
@@ -671,9 +671,9 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">TLSv1.3</td>
       <td class="mono">X25519MLKEM768<br><span class="sub">can negotiate MLKEM1024</span></td>
       <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
-      <td class="num"><span class="score" style="color:#ec835a">52</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">58</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">84</span></td>
-      <td><span class="tag">symmetric_not_approved_after_2030</span><span class="tag">capability_exceeds_default_negotiation</span><span class="tag">curve_below_preferred (informational)</span></td>
+      <td><span class="tag">symmetric_not_approved_after_2030</span><span class="tag">capability_exceeds_default_negotiation</span><span class="tag">key_exchange_transitional (ISM-1995, informational)</span><span class="tag">curve_below_preferred (informational)</span></td>
     </tr>
   
     <tr data-readiness="hybrid_transitional" id="ep-ssh-openssh-hybrid-golden-example-22-ssh">
@@ -681,9 +681,9 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">SSH-2.0</td>
       <td class="mono">mlkem768x25519-sha256</td>
       <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
-      <td class="num"><span class="score" style="color:#fab219">35</span></td>
+      <td class="num"><span class="score" style="color:#fab219">40</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td><span class="tag">unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com</span><span class="tag">unapproved_algorithm_offered (ISM-0471): ssh-ed25519</span></td>
+      <td><span class="tag">unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com</span><span class="tag">key_exchange_transitional (ISM-1995, informational)</span><span class="tag">unapproved_algorithm_offered (ISM-0471): ssh-ed25519</span></td>
     </tr>
   
     <tr data-readiness="hybrid_transitional" id="ep-ssh-approved-only-golden-example-22-ssh">
@@ -701,9 +701,19 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">TLSv1.3</td>
       <td class="mono">X25519MLKEM768</td>
       <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
-      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">25</span></td>
       <td class="num"><span class="score" style="color:#ec835a">65</span></td>
-      <td><span class="tag">key_size_below_preferred (informational)</span></td>
+      <td><span class="tag">key_exchange_transitional (ISM-1995, informational)</span><span class="tag">key_size_below_preferred (informational)</span></td>
+    </tr>
+  
+    <tr data-readiness="hybrid_transitional" id="ep-ike-mlkem768-golden-example-500-ipsec">
+      <td class="host">ike-mlkem768.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv2</td>
+      <td class="mono">ML_KEM_768</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">25</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td><span class="tag">key_exchange_transitional (ISM-1995, informational)</span></td>
     </tr>
   
     <tr data-readiness="hybrid_transitional" id="ep-tls13-secp384r1mlkem1024-mldsa65-golden-example-443-tls">
@@ -713,16 +723,6 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
-      <td><span class="empty">none</span></td>
-    </tr>
-  
-    <tr data-readiness="hybrid_transitional" id="ep-ike-mlkem768-golden-example-500-ipsec">
-      <td class="host">ike-mlkem768.golden.example:500<br><span class="sub">ipsec</span></td>
-      <td class="mono">IKEv2</td>
-      <td class="mono">ML_KEM_768</td>
-      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
-      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
-      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
       <td><span class="empty">none</span></td>
     </tr>
   
@@ -1395,12 +1395,13 @@ integrity NONE -&gt; APPROVED (ISM-0998) (+0)
   </details>
 
   <details>
-    <summary>tls13-hybrid-stronger-group-available.golden.example:443 &mdash; confidentiality risk 52, authentication risk 84</summary>
+    <summary>tls13-hybrid-stronger-group-available.golden.example:443 &mdash; confidentiality risk 58, authentication risk 84</summary>
     <pre>Confidentiality:
 key exchange X25519MLKEM768 -&gt; TRANSITIONAL (+20)
     symmetric_not_approved_after_2030 (+10)
+    key_exchange_transitional (ISM-1995, informational) (+5)
     data_lifetime &gt; 5y (+10)
-    subtotal 40 x criticality high 1.3 = 52
+    subtotal 45 x criticality high 1.3 = 58
 
 Authentication:
 weakest signature in chain: ecdsa-with-SHA256 on p256.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
@@ -1416,11 +1417,12 @@ weakest signature in chain: ecdsa-with-SHA256 on p256.golden.example -&gt; NOT_A
   </details>
 
   <details>
-    <summary>ssh-openssh-hybrid.golden.example:22 &mdash; confidentiality risk 35, authentication risk 100</summary>
+    <summary>ssh-openssh-hybrid.golden.example:22 &mdash; confidentiality risk 40, authentication risk 100</summary>
     <pre>Confidentiality:
 best key exchange offered -&gt; TRANSITIONAL (+20)
     unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com (+15)
-    subtotal 35 x criticality medium 1.0 = 35
+    key_exchange_transitional (ISM-1995, informational) (+5)
+    subtotal 40 x criticality medium 1.0 = 40
 
 Authentication:
 weakest host key offered -&gt; NOT_APPROVED (+100)
@@ -1452,10 +1454,11 @@ weakest host key offered -&gt; APPROVED (+0)
   </details>
 
   <details>
-    <summary>tls13-hybrid-rsa-chain.golden.example:443 &mdash; confidentiality risk 20, authentication risk 65</summary>
+    <summary>tls13-hybrid-rsa-chain.golden.example:443 &mdash; confidentiality risk 25, authentication risk 65</summary>
     <pre>Confidentiality:
 key exchange X25519MLKEM768 -&gt; TRANSITIONAL (+20)
-    subtotal 20 x criticality medium 1.0 = 20
+    key_exchange_transitional (ISM-1995, informational) (+5)
+    subtotal 25 x criticality medium 1.0 = 25
 
 Authentication:
 weakest signature in chain: sha256WithRSAEncryption on www.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
@@ -1471,14 +1474,15 @@ weakest signature in chain: sha256WithRSAEncryption on www.golden.example -&gt; 
   </details>
 
   <details>
-    <summary>tls13-secp384r1mlkem1024-mldsa65.golden.example:443 &mdash; confidentiality risk 20, authentication risk 20</summary>
+    <summary>ike-mlkem768.golden.example:500 &mdash; confidentiality risk 25, authentication risk 0</summary>
     <pre>Confidentiality:
-key exchange SecP384r1MLKEM1024 -&gt; TRANSITIONAL (+20)
-    subtotal 20 x criticality medium 1.0 = 20
+IKE D-H group ML_KEM_768 -&gt; TRANSITIONAL (ISM-0999) (+20)
+    key_exchange_transitional (ISM-1995, informational) (+5)
+    subtotal 25 x criticality medium 1.0 = 25
 
 Authentication:
-weakest signature in chain: ML-DSA-65 on mldsa65.golden.example -&gt; TRANSITIONAL (+20)
-    subtotal 20 x criticality medium 1.0 = 20 (capped at 100)</pre>
+integrity NONE -&gt; APPROVED (ISM-0998) (+0)
+    subtotal 0 x criticality medium 1.0 = 0</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -1488,14 +1492,14 @@ weakest signature in chain: ML-DSA-65 on mldsa65.golden.example -&gt; TRANSITION
   </details>
 
   <details>
-    <summary>ike-mlkem768.golden.example:500 &mdash; confidentiality risk 20, authentication risk 0</summary>
+    <summary>tls13-secp384r1mlkem1024-mldsa65.golden.example:443 &mdash; confidentiality risk 20, authentication risk 20</summary>
     <pre>Confidentiality:
-IKE D-H group ML_KEM_768 -&gt; TRANSITIONAL (ISM-0999) (+20)
+key exchange SecP384r1MLKEM1024 -&gt; TRANSITIONAL (+20)
     subtotal 20 x criticality medium 1.0 = 20
 
 Authentication:
-integrity NONE -&gt; APPROVED (ISM-0998) (+0)
-    subtotal 0 x criticality medium 1.0 = 0</pre>
+weakest signature in chain: ML-DSA-65 on mldsa65.golden.example -&gt; TRANSITIONAL (+20)
+    subtotal 20 x criticality medium 1.0 = 20 (capped at 100)</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
