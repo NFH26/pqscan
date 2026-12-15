@@ -182,6 +182,7 @@ class Scorer:
         conf_explanation = [
             f"IKE D-H group {finding.negotiated_group} -> {group}{engine.cited('ipsec_dh_group')} (+{conf_score})"
         ]
+        self._name_rejected_transforms(finding, engine)
 
         # What the chosen encryption transform costs is a weight per classification, so the
         # profile decides which classifications are charged and how much.
@@ -244,6 +245,35 @@ class Scorer:
         finding.authentication_explanation = "\n    ".join(auth_explanation) + (
             f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score}"
         )
+
+    # The four IKEv2 tables of a profile, with the place each transform is kept on a finding.
+    _IKE_TABLES = (("dh_groups", "key_exchange"), ("encryption", "cipher"), ("prf", "prf"), ("integrity", "mac"))
+
+    @classmethod
+    def _name_rejected_transforms(cls, finding: HostFinding, engine: RuleEngine) -> None:
+        """Name every IKEv2 transform the profile does not accept for this target.
+
+        A class with the role `not_accepted` is charged where it always was and already keeps
+        the gateway out of the "sound" band. This adds no points and moves no band. It says
+        which transform it was, so the reader sees the reason beside the band, and it is the
+        only place a rejected PRF shows at all, since the PRF has no line in either score.
+        One finding per gateway, listing each rejected transform by the name the profile's
+        table judged it under.
+        """
+        rejected: list[str] = []
+        for category, role in cls._IKE_TABLES:
+            for item in finding.algorithms.get(role, []):
+                if not engine.is_not_accepted(item.get("classification")):
+                    continue
+                bits = finding.observations.get("encryption_key_bits") if category == "encryption" else None
+                name = engine.ipsec_listed_as(category, item.get("name"), bits) or str(item.get("name"))
+                if name not in rejected:
+                    rejected.append(name)
+        if not rejected:
+            return
+        key = "ipsec_transform_not_accepted"
+        if not any(cls._tag(item) == key for item in finding.rule_findings):
+            finding.rule_findings.append(f"{engine.cite(key)}: {', '.join(rejected)}")
 
     def _score_domain(self, finding: HostFinding) -> None:
         """Score a domain's email and web transport posture.

@@ -448,17 +448,37 @@ class RuleEngine:
         """
         if not name:
             return self.unknown_class
-        cleaned = name.strip().upper()
+        listed = self._ipsec_listed(category)
+        found = self.ipsec_listed_as(category, name, key_bits)
+        if found is not None:
+            return listed[found]
+        _log.warning("Unrecognised IPsec %s transform: %r", category, name)
+        return self.unknown_class
+
+    def _ipsec_listed(self, category: str) -> dict[str, str]:
+        """One IKEv2 table at this level, as transform name -> classification."""
         table = self.rules.get("ipsec", {}).get(category, {})
-        listed = {
+        return {
             str(entry).strip().upper(): str(classification)
             for classification, entries in table.items() for entry in entries or []
         }
+
+    def ipsec_listed_as(self, category: str, name: str | None, key_bits: int | None = None) -> str | None:
+        """The name this profile's table judges the transform under: with its key length
+        where the table lists it that way (`ENCR_AES_GCM_16_128`), bare otherwise. None for
+        a transform the table does not list.
+
+        A finding that names a transform uses this name, so a key length the standard
+        rejects is in the finding and not only in the class.
+        """
+        if not name:
+            return None
+        cleaned = name.strip().upper()
+        listed = self._ipsec_listed(category)
         for candidate in ([f"{cleaned}_{key_bits}"] if key_bits else []) + [cleaned]:
             if candidate in listed:
-                return listed[candidate]
-        _log.warning("Unrecognised IPsec %s transform: %r", category, name)
-        return self.unknown_class
+                return candidate
+        return None
 
     def classify_public_key(self, algorithm: str) -> str:
         if not algorithm:

@@ -5465,7 +5465,7 @@
     "IKEv2",
     "MODP_1024",
     "not_supported",
-    "ipsec_encryption_not_aes_gcm (ISM-1771)",
+    "ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96",
     "100",
     "100",
     "None",
@@ -5501,7 +5501,7 @@
     "IKEv2",
     "ML_KEM_512",
     "not_supported",
-    "None",
+    "ipsec_transform_not_accepted (ISM-0471): ML_KEM_512",
     "100",
     "0",
     "None",
@@ -5549,7 +5549,7 @@
     "IKEv2",
     "MODP_2048",
     "not_supported",
-    "None",
+    "ipsec_transform_not_accepted (ISM-0471): MODP_2048",
     "100",
     "0",
     "None",
@@ -5561,7 +5561,7 @@
     "IKEv2",
     "CURVE25519",
     "not_supported",
-    "None",
+    "ipsec_transform_not_accepted (ISM-0471): CURVE25519",
     "100",
     "0",
     "None",
@@ -5573,7 +5573,7 @@
     "IKEv2",
     "ECP_256",
     "not_supported",
-    "None",
+    "ipsec_transform_not_accepted (ISM-0471): ECP_256",
     "100",
     "0",
     "None",
@@ -5708,13 +5708,13 @@
    "| `ssh-secret-group-exchange.golden.example:22` | ssh | ecdh-sha2-nistp384 | classical_only | 2 Sound classical | 100 | 50 | ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs) |",
    "| `ssh-top-secret-p256.golden.example:22` | ssh | ecdh-sha2-nistp256 | classical_only | 1 Dated | 100 | 50 | unapproved_algorithm_offered (ISM-0471): ecdh-sha2-nistp256 |",
    "| `ike-modp2048-cbc.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | 50 | ipsec_encryption_not_aes_gcm (ISM-1771) |",
-   "| `ike-modp1024-3des.golden.example:500` | ipsec | MODP_1024 | classical_only | 1 Dated | 100 | 100 | ipsec_encryption_not_aes_gcm (ISM-1771) |",
-   "| `ike-mlkem512.golden.example:500` | ipsec | ML_KEM_512 | classical_only | 1 Dated | 100 | 0 | none |",
+   "| `ike-modp1024-3des.golden.example:500` | ipsec | MODP_1024 | classical_only | 1 Dated | 100 | 100 | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96 |",
+   "| `ike-mlkem512.golden.example:500` | ipsec | ML_KEM_512 | classical_only | 1 Dated | 100 | 0 | ipsec_transform_not_accepted (ISM-0471): ML_KEM_512 |",
    "| `ike-cbc-without-integrity.golden.example:500` | ipsec | ECP_256 | classical_only | 0 Unprotected | 100 | 20 | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_no_integrity_without_aead (ISM-0998) |",
    "| `ike-version-1.golden.example:500` | ipsec | MODP_2048 | classical_only | 0 Unprotected | 100 | 70 | ike_version_not_approved (ISM-1233), ipsec_encryption_not_aes_gcm (ISM-1771) |",
-   "| `ike-secret-modp2048.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | 0 | none |",
-   "| `ike-secret-curve25519.golden.example:500` | ipsec | CURVE25519 | classical_only | 1 Dated | 100 | 0 | none |",
-   "| `ike-top-secret-ecp256.golden.example:500` | ipsec | ECP_256 | classical_only | 1 Dated | 100 | 0 | none |",
+   "| `ike-secret-modp2048.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | 0 | ipsec_transform_not_accepted (ISM-0471): MODP_2048 |",
+   "| `ike-secret-curve25519.golden.example:500` | ipsec | CURVE25519 | classical_only | 1 Dated | 100 | 0 | ipsec_transform_not_accepted (ISM-0471): CURVE25519 |",
+   "| `ike-top-secret-ecp256.golden.example:500` | ipsec | ECP_256 | classical_only | 1 Dated | 100 | 0 | ipsec_transform_not_accepted (ISM-0471): ECP_256 |",
    "| `direct-sha1-intermediate.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), key_size_below_preferred (informational) |",
    "| `direct-rsa1024-leaf.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | key_size_below_minimum (ISM-0472/0474/0475/0476) |",
    "| `direct-slh-dsa-chain.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), certificate_key_not_accepted (ISM-0471): SLH-DSA |",
@@ -7582,6 +7582,31 @@
        "ruleId": "ipsec_encryption_not_aes_gcm"
       },
       {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-modp1024-3des.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-modp1024-3des.golden.example:500 (ipsec): ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96"
+       },
+       "properties": {
+        "authentication_score": 100,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ipsec_transform_not_accepted"
+      },
+      {
        "level": "note",
        "locations": [
         {
@@ -7605,6 +7630,31 @@
         "readiness_band": 4
        },
        "ruleId": "key_exchange_transitional"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-mlkem512.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-mlkem512.golden.example:500 (ipsec): ipsec_transform_not_accepted (ISM-0471): ML_KEM_512"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ipsec_transform_not_accepted"
       },
       {
        "level": "error",
@@ -7705,6 +7755,81 @@
         "readiness_band": 0
        },
        "ruleId": "ipsec_encryption_not_aes_gcm"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-secret-modp2048.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-secret-modp2048.golden.example:500 (ipsec): ipsec_transform_not_accepted (ISM-0471): MODP_2048"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ipsec_transform_not_accepted"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-secret-curve25519.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-secret-curve25519.golden.example:500 (ipsec): ipsec_transform_not_accepted (ISM-0471): CURVE25519"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ipsec_transform_not_accepted"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-top-secret-ecp256.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-top-secret-ecp256.golden.example:500 (ipsec): ipsec_transform_not_accepted (ISM-0471): ECP_256"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ipsec_transform_not_accepted"
       },
       {
        "level": "note",
@@ -8692,6 +8817,22 @@
          },
          "shortDescription": {
           "text": "ipsec encryption not aes gcm"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96"
+         },
+         "id": "ipsec_transform_not_accepted",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "ipsec transform not accepted"
          }
         },
         {
@@ -13078,7 +13219,8 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "ipsec_encryption_not_aes_gcm (ISM-1771)"
+     "ipsec_encryption_not_aes_gcm (ISM-1771)",
+     "ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96"
     ],
     "service": "ipsec",
     "target": {
@@ -13387,7 +13529,9 @@
     "probe_method": "native",
     "readiness_band": 1,
     "readiness_band_name": "Dated",
-    "rule_findings": [],
+    "rule_findings": [
+     "ipsec_transform_not_accepted (ISM-0471): ML_KEM_512"
+    ],
     "service": "ipsec",
     "target": {
      "classification": "OS",
@@ -13770,7 +13914,9 @@
     "probe_method": "native",
     "readiness_band": 1,
     "readiness_band_name": "Dated",
-    "rule_findings": [],
+    "rule_findings": [
+     "ipsec_transform_not_accepted (ISM-0471): MODP_2048"
+    ],
     "service": "ipsec",
     "target": {
      "classification": "S",
@@ -13872,7 +14018,9 @@
     "probe_method": "native",
     "readiness_band": 1,
     "readiness_band_name": "Dated",
-    "rule_findings": [],
+    "rule_findings": [
+     "ipsec_transform_not_accepted (ISM-0471): CURVE25519"
+    ],
     "service": "ipsec",
     "target": {
      "classification": "S",
@@ -13974,7 +14122,9 @@
     "probe_method": "native",
     "readiness_band": 1,
     "readiness_band_name": "Dated",
-    "rule_findings": [],
+    "rule_findings": [
+     "ipsec_transform_not_accepted (ISM-0471): ECP_256"
+    ],
     "service": "ipsec",
     "target": {
      "classification": "TS",

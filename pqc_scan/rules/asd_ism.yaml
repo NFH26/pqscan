@@ -802,6 +802,9 @@ controls:
   "ipsec_encryption_not_aes_gcm": "ISM-1771"
   "ipsec_no_integrity_without_aead": "ISM-0998"
   "ipsec_integrity_none_not_allowed": "ISM-0998"
+  # Names the IKEv2 transform that is not approved. ISM-0471, as for an SSH algorithm that is
+  # not approved; the control of each transform type is on its line in the score.
+  "ipsec_transform_not_accepted": "ISM-0471"
   "spf_absent": "ISM-0574"
   "spf_not_hard_fail": "ISM-1183"
   "dmarc_absent": "ISM-1540"

@@ -2414,3 +2414,145 @@ def test_a_class_findings_block_that_cannot_work_stops_the_load(by_class, rules_
     _rewrite(rules_copy / name, old, new)
     with pytest.raises(profile.ProfileError, match=re.escape(expected)):
         RuleEngine("asd_ism")
+
+
+# --------------------------------------------------------------------------------------
+# A rejected IKE transform is named (ipsec_transform_not_accepted)
+# --------------------------------------------------------------------------------------
+
+LEVEL_IKE_TRANSFORMS = """levels:
+  "NC":
+    ipsec:
+      dh_groups:
+        "APPROVED": ["ML_KEM_1024"]
+        "TRANSITIONAL": ["ECP_384"]
+        "NOT_APPROVED_AFTER_2030": []
+        "REVIEW": []
+        "NOT_APPROVED": ["MODP_2048"]
+      encryption:
+        "APPROVED": ["ENCR_AES_GCM_16_256"]
+        "TRANSITIONAL": []
+        "NOT_APPROVED_AFTER_2030": []
+        "REVIEW": []
+        "NOT_APPROVED": ["ENCR_AES_GCM_16_128"]
+      prf:
+        "APPROVED": ["PRF_HMAC_SHA2_512"]
+        "TRANSITIONAL": []
+        "NOT_APPROVED_AFTER_2030": []
+        "REVIEW": []
+        "NOT_APPROVED": ["PRF_HMAC_SHA2_256"]
+      integrity:
+        "APPROVED": ["NONE"]
+        "TRANSITIONAL": []
+        "NOT_APPROVED_AFTER_2030": []
+        "REVIEW": []
+        "NOT_APPROVED": ["AUTH_HMAC_SHA2_256_128"]
+    controls:
+      "ipsec_transform_not_accepted": "MADE-UP-7"
+"""
+
+IKE_FINDING = "ipsec_transform_not_accepted"
+
+
+@pytest.fixture
+def ike_by_level(rules_copy):
+    """The ISM with made-up IKE tables at NC, a level it does not otherwise change. So these
+    tests do not move when an ISM value does."""
+    path = rules_copy / "asd_ism.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert text.count("\nlevels:\n") == 1 and '\n  "NC":' not in text
+    path.write_text(text.replace("\nlevels:\n", "\n" + LEVEL_IKE_TRANSFORMS), encoding="utf-8")
+    return RuleEngine("asd_ism")
+
+
+def _ike(group="ECP_384", encryption="ENCR_AES_GCM_16", bits=256, prf="PRF_HMAC_SHA2_512", integrity="NONE"):
+    from pqc_scan.ike_probe import IKEObservation
+
+    return IKEObservation(
+        responded=True, version_major=2, encryption=encryption, encryption_key_bits=bits,
+        prf=prf, integrity=integrity, dh_group=group,
+    )
+
+
+def test_a_rejected_ike_group_is_named_and_adds_no_points(ike_by_level, monkeypatch):
+    engine = ike_by_level
+    accepted = _probed(monkeypatch, engine, "ipsec", _ike(), "NC")
+    assert _named(accepted, IKE_FINDING) == []
+
+    rejected = _probed(monkeypatch, engine, "ipsec", _ike(group="MODP_2048"), "NC")
+    assert _named(rejected, IKE_FINDING) == ["ipsec_transform_not_accepted (MADE-UP-7): MODP_2048"]
+    assert rejected.readiness_band == 1
+    # Named, not charged. The class is the score, and every charge has a line.
+    assert IKE_FINDING not in rejected.confidentiality_explanation
+    assert IKE_FINDING not in rejected.authentication_explanation
+
+
+def test_the_level_decides_which_ike_transform_is_rejected(ike_by_level, monkeypatch):
+    engine = ike_by_level
+    # The same gateway, judged without a level: the base table does not reject this group.
+    assert not engine.is_not_accepted(engine.classify_ipsec("dh_groups", "MODP_2048"))
+    assert _named(_probed(monkeypatch, engine, "ipsec", _ike(group="MODP_2048")), IKE_FINDING) == []
+    assert _named(_probed(monkeypatch, engine, "ipsec", _ike(group="MODP_2048"), "NC"), IKE_FINDING) != []
+
+
+def test_every_rejected_ike_transform_is_in_one_finding(ike_by_level, monkeypatch):
+    gateway = _ike(
+        group="MODP_2048", encryption="ENCR_AES_GCM_16", bits=128, prf="PRF_HMAC_SHA2_256",
+        integrity="AUTH_HMAC_SHA2_256_128",
+    )
+    finding = _probed(monkeypatch, ike_by_level, "ipsec", gateway, "NC")
+    # One finding for the gateway. The encryption transform carries the key length the table
+    # rejected, since the same transform with another length is accepted.
+    assert _named(finding, IKE_FINDING) == [
+        "ipsec_transform_not_accepted (MADE-UP-7): MODP_2048, ENCR_AES_GCM_16_128, PRF_HMAC_SHA2_256, AUTH_HMAC_SHA2_256_128"
+    ]
+
+
+def test_a_rejected_prf_is_named_though_it_has_no_line_in_either_score(ike_by_level, monkeypatch):
+    finding = _probed(monkeypatch, ike_by_level, "ipsec", _ike(prf="PRF_HMAC_SHA2_256"), "NC")
+    assert _named(finding, IKE_FINDING) == ["ipsec_transform_not_accepted (MADE-UP-7): PRF_HMAC_SHA2_256"]
+    assert finding.readiness_band == 1
+    assert "PRF_HMAC_SHA2_256" not in finding.confidentiality_explanation + finding.authentication_explanation
+
+
+def test_an_ike_transform_the_table_does_not_list_is_unknown_and_not_named(ike_by_level, monkeypatch):
+    engine = ike_by_level.at("NC")
+    # 192 bits: the made-up table lists this transform at 128 and at 256 only.
+    assert engine.ipsec_listed_as("encryption", "ENCR_AES_GCM_16", 192) is None
+    assert engine.classify_ipsec("encryption", "ENCR_AES_GCM_16", 192) == engine.unknown_class
+    finding = _probed(monkeypatch, ike_by_level, "ipsec", _ike(bits=192), "NC")
+    assert _named(finding, IKE_FINDING) == []
+
+
+def test_the_name_of_an_ike_transform_is_the_one_the_table_lists(ike_by_level):
+    engine = ike_by_level.at("NC")
+    assert engine.ipsec_listed_as("encryption", "encr_aes_gcm_16", 128) == "ENCR_AES_GCM_16_128"
+    assert engine.ipsec_listed_as("dh_groups", "modp_2048") == "MODP_2048"
+    assert engine.ipsec_listed_as("dh_groups", None) is None
+    # The base table lists the transform without a key length, so that is its name there.
+    assert ike_by_level.ipsec_listed_as("encryption", "ENCR_AES_GCM_16", 128) == "ENCR_AES_GCM_16"
+
+
+def test_a_profile_with_no_reference_shows_the_bare_ike_finding(rules_copy, monkeypatch):
+    path = rules_copy / "asd_ism.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert text.count("\nlevels:\n") == 1
+    made_up = LEVEL_IKE_TRANSFORMS.replace('    controls:\n      "ipsec_transform_not_accepted": "MADE-UP-7"\n', "")
+    assert "MADE-UP-7" not in made_up
+    text = text.replace("\nlevels:\n", "\n" + made_up)
+    text, removed = re.subn(r'\n  "ipsec_transform_not_accepted": "[^"\n]*"\n', "\n", text)
+    assert removed == 1
+    path.write_text(text, encoding="utf-8")
+
+    finding = _probed(monkeypatch, RuleEngine("asd_ism"), "ipsec", _ike(group="MODP_2048"), "NC")
+    assert _named(finding, IKE_FINDING) == ["ipsec_transform_not_accepted: MODP_2048"]
+
+
+def test_the_ism_names_a_rejected_ike_transform(monkeypatch):
+    engine = RuleEngine("asd_ism")
+    weak = _probed(monkeypatch, engine, "ipsec", _ike(group="MODP_1024"))
+    assert _named(weak, IKE_FINDING) == ["ipsec_transform_not_accepted (ISM-0471): MODP_1024"]
+    # ISM-1759: a 2048-bit group is approved until 2030 below SECRET, and not at SECRET.
+    assert _named(_probed(monkeypatch, engine, "ipsec", _ike(group="MODP_2048")), IKE_FINDING) == []
+    secret = _probed(monkeypatch, engine, "ipsec", _ike(group="MODP_2048"), "S")
+    assert _named(secret, IKE_FINDING) == ["ipsec_transform_not_accepted (ISM-0471): MODP_2048"]

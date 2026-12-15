@@ -4,9 +4,11 @@ Format: docs/profile-spec.md, section 9.
 
 ## Scope (decided by Nayef, 2026-12-15)
 
-- **0.7.0, frozen:** R3, R4, R5, R6, R20, and the ISM changes Nayef has approved.
-- **0.7.1:** R7 to R19 and R21. A status of "answered" on one of those means "agreed, to be
-  built in 0.7.1".
+- **0.7.0, frozen:** R3, R4, R5, R6, R20, and the ISM changes Nayef has approved. One part of
+  R12 was pulled in by Nayef on 2026-12-15: the finding that names a rejected IKE transform,
+  `ipsec_transform_not_accepted`.
+- **0.7.1:** R7 to R19 and R21, with the rest of R12 (the new names and the wider offer). A
+  status of "answered" on one of those means "agreed, to be built in 0.7.1".
 - New requests and changes arrive in `docs/requests/nca-inbox.md` on the profile branch. Core
   moves each one into this file and answers it here. The entries marked "Change to Rn" below
   were moved from the inbox at 87044d5 on 2026-12-15, word for word.
@@ -434,8 +436,9 @@ What you will need to change when you add the block:
 - Five of your tests pin today's classes at advanced and fail with it:
   `test_an_open_reading_is_never_a_breach` for advanced with X25519MLKEM768, SecP256r1MLKEM768
   and MLKEM768, and `test_ipsec_transforms_by_level` for `ML_KEM_768` and `ECP_384`.
-- An IKE group that is not accepted gets band 1 and the full score, and no finding names it
-  yet. That finding is `ipsec_transform_not_accepted`, in R12.
+- An IKE group that is not accepted gets band 1 and the full score. The finding that names
+  it, `ipsec_transform_not_accepted`, was pulled from R12 into 0.7.0. See the answer to the
+  change to R12.
 
 ### Change to R5: key exchange by level, with ML-KEM-768 at advanced as a finding (from the inbox, 2026-12-15)
 Status: answered
@@ -910,7 +913,8 @@ Answer to the request as first asked (the answer to the change below holds where
 - Offer: the wider proposal is sent as a second attempt, only when the gateway refuses the
   first. So a gateway measured today gets the same answer, and one that refused is measured.
 - A transform whose class has the role `not_accepted` raises `ipsec_transform_not_accepted`,
-  naming the transform, under every profile.
+  naming the transform, under every profile. This one part is built for 0.7.0. See the answer
+  to the change below.
 - A hybrid by RFC 9370 is not offered in 0.7.0 or 0.7.1. Your note under NCS2-2-5-2 stays right.
 
 ### Change to R12: the class of each new IKE name (from the inbox, 2026-12-15)
@@ -921,11 +925,41 @@ Need: the profile now lists all the names in R12, spelled as there. Their classe
 `AUTH_AES_CMAC_96` is not accepted: its tag is 96 bits (3-3-2-4) and it is not in 4-2-1 or 4-2-2.
 Both Brainpool groups are accepted classical groups (2-4-3-1, 2-4-3-2).
 
-Answer to this change: Moved to 0.7.1 by Nayef (Core, 2026-12-15). The classes are
-yours and are noted. One effect to know for 0.7.0: the finding that names a rejected IKE
-transform, `ipsec_transform_not_accepted`, is part of R12. Until then an IKE gateway whose
-group or transform is not accepted gets its score and band, and the explanation says why,
-and no finding names it.
+Answer to this change: The names and the wider offer stay in 0.7.1, as Nayef set the scope
+(Core, 2026-12-15). The classes are yours and are noted.
+
+**The named finding is built for 0.7.0**, pulled in by Nayef on 2026-12-15. It is on the branch
+`batch/0.7.0` and reaches `core/0.7.0` with the one batch of ISM changes. What was built, which
+is also in docs/profile-spec.md, section 4.3:
+
+1. **When.** A transform the responder chose whose class has the role `not_accepted`, read from
+   the table of the target's level. All four tables count: `ipsec.dh_groups`,
+   `ipsec.encryption`, `ipsec.prf`, `ipsec.integrity`. No block in the profile is needed.
+2. **The label.** One finding for the gateway, naming each rejected transform in that order:
+   `ipsec_transform_not_accepted (<reference>): MODP_1024, ENCR_3DES`. The name is the one your
+   table judged the transform under, so a key length you reject is in it:
+   `ENCR_AES_GCM_16_128`.
+3. **Points and band.** None of its own. The class is charged where it always was and already
+   keeps the gateway out of band 2. Do not add the finding to `blocked_by_findings`; it changes
+   nothing there.
+4. **A rejected PRF** is now visible. The PRF has no line in either score, so until now it
+   moved the band and showed nowhere.
+5. **Unknown is not rejected.** A transform your tables do not list is classed with the role
+   `unknown` and is not named by this finding.
+
+Run from a scratch checkout with your files at 537a598 on top of `batch/0.7.0`
+(Core, 2026-12-15): the profile loads, your offline self-test gives 43 correct, and no test of
+yours changes result. At advanced, a gateway on `ECP_384` with a 128-bit AES-GCM key gives
+`ipsec_transform_not_accepted: ECP_384, ENCR_AES_GCM_16_128`, band 1. Without a level the same
+gateway has no finding and band 2.
+
+For the profile, your call:
+
+- `controls."ipsec_transform_not_accepted"`: the finding shows without a reference until you
+  give it one. It takes one reference for all four transform types, and a level may replace
+  it under `levels.<level>.controls`.
+- `remediation.findings."ipsec_transform_not_accepted"` and a `short_findings` entry, if you
+  want advice and a short label for it.
 
 ## R13: name SLH-DSA certificate signatures
 Status: answered
