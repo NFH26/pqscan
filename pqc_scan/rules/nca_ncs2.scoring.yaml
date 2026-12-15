@@ -13,7 +13,7 @@
 #      NCS2-4-1-2 asks for quantum-safe protocols.
 # The loader wants a weight for every class in every table. NOT_PSS is used for certificate
 # signatures only and SEPARATE_MAC for SSH MACs only; their other weights are never charged. The
-# low weight of a separate MAC is in request R5.
+# low weight of a separate MAC is in request R20.
 
 confidentiality:
   cap: 100

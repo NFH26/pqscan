@@ -11,10 +11,12 @@ A clean result means the host **meets the NCS-2:2026 items this tool can observe
 statement about the whole standard.
 
 Section 4-3-5 of the standard is written `NCS2-4-3-5`. A footnote is cited by the section it
-belongs to. R3 to R19 are the requests in [requests/nca.md](requests/nca.md).
+belongs to. R3 to R16 are the requests in [requests/nca.md](requests/nca.md). R17 to R21, and the
+changes to earlier ones made since Core took that file over, are in
+[requests/nca-inbox.md](requests/nca-inbox.md) until Core moves them.
 `pqc selftest --offline` checks that every section the profile cites exists and is on this page.
 
-**"A finding with R5"** below means: the profile already has the class, the points, the section and
+**"A finding with R20"** below means: the profile already has the class, the points, the section and
 the advice, and the engine cannot list the finding beside the host yet. Until then, no finding there
 does not mean that the host meets the section.
 
@@ -27,7 +29,7 @@ does not mean that the host meets the section.
 | NCS2-1-2 | The two levels: basic (MODERATE) and advanced (ADVANCED) | Each target is judged at `basic` or `advanced`; a target that names none is judged at basic. A basic target may use advanced items |
 | NCS2-4-1, NCS2-4-1-1 | Protocols use only the algorithms of sections 2 and 3 | The key exchange, cipher, MAC, host key and certificate the endpoint shows |
 | NCS2-4-1-2, NCS2-2-5, NCS2-2-5-1 | Protocols are quantum-safe | The key exchange an ordinary client gets, and every post-quantum group the server accepts |
-| NCS2-2-5-2 | PQC in a hybrid with an accepted classical algorithm | The TLS group. X25519MLKEM768, SecP256r1MLKEM768 and ML-KEM alone fall short: band 4, and a finding with R5. The same holds for ML-KEM alone in IKE and for ML-DSA or SLH-DSA alone in a certificate signature. For SSH methods see open point 1 |
+| NCS2-2-5-2 | PQC in a hybrid with an accepted classical algorithm | The TLS group. X25519MLKEM768, SecP256r1MLKEM768 and ML-KEM alone fall short: band 4, and a finding with R20. The same holds for ML-KEM alone in IKE and for ML-DSA or SLH-DSA alone in a certificate signature. For SSH methods see open point 1 |
 
 ### Algorithms
 
@@ -37,7 +39,7 @@ does not mean that the host meets the section.
 | NCS2-2-1-3, NCS2-2-1-3-1, NCS2-3-2-3 | ChaCha20 and ChaCha20-Poly1305 | TLS cipher suite, SSH cipher, IKE transform |
 | NCS2-2-3, NCS2-2-3-1, NCS2-2-3-1-1, NCS2-2-3-1-2, NCS2-2-3-2, NCS2-2-3-2-1, NCS2-2-3-2-2 | Accepted hash functions | Certificate signature hash, IKE PRF and integrity transform |
 | NCS2-2-4, NCS2-2-4-1, NCS2-2-4-1-1, NCS2-2-4-1-3 | RSA, at least 3072 bits | Key size of the server certificate |
-| NCS2-2-4-1-7, NCS2-3-8, NCS2-3-8-2, NCS2-3-8-2-1 | PSS for RSA signatures | The signature algorithm of each certificate. PKCS#1 v1.5 from a CA falls short: points today, and a finding with R5. The server's own handshake signature is in R8 |
+| NCS2-2-4-1-7, NCS2-3-8, NCS2-3-8-2, NCS2-3-8-2-1 | PSS for RSA signatures | The signature algorithm of each certificate. PKCS#1 v1.5 from a CA falls short: points today, and a finding with R20. The server's own handshake signature is in R8 |
 | NCS2-2-4-2, NCS2-2-4-2-1, NCS2-2-4-2-3, NCS2-3-6-2, NCS2-3-6-2-1 | Finite-field DH, at least 3072 bits | The named group, or the size of the prime the server sends. The other half of 2-4-2-3, 256 bits of entropy in the private key, cannot be seen. TLS groups from RFC 7919 are open point 7 |
 | NCS2-2-4-3, NCS2-2-4-3-1, NCS2-2-4-3-2, NCS2-3-6-3, NCS2-3-6-3-1 | Accepted elliptic curves | TLS group, SSH method, IKE group, certificate key. The profile accepts Brainpool key exchange, but the engine does not name it yet: R11 for TLS, R12 for IKE |
 | NCS2-3-6-3-2 | Forward secrecy from ephemeral keys | TLS 1.2 cipher suite; static RSA suites that are only accepted are found with `--deep` |
@@ -65,9 +67,9 @@ does not mean that the host meets the section.
 | Section | Requirement | How it is measured |
 |---|---|---|
 | NCS2-4-5, NCS2-4-5-1 | SSH-2 only | Identification string |
-| NCS2-4-5-2, NCS2-4-5-2-1, NCS2-4-5-2-2 | Public key algorithms | Every host key type the server offers, by level |
+| NCS2-4-5-2, NCS2-4-5-2-1, NCS2-4-5-2-2 | Public key algorithms | Every host key type the server offers, by level. A certificate of a security key type (`sk-...-cert-v01`) reads REVIEW until R21 |
 | NCS2-4-5-3, NCS2-4-5-3-1, NCS2-4-5-3-2 | Key exchange methods | Every method the server offers (open point 1). Judged by the basic list at both levels until R5 |
-| NCS2-4-5-4, NCS2-4-5-4-1, NCS2-4-5-4-2 | Encryption and MAC | Every cipher and MAC the server offers, by level. An HMAC-SHA2 MAC is not on the list: it does not move the band, and is a finding with R5 |
+| NCS2-4-5-4, NCS2-4-5-4-1, NCS2-4-5-4-2 | Encryption and MAC | Every cipher and MAC the server offers, by level. An HMAC-SHA2 MAC is not on the list: it does not move the band, and is a finding with R20 |
 
 ### IPsec
 
@@ -81,7 +83,7 @@ does not mean that the host meets the section.
 |---|---|---|
 | NCS2-5-1, NCS2-5-1-4, NCS2-5-1-4-1 | End-user RSA key, at least 3072 bits | The server certificate. Intermediates are in R4 |
 | NCS2-5-1-5, NCS2-5-1-5-1 | End-user key on an accepted curve | The server certificate. Intermediates are in R4 |
-| NCS2-5-1-7 | CA signature made with PQC | The weakest signature in the chain the server sends. RSA and ECDSA fall short: points today, and a finding with R5. The band does not change |
+| NCS2-5-1-7 | CA signature made with PQC | The weakest signature in the chain the server sends. RSA and ECDSA fall short: points today, and a finding with R20. The band does not change |
 | NCS2-5-1-9 | Accepted hash functions | The signature hash of every certificate the server sends |
 | NCS2-6-2-2-3 | Trusted certificate authorities | Validation against the public trust store: untrusted root, self-signed, missing issuer |
 
@@ -149,7 +151,7 @@ request says where one is not.
 
 | Section | Requirement | What is missing |
 |---|---|---|
-| NCS2-2-5-2, NCS2-5-1-7, NCS2-2-4-1-7, NCS2-3-8-2, NCS2-4-5-4 | PQC in a hybrid, a post-quantum CA signature, PSS, no separate SSH MAC | R5, part 1. These are measured (see above). What is missing is the finding beside the host |
+| NCS2-2-5-2, NCS2-5-1-7, NCS2-2-4-1-7, NCS2-3-8-2, NCS2-4-5-4 | PQC in a hybrid, a post-quantum CA signature, PSS, no separate SSH MAC | R20. These are measured (see above). What is missing is the finding beside the host |
 | NCS2-4-3-3, NCS2-4-3-4, NCS2-4-3-5, NCS2-4-3-6, NCS2-3-1-2, NCS2-3-2-2-2 | Exact cipher suites by level; CBC at basic only; CCM tag length | R3, `tls.cipher_suites` (N1). The encrypt-then-MAC condition on CBC (4-3-3 footnote 24) needs a separate look at the extension |
 | NCS2-5-1-1, NCS2-5-1-1-1, NCS2-5-1-2, NCS2-5-1-2-1 | Root certificate: RSA 4096 or an accepted curve | R4 (N2). Servers rarely send the root, and then the rule is "not observed", never a pass |
 | NCS2-5-1-3, NCS2-5-1-3-1 | Root certificate with PQC: an advanced algorithm, also for a basic target | R4 (N2). Seen in a root that is sent, and in the signature of a root on the certificate below it |
@@ -207,7 +209,7 @@ Two more are marked in the requests, beside the rules they belong to: whose key 
 
 Four earlier points are closed, because the text is clear: X25519MLKEM768 and ML-KEM alone in TLS
 (2-5-2), classical CA signatures (5-1-7), PKCS#1 v1.5 signatures (2-4-1-7) and separate SSH MACs
-(4-5-4). Each is a finding with R5. When 5-1-7 and the rest start to apply is point 3.
+(4-5-4). Each is a finding with R20. When 5-1-7 and the rest start to apply is point 3.
 
 Annex E says RSA and DH keys are "greater than 3072" bits. The body says at least 3072
 (NCS2-2-4-1-3, NCS2-2-4-2-3), and the profile follows the body.

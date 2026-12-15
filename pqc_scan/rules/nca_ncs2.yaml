@@ -13,7 +13,7 @@
 # Four rules are findings of their own: a post-quantum algorithm with no accepted classical
 # partner (2-5-2), a CA signature that is not post-quantum (5-1-7), an RSA signature without PSS
 # (2-4-1-7) and a separate SSH MAC (4-5-4). The engine cannot raise a finding from a class yet, so
-# until request R5 is done a scan gives the class, the points and the band, and not the finding.
+# until request R20 is done a scan gives the class, the points and the band, and not the finding.
 #
 # Seven points can be read two ways. Each is marked once for checking, with both readings. Points
 # 1 to 3 are reported as a note and never as a breach. Points 4 to 7 follow one reading until the
@@ -25,7 +25,7 @@
 #   5  ML-KEM-512 and ML-DSA-44, kept for constrained systems (2-5-4 footnote 10)
 #   6  BrainpoolP384r1 certificate keys at the advanced level (5-1-5-1)
 #   7  the TLS finite-field groups, which come from RFC 7919 (3-6-2)
-# Two more are marked in docs/requests/nca.md, beside the rules they belong to: R7 and R9.
+# Two more are marked in docs/requests/nca-inbox.md, beside the rules they belong to: R7 and R9.
 
 profile:
   spec: "1"
@@ -62,7 +62,7 @@ profile:
 # NOT_PAIRED, NOT_PSS and SEPARATE_MAC each fall short of a clear rule, and a certificate signature
 # that is NOT_QUANTUM_SAFE does too (NCS2-5-1-7). They have no role, because the role
 # "not_accepted" does more than raise a finding: it ranks a post-quantum group below P-384, so a
-# host would be told to switch post-quantum off, and it moves the band. Request R5 asks for a
+# host would be told to switch post-quantum off, and it moves the band. Request R20 asks for a
 # finding by class.
 classifications:
   - name: "ACCEPTED"                  # listed by the standard, no open question
@@ -91,7 +91,7 @@ classifications:
 # NCS2-4-3 lists no TLS groups, and the SSH list in NCS2-4-5-3-1, the only place these pairs
 # appear, covers SSH only. So for TLS the text is clear: X25519MLKEM768 and SecP256r1MLKEM768 have
 # a classical half that is not accepted, and ML-KEM alone has none. They are NOT_PAIRED: band 4,
-# because they do protect traffic against a quantum computer, and a finding (R5).
+# because they do protect traffic against a quantum computer, and a finding (R20).
 # This is the basic level. NCS2-1-2 lets a basic target use basic or advanced items, so both
 # are listed together. Groups per level wait for Core, so an advanced target is judged by this
 # same table for now; the report says so (text.method_notes).
@@ -439,7 +439,7 @@ ssh:
   # ("encryption and MAC") lists only ciphers that protect integrity themselves. So no separate
   # MAC is on the list, HMAC-SHA2 included, although NCS2-3-3-1 accepts it in general. Offering one
   # falls short of NCS2-4-5-4. It weighs little, because a separate MAC is never used beside those
-  # ciphers, so it is SEPARATE_MAC and does not move the band (R5). MACs built on a hash that
+  # ciphers, so it is SEPARATE_MAC and does not move the band (R20). MACs built on a hash that
   # NCS2-2-3 does not accept, and UMAC, which is not in NCS2-3-3, are NOT_ACCEPTED.
   macs:
     "ACCEPTED":
@@ -839,7 +839,7 @@ controls:
   "ike_version_not_approved": "NCS2-3-5-3"
   "ipsec_no_integrity_without_aead": "NCS2-4-2-3"
   "hsts_absent": "NCS2-4-3-2-3"
-  # Findings by class. The engine raises them once request R5 is done.
+  # Findings by class. The engine raises them once request R20 is done.
   "key_exchange_not_paired": "NCS2-2-5-2, NCS2-2-4-3"
   "ca_signature_not_post_quantum": "NCS2-5-1-7"
   "ca_signature_not_pss": "NCS2-2-4-1-7, NCS2-3-8-2"
@@ -874,7 +874,7 @@ remediation:
       effort: "vendor"
       action: "Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it."
       why: "NCS2-4-5-3 lists this method by name, while NCS2-2-4-3 and NCS2-2-5-2 leave a part of it out. The standard can be read either way, so this is a note and not a breach."
-    # Also the advice for the finding key_exchange_not_paired (R5).
+    # Also the advice for the finding key_exchange_not_paired (R20).
     "pq_not_paired":
       priority: 3
       effort: "vendor"
@@ -1011,7 +1011,7 @@ remediation:
       effort: "config"
       action: "Send the full certificate chain, and confirm the clients trust the issuing CA."
       why: "Clients that cannot find the missing certificate fail validation."
-    # Findings by class, shown once request R5 is done.
+    # Findings by class, shown once request R20 is done.
     "ca_signature_not_post_quantum":
       priority: 4
       effort: "vendor"

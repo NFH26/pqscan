@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "pqc_scan" / "rules"
 TLS13 = {"tls_version": "TLSv1.3", "cipher_suite": "TLS_AES_256_GCM_SHA384"}
 TLS12 = {"tls_version": "TLSv1.2", "cipher_suite": "ECDHE-RSA-AES256-GCM-SHA384"}
-# Findings by class, asked for in docs/requests/nca.md R5. The profile has the classes, the sections
+# Findings by class, asked for in docs/requests/nca-inbox.md R20. The profile has the classes, the sections
 # and the advice; the engine cannot raise them yet.
 BY_CLASS = {
     "key_exchange_not_paired": "NCS2-2-5-2",
@@ -241,7 +241,7 @@ def test_band_5_does_not_say_ready(engine):
     assert "certificates are the remaining work" in advice.action.split(". ")[0]
 
 
-# --- Findings by class (R5) -----------------------------------------------------------------
+# --- Findings by class (R20) ----------------------------------------------------------------
 
 
 @pytest.mark.parametrize("key, section", BY_CLASS.items())
@@ -256,16 +256,16 @@ def test_every_finding_by_class_has_its_section_and_its_advice(engine, key, sect
     assert advice["effort"] == ("config" if key == "ssh_separate_mac_offered" else "vendor")
 
 
-WAITS_FOR_R5 = pytest.mark.xfail(reason="the engine has no finding by class yet: docs/requests/nca.md R5", strict=True)
+WAITS_FOR_R20 = pytest.mark.xfail(reason="the engine has no finding by class yet: docs/requests/nca-inbox.md R20", strict=True)
 
 
-@WAITS_FOR_R5
+@WAITS_FOR_R20
 @pytest.mark.parametrize("group", ["X25519MLKEM768", "SecP256r1MLKEM768", "MLKEM768", "MLKEM1024"])
 def test_a_group_that_is_not_an_accepted_hybrid_is_a_finding(engine, group):
     assert "key_exchange_not_paired" in _keys(_tls(engine, group))
 
 
-@WAITS_FOR_R5
+@WAITS_FOR_R20
 @pytest.mark.parametrize("sig_algo, sig_hash, expected", [
     ("ecdsa-with-SHA384", "sha384", {"ca_signature_not_post_quantum"}),
     ("RSASSA-PSS", "sha384", {"ca_signature_not_post_quantum"}),
@@ -280,7 +280,7 @@ def test_a_ca_signature_that_falls_short_is_a_finding(engine, sig_algo, sig_hash
     assert finding.readiness_band == 5
 
 
-@WAITS_FOR_R5
+@WAITS_FOR_R20
 def test_a_separate_ssh_mac_is_a_finding(engine):
     finding = _ssh(
         engine, "basic", ["ecdh-sha2-nistp384"], ["ecdsa-sha2-nistp384"], ["aes128-gcm@openssh.com"], ["hmac-sha2-256"],
@@ -325,7 +325,7 @@ def test_aes_128_is_for_the_basic_level(engine, suite, advanced):
 ])
 def test_certificate_signatures_by_level(engine, sig_algo, sig_hash, basic, advanced):
     """2-3, 2-4, 2-5 and 5-1-9. Only NOT_ACCEPTED raises `signature_not_approved`. The rest falls
-    short of 5-1-7, 2-4-1-7 or 2-5-2, which are findings of their own (R5)."""
+    short of 5-1-7, 2-4-1-7 or 2-5-2, which are findings of their own (R20)."""
     for level, expected in (("basic", basic), ("advanced", advanced)):
         assert engine.at(level).classify_signature(sig_algo) == expected, level
         hashes = engine.at(level).rules["hashes"]
