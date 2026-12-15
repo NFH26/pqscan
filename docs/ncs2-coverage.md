@@ -11,9 +11,8 @@ A clean result means the host **meets the NCS-2:2026 items this tool can observe
 statement about the whole standard.
 
 Section 4-3-5 of the standard is written `NCS2-4-3-5`. A footnote is cited by the section it
-belongs to. R3 to R16 are the requests in [requests/nca.md](requests/nca.md). R17 to R21, and the
-changes to earlier ones made since Core took that file over, are in
-[requests/nca-inbox.md](requests/nca-inbox.md) until Core moves them.
+belongs to. R3 to R21 are the requests in [requests/nca.md](requests/nca.md),
+where Core answers each one. 0.7.0 holds R3, R4, R5, R6 and R20; R7 to R19 and R21 are for 0.7.1.
 `pqc selftest --offline` checks that every section the profile cites exists and is on this page.
 
 **"A finding with R20"** below means: the profile already has the class, the points, the section and
@@ -29,13 +28,13 @@ does not mean that the host meets the section.
 | NCS2-1-2 | The two levels: basic (MODERATE) and advanced (ADVANCED) | Each target is judged at `basic` or `advanced`; a target that names none is judged at basic. A basic target may use advanced items |
 | NCS2-4-1, NCS2-4-1-1 | Protocols use only the algorithms of sections 2 and 3 | The key exchange, cipher, MAC, host key and certificate the endpoint shows |
 | NCS2-4-1-2, NCS2-2-5, NCS2-2-5-1 | Protocols are quantum-safe | The key exchange an ordinary client gets, and every post-quantum group the server accepts |
-| NCS2-2-5-2 | PQC in a hybrid with an accepted classical algorithm | The TLS group. X25519MLKEM768, SecP256r1MLKEM768 and ML-KEM alone fall short: band 4, and the finding `key_exchange_not_paired`. The same holds for ML-KEM alone in IKE. ML-DSA or SLH-DSA alone in a certificate signature falls short too: points today, and a finding with R20. For SSH methods see open point 1 |
+| NCS2-2-5-2 | PQC in a hybrid with an accepted classical algorithm | The TLS group. X25519MLKEM768, SecP256r1MLKEM768 and ML-KEM alone fall short: band 4, and a finding with R20. The same holds for ML-KEM alone in IKE, and for ML-DSA or SLH-DSA alone in a certificate signature. For SSH methods see open point 1 |
 
 ### Algorithms
 
 | Section | Requirement | How it is measured |
 |---|---|---|
-| NCS2-2-2, NCS2-2-2-1, NCS2-2-2-1-1, NCS2-2-2-1-2 | AES by key length | TLS cipher suite and SSH cipher. In IKE the engine can judge the key length since R5; the profile does not use it yet |
+| NCS2-2-2, NCS2-2-2-1, NCS2-2-2-1-1, NCS2-2-2-1-2 | AES by key length | TLS cipher suite, SSH cipher, and the key length of the IKE encryption transform the gateway chose |
 | NCS2-2-1-3, NCS2-2-1-3-1, NCS2-3-2-3 | ChaCha20 and ChaCha20-Poly1305 | TLS cipher suite, SSH cipher, IKE transform |
 | NCS2-2-3, NCS2-2-3-1, NCS2-2-3-1-1, NCS2-2-3-1-2, NCS2-2-3-2, NCS2-2-3-2-1, NCS2-2-3-2-2 | Accepted hash functions | Certificate signature hash, IKE PRF and integrity transform |
 | NCS2-2-4, NCS2-2-4-1, NCS2-2-4-1-1, NCS2-2-4-1-3 | RSA, at least 3072 bits | Key size of the server certificate |
@@ -46,7 +45,7 @@ does not mean that the host meets the section.
 | NCS2-2-5-4, NCS2-2-5-4-1 | ML-KEM | TLS group, SSH method, IKE group |
 | NCS2-2-5-6, NCS2-2-5-6-1, NCS2-2-5-6-2 | ML-DSA | Certificate signature and SSH host key. ML-DSA-44 is open point 5 |
 | NCS2-3-8-1 | ECDSA and EdDSA signatures | The signature algorithm of each certificate, and the SSH host key |
-| NCS2-3-8-1-1 | The curve of the key that signs | The SSH host key, and the server certificate's own key. The curve of the CA key that signed a certificate is not checked until R4 |
+| NCS2-3-8-1-1 | The curve of the key that signs | The SSH host key, and the key of every certificate the server sends: leaf, intermediate and root |
 | NCS2-3-1-1 | CTR mode | IKE transform, and SSH, where 4-5-4 does not list it |
 | NCS2-3-2-1, NCS2-3-2-1-3, NCS2-3-2-2, NCS2-3-2-2-2 | GCM and CCM, tag of at least 128 bits | IKE transform name. The 96-bit transforms are a note (open point 2) |
 | NCS2-3-3-1, NCS2-3-3-1-1, NCS2-3-3-1-2 | HMAC with an accepted hash | IKE PRF and integrity transform. In SSH, 4-5-4 decides |
@@ -60,7 +59,8 @@ does not mean that the host meets the section.
 | NCS2-4-3-2, NCS2-4-3-2-1 | Older TLS and SSL disabled | Found when the server offers nothing newer. A server that accepts TLS 1.3 and also TLS 1.0 is not caught yet (R14) |
 | NCS2-4-3-2-2 | Only accepted algorithms | The chosen suite, and with `--deep` every suite a TLS 1.2 server accepts. TLS 1.2 suites on a server that negotiates TLS 1.3 are not listed yet (R14). Groups that the server accepts but does not choose are not judged yet (R17) |
 | NCS2-4-3-2-3 | HSTS header | One HTTPS request, on a target with protocol `domain` |
-| NCS2-4-3-3, NCS2-4-3-4, NCS2-4-3-5, NCS2-4-3-6 | Accepted cipher suites by level | The cipher inside the suite (AES-128, AES-256, ChaCha20). The exact suite names are in R3 |
+| NCS2-4-3-3, NCS2-4-3-4, NCS2-4-3-5, NCS2-4-3-6, NCS2-3-1-2, NCS2-3-2-2-2 | Accepted cipher suites by level; CBC at basic only; CCM tag length | The suite the server picks, by its IANA name, against the list of the target's level. With `--deep`, every suite it accepts below TLS 1.3. A DHE, CCM_8 or SHA-1 suite is on no list |
+| NCS2-4-3-3 (footnote 24) | CBC only with encrypt-then-MAC | Where the server picks a CBC suite below TLS 1.3, one more connection asks for encrypt-then-MAC. No answer is "not observed" |
 
 ### Secure Shell
 
@@ -81,14 +81,21 @@ does not mean that the host meets the section.
 
 | Section | Requirement | How it is measured |
 |---|---|---|
-| NCS2-5-1, NCS2-5-1-4, NCS2-5-1-4-1 | End-user RSA key, at least 3072 bits | The server certificate. Intermediates are in R4 |
-| NCS2-5-1-5, NCS2-5-1-5-1 | End-user key on an accepted curve | The server certificate. Intermediates are in R4 |
+| NCS2-5-1, NCS2-5-1-4, NCS2-5-1-4-1 | Intermediate and end-user RSA key, at least 3072 bits | The server certificate and every intermediate the server sends |
+| NCS2-5-1-1, NCS2-5-1-1-1, NCS2-5-1-2, NCS2-5-1-2-1 | Root certificate: RSA 4096 or an accepted curve | A root the server sends. Servers rarely send it, and then the rule is "not observed", never a pass |
+| NCS2-5-2, NCS2-5-2-1, NCS2-5-2-2, NCS2-5-2-3, NCS2-5-2-4 | Certificate lifetime by role | Every certificate the server sends, by role and by the target's level. A role not sent is "not observed" |
+| NCS2-5-1-5, NCS2-5-1-5-1 | Intermediate and end-user key on an accepted curve | The server certificate and every intermediate the server sends |
 | NCS2-5-1-7 | CA signature made with PQC | The weakest signature in the chain the server sends. RSA and ECDSA fall short: points today, and a finding with R20. The band does not change |
 | NCS2-5-1-9 | Accepted hash functions | The signature hash of every certificate the server sends |
 | NCS2-6-2-2-3 | Trusted certificate authorities | Validation against the public trust store: untrusted root, self-signed, missing issuer |
-| NCS2-2-4-2-2, NCS2-2-5-4-2, NCS2-3-6-2-2 | Key exchange by level | The TLS group, the SSH methods and the IKE group, by the table of the target's level. At advanced there is no FFDH, P-384 only in TLS, and ML-KEM-768 (X25519MLKEM768 included) is post-quantum below the level: band 4 and the finding `key_exchange_below_level`, with the fix to move to ML-KEM-1024 |
+| NCS2-2-4-2-2, NCS2-2-5-4-2, NCS2-3-6-2-2 | Key exchange by level | The TLS group, the SSH methods and the IKE group, by the table of the target's level. At advanced there is no FFDH, P-384 only in TLS, and ML-KEM-768 (X25519MLKEM768 included) is post-quantum below the level: band 4, and a finding with R20, with the fix to move to ML-KEM-1024 |
 
-Email checks (SPF, DKIM, DMARC and MTA-STS) are off: NCS-2 does not cover them.
+PQScan checks that are not part of this standard, so no report shows them:
+
+- `domain.spf`, `domain.dkim`, `domain.dmarc` and `domain.mta_sts`: NCS-2 does not cover email.
+- `certificate.milestones`: the standard sets no transition date.
+- `tls.cipher_family` and `ipsec.encryption_family`: the standard accepts more than one family of
+  ciphers, so there is no single family to require.
 
 ## Not observable
 
@@ -147,32 +154,27 @@ A scan from the network cannot see these. They need a review of the system or it
 ## Waiting for an engine change
 
 The network shows these, and the engine cannot judge them yet. Each has a request with the rule
-written out. Until then a clean result says nothing about them. Most are planned for 0.7.0; a
-request says where one is not.
+written out. Until then a clean result says nothing about them.
 
-| Section | Requirement | What is missing |
-|---|---|---|
-| NCS2-2-5-2, NCS2-5-1-7, NCS2-2-4-1-7, NCS2-3-8-2, NCS2-4-5-4 | PQC in a hybrid, a post-quantum CA signature, PSS, no separate SSH MAC | R20. These are measured (see above). The key exchange finding works; for certificate signatures and SSH MACs the finding beside the host is missing |
-| NCS2-4-3-3, NCS2-4-3-4, NCS2-4-3-5, NCS2-4-3-6, NCS2-3-1-2, NCS2-3-2-2-2 | Exact cipher suites by level; CBC at basic only; CCM tag length | R3, `tls.cipher_suites` (N1). The encrypt-then-MAC condition on CBC (4-3-3 footnote 24) needs a separate look at the extension |
-| NCS2-5-1-1, NCS2-5-1-1-1, NCS2-5-1-2, NCS2-5-1-2-1 | Root certificate: RSA 4096 or an accepted curve | R4 (N2). Servers rarely send the root, and then the rule is "not observed", never a pass |
-| NCS2-5-1-3, NCS2-5-1-3-1 | Root certificate with PQC: an advanced algorithm, also for a basic target | R4 (N2). Seen in a root that is sent, and in the signature of a root on the certificate below it |
-| NCS2-3-8-1-1 | The curve of the CA key that signed a certificate | R4 (N2), from the key of the certificate above it |
-| NCS2-5-1-4-1, NCS2-5-1-5-1 | Intermediate certificates: size and curve | R4 (N2) |
-| NCS2-5-2, NCS2-5-2-1, NCS2-5-2-2, NCS2-5-2-3, NCS2-5-2-4 | Certificate validity by role | R4, `certificate.validity` (N2) |
-| NCS2-2-4-2-4 | Safe primes in FFDH | R14. The named groups have them; a prime the server makes itself is read for its size only |
-| NCS2-5-1-6, NCS2-5-1-6-1, NCS2-2-4-1-2, NCS2-2-4-1-6, NCS2-3-8-2-2 | Type of the certificate key; RSA exponent | R6. RSA at advanced is an exception for certificates that meet 5-1 (4-3-4 footnote 25) |
-| NCS2-5-1-10 | Key strength matches hash strength | R7. The section does not say whose key, and gives no table; both readings are in the request |
-| NCS2-2-4-1-7 | PSS in the server's own handshake signature | R8 |
-| NCS2-4-4, NCS2-4-4-1 | DNSSEC zone signing | R9 (N3) |
-| NCS2-4-1-1, NCS2-2-3 | The hash in DNSSEC DS and NSEC3 records | R9. The standard does not name these records, so this rests on 4-1-1 alone; both readings are in the request |
-| NCS2-2-2-2, NCS2-2-2-2-1, NCS2-2-2-2-2 | Camellia | R12. Used in IPsec only, and the probe neither offers nor names it |
-| NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-4 | CMAC in IKE: key length and tag | R12. The profile accepts `PRF_AES128_CMAC` at basic and does not accept `AUTH_AES_CMAC_96`, whose tag is 96 bits. The engine does not name either yet |
-| NCS2-2-5-7, NCS2-2-5-7-1, NCS2-2-5-7-2 | SLH-DSA certificate signatures | R13. The profile has the rule, but the engine does not name the algorithm |
-| NCS2-2-5-2, NCS2-5-1-7 | Certificate signatures that are a hybrid, such as ML-DSA-87 with ECDSA P-384 | R13. The only signatures that can meet both sections. Until the engine names them they are marked for review |
+| Section | Requirement | What is missing | Release |
+|---|---|---|---|
+| NCS2-2-5-2, NCS2-5-1-7, NCS2-2-4-1-7, NCS2-3-8-2, NCS2-4-5-4, NCS2-2-5-4-2 | PQC in a hybrid, a post-quantum CA signature, PSS, no separate SSH MAC, ML-KEM-768 at advanced | R20. These are measured (see above) and charged in the score. The finding beside the host is missing | 0.7.0 |
+| NCS2-5-1-6, NCS2-5-1-6-1, NCS2-2-4-1-2, NCS2-2-4-1-6, NCS2-3-8-2-2 | Type of the certificate key; RSA exponent | R6. RSA at advanced is an exception for certificates that meet 5-1 (4-3-4 footnote 25) | 0.7.0 |
+| NCS2-5-1-3, NCS2-5-1-3-1 | Root certificate with PQC: an advanced algorithm, also for a basic target | R4, change of 2026-12-15, built with R6. An SLH-DSA root is "not observed" until R13 | 0.7.0 |
+| NCS2-2-4-2-4 | Safe primes in FFDH | R14. The named groups have them; a prime the server makes itself is read for its size only | 0.7.1 |
+| NCS2-5-1-10 | Key strength matches hash strength | R7. The section does not say whose key, and gives no table; both readings are in the request | 0.7.1 |
+| NCS2-2-4-1-7 | PSS in the server's own handshake signature | R8, for TLS 1.2 | 0.7.1 |
+| NCS2-4-4, NCS2-4-4-1 | DNSSEC zone signing | R9 (N3) | 0.7.1 |
+| NCS2-4-1-1, NCS2-2-3 | The hash in DNSSEC DS and NSEC3 records | R9. The standard does not name these records, so this rests on 4-1-1 alone; both readings are in the request | 0.7.1 |
+| NCS2-2-2-2, NCS2-2-2-2-1, NCS2-2-2-2-2 | Camellia | R12. Used in IPsec only, and the probe neither offers nor names it | 0.7.1 |
+| NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-4 | CMAC in IKE: key length and tag | R12. The profile accepts `PRF_AES128_CMAC` at basic and does not accept `AUTH_AES_CMAC_96`, whose tag is 96 bits. The engine does not name either yet | 0.7.1 |
+| NCS2-2-5-7, NCS2-2-5-7-1, NCS2-2-5-7-2 | SLH-DSA certificate signatures | R13. The profile has the rule, but the engine does not name the algorithm | 0.7.1 |
+| NCS2-2-5-2, NCS2-5-1-7 | Certificate signatures that are a hybrid, such as ML-DSA-87 with ECDSA P-384 | R13. The only signatures that can meet both sections. Until the engine names them they are marked for review | 0.7.1 |
+| NCS2-4-3-2-1, NCS2-4-3-2-2 | Old TLS versions and TLS 1.2 suites behind TLS 1.3 | R14. A server that also speaks TLS 1.3 is not asked about them | 0.7.1 |
 
 ## Observable, but not checked
 
-The first three are asked for in a request, for version 0.7.1 or later.
+The first three are asked for in a request, for version 0.7.1.
 
 | Section | Requirement | Status |
 |---|---|---|

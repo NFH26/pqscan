@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "pqc_scan" / "rules"
 TLS13 = {"tls_version": "TLSv1.3", "cipher_suite": "TLS_AES_256_GCM_SHA384"}
 TLS12 = {"tls_version": "TLSv1.2", "cipher_suite": "ECDHE-RSA-AES256-GCM-SHA384"}
-# Findings by class, asked for in docs/requests/nca-inbox.md R20. The profile has the classes, the sections
+# Findings by class, asked for in docs/requests/nca.md R20. The profile has the classes, the sections
 # and the advice; the engine cannot raise them yet.
 BY_CLASS = {
     "key_exchange_not_paired": "NCS2-2-5-2",
@@ -67,7 +67,11 @@ def _tls(engine: RuleEngine, group: str, level: str = "basic", accepts: str | No
 
 
 def _keys(finding: HostFinding) -> set[str]:
-    return {re.split(r"[\s:(]", item, maxsplit=1)[0] for item in finding.rule_findings}
+    """The findings of a host, without the "not observed" notes (a role the server did not
+    send, an encrypt-then-MAC question with no answer)."""
+    return {
+        re.split(r"[\s:(]", item, maxsplit=1)[0] for item in finding.rule_findings if "(not observed" not in item
+    }
 
 
 # --- The files ------------------------------------------------------------------------------
@@ -109,11 +113,18 @@ def test_no_file_claims_compliance():
         assert "complian" not in path.read_text(encoding="utf-8").lower(), path.name
 
 
-def test_the_standard_sets_no_date_and_no_email_rule(engine):
+def test_every_check_is_on_or_not_part_of_the_standard(engine):
+    """No check is "off": every rule of NCS-2 a check can see is assessed, and the rest are not
+    part of the standard (named on the coverage page). The standard sets no date and does not
+    cover email."""
     assert engine.milestones == []
-    off = engine.checks_off()
-    for check in ("certificate.milestones", "domain.spf", "domain.dmarc", "domain.dkim", "domain.mta_sts"):
-        assert check in off
+    assert engine.checks_off() == []
+    assert sorted(engine.checks_not_in_standard()) == [
+        "certificate.milestones", "domain.dkim", "domain.dmarc", "domain.mta_sts", "domain.spf",
+        "ipsec.encryption_family", "tls.cipher_family",
+    ]
+    for check in ("tls.cipher_suites", "tls.encrypt_then_mac", "certificate.validity"):
+        assert engine.rules["checks"][check] == "on"
 
 
 def test_the_self_test_contacts_no_new_host():
@@ -146,7 +157,7 @@ def test_readiness_and_band_of_a_tls_group(engine, group, state, band):
     assert ("key_exchange_not_approved" in _keys(finding)) == (band == 1)
 
 
-@pytest.mark.parametrize("group, level, finding_key", [
+TLS_KEY_EXCHANGE_FINDINGS = [
     ("X25519MLKEM768", "basic", "key_exchange_not_paired"),
     ("SecP256r1MLKEM768", "basic", "key_exchange_not_paired"),
     ("MLKEM768", "basic", "key_exchange_not_paired"),
@@ -155,13 +166,28 @@ def test_readiness_and_band_of_a_tls_group(engine, group, state, band):
     ("X25519MLKEM768", "advanced", "key_exchange_below_level"),   # 2-5-4-2, Nayef 2026-12-15
     ("SecP256r1MLKEM768", "advanced", "key_exchange_below_level"),
     ("MLKEM768", "advanced", "key_exchange_below_level"),
-])
-def test_post_quantum_that_falls_short_stays_in_band_4_with_a_finding(engine, group, level, finding_key):
+]
+
+
+@pytest.mark.parametrize("group, level, finding_key", TLS_KEY_EXCHANGE_FINDINGS)
+def test_post_quantum_that_falls_short_stays_in_band_4(engine, group, level, finding_key):
     """2-5-2 and 2-5-4-2: it falls short, and it still protects against a quantum computer."""
     finding = _tls(engine, group, level)
     assert finding.readiness_band == 4
     assert "key_exchange_not_approved" not in _keys(finding)
-    assert finding_key in _keys(finding)
+
+
+# Core's answers to R5 and R20: a key exchange finding comes from `class_findings` (R20), not
+# from `finding:` on a readiness state.
+WAITS_FOR_CLASS_FINDINGS = pytest.mark.xfail(
+    reason="key exchange findings come from class_findings: docs/requests/nca.md R20", strict=True,
+)
+
+
+@WAITS_FOR_CLASS_FINDINGS
+@pytest.mark.parametrize("group, level, finding_key", TLS_KEY_EXCHANGE_FINDINGS)
+def test_post_quantum_that_falls_short_is_a_finding(engine, group, level, finding_key):
+    assert finding_key in _keys(_tls(engine, group, level))
 
 
 @pytest.mark.parametrize("group, state, band", [
@@ -220,11 +246,18 @@ def _ssh_offering(*methods: str):
     ("ECP_384", "advanced", "classical_only", 1, None),
 ])
 def test_ike_groups_by_level(engine, monkeypatch, group, level, state, band, finding_key):
-    """2-5-2 and 2-5-4-2 in IKE. A finding from a state works for IKE since Core's R5."""
+    """2-5-2 and 2-5-4-2 in IKE."""
     finding = _probed(monkeypatch, engine, "ipsec", _ike_choosing(group), level)
     assert (finding.pq_readiness, finding.readiness_band) == (state, band)
-    if finding_key:
-        assert finding_key in _keys(finding)
+
+
+@WAITS_FOR_CLASS_FINDINGS
+@pytest.mark.parametrize("group, level, finding_key", [
+    ("ML_KEM_768", "basic", "key_exchange_not_paired"),
+    ("ML_KEM_768", "advanced", "key_exchange_below_level"),
+])
+def test_an_ike_group_that_falls_short_is_a_finding(engine, monkeypatch, group, level, finding_key):
+    assert finding_key in _keys(_probed(monkeypatch, engine, "ipsec", _ike_choosing(group), level))
 
 
 @pytest.mark.parametrize("methods, level, state, band, finding_key", [
@@ -237,8 +270,12 @@ def test_ssh_key_exchange_by_level(engine, monkeypatch, methods, level, state, b
     finding; at advanced, ML-KEM-768 is below the level."""
     finding = _probed(monkeypatch, engine, "ssh", _ssh_offering(*methods), level)
     assert (finding.pq_readiness, finding.readiness_band) == (state, band)
-    if finding_key:
-        assert finding_key in _keys(finding)
+
+
+@WAITS_FOR_CLASS_FINDINGS
+def test_ml_kem_768_in_ssh_at_advanced_is_a_finding(engine, monkeypatch):
+    finding = _probed(monkeypatch, engine, "ssh", _ssh_offering("mlkem768x25519-sha256", "ecdh-sha2-nistp521"), "advanced")
+    assert "key_exchange_below_level" in _keys(finding)
 
 
 def test_a_host_is_never_told_that_p_384_is_better_than_its_post_quantum_group(engine):
@@ -252,7 +289,7 @@ def test_a_certificate_problem_does_not_make_post_quantum_dated(engine):
         "pub_key_algo": "ECDSA", "pub_key_size": 256, "pub_key_curve": "secp256r1",
         "sig_algo": "ecdsa-with-SHA384", "sig_hash": "sha384",
     })
-    assert _keys(finding) == {"classification_curve_violation", "key_exchange_not_paired"}
+    assert _keys(finding) == {"classification_curve_violation"}
     assert finding.readiness_band == 4
 
 
@@ -260,7 +297,7 @@ def test_a_certificate_problem_does_not_make_post_quantum_dated(engine):
 def test_tls_1_2_is_accepted_for_legacy_systems(engine, suite):
     """4-3-1: the version alone does not lower the band."""
     finding = _tls(engine, "secp384r1", tls_version="TLSv1.2", cipher_suite=suite)
-    assert finding.rule_findings == []
+    assert _keys(finding) == set()
     assert finding.readiness_band == 2
 
 
@@ -270,17 +307,21 @@ def test_tls_1_1_is_not_accepted(engine):
     assert finding.readiness_band == 1
 
 
-@pytest.mark.parametrize("bits, band", [(2048, 1), (3071, 1), (3072, 2), (4096, 2)])
-def test_a_measured_dh_prime_needs_3072_bits(engine, bits, band):
+@pytest.mark.parametrize("bits, too_small", [(2048, True), (3071, True), (3072, False), (4096, False)])
+def test_a_measured_dh_prime_needs_3072_bits(engine, bits, too_small):
+    """2-4-2-3. No DHE suite is in 4-3-3 or 4-3-4, so the suite is a finding at any size."""
     finding = _tls(engine, f"dhe-{bits}", tls_version="TLSv1.2", cipher_suite="DHE-RSA-AES256-GCM-SHA384")
-    assert finding.readiness_band == band
+    assert ("key_exchange_not_approved" in _keys(finding)) == too_small
+    assert "cipher_suite_not_accepted" in _keys(finding)
+    assert finding.readiness_band == 1
 
 
 def test_static_rsa_key_transport_is_dated(engine):
     used = _tls(engine, "rsa_kx", tls_version="TLSv1.2", cipher_suite="AES256-GCM-SHA384")
     assert {"no_forward_secrecy", "key_exchange_not_approved"} <= _keys(used)
     accepted = _tls(engine, "secp384r1", **TLS12, accepted_cipher_suites=["TLS_RSA_WITH_AES_128_GCM_SHA256"])
-    assert _keys(accepted) == {"static_rsa_key_transport_accepted"}
+    assert "static_rsa_key_transport_accepted" in _keys(accepted)
+    assert _keys(accepted) <= {"static_rsa_key_transport_accepted", "unapproved_cipher_accepted"}
     assert used.readiness_band == accepted.readiness_band == 1
 
 
@@ -342,7 +383,7 @@ def test_every_finding_by_class_has_its_section_and_its_advice(engine, key, sect
 
 # Key exchange works through a readiness state since Core's R5. Certificate signatures and SSH
 # MACs are not key exchange, so they still wait.
-WAITS_FOR_R20 = pytest.mark.xfail(reason="the engine has no finding by class yet: docs/requests/nca-inbox.md R20", strict=True)
+WAITS_FOR_R20 = pytest.mark.xfail(reason="the engine has no finding by class yet: docs/requests/nca.md R20", strict=True)
 
 
 @WAITS_FOR_R20
@@ -373,14 +414,51 @@ def test_a_separate_ssh_mac_is_a_finding(engine):
 
 
 @pytest.mark.parametrize("suite, advanced", [
-    ("TLS_AES_128_GCM_SHA256", ["symmetric_not_accepted (NCS2-4-3-4, NCS2-4-3-6)"]),
-    ("TLS_AES_256_GCM_SHA384", []),
-    ("TLS_CHACHA20_POLY1305_SHA256", []),
+    ("TLS_AES_128_GCM_SHA256", {"symmetric_not_accepted", "cipher_suite_not_accepted"}),
+    ("TLS_AES_256_GCM_SHA384", set()),
+    ("TLS_CHACHA20_POLY1305_SHA256", set()),
 ])
 def test_aes_128_is_for_the_basic_level(engine, suite, advanced):
     """4-3-5 and 4-3-6."""
     assert _tls(engine, "SecP384r1MLKEM1024", cipher_suite=suite).rule_findings == []
-    assert _tls(engine, "SecP384r1MLKEM1024", "advanced", cipher_suite=suite).rule_findings == advanced
+    assert _keys(_tls(engine, "SecP384r1MLKEM1024", "advanced", cipher_suite=suite)) == advanced
+
+
+@pytest.mark.parametrize("suite, basic, advanced", [
+    ("ECDHE-RSA-AES128-GCM-SHA256", True, False),
+    ("ECDHE-RSA-AES256-GCM-SHA384", True, True),
+    ("ECDHE-ECDSA-CHACHA20-POLY1305", True, True),
+    ("ECDHE-RSA-AES128-SHA256", True, False),
+    ("ECDHE-RSA-AES128-SHA", False, False),          # SHA-1 MAC
+    ("ECDHE-ECDSA-AES128-CCM8", False, False),       # 64-bit tag
+    ("DHE-RSA-AES256-GCM-SHA384", False, False),     # no DHE suite in 4-3-3 or 4-3-4
+])
+def test_tls_1_2_suites_by_name_and_level(engine, suite, basic, advanced):
+    """R3: the exact suites of 4-3-3 (basic) and 4-3-4 (advanced)."""
+    for level, accepted in (("basic", basic), ("advanced", advanced)):
+        finding = _tls(engine, "secp384r1", level, tls_version="TLSv1.2", cipher_suite=suite)
+        assert ("cipher_suite_not_accepted" in _keys(finding)) == (not accepted), level
+
+
+def _chain(engine: RuleEngine, level: str, *certificates: dict) -> HostFinding:
+    """A TLS endpoint with SecP384r1MLKEM1024 and the chain given, leaf first."""
+    known, prints = {}, []
+    for i, cert in enumerate(certificates):
+        fingerprint = f"{i:064x}"
+        fields = {"subject_cn": f"c{i}", "issuer": f"CN=c{i + 1}", "pub_key_algo": "RSA", "pub_key_size": 4096,
+                  "sig_algo": "sha384WithRSAEncryption", "sig_hash": "sha384", **cert}
+        known[fingerprint] = CertificateData(
+            fingerprint_sha256=fingerprint, usages=[], sig_classification=engine.classify_signature(fields["sig_algo"]), **fields,
+        )
+        prints.append(fingerprint)
+    finding = HostFinding(target=Target(hostname="x.example", port=443, classification=level), service="tls",
+                          negotiated_group="SecP384r1MLKEM1024", pq_status="supported", **TLS13)
+    finding.certificate_fingerprints = prints
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, known, engine)
+    scorer.list_validation_failures(finding)
+    scorer.assign_readiness_band(finding)
+    return finding
 
 
 @pytest.mark.parametrize("sig_algo, sig_hash, basic, advanced", [
@@ -451,6 +529,28 @@ def test_the_key_of_the_server_certificate(engine, algorithm, bits, curve, expec
             "sig_algo": "ecdsa-with-SHA384", "sig_hash": "sha384",
         })
         assert _keys(finding) == expected
+
+
+def test_a_leaf_alone_leaves_the_other_roles_not_observed(engine):
+    finding = _tls(engine, "SecP384r1MLKEM1024", certificate={
+        "pub_key_algo": "ECDSA", "pub_key_size": 384, "pub_key_curve": "secp384r1",
+        "sig_algo": "ecdsa-with-SHA384", "sig_hash": "sha384",
+    })
+    notes = [item for item in finding.rule_findings if "(not observed" in item]
+    assert any(item.startswith("certificate_root") for item in notes)
+    assert finding.readiness_band == 5
+
+
+@pytest.mark.parametrize("days, level, too_long", [
+    (731, "basic", False), (732, "basic", True), (366, "advanced", False), (398, "advanced", True),
+])
+def test_the_lifetime_of_a_server_certificate(engine, days, level, too_long):
+    """5-2-3 and 5-2-4: 2 years at basic, 1 at advanced, counted as calendar years."""
+    from datetime import UTC, datetime, timedelta
+
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    finding = _chain(engine, level, {"not_before": start, "not_after": start + timedelta(days=days)})
+    assert ("certificate_validity_too_long" in _keys(finding)) == too_long
 
 
 @pytest.mark.parametrize("algorithm, expected", [
@@ -562,9 +662,12 @@ def test_an_ssh_certificate_name_takes_the_class_of_its_key(engine, name, basic,
 
 
 @pytest.mark.parametrize("category, name, basic, advanced", [
-    ("encryption", "ENCR_AES_GCM_16", "ACCEPTED", "ACCEPTED"),
-    ("encryption", "ENCR_AES_CTR", "ACCEPTED", "ACCEPTED"),
-    ("encryption", "ENCR_AES_GCM_12", "OPEN_READING", "OPEN_READING"),
+    ("encryption", "ENCR_AES_GCM_16_256", "ACCEPTED", "ACCEPTED"),
+    ("encryption", "ENCR_AES_GCM_16_128", "ACCEPTED", "NOT_ACCEPTED"),   # 2-2-2-1-1
+    ("encryption", "ENCR_AES_GCM_16", "ACCEPTED", "REVIEW"),             # the length was not read
+    ("encryption", "ENCR_AES_CTR_256", "ACCEPTED", "ACCEPTED"),
+    ("encryption", "ENCR_AES_GCM_12_256", "OPEN_READING", "OPEN_READING"),
+    ("encryption", "ENCR_CHACHA20_POLY1305", "ACCEPTED", "ACCEPTED"),
     ("encryption", "ENCR_AES_GCM_8", "NOT_ACCEPTED", "NOT_ACCEPTED"),
     ("encryption", "ENCR_AES_CBC", "NOT_ACCEPTED", "NOT_ACCEPTED"),
     ("integrity", "AUTH_HMAC_SHA2_256_128", "ACCEPTED", "NOT_ACCEPTED"),
@@ -584,8 +687,8 @@ def test_an_ssh_certificate_name_takes_the_class_of_its_key(engine, name, basic,
     ("dh_groups", "MODP_2048", "NOT_ACCEPTED", "NOT_ACCEPTED"),
 ])
 def test_ipsec_transforms_by_level(engine, category, name, basic, advanced):
-    """4-2-1 to 4-2-4, with sections 2-3 to 2-5 and 3-3-2 for the PRF and the group. Groups are
-    not judged by level yet (R5)."""
+    """4-2-1 to 4-2-4, with sections 2-2 to 2-5 and 3-3-2 for the key length, the PRF and the
+    group."""
     assert engine.at("basic").classify_ipsec(category, name) == basic
     assert engine.at("advanced").classify_ipsec(category, name) == advanced
 

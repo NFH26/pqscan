@@ -35,6 +35,8 @@ confidentiality:
   protocol:
     "tls_version_not_approved": 20          # NCS2-4-3-2-1
     "symmetric_not_accepted": 40            # NCS2-4-3-3 to NCS2-4-3-6
+    "cipher_suite_not_accepted": 40         # NCS2-4-3-3 to NCS2-4-3-6
+    "cbc_without_encrypt_then_mac": 40      # NCS2-4-3-3 footnote 24
     "no_encryption": 100                    # reaches the cap alone
     "unapproved_cipher_accepted": 35        # NCS2-4-3-2-2
     "no_forward_secrecy": 40                # NCS2-3-6-3-2
@@ -79,6 +81,7 @@ authentication:
     below_minimum: 40                       # NCS2-5-1-4-1
     below_preferred: 5                      # not used: the standard states no preference
   classification_curve_violation: 30        # NCS2-5-1-5-1
+  certificate_validity_too_long: 20         # NCS2-5-2
   informational_note_cap: 10
   unapproved_algorithm_offered: 15
   unapproved_algorithm_cap: 45
@@ -137,6 +140,8 @@ readiness_band:
       blocked_by_findings:
         - "tls_version_not_approved"            # NCS2-4-3-2-1
         - "symmetric_not_accepted"              # NCS2-4-3-3 to NCS2-4-3-6
+        - "cipher_suite_not_accepted"           # NCS2-4-3-3 to NCS2-4-3-6
+        - "cbc_without_encrypt_then_mac"        # NCS2-4-3-3 footnote 24
         - "no_forward_secrecy"                  # NCS2-3-6-3-2
         - "static_rsa_key_transport_accepted"   # NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7
         - "unapproved_cipher_accepted"          # NCS2-4-3-2-2

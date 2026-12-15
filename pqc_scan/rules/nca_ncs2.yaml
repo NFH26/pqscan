@@ -25,7 +25,7 @@
 #   5  ML-KEM-512 and ML-DSA-44, kept for constrained systems (2-5-4 footnote 10)
 #   6  BrainpoolP384r1 certificate keys at the advanced level (5-1-5-1)
 #   7  the TLS finite-field groups, which come from RFC 7919 (3-6-2)
-# Two more are marked in docs/requests/nca-inbox.md, beside the rules they belong to: R7 and R9.
+# Two more are marked in docs/requests/nca.md, beside the rules they belong to: R7 and R9.
 
 profile:
   spec: "1"
@@ -160,7 +160,6 @@ pq_readiness:
   - name: "pq_not_paired"
     post_quantum: true
     from: ["NOT_PAIRED"]
-    finding: "key_exchange_not_paired"          # NCS2-2-5-2
     label: "Post-quantum (not an accepted hybrid)"
     short: "PQ (finding)"
     tone: "warning"
@@ -169,7 +168,6 @@ pq_readiness:
   - name: "pq_below_level"
     post_quantum: true
     from: ["BELOW_LEVEL"]
-    finding: "key_exchange_below_level"         # NCS2-2-5-4-2
     label: "Post-quantum, below this level"
     short: "PQ (level)"
     tone: "warning"
@@ -214,6 +212,8 @@ public_key_algorithms:
 key_sizes:
   "RSA":
     minimum_bits: 3072                      # NCS2-2-4-1-3, NCS2-5-1-4-1
+    by_role:
+      "root": {minimum_bits: 4096}          # NCS2-5-1-1-1
   "DH":
     minimum_bits: 3072                      # NCS2-2-4-2-3, NCS2-3-6-2-1
 
@@ -222,9 +222,19 @@ key_sizes:
 # both. Reading two: NCS2-2-4-3-1 makes it basic only. Reading one is followed. P-384 has a second
 # ground: NCS2-2-4-3-1 footnote 8 allows it at advanced where no advanced curve is possible, such
 # as in TLS. That footnote does not cover BrainpoolP384r1.
+# Lifetimes (NCS2-5-2) are whole years. max_days is the most days that many calendar years can
+# hold, so a certificate issued for exactly 2 years never fails because of a leap day. A role the
+# server did not send is "not observed", never a pass.
 certificates:
-  "leaf":                                   # NCS2-5-1-5-1
-    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]
+  "leaf":
+    max_days: 731                           # 2 years, NCS2-5-2-3
+    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # NCS2-5-1-5-1
+  "intermediate":
+    max_days: 1827                          # 5 years, NCS2-5-2-2
+    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # NCS2-5-1-5-1
+  "root":
+    max_days: 7305                          # 20 years, NCS2-5-2-1
+    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # NCS2-5-1-2-1
 
 # ---------------------------------------------------------------------------
 # Hashing
@@ -307,10 +317,29 @@ tls:
   # NCS2-4-3-1: TLS 1.3 is recommended and TLS 1.2 is accepted for legacy systems.
   # NCS2-4-3-2-1: older TLS and SSL versions are disabled.
   approved_versions: ["TLSv1.3", "TLSv1.2"]
-  # The exact suites are listed in NCS2-4-3-3 to NCS2-4-3-6. The engine cannot compare suite
-  # names yet, so this table judges the cipher inside the suite only. It does not see a CBC
-  # suite with SHA-1, a CCM_8 suite or a DHE suite, none of which is in those lists, nor
-  # whether a CBC suite runs with encrypt-then-MAC (NCS2-4-3-3 footnote 24).
+  # The exact suites of NCS2-4-3-3 to NCS2-4-3-6, by IANA name, checked against the IANA TLS
+  # registry on 2026-12-15. NCS2-1-2 lets a basic target use advanced items, so this list holds
+  # both. A CBC suite needs encrypt-then-MAC (NCS2-4-3-3 footnote 24), checked by
+  # tls.encrypt_then_mac. A DHE, CCM_8 or SHA-1 suite is on no list.
+  cipher_suites:
+    "TLSv1.2":
+      - "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256"         # NCS2-4-3-3
+      - "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384"         # NCS2-4-3-3
+      - "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"         # NCS2-4-3-3
+      - "TLS_ECDHE_ECDSA_WITH_AES_128_CCM"                # NCS2-4-3-3
+      - "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"           # NCS2-4-3-3
+      - "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384"           # NCS2-4-3-3
+      - "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"           # NCS2-4-3-3
+      - "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"         # NCS2-4-3-4
+      - "TLS_ECDHE_ECDSA_WITH_AES_256_CCM"                # NCS2-4-3-4
+      - "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"   # NCS2-4-3-4
+      - "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"           # NCS2-4-3-4
+      - "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"     # NCS2-4-3-4
+    "TLSv1.3":
+      - "TLS_AES_128_GCM_SHA256"                          # NCS2-4-3-5
+      - "TLS_AES_256_GCM_SHA384"                          # NCS2-4-3-6
+      - "TLS_CHACHA20_POLY1305_SHA256"                    # NCS2-4-3-6
+  # The cipher inside the suite, for the reader and for SSH-style reports.
   symmetric:
     "ACCEPTED":
       - "aes128"                            # NCS2-4-3-3, NCS2-4-3-5
@@ -507,6 +536,23 @@ ipsec:
       - "ENCR_CHACHA20_POLY1305"            # NCS2-4-2-4, written there AEAD_CHACHA20_POLY1305
       - "ENCR_AES_CTR"                      # NCS2-4-2-3, with a MAC
       - "ENCR_CAMELLIA_CTR"                 # NCS2-4-2-3, with a MAC
+      # The same with the key length the gateway chose, looked up first: 128 or 192 bits at
+      # basic (NCS2-2-2-1-1, NCS2-2-2-2-1), 256 at both levels (NCS2-2-2-1-2, NCS2-2-2-2-2).
+      - "ENCR_AES_GCM_16_128"
+      - "ENCR_AES_GCM_16_192"
+      - "ENCR_AES_GCM_16_256"
+      - "ENCR_AES_CCM_16_128"
+      - "ENCR_AES_CCM_16_192"
+      - "ENCR_AES_CCM_16_256"
+      - "ENCR_CAMELLIA_CCM_16_128"
+      - "ENCR_CAMELLIA_CCM_16_192"
+      - "ENCR_CAMELLIA_CCM_16_256"
+      - "ENCR_AES_CTR_128"
+      - "ENCR_AES_CTR_192"
+      - "ENCR_AES_CTR_256"
+      - "ENCR_CAMELLIA_CTR_128"
+      - "ENCR_CAMELLIA_CTR_192"
+      - "ENCR_CAMELLIA_CTR_256"
     # verify: open point 2. NCS2-4-2-4 lists the _12 transforms, whose tag is 96 bits, while
     # NCS2-3-2-1-3 and NCS2-3-2-2-2 ask for a tag of at least 128 bits. Reading one: the _12
     # transforms fall short. Reading two: the IPsec list is the specific rule and accepts them.
@@ -514,6 +560,15 @@ ipsec:
       - "ENCR_AES_GCM_12"
       - "ENCR_AES_CCM_12"
       - "ENCR_CAMELLIA_CCM_12"
+      - "ENCR_AES_GCM_12_128"
+      - "ENCR_AES_GCM_12_192"
+      - "ENCR_AES_GCM_12_256"
+      - "ENCR_AES_CCM_12_128"
+      - "ENCR_AES_CCM_12_192"
+      - "ENCR_AES_CCM_12_256"
+      - "ENCR_CAMELLIA_CCM_12_128"
+      - "ENCR_CAMELLIA_CCM_12_192"
+      - "ENCR_CAMELLIA_CCM_12_256"
     "REVIEW": []
     "NOT_ACCEPTED":                         # not in NCS2-4-2-3 or NCS2-4-2-4
       - "ENCR_AES_CBC"
@@ -605,8 +660,8 @@ ipsec:
 # Key exchange is judged by level too (TLS, SSH, IKE). At advanced the standard has no FFDH
 # (NCS2-2-4-2-2), ML-KEM-1024 only (NCS2-2-5-4-2), and P-384 only where no advanced curve is
 # possible, as in TLS (NCS2-2-4-3-1 footnote 8). ML-KEM-768 is BELOW_LEVEL: post-quantum, band 4,
-# and a finding whose fix is ML-KEM-1024 (Nayef, 2026-12-15). Not here yet: AES key length in IKE
-# and the key type of the certificate (R6).
+# and a finding whose fix is ML-KEM-1024 (Nayef, 2026-12-15; the finding waits for R20). Not here
+# yet: the key type of the certificate (R6).
 levels:
   "advanced":
     # verify: open point 4. NCS2-2-3-1-2 footnote 4 allows SHA-384 and SHA3-384 where one of the
@@ -700,6 +755,16 @@ levels:
         - "anon_dh"
 
     tls:
+      cipher_suites:
+        "TLSv1.2":                          # NCS2-4-3-4
+          - "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+          - "TLS_ECDHE_ECDSA_WITH_AES_256_CCM"
+          - "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+          - "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+          - "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        "TLSv1.3":                          # NCS2-4-3-6
+          - "TLS_AES_256_GCM_SHA384"
+          - "TLS_CHACHA20_POLY1305_SHA256"
       symmetric:                            # NCS2-4-3-4, NCS2-4-3-6
         "ACCEPTED": ["aes256", "chacha20"]
         "NOT_ACCEPTED": ["aes128", "3des", "rc4", "null", "des", "export", "rc2", "idea", "seed", "aria", "camellia"]
@@ -831,6 +896,55 @@ levels:
           - "none"
 
     ipsec:
+      # NCS2-2-2-1-2 and NCS2-2-2-2-2: a 256-bit key at advanced. The transform is looked up with
+      # the key length the gateway chose; a bare name means the length was not read, so REVIEW.
+      encryption:
+        "ACCEPTED":
+          - "ENCR_CHACHA20_POLY1305"        # NCS2-4-2-4
+          - "ENCR_AES_GCM_16_256"
+          - "ENCR_AES_CCM_16_256"
+          - "ENCR_CAMELLIA_CCM_16_256"
+          - "ENCR_AES_CTR_256"
+          - "ENCR_CAMELLIA_CTR_256"
+        "OPEN_READING":                     # open point 2
+          - "ENCR_AES_GCM_12_256"
+          - "ENCR_AES_CCM_12_256"
+          - "ENCR_CAMELLIA_CCM_12_256"
+        "REVIEW":
+          - "ENCR_AES_GCM_16"
+          - "ENCR_AES_CCM_16"
+          - "ENCR_CAMELLIA_CCM_16"
+          - "ENCR_AES_CTR"
+          - "ENCR_CAMELLIA_CTR"
+          - "ENCR_AES_GCM_12"
+          - "ENCR_AES_CCM_12"
+          - "ENCR_CAMELLIA_CCM_12"
+        "NOT_ACCEPTED":
+          - "ENCR_AES_GCM_16_128"
+          - "ENCR_AES_GCM_16_192"
+          - "ENCR_AES_CCM_16_128"
+          - "ENCR_AES_CCM_16_192"
+          - "ENCR_CAMELLIA_CCM_16_128"
+          - "ENCR_CAMELLIA_CCM_16_192"
+          - "ENCR_AES_CTR_128"
+          - "ENCR_AES_CTR_192"
+          - "ENCR_CAMELLIA_CTR_128"
+          - "ENCR_CAMELLIA_CTR_192"
+          - "ENCR_AES_GCM_12_128"
+          - "ENCR_AES_GCM_12_192"
+          - "ENCR_AES_CCM_12_128"
+          - "ENCR_AES_CCM_12_192"
+          - "ENCR_CAMELLIA_CCM_12_128"
+          - "ENCR_CAMELLIA_CCM_12_192"
+          - "ENCR_AES_CBC"
+          - "ENCR_CAMELLIA_CBC"
+          - "ENCR_AES_GCM_8"
+          - "ENCR_AES_CCM_8"
+          - "ENCR_CAMELLIA_CCM_8"
+          - "ENCR_3DES"
+          - "ENCR_CAST"
+          - "ENCR_BLOWFISH"
+          - "ENCR_NULL"
       dh_groups:
         "ACCEPTED": []
         "OPEN_READING": []
@@ -887,8 +1001,14 @@ levels:
           - "AUTH_AES_XCBC_96"
           - "AUTH_AES_CMAC_96"
 
+    certificates:
+      "leaf":
+        max_days: 366                       # 1 year, NCS2-5-2-4
+        allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # open point 6
+
     controls:
       "symmetric_not_accepted": "NCS2-4-3-4, NCS2-4-3-6"
+      "cipher_suite_not_accepted": "NCS2-4-3-4, NCS2-4-3-6"
       "signature_not_approved": "NCS2-5-1-9, NCS2-2-3-1-2, NCS2-3-8, NCS2-3-8-1-1, NCS2-2-4-3, NCS2-2-5-6"
 
 # ---------------------------------------------------------------------------
@@ -896,22 +1016,25 @@ levels:
 # ---------------------------------------------------------------------------
 checks:
   "tls.version": "on"                 # NCS2-4-3-1, NCS2-4-3-2-1
-  "tls.cipher_family": "off"          # the standard accepts more than one family
+  "tls.cipher_family": "not_in_standard"  # the standard accepts more than one family
+  "tls.cipher_suites": "on"           # NCS2-4-3-3 to NCS2-4-3-6
+  "tls.encrypt_then_mac": "on"        # NCS2-4-3-3 footnote 24
   "tls.symmetric": "on"               # NCS2-4-3-3 to NCS2-4-3-6, the cipher inside the suite
   "tls.forward_secrecy": "on"         # NCS2-3-6-3-2; only ECDHE suites in NCS2-4-3-3, NCS2-4-3-4
   "tls.accepted_suites": "on"         # NCS2-4-3-2-2
   "tls.capability": "on"              # accepts a better group than it uses
   "certificate.key_size": "on"        # NCS2-5-1-4-1
   "certificate.curves": "on"          # NCS2-5-1-5-1
-  "certificate.milestones": "off"     # the standard sets no date
+  "certificate.milestones": "not_in_standard"  # the standard sets no date
+  "certificate.validity": "on"        # NCS2-5-2
   "ssh.version": "on"                 # NCS2-4-5-1
   "ipsec.version": "on"               # NCS2-3-5-3
-  "ipsec.encryption_family": "off"    # NCS2-4-2 accepts more than one family
+  "ipsec.encryption_family": "not_in_standard"  # NCS2-4-2 accepts more than one family
   "ipsec.integrity": "on"             # NCS2-4-2-3
-  "domain.spf": "off"                 # NCS-2 does not cover email checks
-  "domain.dmarc": "off"
-  "domain.dkim": "off"
-  "domain.mta_sts": "off"
+  "domain.spf": "not_in_standard"     # NCS-2 does not cover email
+  "domain.dmarc": "not_in_standard"
+  "domain.dkim": "not_in_standard"
+  "domain.mta_sts": "not_in_standard"
   "domain.hsts": "on"                 # NCS2-4-3-2-3
 
 # ---------------------------------------------------------------------------
@@ -920,6 +1043,12 @@ checks:
 controls:
   "tls_version_not_approved": "NCS2-4-3-1, NCS2-4-3-2-1"
   "symmetric_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
+  "cipher_suite_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
+  "cbc_without_encrypt_then_mac": "NCS2-4-3-3"
+  "encrypt_then_mac": "NCS2-4-3-3"
+  "certificate_validity_too_long": "NCS2-5-2"
+  "certificate_root": "NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1"
+  "certificate_intermediate": "NCS2-5-1-4-1, NCS2-5-1-5-1, NCS2-5-2-2"
   "no_encryption": "NCS2-4-1-1"
   "no_forward_secrecy": "NCS2-3-6-3-2, NCS2-4-3-3"
   # No TLS_RSA suite is listed, and these suites do not use OAEP.
@@ -941,7 +1070,8 @@ controls:
   "ike_version_not_approved": "NCS2-3-5-3"
   "ipsec_no_integrity_without_aead": "NCS2-4-2-3"
   "hsts_absent": "NCS2-4-3-2-3"
-  # Raised by a readiness state (pq_not_paired, pq_below_level).
+  # Findings by class (R20). The key exchange ones are judged on the group in use, or on SSH the
+  # best method offered.
   "key_exchange_not_paired": "NCS2-2-5-2, NCS2-2-4-3"
   "key_exchange_below_level": "NCS2-2-5-4-2"
   # Findings by class. The engine raises them once request R20 is done.
@@ -1056,6 +1186,21 @@ remediation:
       effort: "certificate"
       action: "Reissue the certificate chain with an accepted signature: RSA-PSS, or ECDSA on P-384, with SHA-256 or stronger at basic and SHA-384 or SHA-512 at advanced."
       why: "NCS2-5-1-9 limits certificates to the hash functions of section 2. NCS2-3-8 does not list DSA, NCS2-2-4-3 does not list Curve25519, and NCS2-2-5-6 allows ML-DSA-44 only on constrained systems, which a scan cannot see."
+    "cipher_suite_not_accepted":
+      priority: 1
+      effort: "config"
+      action: "Allow only the suites of NCS-2 4-3: on TLS 1.3 TLS_AES_256_GCM_SHA384 and TLS_CHACHA20_POLY1305_SHA256 (and TLS_AES_128_GCM_SHA256 at the basic level); on TLS 1.2 the ECDHE suites with AES-GCM, AES-CCM, ChaCha20-Poly1305 or AES-CBC with SHA-256 or SHA-384."
+      why: "NCS2-4-3-3 to NCS2-4-3-6 list the accepted suites by name. A DHE suite, a CCM_8 suite or a suite with a SHA-1 MAC is not on them."
+    "cbc_without_encrypt_then_mac":
+      priority: 1
+      effort: "config"
+      action: "Turn on encrypt-then-MAC (RFC 7366) for the CBC suites, or prefer AES-GCM or ChaCha20-Poly1305."
+      why: "NCS2-4-3-3 footnote 24 accepts the CBC suites only with encrypt-then-MAC."
+    "certificate_validity_too_long":
+      priority: 2
+      effort: "certificate"
+      action: "Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA."
+      why: "NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less."
     "key_size_below_minimum":
       priority: 1
       effort: "certificate"
@@ -1204,8 +1349,9 @@ text:
         The standard sets no transition date, so none is scored.
     - title: "Advanced targets are judged on key exchange by the advanced lists."
       body: |-
-        ML-KEM-768 is reported as post-quantum below the level, with a finding. P-384 in SSH and
-        IKE and finite-field Diffie-Hellman are not accepted at the advanced level.
+        ML-KEM-768 is reported as post-quantum below the level, in band 4. P-384 in SSH and IKE,
+        finite-field Diffie-Hellman and AES with a 128-bit key are not accepted at the advanced
+        level.
   footer_citation: "Classifications cite the NCA National Cryptographic Standards, NCS-2:2026."
   short_findings:
     "capability_exceeds_default_negotiation": "better group available"
@@ -1222,7 +1368,10 @@ text:
     "ca_signature_not_pss": "CA signature not PSS"
     "ca_signature_not_paired": "CA signature not a hybrid"
     "ssh_separate_mac_offered": "separate MAC offered"
-    "key_size_below_minimum": "RSA < 3072"
+    "key_size_below_minimum": "RSA too small"
+    "cipher_suite_not_accepted": "suite not accepted"
+    "cbc_without_encrypt_then_mac": "CBC without EtM"
+    "certificate_validity_too_long": "lifetime too long"
     "classification_curve_violation": "curve not accepted"
     "incomplete_chain_or_unknown_issuer": "unknown issuer"
   domain_verdict_meaning: "HSTS check, no post-quantum verdict"
