@@ -9,17 +9,18 @@ Format: docs/profile-spec.md, section 9.
   `ipsec_transform_not_accepted`.
 - **0.7.1:** R7 to R19, R21 and R22, with the rest of R12 (the new names and the wider offer).
   A status of "answered" on one of those means "agreed, to be built in 0.7.1".
-- **State on 2026-12-15:** everything in the 0.7.0 list is built and on `core/0.7.0`. Nayef
-  approved the one batch of ISM changes that day. After the profile branch is rebased onto
-  it, the profile needs these, each explained in the answer named:
-  - say what `certificate.key_type` is for NCS-2: `"on"`, `"off"` or `"not_in_standard"`
-    (change to R6). Your test `test_every_check_is_on_or_not_part_of_the_standard` fails
-    until then.
-  - the `class_findings` block and its weight, without the `tls.signature_schemes` line,
-    which waits for R8 (R20).
-  - a reference for `ipsec_transform_not_accepted` under `controls` (change to R12).
-  - references for the role findings, and no `certificate_validity_too_long` under
-    `blocked_by_findings` (R4 and the change to R4).
+- **State on 2026-12-15:** everything in the 0.7.0 list is built. The profile branch at
+  e762224 is merged into `core/0.7.0` (merge commit 2003f66). Two things Core found that day,
+  for the profile to fix. Core does not edit the profile's files.
+  - `nca_ncs2.selftest.yaml`, the live case "SSH ML-KEM hybrid at the advanced level"
+    (gitlab.com, port 22, advanced), expects `readiness: "pq_open_reading"`. The live scan
+    gives `pq_below_level`, band 4, with `key_exchange_below_level (NCS2-2-5-4-2)`. That is
+    what your advanced table says for `mlkem768x25519-sha256`, and what your own test expects
+    (`tests/test_nca_ncs2.py`, the SSH case at advanced). So the expectation in the self-test
+    file is the one to change. Run twice from Core's machine, the same both times. The offline
+    self-test does not run this case, which is why 43 correct did not show it.
+  - `docs/ncs2-coverage.md`, open point 2, says "No finding". The profile raises the note
+    `ipsec_tag_open_reading` for a 96-bit tag, with no points and no band change.
 - New requests and changes arrive in `docs/requests/nca-inbox.md` on the profile branch. Core
   moves each one into this file and answers it here. The entries marked "Change to Rn" below
   were moved from the inbox at 87044d5 on 2026-12-15, word for word. The change to R17 and R22
