@@ -415,7 +415,7 @@ def test_a_separate_ssh_mac_is_a_finding(engine):
 ])
 def test_aes_128_is_for_the_basic_level(engine, suite, advanced):
     """4-3-5 and 4-3-6."""
-    assert _tls(engine, "SecP384r1MLKEM1024", cipher_suite=suite).rule_findings == []
+    assert _keys(_tls(engine, "SecP384r1MLKEM1024", cipher_suite=suite)) == set()
     assert _keys(_tls(engine, "SecP384r1MLKEM1024", "advanced", cipher_suite=suite)) == advanced
 
 
