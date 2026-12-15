@@ -396,31 +396,41 @@ def check_weaker_crypto_never_scores_better(name: str) -> CheckResult:
 
     The ladder is read from the profile, not written here: one TLS group from each
     classification, best first, all on TLS 1.3 with the same cipher. Each rung must score no
-    better than the one above it. The last rung puts a classical group on TLS 1.2 with a CBC
-    cipher, which must not score better than the same group on TLS 1.3.
+    better than the one above it.
+
+    One more comparison stands apart from the ladder: a classical group on TLS 1.2 with a CBC
+    cipher must not score better than the same group on TLS 1.3. It used to be hung on the
+    end of the ladder, so it was compared with whatever rung came last, a different group.
+    Under the ISM both sides sat at the cap and nothing showed. Under a profile that accepts
+    one classical group and rejects another, the rejected group on TLS 1.3 rightly scores
+    worse than the accepted one on TLS 1.2, and the check called that a fault.
     """
     engine = RuleEngine(name)
     table = engine.rules.get("key_exchange_groups", {})
     offered = set(rule_files.tls_group_codepoints())
+    modern = ("TLSv1.3", "TLS_AES_256_GCM_SHA384")
     ladder: list[tuple[str, str, str]] = []
     for classification in engine.classes:
         group = next((g for g in table.get(classification) or [] if g in offered), None)
         if group:
-            ladder.append((group, "TLSv1.3", "TLS_AES_256_GCM_SHA384"))
+            ladder.append((group, *modern))
+    comparisons = list(itertools.pairwise(ladder))
     classical = next((g for g, _, _ in ladder if not rule_files.is_post_quantum(g)), None)
     if classical:
-        ladder.append((classical, "TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"))
+        comparisons.append(((classical, *modern), (classical, "TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA")))
     problems: list[str] = []
-    if len(ladder) < 2:
+    if not comparisons:
         problems.append("the profile classifies too few TLS groups to compare")
-    scores = []
-    for group, version, cipher in ladder:
+
+    def scored(group: str, version: str, cipher: str) -> tuple[str, int | None]:
         finding = _scored(
             name, negotiated_group=group, tls_version=version, cipher_suite=cipher,
             pq_status="supported" if rule_files.is_post_quantum(group) else "not_supported",
         )
-        scores.append((f"{group} on {version}", finding.confidentiality_score))
-    for (stronger, high), (weaker, low) in itertools.pairwise(scores):
+        return f"{group} on {version}", finding.confidentiality_score
+
+    for upper, lower in comparisons:
+        (stronger, high), (weaker, low) = scored(*upper), scored(*lower)
         if high is None or low is None:
             problems.append(f"{stronger} or {weaker} produced no score")
         elif high > low:

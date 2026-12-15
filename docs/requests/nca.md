@@ -72,7 +72,7 @@ For the NCA branch: rebase once this is on `main`. `docs/requests/nca.md` is now
 so the rebase will meet it on both sides; keep the one on `main`.
 
 ## R2: the "stronger crypto" check compares two different groups
-Status: open
+Status: done
 Asked: 2026-12-15, NCA profile
 Need: `checks.py::check_weaker_crypto_never_scores_better` fails for `nca_ncs2`: "x25519 on
 TLSv1.3 scored 100, worse than secp384r1 on TLSv1.2 at 70". Its description says the last rung
@@ -95,7 +95,24 @@ if classical:
 
 Until this is done `pqc selftest --offline` reports one failure for `nca_ncs2`.
 
-Answer:
+Answer: Done (Core, 2026-12-15), in the commit "Compare the TLS 1.2 rung with the same group
+on TLS 1.3". The request is right: the description said "the same group" and the code compared
+with the last rung of the ladder. The change is the one suggested. The ladder is the TLS 1.3
+rungs only, compared in pairs, and the classical group on TLS 1.2 with a CBC cipher is
+compared with that same group on TLS 1.3 as one more pair.
+
+Run in a scratch checkout with the NCA profile's files from `origin/profile/nca` at 5dce1c6:
+
+- the check as it was in 0.6.0: `asd_ism` passes, `nca_ncs2` fails with "x25519 on TLSv1.3
+  scored 100, worse than secp384r1 on TLSv1.2 at 70";
+- the check now: both pass. All offline checks: `asd_ism` 20 of 20, `nca_ncs2` 20 of 20;
+- the whole suite: 700 passed, 1 skipped, so all 17 tests of R1 pass too.
+
+No ISM result changes: the check is part of `pqc selftest --offline`, not of a scan. The ISM
+golden file is identical, with and without `nca_ncs2` installed. Four new tests hold the
+check to what it is for: an accepted classical group on TLS 1.2 scoring below a rejected group
+on TLS 1.3 passes; the same group scoring better on TLS 1.2 fails; a ladder out of order
+fails; the ISM profile as shipped passes.
 
 ## R3: exact TLS cipher suites by level (N1, `tls.cipher_suites`)
 Status: open

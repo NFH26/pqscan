@@ -1166,3 +1166,60 @@ def test_a_none_integrity_family_that_common_yaml_does_not_define_stops_the_load
     )
     with pytest.raises(profile.ProfileError, match="integrity_none_only_with"):
         RuleEngine("asd_ism")
+
+
+# --------------------------------------------------------------------------------------
+# "Stronger crypto always scores better" compares like with like
+# --------------------------------------------------------------------------------------
+
+def test_the_tls_1_2_rung_is_compared_with_the_same_group_on_tls_1_3(rules_copy):
+    """The classical group on TLS 1.2 was compared with whatever rung came last on the
+    ladder, a different group. Under the ISM both sat at the cap. Here the weights are
+    changed so they do not: a rejected group on TLS 1.3 scores 100 and an accepted
+    classical group on TLS 1.2 scores less, which is correct and used to fail the check."""
+    from pqc_scan import checks
+
+    _rewrite(
+        rules_copy / "scoring.yaml",
+        '"NOT_APPROVED_AFTER_2030": 80        # classical ECDH/DH, retires end of 2030',
+        '"NOT_APPROVED_AFTER_2030": 20',
+    )
+    rejected = checks._scored("asd_ism", negotiated_group="MLKEM512", tls_version="TLSv1.3",
+                              cipher_suite="TLS_AES_256_GCM_SHA384", pq_status="supported")
+    classical_on_1_2 = checks._scored("asd_ism", negotiated_group="x25519", tls_version="TLSv1.2",
+                                      cipher_suite="TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA", pq_status="not_supported")
+    # The situation the old comparison tripped over.
+    assert rejected.confidentiality_score > classical_on_1_2.confidentiality_score
+
+    result = checks.check_weaker_crypto_never_scores_better("asd_ism")
+    assert result.ok, result.detail
+
+
+def test_the_same_group_scoring_better_on_tls_1_2_is_still_caught(rules_copy):
+    """What the comparison is for. With the TLS 1.2 penalty turned into a bonus, the same
+    group scores better one protocol version down, and the check must say so."""
+    from pqc_scan import checks
+
+    path = rules_copy / "scoring.yaml"
+    _rewrite(path, '"NOT_APPROVED_AFTER_2030": 80        # classical ECDH/DH, retires end of 2030', '"NOT_APPROVED_AFTER_2030": 40')
+    _rewrite(path, '    "tls_version_not_approved": 10\n', '    "tls_version_not_approved": -50\n')
+
+    result = checks.check_weaker_crypto_never_scores_better("asd_ism")
+    assert not result.ok
+    assert "x25519 on TLSv1.3 scored" in result.detail and "worse than x25519 on TLSv1.2" in result.detail
+
+
+def test_a_ladder_out_of_order_is_still_caught(rules_copy):
+    from pqc_scan import checks
+
+    _rewrite(rules_copy / "scoring.yaml", '"APPROVED": 0                        # pure ML-KEM-1024', '"APPROVED": 60')
+    result = checks.check_weaker_crypto_never_scores_better("asd_ism")
+    assert not result.ok
+    assert "MLKEM1024 on TLSv1.3 scored 60, worse than MLKEM768 on TLSv1.3 at 20" in result.detail
+
+
+def test_the_ism_profile_passes_the_check_as_shipped():
+    from pqc_scan import checks
+
+    result = checks.check_weaker_crypto_never_scores_better("asd_ism")
+    assert result.ok, result.detail
