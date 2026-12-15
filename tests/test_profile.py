@@ -1232,6 +1232,34 @@ def test_the_ism_profile_passes_the_check_as_shipped():
 STATE_LINE = '    note: "approved now, not beyond 2030"\n'
 
 
+def _state_finding(rules_copy, lines: str) -> None:
+    """Give the ISM's hybrid state these lines, in place of any finding it has of its own,
+    and take out any note weights. The tests below are about the mechanism, so they must not
+    depend on whether the ISM uses it."""
+    path = rules_copy / "asd_ism.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert text.count(STATE_LINE) == 1
+    head, tail = text.split(STATE_LINE)
+    following = tail[tail.index("  - name:"):]
+    path.write_text(head + STATE_LINE + lines + following, encoding="utf-8")
+    _note_weights(rules_copy, "")
+
+
+def _note_weights(rules_copy, lines: str) -> None:
+    """The same for the scoring file: these lines are the only note weights it has."""
+    import re
+
+    path = rules_copy / "scoring.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert text.count("\nauthentication:\n") == 1
+    head, tail = text.split("\nauthentication:\n")
+    head = re.sub(r"(?m)^  informational:\n(?:    .*\n)+", "", head)
+    head = re.sub(r"(?m)^  informational_note_cap: \d+\n", "", head)
+    anchor = "  no_pq_group_offered: 20\n"
+    assert head.count(anchor) == 1
+    path.write_text(head.replace(anchor, anchor + lines) + "\nauthentication:\n" + tail, encoding="utf-8")
+
+
 def _tls(engine, group: str, level: str | None = None):
     from pqc_scan.models import HostFinding
     from pqc_scan.scoring import Scorer
@@ -1247,8 +1275,9 @@ def _tls(engine, group: str, level: str | None = None):
 
 
 def test_a_state_with_a_finding_lists_it_and_keeps_score_and_band(rules_copy):
+    _state_finding(rules_copy, "")
     before = _tls(RuleEngine("asd_ism"), "X25519MLKEM768")
-    _rewrite(rules_copy / "asd_ism.yaml", STATE_LINE, STATE_LINE + '    finding: "made_up_state_finding"\n')
+    _state_finding(rules_copy, '    finding: "made_up_state_finding"\n')
     after = _tls(RuleEngine("asd_ism"), "X25519MLKEM768")
 
     assert "made_up_state_finding" in after.rule_findings
@@ -1261,17 +1290,17 @@ def test_a_state_with_a_finding_lists_it_and_keeps_score_and_band(rules_copy):
 
 def test_the_finding_carries_the_profiles_reference(rules_copy):
     path = rules_copy / "asd_ism.yaml"
-    _rewrite(path, STATE_LINE, STATE_LINE + '    finding: "made_up_state_finding"\n')
+    _state_finding(rules_copy, '    finding: "made_up_state_finding"\n')
     _rewrite(path, '  "tls_version_not_approved": "ISM-1139"\n',
              '  "tls_version_not_approved": "ISM-1139"\n  "made_up_state_finding": "ISM-1995"\n')
     assert "made_up_state_finding (ISM-1995)" in _tls(RuleEngine("asd_ism"), "X25519MLKEM768").rule_findings
 
 
 def test_a_finding_listed_as_informational_is_a_note_with_a_token_weight(rules_copy):
+    _state_finding(rules_copy, "")
     before = _tls(RuleEngine("asd_ism"), "X25519MLKEM768")
-    _rewrite(rules_copy / "asd_ism.yaml", STATE_LINE, STATE_LINE + '    finding: "made_up_state_finding"\n')
-    _rewrite(rules_copy / "scoring.yaml", "  no_pq_group_offered: 20\n",
-             '  no_pq_group_offered: 20\n  informational:\n    "made_up_state_finding": 7\n  informational_note_cap: 3\n')
+    _state_finding(rules_copy, '    finding: "made_up_state_finding"\n')
+    _note_weights(rules_copy, '  informational:\n    "made_up_state_finding": 7\n  informational_note_cap: 3\n')
     after = _tls(RuleEngine("asd_ism"), "X25519MLKEM768")
 
     assert "made_up_state_finding (informational)" in after.rule_findings
@@ -1282,9 +1311,8 @@ def test_a_finding_listed_as_informational_is_a_note_with_a_token_weight(rules_c
 
 
 def test_a_finding_limited_to_some_algorithms_is_raised_for_those_alone(rules_copy):
-    _rewrite(
-        rules_copy / "asd_ism.yaml", STATE_LINE,
-        STATE_LINE + '    finding: "made_up_state_finding"\n    finding_only_for: ["X25519MLKEM768", "mlkem768x25519-sha256"]\n',
+    _state_finding(
+        rules_copy, '    finding: "made_up_state_finding"\n    finding_only_for: ["X25519MLKEM768", "mlkem768x25519-sha256"]\n',
     )
     engine = RuleEngine("asd_ism")
     assert "made_up_state_finding" in _tls(engine, "X25519MLKEM768").rule_findings
@@ -1303,7 +1331,7 @@ def test_a_finding_limited_to_some_algorithms_is_raised_for_those_alone(rules_co
 def test_ssh_and_ike_raise_the_states_finding_too(rules_copy, monkeypatch):
     from pqc_scan import checks
 
-    _rewrite(rules_copy / "asd_ism.yaml", STATE_LINE, STATE_LINE + '    finding: "made_up_state_finding"\n')
+    _state_finding(rules_copy, '    finding: "made_up_state_finding"\n')
     findings, _ = checks._sample("asd_ism")
     by_service = {}
     for finding in findings:
@@ -1314,14 +1342,14 @@ def test_ssh_and_ike_raise_the_states_finding_too(rules_copy, monkeypatch):
 
 
 def test_a_weight_for_a_finding_no_state_raises_stops_the_load(rules_copy):
-    _rewrite(rules_copy / "scoring.yaml", "  no_pq_group_offered: 20\n",
-             '  no_pq_group_offered: 20\n  informational:\n    "nobody_raises_this": 5\n')
+    _state_finding(rules_copy, "")
+    _note_weights(rules_copy, '  informational:\n    "nobody_raises_this": 5\n')
     with pytest.raises(profile.ProfileError, match="nobody_raises_this"):
         RuleEngine("asd_ism")
 
 
 def test_finding_only_for_needs_a_finding(rules_copy):
-    _rewrite(rules_copy / "asd_ism.yaml", STATE_LINE, STATE_LINE + '    finding_only_for: ["X25519MLKEM768"]\n')
+    _state_finding(rules_copy, '    finding_only_for: ["X25519MLKEM768"]\n')
     with pytest.raises(profile.ProfileError, match="finding_only_for"):
         RuleEngine("asd_ism")
 
@@ -1349,12 +1377,8 @@ def test_verify_and_the_scanner_agree_on_a_state_note(rules_copy):
     # that only the scanner charged would show every such host as a DIFF.
     from pqc_scan.verify import independent_scores
 
-    _rewrite(
-        rules_copy / "asd_ism.yaml", STATE_LINE,
-        STATE_LINE + '    finding: "made_up_state_finding"\n    finding_only_for: ["X25519MLKEM768"]\n',
-    )
-    _rewrite(rules_copy / "scoring.yaml", "  no_pq_group_offered: 20\n",
-             '  no_pq_group_offered: 20\n  informational:\n    "made_up_state_finding": 7\n  informational_note_cap: 3\n')
+    _state_finding(rules_copy, '    finding: "made_up_state_finding"\n    finding_only_for: ["X25519MLKEM768"]\n')
+    _note_weights(rules_copy, '  informational:\n    "made_up_state_finding": 7\n  informational_note_cap: 3\n')
     engine = RuleEngine("asd_ism")
     target = {"criticality": "medium", "data_lifetime_years": 0}
     for group in ("X25519MLKEM768", "x25519mlkem768", "SecP384r1MLKEM1024", "MLKEM1024", "x25519"):
