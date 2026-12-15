@@ -12,6 +12,7 @@ from pqc_scan.profile import is_post_quantum, suite_key_exchange, tls12_fallback
 from pqc_scan.tls_probe import (
     enumerate_groups,
     probe_dhe_modulus,
+    probe_encrypt_then_mac,
     probe_legacy_cipher,
     probe_negotiated,
     probe_tls12_flight,
@@ -71,6 +72,22 @@ SUPPORTED_STARTTLS = frozenset({
     "starttls:smtp", "starttls:imap", "starttls:ldap", "starttls:postgres",
     "starttls:ftp", "starttls:pop3",
 })
+
+
+def _suite_code(name: str | None) -> int | None:
+    """The codepoint of a cipher suite reported by OpenSSL's name, from OpenSSL's own table
+    and from the suites the raw fallback hello can report."""
+    if not name:
+        return None
+    for code, known in tls12_fallback_suites().items():
+        if known == name:
+            return code
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    try:
+        context.set_ciphers("ALL:COMPLEMENTOFALL:@SECLEVEL=0")
+    except ssl.SSLError:
+        return None
+    return next((int(item["id"]) & 0xFFFF for item in context.get_ciphers() if item["name"] == name), None)
 
 
 class ServiceUnavailable(Exception):
@@ -176,6 +193,18 @@ class NativeTLSCollector:
         # one standard cannot change what a scan under another standard sends.
         self.groups = list(tls_groups()) if groups is None else list(groups)
         self.pq_groups = [group for group in self.groups if is_post_quantum(group)]
+
+    async def encrypt_then_mac(self, target: Target, cipher_suite: str | None) -> bool | None:
+        """Does the server use encrypt-then-MAC (RFC 7366) with the CBC suite it negotiated?
+        None when the question could not be put. One more connection, made only for a
+        profile that has the rule and a server that chose a CBC suite below TLS 1.3."""
+        code = _suite_code(cipher_suite)
+        if code is None:
+            return None
+        result = await probe_encrypt_then_mac(
+            target.hostname, target.port, code, self.timeout, target.protocol, self._perform_starttls
+        )
+        return result.accepted
 
     def _debug_phase(self, phase: str, started: float) -> None:
         if self.verbose:

@@ -834,7 +834,7 @@ def test_the_ism_runs_every_check_the_engine_has():
     for is marked as no part of the standard, which no report shows."""
     engine = RuleEngine("asd_ism")
     assert engine.checks_off() == []
-    assert engine.checks_not_in_standard() == ["tls.cipher_suites"]
+    assert engine.checks_not_in_standard() == ["tls.cipher_suites", "tls.encrypt_then_mac"]
     assert not engine.check_on("tls.cipher_suites")
     keys = {engine.without_reference(item).split(":")[0] for item in _weak_tls12(engine).rule_findings}
     assert keys == {
@@ -1997,4 +1997,5 @@ def test_a_check_the_profile_leaves_out_is_not_assessed_not_gone(rules_copy):
     path = rules_copy / "asd_ism.yaml"
     _rewrite(path, '  "tls.cipher_suites": "not_in_standard"\n', "")
     engine = RuleEngine("asd_ism")
-    assert engine.checks_off() == ["tls.cipher_suites"] and engine.checks_not_in_standard() == []
+    assert engine.checks_off() == ["tls.cipher_suites"]
+    assert "tls.cipher_suites" not in engine.checks_not_in_standard()

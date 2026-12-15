@@ -30,6 +30,19 @@ class ProbeResult:
     reason: str | None = None
 
 
+ENCRYPT_THEN_MAC = 22  # the extension number, RFC 7366
+
+
+@dataclass(frozen=True)
+class ExtensionResult:
+    """Whether a server took an extension that was offered to it. `accepted` is None when
+    the question could not be put: the reason says why."""
+
+    accepted: bool | None
+    status: str
+    reason: str | None = None
+
+
 HRR_RANDOM = bytes.fromhex("cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c")
 Prelude = Callable[[asyncio.StreamReader, asyncio.StreamWriter, str], Awaitable[None]]
 
@@ -79,6 +92,7 @@ def _client_hello(
     tls13: bool = True,
     key_shares: list[tuple[int, int]] | None = None,
     suites: list[int] | None = None,
+    encrypt_then_mac: bool = False,
 ) -> bytes:
     server_name = host.encode("idna")
     extensions = [
@@ -86,6 +100,9 @@ def _client_hello(
         _extension(10, struct.pack(">H", 2 * len(codes)) + b"".join(struct.pack(">H", code) for code in codes)),
         _extension(13, struct.pack(">H", 6) + struct.pack(">HHH", 0x0403, 0x0804, 0x0401)),
     ]
+    if encrypt_then_mac:
+        # RFC 7366: an empty extension. A server that takes it echoes it in its hello.
+        extensions.append(_extension(ENCRYPT_THEN_MAC, b""))
     if tls13:
         shares = b"".join(
             struct.pack(">HH", code, size) + os.urandom(size)
@@ -575,6 +592,80 @@ def _server_hello_choice(payload: bytes) -> tuple[int, int]:
     if position + 2 > len(body):
         raise ValueError("truncated_server_hello_cipher")
     return version, struct.unpack(">H", body[position:position + 2])[0]
+
+
+def _server_hello_extensions(payload: bytes) -> set[int]:
+    """The extension numbers in a ServerHello. A hello with no extension block has none."""
+    if len(payload) < 4 or payload[0] != 2:
+        raise ValueError("malformed_server_hello")
+    body = payload[4:]
+    if len(body) < 38:
+        raise ValueError("truncated_server_hello")
+    position = 35 + body[34] + 3          # session id, then the suite and the compression byte
+    if position > len(body):
+        raise ValueError("truncated_server_hello_cipher")
+    if position == len(body):
+        return set()
+    if position + 2 > len(body):
+        raise ValueError("truncated_server_hello_extensions")
+    end = position + 2 + struct.unpack(">H", body[position:position + 2])[0]
+    if end > len(body):
+        raise ValueError("truncated_server_hello_extensions")
+    position += 2
+    found: set[int] = set()
+    while position < end:
+        if position + 4 > end:
+            raise ValueError("truncated_server_hello_extension")
+        number, length = struct.unpack(">HH", body[position:position + 4])
+        position += 4 + length
+        if position > end:
+            raise ValueError("truncated_server_hello_extension")
+        found.add(number)
+    return found
+
+
+async def probe_encrypt_then_mac(
+    host: str,
+    port: int,
+    suite: int,
+    timeout: float = 5.0,
+    protocol: str | None = None,
+    starttls_prelude: Prelude | None = None,
+) -> ExtensionResult:
+    """Does the server use encrypt-then-MAC (RFC 7366) with this CBC suite?
+
+    Python's ssl module does not say whether the extension was agreed, so the question is
+    put in a ClientHello built here: TLS 1.2, this one suite, the extension offered. The
+    server's hello carries the answer. The handshake is never finished.
+    """
+    groups = tls_groups()
+    try:
+        async with asyncio.timeout(timeout):
+            reader, writer = await asyncio.open_connection(host, port)
+            try:
+                if protocol and protocol.startswith("starttls:") and starttls_prelude:
+                    await starttls_prelude(reader, writer, protocol)
+                offered_groups = [groups[name] for name in default_client_groups() if name in groups]
+                writer.write(_client_hello(host, offered_groups, tls13=False, suites=[suite], encrypt_then_mac=True))
+                await writer.drain()
+                async for message_type, body in _handshake_messages(reader):
+                    if message_type != 2:
+                        continue
+                    hello = bytes([2]) + len(body).to_bytes(3, "big") + body
+                    _, chosen = _server_hello_choice(hello)
+                    if chosen != suite:
+                        return ExtensionResult(None, "not_testable", "another_suite_chosen")
+                    taken = ENCRYPT_THEN_MAC in _server_hello_extensions(hello)
+                    return ExtensionResult(taken, "supported" if taken else "not_supported", "server_hello")
+                return ExtensionResult(None, "not_testable", "no_server_hello")
+            finally:
+                await close_quietly(writer)
+    except TimeoutError:
+        return ExtensionResult(None, "not_testable", "timeout")
+    except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
+        return ExtensionResult(None, "not_testable", str(error) or type(error).__name__)
+    except OSError as error:
+        return ExtensionResult(None, "not_testable", f"connection:{error}")
 
 
 async def probe_legacy_cipher(

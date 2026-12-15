@@ -753,6 +753,8 @@ checks:
   "tls.forward_secrecy": "on"         # ISM-1372, ISM-1453
   # The ISM judges a suite by what is in it (ISM-1369, ISM-1372, ISM-1453) and lists none by name.
   "tls.cipher_suites": "not_in_standard"
+  # The ISM takes no CBC suite at all (ISM-1369), so it has no rule about how one is protected.
+  "tls.encrypt_then_mac": "not_in_standard"
   "tls.accepted_suites": "on"         # ISM-0471
   "tls.capability": "on"              # supports a stronger group than it negotiates
   "certificate.key_size": "on"        # ISM-0472, ISM-0474, ISM-0475, ISM-0476

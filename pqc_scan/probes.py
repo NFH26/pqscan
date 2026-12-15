@@ -100,6 +100,15 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         named = rule_files.suite_key_exchange(observation.cipher_suite, effective_version)
         if named and named[1]:
             negotiated_group = named[1]
+    # Encrypt-then-MAC is asked about only where a profile has the rule and the server chose
+    # a CBC suite below TLS 1.3. The key is absent from the observations otherwise, so a
+    # profile without the rule sends nothing more and reports nothing more.
+    encrypt_then_mac: dict[str, bool | None] = {}
+    if (
+        engine.check_on("tls.encrypt_then_mac") and effective_version
+        and effective_version != "TLSv1.3" and rule_files.suite_uses_cbc(observation.cipher_suite)
+    ):
+        encrypt_then_mac["encrypt_then_mac"] = await collector.encrypt_then_mac(target, observation.cipher_suite)
     pq_groups, pq_status, probe_errors = await collector.probe_pq_groups(
         target, effective_version, negotiated_group, observation.supported_groups
     )
@@ -142,6 +151,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             "tls_version": observation.tls_version,
             "cipher_suite": observation.cipher_suite,
             "negotiated_group": negotiated_group,
+            **encrypt_then_mac,
         },
         not_testable_reason=_not_testable(errors, context.no_pq_probe),
         negotiated_group=negotiated_group,

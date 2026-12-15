@@ -544,6 +544,11 @@ def _suite_names() -> dict[str, str]:
     return names
 
 
+def suite_uses_cbc(suite: str | None) -> bool:
+    """Is this a CBC suite? Read from its IANA name, which says so for every CBC suite."""
+    return "_CBC_" in (suite_iana_name(suite) or "")
+
+
 def known_suite_names() -> set[str]:
     """Every IANA cipher suite name a profile may list."""
     return set(_suite_names().values())

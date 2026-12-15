@@ -489,8 +489,12 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
         ("ipsec", 500, _ipsec_samples()),
         ("domain", 0, _domain_samples()),
     )
+    async def encrypt_then_mac(self: Any, target: Target, cipher_suite: str | None) -> bool | None:
+        return by_host[target.hostname].get("encrypt_then_mac")
+
     with (
         _replaced(collectors.NativeTLSCollector, "collect_tls", collect_tls),
+        _replaced(collectors.NativeTLSCollector, "encrypt_then_mac", encrypt_then_mac),
         _replaced(probes, "enumerate_cipher_suites", enumerate_suites),
         _replaced(probes, "probe_ssh", observe_ssh),
         _replaced(probes, "probe_ike", observe_ike),

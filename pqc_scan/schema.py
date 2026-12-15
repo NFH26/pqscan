@@ -405,6 +405,8 @@ CHECKS: dict[str, Check] = {
     "tls.symmetric": Check(("tls.symmetric",), ("confidentiality.protocol.no_encryption",)),
     "tls.forward_secrecy": Check((), ("confidentiality.protocol.no_forward_secrecy",)),
     "tls.cipher_suites": Check(("tls.cipher_suites",), ("confidentiality.protocol.cipher_suite_not_accepted",)),
+    # A CBC suite below TLS 1.3 is accepted only with encrypt-then-MAC (RFC 7366).
+    "tls.encrypt_then_mac": Check((), ("confidentiality.protocol.cbc_without_encrypt_then_mac",)),
     "tls.accepted_suites": Check(
         ("tls.symmetric",),
         ("confidentiality.protocol.unapproved_cipher_accepted", "confidentiality.protocol.no_forward_secrecy"),

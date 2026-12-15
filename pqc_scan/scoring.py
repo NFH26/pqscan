@@ -7,7 +7,7 @@ import yaml
 from pqc_scan import schema
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name
-from pqc_scan.profile import canonical_group, is_post_quantum, suite_iana_name
+from pqc_scan.profile import canonical_group, is_post_quantum, suite_iana_name, suite_uses_cbc
 
 
 class Scorer:
@@ -474,6 +474,22 @@ class Scorer:
                 f"{engine.cite('cipher_suite_not_accepted')}: {shown}",
                 protocol_weights["cipher_suite_not_accepted"],
             ))
+        # A CBC suite below TLS 1.3, where the standard takes one only with encrypt-then-MAC.
+        # The probe asks the server in a hello of its own. No answer is not a pass and not a
+        # breach: it is reported as not observed.
+        if (
+            engine.check_on("tls.encrypt_then_mac") and finding.tls_version
+            and finding.tls_version != "TLSv1.3" and suite_uses_cbc(finding.cipher_suite)
+        ):
+            taken = finding.observations.get("encrypt_then_mac")
+            if taken is False:
+                confidentiality_findings.append((
+                    engine.cite("cbc_without_encrypt_then_mac"), protocol_weights["cbc_without_encrypt_then_mac"],
+                ))
+            elif taken is None:
+                note = f"{engine.cite('encrypt_then_mac')} (not observed: the server did not answer the question)"
+                if note not in finding.rule_findings:
+                    finding.rule_findings.append(note)
         # What the server ACCEPTS, not just what it prefers. A downgrade attack does not ask
         # the server for its favourite suite.
         accepted = [cipher_match_name(name) for name in finding.accepted_cipher_suites]

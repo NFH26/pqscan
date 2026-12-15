@@ -115,7 +115,7 @@ on TLS 1.3 passes; the same group scoring better on TLS 1.2 fails; a ladder out 
 fails; the ISM profile as shipped passes.
 
 ## R3: exact TLS cipher suites by level (N1, `tls.cipher_suites`)
-Status: answered
+Status: done
 Asked: 2026-12-15, NCA profile
 Need: compare the suite name with the lists in NCS-2 4-3-3 to 4-3-6. Today only the cipher
 inside the suite is judged, so `ECDHE-RSA-AES128-SHA` (SHA-1 MAC), `AES128-CCM_8` and every DHE
@@ -167,7 +167,7 @@ Footnote 24 accepts the CBC suites only with encrypt-then-MAC. If the probe can 
 `encrypt_then_mac` extension (RFC 7366), please expose it. If not, the profile will say so in a
 note.
 
-Answer: Built on `core/0.7.0`, except encrypt-then-MAC, which comes next. (Core, 2026-12-15.)
+Answer: Built on `core/0.7.0` (commits 1487a66 and the encrypt-then-MAC commit after it). (Core, 2026-12-15.)
 
 - `tls.cipher_suites`, keyed by TLS version as above, the check `tls.cipher_suites` and the
   finding `cipher_suite_not_accepted: <IANA name>`. A level replaces the whole `cipher_suites`
@@ -182,8 +182,15 @@ Answer: Built on `core/0.7.0`, except encrypt-then-MAC, which comes next. (Core,
 - Band 2: put `cipher_suite_not_accepted` in `blocked_by_findings` in your scoring file.
 - With `--deep`, a suite the server accepts that is not on the list counts under
   `unapproved_cipher_accepted`.
-- Encrypt-then-MAC: Core will offer the extension in its own TLS 1.2 hello and report whether
-  the server took it. The key a profile uses for the rule will be written here when it exists.
+- **Encrypt-then-MAC (footnote 24): built.** Switch on the check `"tls.encrypt_then_mac"`,
+  give the weight `confidentiality.protocol.cbc_without_encrypt_then_mac` in the scoring
+  file, and add references in `controls` for `cbc_without_encrypt_then_mac` and for
+  `encrypt_then_mac`. Where a server chose a CBC suite below TLS 1.3, Core opens one more
+  connection, offers that one suite with the RFC 7366 extension, and reads the server's
+  hello. Refused: `cbc_without_encrypt_then_mac`. No answer:
+  `encrypt_then_mac (<reference>) (not observed: ...)`, no points and no band change. To make
+  a refusal block band 2, name `cbc_without_encrypt_then_mac` under `blocked_by_findings`.
+  `pqc verify` cannot see the extension, so it does not charge this finding.
 
 **Tried on a scratch copy of your profile** (5dce1c6), with the block above, the weight set to
 40 and the finding in both `blocked_by_findings` lists:
