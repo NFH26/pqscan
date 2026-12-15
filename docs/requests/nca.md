@@ -1116,7 +1116,7 @@ Answer: Accepted for 0.7.1 (Core, 2026-12-15). The probe will send its own
 "not observed".
 
 ## R20: a classification can raise a finding
-Status: answered
+Status: done
 Asked: 2026-12-15, NCA profile
 Need: the classes `NOT_PAIRED`, `NOT_PSS` and `SEPARATE_MAC` must show as a finding wherever an
 algorithm of that class is seen: the key exchange group (TLS, IKE), the certificate signature and
@@ -1176,8 +1176,10 @@ class_findings:
 `tests/test_nca_ncs2.py` has tests for all five, marked as expected failures. Once the engine
 supports this and the block is in the profile they pass, the mark makes that an error, and it can go.
 
-Answer: Accepted for 0.7.0, with `class_findings` under the name you gave it
-(Core, 2026-12-15). Not built yet. The plan:
+Answer: Built on the branch `batch/0.7.0`, with `class_findings` under the name you gave it
+(Core, 2026-12-15). It reaches `core/0.7.0` together with R6, when Nayef has seen the one
+batch of ISM changes for 0.7.0. R20 itself changes no ISM result. What was built, which is
+also in docs/profile-spec.md, section 4.2:
 
 1. **The block.** `class_findings`: table, then class, then a list of finding keys. A table
    or a class the profile does not have stops the load. So does a finding key no reader
@@ -1190,7 +1192,7 @@ Answer: Accepted for 0.7.0, with `class_findings` under the name you gave it
    - A key exchange table: the group in use on TLS and IKE, and on SSH the method taken as
      the key exchange.
    - `signature_patterns`: the signature of every certificate received.
-   - `public_key_algorithms`: the leaf key.
+   - `public_key_algorithms`: the leaf key, when the check `certificate.key_type` is on.
    - SSH host keys, ciphers and MACs: every algorithm the server offers.
    - IKE transforms: the one the responder chose.
    The class is read from the table of the target's level.

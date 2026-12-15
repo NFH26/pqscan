@@ -323,6 +323,9 @@ PROFILE = Struct(
         # A level may also give its own reference for a finding, one finding at a time: the
         # control that sets a limit can differ by level even where the finding is the same.
         "levels": Map(Struct({}, {**_TABLES, "controls": Map(STR)})),
+        # Table (CLASS_FINDING_TABLES) -> classification -> the findings an algorithm of that
+        # class raises wherever the scan sees it. docs/profile-spec.md, section 4.2.
+        "class_findings": Map(Map(Seq(STR))),
     },
 )
 
@@ -344,6 +347,9 @@ SCORING = Struct({
         # Finding key -> a token weight, for a finding that is a note and not a breach. The
         # report marks it "informational". Only findings a readiness state raises go here.
         "informational": Map(INT),
+        # Finding key -> points of its own for a finding a classification raises
+        # (class_findings), added once per endpoint. Without an entry it adds nothing.
+        "class_findings": Map(INT),
         # The most all such notes together may add.
         "informational_note_cap": INT,
     }),
@@ -365,6 +371,8 @@ SCORING = Struct({
             # Milestone name -> what a certificate that outlives it is charged.
             "certificate_outlives": Map(Struct({"points": INT, "label": STR})),
             "classification_curve_violation": INT,
+            # As under confidentiality: points of its own for a finding a classification raises.
+            "class_findings": Map(INT),
             # Needed when the check certificate.validity is on.
             "certificate_validity_too_long": INT,
         },
@@ -456,6 +464,14 @@ NOT_IN_STANDARD = "not_in_standard"
 # The roles a certificate can have in a chain. The leaf is the first one sent. A root is a
 # later certificate that signs itself. Anything between is an intermediate.
 CERTIFICATE_ROLES = ("leaf", "intermediate", "root")
+
+# The tables a profile may attach findings to by classification, and what the scan sees of
+# each: the one algorithm in use, or every algorithm on offer.
+CLASS_FINDING_TABLES = (
+    "key_exchange_groups", "signature_patterns", "public_key_algorithms",
+    "ssh.key_exchange", "ssh.host_keys", "ssh.ciphers", "ssh.macs",
+    "ipsec.dh_groups", "ipsec.encryption", "ipsec.prf", "ipsec.integrity",
+)
 SWITCH = ("on", "off", NOT_IN_STANDARD)
 
 # Readiness values the engine sets itself, so no profile may use them as state names.

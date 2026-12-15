@@ -2261,3 +2261,138 @@ def test_a_role_may_bar_key_types_of_its_own(key_rules):
     ]
     # No root sent: the role is not observed at all.
     assert any(item.startswith("certificate_root") and "not observed" in item for item in _chain(key_rules, "NC", leaf, inter).rule_findings)
+
+
+# --------------------------------------------------------------------------------------
+# A classification can raise a finding (class_findings)
+# --------------------------------------------------------------------------------------
+
+CLASS_FINDINGS = '''
+class_findings:
+  "key_exchange_groups":
+    "TRANSITIONAL": ["made_up_kex"]
+  "ipsec.dh_groups":
+    "TRANSITIONAL": ["made_up_kex"]
+  "ssh.key_exchange":
+    "TRANSITIONAL": ["made_up_ssh_kex"]
+  "signature_patterns":
+    "NOT_APPROVED_AFTER_2030": ["made_up_signature", "made_up_second"]
+  "public_key_algorithms":
+    "NOT_APPROVED_AFTER_2030": ["made_up_key"]
+  "ssh.macs":
+    "NOT_APPROVED_AFTER_2030": ["made_up_mac"]
+  "ipsec.encryption":
+    "TRANSITIONAL": ["made_up_tag"]
+'''
+
+
+@pytest.fixture
+def by_class(rules_copy):
+    """The ISM with made-up findings attached to classifications, and a weight for one."""
+    path = rules_copy / "asd_ism.yaml"
+    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n" + CLASS_FINDINGS, encoding="utf-8")
+    _rewrite(path, '  "tls_version_not_approved": "ISM-1139"\n',
+             '  "tls_version_not_approved": "ISM-1139"\n  "made_up_mac": "ISM-0471"\n')
+    _rewrite(rules_copy / "scoring.yaml", "  no_pq_group_offered: 20\n",
+             '  no_pq_group_offered: 20\n  class_findings:\n    "made_up_mac": 5\n')
+    return RuleEngine("asd_ism")
+
+
+def test_the_key_exchange_in_use_raises_the_finding_of_its_class(by_class, monkeypatch):
+    plain = RuleEngine("asd_ism")
+    assert "made_up_kex: X25519MLKEM768" in _tls(by_class, "X25519MLKEM768").rule_findings
+    assert _named(_tls(by_class, "MLKEM1024"), "made_up_kex") == []
+    hybrid = _tls(by_class, "X25519MLKEM768")
+    assert (hybrid.confidentiality_score, hybrid.readiness_band) == (_tls(plain, "X25519MLKEM768").confidentiality_score, 4)
+    assert "made_up_kex: ML_KEM_768" in _probed(monkeypatch, by_class, "ipsec", _ike_choosing("ML_KEM_768")).rule_findings
+    assert _named(_probed(monkeypatch, by_class, "ipsec", _ike_choosing("ML_KEM_1024")), "made_up_kex") == []
+    # SSH: the method taken as the key exchange, not every method on offer.
+    ssh = _probed(monkeypatch, by_class, "ssh", _ssh_offering("curve25519-sha256", "mlkem768x25519-sha256"))
+    assert _named(ssh, "made_up_ssh_kex") == ["made_up_ssh_kex: mlkem768x25519-sha256"]
+
+
+def test_every_certificate_received_is_judged_and_the_leaf_key_too(by_class):
+    leaf, inter, root = _full_chain()
+    finding = _chain(by_class, None, leaf, inter, root)
+    expected = "sha384WithRSAEncryption on leaf, sha384WithRSAEncryption on inter, sha384WithRSAEncryption on root"
+    assert f"made_up_signature: {expected}" in finding.rule_findings
+    assert f"made_up_second: {expected}" in finding.rule_findings
+    assert "made_up_key: RSA key of leaf" in finding.rule_findings
+    plain = _chain(RuleEngine("asd_ism"), None, leaf, inter, root)
+    assert (finding.authentication_score, finding.readiness_band) == (plain.authentication_score, plain.readiness_band)
+
+
+def test_every_offered_mac_of_the_class_is_named_once_and_charged_once(by_class, monkeypatch):
+    from pqc_scan.ssh_probe import SSHObservation
+
+    def offering(*macs: str):
+        return SSHObservation(
+            banner="SSH-2.0-test", protocol_version="2.0", software="test", kex_algorithms=["ecdh-sha2-nistp384"],
+            host_key_algorithms=["rsa-sha2-512"], ciphers=["aes256-gcm@openssh.com"], macs=list(macs),
+        )
+
+    clean = _probed(monkeypatch, by_class, "ssh", offering("hmac-sha2-512"))
+    two = _probed(monkeypatch, by_class, "ssh", offering("hmac-sha2-512", "hmac-sha2-256", "hmac-sha2-256-etm@openssh.com"))
+    assert _named(clean, "made_up_mac") == []
+    assert _named(two, "made_up_mac") == ["made_up_mac (ISM-0471): hmac-sha2-256, hmac-sha2-256-etm@openssh.com"]
+    assert "made_up_mac (ISM-0471): hmac-sha2-256, hmac-sha2-256-etm@openssh.com (+5)" in two.confidentiality_explanation
+    assert two.confidentiality_explanation.count("made_up_mac") == 1
+    assert two.readiness_band == clean.readiness_band
+
+
+def test_an_ike_transform_raises_the_finding_of_its_class(by_class, monkeypatch):
+    from pqc_scan.ike_probe import IKEObservation
+
+    def choosing(encryption: str):
+        return IKEObservation(responded=True, version_major=2, encryption=encryption, encryption_key_bits=256,
+                              prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ECP_384")
+
+    assert "made_up_tag: ENCR_AES_GCM_12" in _probed(monkeypatch, by_class, "ipsec", choosing("ENCR_AES_GCM_12")).rule_findings
+    assert _named(_probed(monkeypatch, by_class, "ipsec", choosing("ENCR_AES_GCM_16")), "made_up_tag") == []
+
+
+def test_advice_that_repeats_the_states_advice_is_shown_once(by_class, rules_copy):
+    from pqc_scan.remediation import actions_for
+
+    path = rules_copy / "asd_ism.yaml"
+    text = path.read_text(encoding="utf-8")
+    action = 'action: "Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it."'
+    assert text.count(action) == 1
+    _rewrite(path, '    "tls_version_not_approved":\n      priority: 1\n',
+             f'    "made_up_kex":\n      priority: 2\n      effort: "vendor"\n      {action}\n      why: "made up"\n'
+             '    "tls_version_not_approved":\n      priority: 1\n')
+    engine = RuleEngine("asd_ism")
+    finding = _tls(engine, "X25519MLKEM768")
+    assert _named(finding, "made_up_kex")
+    actions = [item.action for item in actions_for(finding, engine)]
+    assert actions.count("Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.") == 1
+
+
+def test_verify_and_the_scanner_agree_on_a_finding_by_class(by_class, rules_copy):
+    from pqc_scan.verify import independent_scores
+
+    _rewrite(rules_copy / "scoring.yaml", '  class_findings:\n    "made_up_mac": 5\n',
+             '  class_findings:\n    "made_up_mac": 5\n    "made_up_kex": 4\n')
+    engine = RuleEngine("asd_ism")
+    facts = {
+        "group": "X25519MLKEM768", "pq_groups": ["X25519MLKEM768"], "tls_version": "TLSv1.3",
+        "cipher_suite": "TLS_AES_256_GCM_SHA384", "leaf_signature": "sha384WithRSAEncryption",
+        "leaf_hash": "sha384", "leaf_key": "rsaEncryption 3072", "intermediate_signatures": [],
+        "validation_failures": [], "leaf_not_after": "Jan 1 2027 00:00:00 GMT",
+    }
+    scanner = _tls(engine, "X25519MLKEM768")
+    assert "made_up_kex: X25519MLKEM768 (+4)" in scanner.confidentiality_explanation
+    assert independent_scores(facts, {"criticality": "medium", "data_lifetime_years": 0}, "asd_ism")[0] == scanner.confidentiality_score
+
+
+@pytest.mark.parametrize(("old", "new", "expected"), [
+    ('  "ssh.macs":\n', '  "ssh.mac":\n', "class_findings.ssh.mac: not a table findings can be attached to"),
+    ('  "ssh.macs":\n    "NOT_APPROVED_AFTER_2030"', '  "ssh.macs":\n    "SEPARATE"', "class_findings.ssh.macs.SEPARATE: not a classification of this profile"),
+    ('  "ssh.key_exchange":\n    "TRANSITIONAL"', '  "ssh.key_exchange":\n    "APPROVED"', "class_findings.ssh.key_exchange.APPROVED: the table puts no algorithm in this class"),
+    ('    "made_up_mac": 5\n', '    "made_up_nothing": 5\n', "scoring confidentiality.class_findings.made_up_nothing: no class_findings entry raises this finding"),
+])
+def test_a_class_findings_block_that_cannot_work_stops_the_load(by_class, rules_copy, old, new, expected):
+    name = "scoring.yaml" if old.startswith('    "made_up_mac": 5') else "asd_ism.yaml"
+    _rewrite(rules_copy / name, old, new)
+    with pytest.raises(profile.ProfileError, match=re.escape(expected)):
+        RuleEngine("asd_ism")

@@ -99,6 +99,7 @@ class Scorer:
             finding.rule_findings.extend(labels)
         deciding = [item["name"] for item in kex if item["classification"] == best_kex]
         conf_score += self._readiness_finding(finding, engine, readiness, deciding, conf_weights, conf_explanation)
+        conf_score += self._class_points(finding, {}, engine, conf_weights, conf_explanation)
         # A method whose strength is settled only when the exchange runs. The table judges
         # the method; what it would actually use was not measured, and the report says so.
         # One the profile already rejects needs no such note.
@@ -130,6 +131,7 @@ class Scorer:
             points = auth_weights["validation_failure_penalty"]
             auth_score += points
             auth_explanation.append(f"{engine.cite('ssh_version_not_approved')} (+{points})")
+        auth_score += self._class_points(finding, {}, engine, auth_weights, auth_explanation)
         finding.authentication_score = min(auth_weights["cap"], int(auth_score * auth_multiplier))
         finding.authentication_explanation = "\n    ".join(auth_explanation) + (
             f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score} (capped at {auth_weights['cap']})"
@@ -208,6 +210,7 @@ class Scorer:
         conf_score += self._readiness_finding(
             finding, engine, finding.pq_readiness, [finding.negotiated_group or ""], conf_weights, conf_explanation,
         )
+        conf_score += self._class_points(finding, {}, engine, conf_weights, conf_explanation)
 
         finding.confidentiality_score = min(conf_weights["cap"], int(conf_score * conf_multiplier))
         finding.confidentiality_explanation = "\n    ".join(conf_explanation) + (
@@ -223,6 +226,7 @@ class Scorer:
                 points = auth_weights["validation_failure_penalty"]
                 auth_score += points
                 auth_explanation.append(f"{failure} (+{points})")
+        auth_score += self._class_points(finding, {}, engine, auth_weights, auth_explanation)
         finding.authentication_score = min(auth_weights["cap"], int(auth_score * auth_multiplier))
         finding.authentication_explanation = "\n    ".join(auth_explanation) + (
             f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score}"
@@ -330,6 +334,79 @@ class Scorer:
         points = points if cap is None else min(points, cap)
         explanation.append(f"{label} (+{points})")
         return int(points)
+
+    @staticmethod
+    def _class_findings(
+        finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine,
+    ) -> dict[str, list[str]]:
+        """The findings the profile attaches to classifications, for what this endpoint
+        showed: finding key -> what raised it.
+
+        A key exchange is judged on the one in use: the negotiated group on TLS, the chosen
+        group on IKE, and on SSH the method taken as the key exchange. A certificate
+        signature is judged on every certificate received, and the key type on the leaf. SSH
+        host keys, ciphers and MACs are judged on everything the server offers, and IKE
+        transforms on the one the responder chose.
+        """
+        seen: list[tuple[str, str | None, str]] = []
+        if finding.service == "ssh":
+            taken = finding.negotiated_group
+            for table, role, every in (
+                ("ssh.key_exchange", "key_exchange", False), ("ssh.host_keys", "signature", True),
+                ("ssh.ciphers", "cipher", True), ("ssh.macs", "mac", True),
+            ):
+                seen += [
+                    (table, item.get("classification"), str(item.get("name")))
+                    for item in finding.algorithms.get(role, []) if every or item.get("name") == taken
+                ]
+        elif finding.service == "ipsec":
+            for table, role in (
+                ("ipsec.dh_groups", "key_exchange"), ("ipsec.encryption", "cipher"),
+                ("ipsec.prf", "prf"), ("ipsec.integrity", "mac"),
+            ):
+                seen += [
+                    (table, item.get("classification"), str(item.get("name")))
+                    for item in finding.algorithms.get(role, [])
+                ]
+        elif finding.service == "tls":
+            group = finding.negotiated_group
+            if group and group != "unknown":
+                seen.append(("key_exchange_groups", engine.classify_key_exchange(group), group))
+            for index, fingerprint in enumerate(finding.certificate_fingerprints):
+                certificate = certs_map.get(fingerprint)
+                if certificate is None:
+                    continue
+                name = certificate.subject_cn or "Unknown"
+                seen.append(("signature_patterns", engine.certificate_signature_class(certificate), f"{certificate.sig_algo} on {name}"))
+                if index == 0 and certificate.pub_key_algo and engine.check_on("certificate.key_type"):
+                    seen.append((
+                        "public_key_algorithms", engine.classify_public_key(certificate.pub_key_algo),
+                        f"{certificate.pub_key_algo} key of {name}",
+                    ))
+        raised: dict[str, list[str]] = {}
+        for table, classification, detail in seen:
+            for key in engine.class_findings(table, classification):
+                if detail not in raised.setdefault(key, []):
+                    raised[key].append(detail)
+        return raised
+
+    def _class_points(
+        self, finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine,
+        weights: dict[str, Any], explanation: list[str],
+    ) -> int:
+        """List the findings raised by classification, once each, and return the points this
+        side of the score gives them. A finding has points only where the scoring file gives
+        it some under `class_findings`; the class itself is charged where it always was."""
+        own = weights.get("class_findings") or {}
+        total = 0
+        for key, details in self._class_findings(finding, certs_map, engine).items():
+            label = f"{engine.cite(key)}: {', '.join(details)}"
+            if not any(self._tag(item) == key for item in finding.rule_findings):
+                finding.rule_findings.append(label)
+            if key in own:
+                total += int(own[key])
+                explanation.append(f"{label} (+{own[key]})")
+        return total
 
     @staticmethod
     def _judge_by_role(
@@ -695,6 +772,7 @@ class Scorer:
             conf_score += self._readiness_finding(
                 finding, engine, finding.pq_readiness, [finding.negotiated_group or ""], conf_weights, ex,
             )
+            conf_score += self._class_points(finding, certs_map, engine, conf_weights, ex)
 
             lifetime = finding.target.data_lifetime_years
             if lifetime > 10:
@@ -876,6 +954,7 @@ class Scorer:
         # penalty, while "preferably" is a preference. The cap keeps preferences from adding
         # up to look like a breach.
         auth_score += min(info_notes, auth_weights.get("informational_note_cap", 0))
+        auth_score += self._class_points(finding, certs_map, engine, auth_weights, auth_explanation)
 
         finding.authentication_score = min(auth_weights["cap"], int(auth_score * auth_multiplier))
         finding.authentication_explanation = "\n    ".join(auth_explanation) + f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score} (capped at {auth_weights['cap']})"

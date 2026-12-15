@@ -275,6 +275,14 @@ def verify_hosts(input_path: str, scan_path: str, host: str | None = None, timeo
     return [compare_host(row, scan.get(f"{row['hostname']}:{int(row.get('port') or 443)}"), timeout, probe_pq) for row in rows if not host or row["hostname"] == host]
 
 
+def _class_finding_points(engine: Any, side: dict[str, Any], seen: list[tuple[str, str | None]]) -> int:
+    """The points one side of the score gives to findings raised by classification, once
+    per finding, for the algorithms this check can see."""
+    own = side.get("class_findings") or {}
+    raised = {key for table, classification in seen for key in engine.class_findings(table, classification)}
+    return sum(int(own[key]) for key in raised if key in own)
+
+
 def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_name: str | None = None) -> tuple[int | None, int | None]:
     """Recompute scores from OpenSSL facts without calling the scanner scorer."""
     from pqc_scan.parsers import RuleEngine, cipher_match_name
@@ -339,6 +347,7 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
             base += weights["confidentiality"]["data_lifetime_years"]["over_10"]
         elif lifetime >= 5:
             base += weights["confidentiality"]["data_lifetime_years"]["5_to_10"]
+        base += _class_finding_points(engine, weights["confidentiality"], [("key_exchange_groups", group_class)])
         confidentiality = min(weights["confidentiality"]["cap"], int(base * c_mult))
 
     signatures = [actual.get("leaf_signature", "?"), *list(actual.get("intermediate_signatures", []))]
@@ -366,6 +375,14 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
     bits_match = re.search(r"(\d+)\s*$", key_name)
     bits = int(bits_match.group(1)) if bits_match else None
     key_algo = "RSA" if "rsa" in key_name else "ECDSA" if "ec" in key_name else None
+    seen: list[tuple[str, str | None]] = [("signature_patterns", classification) for classification in signature_classes]
+    if engine.check_on("certificate.key_type") and key_algo:
+        # The leaf key counts as the weaker of the key and the chain's signatures.
+        key_class = engine.classify_public_key(key_algo)
+        charged = weights["authentication"]["signature_algorithm"][weakest] if weakest else 0
+        authentication += max(0, weights["authentication"]["signature_algorithm"][key_class] - charged)
+        seen.append(("public_key_algorithms", key_class))
+    authentication += _class_finding_points(engine, weights["authentication"], seen)
     if engine.check_on("certificate.key_size") and key_algo and bits is not None and key_algo in key_rules:
         rules = key_rules[key_algo]
         if bits < rules.get("minimum_bits", 0):

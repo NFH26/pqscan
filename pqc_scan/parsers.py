@@ -360,6 +360,10 @@ class RuleEngine:
         own = ((limits.get("by_role") or {}).get(role) or {}).get("minimum_bits")
         return int(own if own is not None else limits.get("minimum_bits", 0))
 
+    def class_findings(self, table: str, classification: str | None) -> list[str]:
+        """The findings this profile attaches to a classification in one table."""
+        return [str(key) for key in ((self.rules.get("class_findings") or {}).get(table) or {}).get(classification or "") or []]
+
     def suite_accepted(self, suite: str, tls_version: str) -> bool:
         """Is this cipher suite on the profile's list for this TLS version, at this level?
 

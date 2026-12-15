@@ -257,6 +257,7 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
                     problems.append(
                         f"levels.{level}.tls.cipher_suites.{version}: {suite} is not an IANA cipher suite name in common.yaml"
                     )
+    problems += _class_finding_problems(rules, scoring)
     role_tables = [("certificates", rules.get("certificates") or {})]
     role_tables += [(f"levels.{level}.certificates", overlay.get("certificates") or {})
                     for level, overlay in (rules.get("levels") or {}).items()]
@@ -534,6 +535,50 @@ def tls12_fallback_suites() -> dict[int, str]:
     """Codepoint to OpenSSL name, in offer order, for the TLS 1.2 suites tried in a raw
     ClientHello when the normal handshake is refused."""
     return {int(str(entry["code"]), 16): str(entry["name"]) for entry in common()["tls12_fallback_suites"]}
+
+
+def _classes_used(rules: dict[str, Any], table: str) -> set[str]:
+    """The classifications a table puts at least one algorithm in, at the base or any level."""
+    used: set[str] = set()
+    for view in [rules, *(rules.get("levels") or {}).values()]:
+        node: Any = view
+        for part in table.split("."):
+            node = (node or {}).get(part) if isinstance(node, dict) else None
+        if isinstance(node, list):                       # signature_patterns
+            used |= {str(item.get("classification")) for item in node if isinstance(item, dict)}
+        elif isinstance(node, dict):
+            for key, value in node.items():
+                if isinstance(value, list):              # classification -> names
+                    if value:
+                        used.add(str(key))
+                else:                                    # name -> classification
+                    used.add(str(value))
+    return used
+
+
+def _class_finding_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[str]:
+    """What is wrong with a profile's class_findings block and the weights given for it."""
+    problems: list[str] = []
+    declared = {item["name"] for item in rules["classifications"]}
+    raised: set[str] = set()
+    for table, by_class in (rules.get("class_findings") or {}).items():
+        if table not in schema.CLASS_FINDING_TABLES:
+            problems.append(f"class_findings.{table}: not a table findings can be attached to")
+            continue
+        used = _classes_used(rules, table)
+        for classification, keys in (by_class or {}).items():
+            if classification not in declared:
+                problems.append(f"class_findings.{table}.{classification}: not a classification of this profile")
+            elif classification not in used:
+                problems.append(
+                    f"class_findings.{table}.{classification}: the table puts no algorithm in this class at any level, "
+                    "so the finding could never be raised"
+                )
+            raised |= {str(key) for key in keys or []}
+    for side in ("confidentiality", "authentication"):
+        for key in sorted(set((scoring.get(side) or {}).get("class_findings") or {}) - raised):
+            problems.append(f"scoring {side}.class_findings.{key}: no class_findings entry raises this finding")
+    return problems
 
 
 def suite_iana_name(suite: str | None) -> str | None:

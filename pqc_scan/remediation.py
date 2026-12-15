@@ -73,6 +73,8 @@ def actions_for(finding: HostFinding, engine: RuleEngine) -> list[Action]:
             action=readiness["action"], why=readiness.get("why", ""),
             trigger=finding.pq_readiness, hosts=[host],
         ))
+        # A finding whose advice is the same as the state's is not shown a second time.
+        seen.add(readiness["action"])
 
     for name in finding.rule_findings:
         entry = _match(name, finding_table)

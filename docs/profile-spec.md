@@ -168,6 +168,40 @@ pq_readiness:                 # best first
   under the names each protocol uses, in any letter case. It is then raised only when every
   algorithm that put the endpoint in the state is on the list: the negotiated group for
   TLS and IKE, every method of the best class on offer for SSH.
+- **A classification may raise findings: `class_findings`.** A top-level block: table, then
+  classification, then a list of finding keys.
+
+  ```yaml
+  class_findings:
+    "ssh.macs":
+      "SEPARATE_MAC": ["ssh_separate_mac_offered"]
+    "signature_patterns":
+      "NOT_PSS": ["ca_signature_not_pss", "ca_signature_not_post_quantum"]
+  ```
+
+  - Tables: `key_exchange_groups`, `signature_patterns`, `public_key_algorithms`,
+    `ssh.key_exchange`, `ssh.host_keys`, `ssh.ciphers`, `ssh.macs`, `ipsec.dh_groups`,
+    `ipsec.encryption`, `ipsec.prf`, `ipsec.integrity`. Any other name stops the load. So
+    does a class the profile does not declare, and a class the table uses at no level.
+  - Where a class is seen. A key exchange: the one in use, which is the negotiated group on
+    TLS, the chosen group on IKE, and on SSH the method taken as the key exchange. A
+    certificate signature: every certificate received. The key type: the leaf, when the
+    check `certificate.key_type` is on. SSH host keys, ciphers and MACs: every algorithm on
+    offer. An IKE transform: the one the responder chose. The class is read at the target's
+    level. The block itself is not replaced by a level.
+  - Each finding is listed once per endpoint, with its reference and what raised it:
+    `ssh_separate_mac_offered (<reference>): hmac-sha2-256, hmac-sha2-512`.
+  - The class is charged where it always was. A finding has points of its own only where the
+    scoring file lists it under `confidentiality.class_findings` or
+    `authentication.class_findings`, once per endpoint. A weight for a finding no entry
+    raises stops the load.
+  - It moves no band and no order of preference. A profile moves a band with it by naming
+    the finding under `blocked_by_findings`.
+  - Advice comes from `remediation.findings.<key>`. Advice with the same text as the
+    readiness state's advice is shown once.
+  - The `finding:` key on a readiness state (above) is for the endpoint's key exchange state
+    as a whole. `class_findings` is by table and class, takes several findings, and reaches
+    signatures, keys, ciphers and MACs.
 - Two orders come from the list. **Severity** is the list order: how bad a choice is.
   **Preference** is which of two algorithms a server should rather pick: the same, except an
   unknown algorithm ranks below every one the profile places and above a rejected one.
