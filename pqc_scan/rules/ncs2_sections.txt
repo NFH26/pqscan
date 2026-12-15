@@ -1,0 +1,349 @@
+# Sections of NCS-2:2026, the National Cryptographic Standards of the Saudi National
+# Cybersecurity Authority (NCA).
+# catalog version: NCS-2:2026
+# source: https://nca.gov.sa (Arabic PDF dated 13-12-2026, 52 pages)
+# Read by hand from the page images, because extracted text scrambles the Arabic section
+# numbers. Titles are short English descriptions, not a translation of the standard.
+# A footnote is cited by the section it belongs to. Chapters (1 to 8) and annexes have no
+# entry of their own. One section per line, then a tab and a title.
+
+NCS2-1-1	Scope
+NCS2-1-2	The two levels: basic (MODERATE) and advanced (ADVANCED)
+NCS2-1-3	Structure of the document
+NCS2-2-1	Stream ciphers
+NCS2-2-1-1	SNOW 5G
+NCS2-2-1-1-1	SNOW 5G: 256-bit key, basic and advanced
+NCS2-2-1-2	SOSEMANUK
+NCS2-2-1-2-1	SOSEMANUK: 128-bit and 256-bit keys, basic
+NCS2-2-1-2-2	SOSEMANUK: not accepted at advanced
+NCS2-2-1-3	ChaCha20
+NCS2-2-1-3-1	ChaCha20: 256-bit key, basic and advanced
+NCS2-2-1-4	Requirements for using stream ciphers
+NCS2-2-1-4-1	Initialization vector at least 128 bits in total
+NCS2-2-1-4-2	No repeated IV or nonce under one key
+NCS2-2-1-4-3	Data limit per key for SNOW 5G and SOSEMANUK
+NCS2-2-1-4-4	Data limit per key and nonce for ChaCha20
+NCS2-2-1-4-5	Successful decryption is not authentication
+NCS2-2-2	Block ciphers
+NCS2-2-2-1	AES
+NCS2-2-2-1-1	AES: 128-bit and 192-bit keys, basic
+NCS2-2-2-1-2	AES: 256-bit key, advanced
+NCS2-2-2-2	Camellia
+NCS2-2-2-2-1	Camellia: 128-bit and 192-bit keys, basic
+NCS2-2-2-2-2	Camellia: 256-bit key, advanced
+NCS2-2-2-3	Serpent
+NCS2-2-2-3-1	Serpent: 128-bit and 192-bit keys, basic
+NCS2-2-2-3-2	Serpent: 256-bit key, advanced
+NCS2-2-3	Hash functions
+NCS2-2-3-1	SHA-2
+NCS2-2-3-1-1	SHA2-256, SHA2-384 and SHA2-512/256, basic
+NCS2-2-3-1-2	SHA2-512, advanced (footnote 4: SHA2-384 where that is not possible, such as TLS)
+NCS2-2-3-2	SHA-3
+NCS2-2-3-2-1	SHA3-256 and SHA3-384, basic
+NCS2-2-3-2-2	SHA3-512, advanced (footnote 4: SHA3-384 where that is not possible)
+NCS2-2-3-3	Extendable-output functions
+NCS2-2-3-3-1	SHAKE128 with at least 256 bits of output, basic
+NCS2-2-3-3-2	SHAKE256 with at least 512 bits of output, advanced
+NCS2-2-4	Classical asymmetric algorithms
+NCS2-2-4-1	RSA (footnote 5: kept for compatibility, to be removed in a later version)
+NCS2-2-4-1-1	RSA is used at basic
+NCS2-2-4-1-2	RSA is not accepted at advanced
+NCS2-2-4-1-3	RSA modulus at least 3072 bits
+NCS2-2-4-1-4	RSA primes generated at random, each half the modulus length
+NCS2-2-4-1-5	RSA primes far enough apart
+NCS2-2-4-1-6	RSA public exponent odd and larger than 2^16
+NCS2-2-4-1-7	Secure padding: OAEP for key wrapping, PSS for signatures
+NCS2-2-4-2	Finite-field Diffie-Hellman (footnote 6: to be removed in a later version)
+NCS2-2-4-2-1	FFDH is used at basic
+NCS2-2-4-2-2	FFDH is not accepted at advanced
+NCS2-2-4-2-3	FFDH prime at least 3072 bits, private key entropy 256 bits
+NCS2-2-4-2-4	FFDH uses safe primes
+NCS2-2-4-3	Elliptic curves
+NCS2-2-4-3-1	P-384 and BrainpoolP384r1, basic (footnote 8: P-384 at advanced where no advanced curve is possible, such as TLS)
+NCS2-2-4-3-2	P-521, Curve448 and BrainpoolP512r1, advanced
+NCS2-2-5	Post-quantum algorithms
+NCS2-2-5-1	Every cryptographic system must be quantum-safe
+NCS2-2-5-2	PQC is used with an accepted classical algorithm, in a hybrid design
+NCS2-2-5-3	Hybrid key agreement uses a secure key combiner
+NCS2-2-5-4	ML-KEM (footnote 10: ML-KEM-512 only for constrained systems)
+NCS2-2-5-4-1	ML-KEM-768, basic
+NCS2-2-5-4-2	ML-KEM-1024, advanced
+NCS2-2-5-5	FrodoKEM
+NCS2-2-5-5-1	FrodoKEM-976, basic
+NCS2-2-5-5-2	FrodoKEM-1344, advanced
+NCS2-2-5-6	ML-DSA (footnote 10: ML-DSA-44 only for constrained systems)
+NCS2-2-5-6-1	ML-DSA-65, basic
+NCS2-2-5-6-2	ML-DSA-87, advanced
+NCS2-2-5-7	SLH-DSA
+NCS2-2-5-7-1	SLH-DSA 128 and 192 parameter sets, basic
+NCS2-2-5-7-2	SLH-DSA 256 parameter sets, advanced
+NCS2-2-5-7-3	SLH-DSA: at most 2^64 messages per key
+NCS2-2-6	Lightweight algorithms, for constrained systems
+NCS2-2-6-1	Lightweight block ciphers
+NCS2-2-6-1-1	PRESENT
+NCS2-2-6-1-2	CLEFIA
+NCS2-2-6-2	Lightweight stream ciphers
+NCS2-2-6-2-1	Enocoro
+NCS2-2-6-2-2	Trivium
+NCS2-2-6-3	Lightweight asymmetric algorithms
+NCS2-2-6-3-1	Unilateral authentication
+NCS2-2-6-3-2	ALIKE
+NCS2-2-6-3-3	Identity-based signatures
+NCS2-2-6-4	Lightweight hash functions
+NCS2-2-6-4-1	PHOTON
+NCS2-2-6-4-2	SPONGENT
+NCS2-2-6-4-3	Lesamnta-LW
+NCS2-2-6-4-4	Ascon-HASH256
+NCS2-2-6-4-5	Ascon-XOF128
+NCS2-2-6-4-6	Ascon-CXOF128
+NCS2-2-6-5	Lightweight message authentication codes
+NCS2-2-6-5-1	Tsudik's keymode
+NCS2-2-6-5-2	Chaskey12
+NCS2-2-6-6	Lightweight authenticated encryption
+NCS2-2-6-6-1	Ascon-AEAD128
+NCS2-3-1	Block cipher modes of operation
+NCS2-3-1-1	CTR
+NCS2-3-1-2	CBC, basic only
+NCS2-3-1-3	OFB
+NCS2-3-1-4	CFB
+NCS2-3-1-5	Requirements for all of these modes
+NCS2-3-1-5-1	At most 2^48 blocks per key
+NCS2-3-1-5-2	IV not repeated and not predictable
+NCS2-3-1-6	XTS, for storage
+NCS2-3-2	Authenticated encryption with associated data
+NCS2-3-2-1	GCM and GCM-SIV
+NCS2-3-2-1-1	GCM: IV at least 128 bits (footnote 15: 96-bit nonce and 32-bit counter)
+NCS2-3-2-1-2	GCM: IV not repeated under one key
+NCS2-3-2-1-3	GCM: tag at least 128 bits
+NCS2-3-2-1-4	GCM: at most 2^64 blocks per key
+NCS2-3-2-1-5	GCM: at most 2^32 messages per key, and a message size limit
+NCS2-3-2-2	CCM
+NCS2-3-2-2-1	CCM: IV not repeated under one key
+NCS2-3-2-2-2	CCM: tag at least 128 bits
+NCS2-3-2-2-3	CCM: at most 2^61 block cipher calls per key
+NCS2-3-2-3	ChaCha20-Poly1305
+NCS2-3-2-3-1	ChaCha20-Poly1305: nonce at least 96 bits
+NCS2-3-2-3-2	ChaCha20-Poly1305: nonce not repeated under one key
+NCS2-3-2-3-3	ChaCha20-Poly1305: tag at least 128 bits
+NCS2-3-2-3-4	ChaCha20-Poly1305: data limit per key and nonce
+NCS2-3-3	Message authentication codes
+NCS2-3-3-1	HMAC
+NCS2-3-3-1-1	HMAC: tag and key length match the target level
+NCS2-3-3-1-2	HMAC: uses a hash function accepted in section 2-3
+NCS2-3-3-2	CMAC
+NCS2-3-3-2-1	CMAC: key matches the target level
+NCS2-3-3-2-2	CMAC: at most 2^48 message blocks per key
+NCS2-3-3-2-3	CMAC: limits on where it is used
+NCS2-3-3-2-4	CMAC: tag at least 128 bits
+NCS2-3-3-3	KMAC
+NCS2-3-3-3-1	KMAC: tag and key length match the target level
+NCS2-3-3-3-2	KMAC: cSHAKE128 or cSHAKE256 as the level needs
+NCS2-3-3-4	GMAC
+NCS2-3-3-4-1	GMAC: key matches the target level
+NCS2-3-3-4-2	GMAC: IV at least 128 bits
+NCS2-3-3-4-3	GMAC: tag at least 128 bits
+NCS2-3-3-4-4	GMAC: at most 2^64 blocks per key
+NCS2-3-3-5	Poly1305
+NCS2-3-3-5-1	Poly1305: used with ChaCha20
+NCS2-3-3-5-2	Poly1305: one message per key
+NCS2-3-4	Key wrap functions
+NCS2-3-4-1	KW
+NCS2-3-4-2	KWP
+NCS2-3-5	Key derivation functions
+NCS2-3-5-1	HKDF
+NCS2-3-5-2	KDF in counter mode with HMAC, CMAC or KMAC
+NCS2-3-5-3	IKE-v2-KDF
+NCS2-3-5-4	TLS-v1.2-KDF
+NCS2-3-5-5	X9.63-KDF
+NCS2-3-5-6	SSH-KDF
+NCS2-3-5-7	PBKDF2
+NCS2-3-5-7-1	PBKDF2: at least 600,000 iterations at basic
+NCS2-3-5-7-2	PBKDF2: salt at least 128 bits, used once
+NCS2-3-5-7-3	PBKDF2: not accepted at advanced
+NCS2-3-5-8	scrypt
+NCS2-3-5-8-1	scrypt: cost factor per level
+NCS2-3-5-8-2	scrypt: block size 8, parallelization 1
+NCS2-3-5-8-3	scrypt: salt at least 128 bits, used once
+NCS2-3-5-9	Argon2
+NCS2-3-5-9-1	Argon2: Argon2id and Argon2i
+NCS2-3-5-9-2	Argon2: parameters at basic
+NCS2-3-5-9-3	Argon2: parameters at advanced
+NCS2-3-5-9-4	Argon2: salt at least 128 bits, used once
+NCS2-3-5-9-5	Argon2: tag length matches the target level
+NCS2-3-5-10	Passwords are not used directly as keys
+NCS2-3-6	Key establishment
+NCS2-3-6-1	RSA-OAEP key transport
+NCS2-3-6-1-1	RSA-OAEP: key meets section 2-4-1
+NCS2-3-6-1-2	RSA-OAEP: not accepted at advanced
+NCS2-3-6-2	Diffie-Hellman
+NCS2-3-6-2-1	DH: at least 3072 bits at basic
+NCS2-3-6-2-2	DH: not accepted at advanced
+NCS2-3-6-3	Elliptic curve Diffie-Hellman
+NCS2-3-6-3-1	ECDH: curves accepted in section 2-4-3
+NCS2-3-6-3-2	ECDH: authenticated, with forward secrecy from ephemeral keys
+NCS2-3-6-4	Symmetric key exchange
+NCS2-3-6-4-1	Symmetric key agreement from long-term shared secrets
+NCS2-3-6-4-2	Symmetric key transport with AEAD or encrypt-then-MAC
+NCS2-3-6-4-3	Symmetric key exchange with forward secrecy
+NCS2-3-6-4-4	Uses the primitives and schemes of sections 2 and 3
+NCS2-3-6-4-5	Keys protected with the key wrap functions
+NCS2-3-7	Integrated encryption schemes
+NCS2-3-7-1	ECIES
+NCS2-3-7-2	HPKE
+NCS2-3-7-2-1	HPKE: accepted KEM, KDF and AEAD
+NCS2-3-8	Digital signatures
+NCS2-3-8-1	ECDSA and EdDSA
+NCS2-3-8-1-1	ECDSA and EdDSA: curves accepted in section 2-4-3
+NCS2-3-8-2	RSA-PSS
+NCS2-3-8-2-1	RSA-PSS: 3072-bit modulus as in section 2-4-1, basic
+NCS2-3-8-2-2	RSA-PSS: not accepted at advanced
+NCS2-3-8-3	Stateful hash-based signatures
+NCS2-3-8-3-1	XMSS
+NCS2-3-8-3-2	LMS
+NCS2-3-8-3-3	Uses accepted hash functions
+NCS2-3-8-3-4	Pseudo-random generator built on HMAC
+NCS2-3-8-3-5	Private keys stored and tracked so none is reused
+NCS2-3-9	End-to-end encryption schemes
+NCS2-3-9-1	Encryption and decryption only at the authorised endpoints
+NCS2-3-9-2	Plaintext and keying material unavailable to intermediaries
+NCS2-3-9-3	Forward secrecy from ephemeral key exchange
+NCS2-3-9-4	Endpoints can verify user identities
+NCS2-3-9-5	Users can verify session keys independently
+NCS2-4-1	General requirements for protocols
+NCS2-4-1-1	Every protocol uses only the primitives and schemes of sections 2 and 3
+NCS2-4-1-2	Every protocol is quantum-safe as in section 2-5
+NCS2-4-2	IPsec
+NCS2-4-2-1	IPsec authentication transforms, basic
+NCS2-4-2-2	IPsec authentication transforms, advanced
+NCS2-4-2-3	IPsec encryption used with one of those MACs: AES-CTR and Camellia-CTR
+NCS2-4-2-4	IPsec authenticated encryption transforms
+NCS2-4-3	TLS
+NCS2-4-3-1	TLS 1.3 accepted and recommended, TLS 1.2 accepted for legacy systems
+NCS2-4-3-2	Protection against downgrade attacks
+NCS2-4-3-2-1	Older TLS and SSL versions disabled
+NCS2-4-3-2-2	Server limited to accepted algorithms
+NCS2-4-3-2-3	HSTS header sent to the client
+NCS2-4-3-3	TLS 1.2 cipher suites, basic (footnote 24: CBC only with encrypt-then-MAC)
+NCS2-4-3-4	TLS 1.2 cipher suites, advanced (footnote 25: RSA accepted as an exception)
+NCS2-4-3-5	TLS 1.3 cipher suite, basic
+NCS2-4-3-6	TLS 1.3 cipher suites, advanced
+NCS2-4-4	DNSSEC
+NCS2-4-4-1	Zone signing: ECDSA P-384 with SHA-384, and Ed448
+NCS2-4-4-2	Message authentication: HMAC-SHA384, basic
+NCS2-4-4-3	Message authentication: HMAC-SHA512, advanced
+NCS2-4-5	SSH
+NCS2-4-5-1	SSH-2 only
+NCS2-4-5-2	SSH public key algorithms
+NCS2-4-5-2-1	SSH public key algorithm, basic
+NCS2-4-5-2-2	SSH public key algorithms, advanced
+NCS2-4-5-3	SSH key exchange
+NCS2-4-5-3-1	SSH key exchange methods, basic
+NCS2-4-5-3-2	SSH key exchange methods, advanced
+NCS2-4-5-4	SSH encryption and MAC algorithms
+NCS2-4-5-4-1	SSH encryption and MAC, basic
+NCS2-4-5-4-2	SSH encryption and MAC, advanced
+NCS2-4-6	Bluetooth 4.2 or later
+NCS2-4-6-1	Security Mode 4, Level 4
+NCS2-4-6-2	AES-CCM
+NCS2-4-6-3	Secure Connections for link key generation
+NCS2-4-6-4	Encryption Mode 3
+NCS2-4-6-5	Bluetooth Low Energy: Security Mode 1, Level 4
+NCS2-4-6-6	Strongest security modes available
+NCS2-4-7	Mobile networks: UMTS, LTE and 5G
+NCS2-4-7-1	UMTS algorithms
+NCS2-4-7-2	LTE algorithms
+NCS2-4-7-3	5G algorithms
+NCS2-4-7-4	Null integrity only for unauthenticated emergency calls
+NCS2-4-7-5	Primitives of sections 2 and 3, with 3GPP exceptions
+NCS2-4-8	Wi-Fi (WPA)
+NCS2-4-8-1	WPA3-Enterprise
+NCS2-4-8-1-1	WPA3-Enterprise 128-bit, basic
+NCS2-4-8-1-2	WPA3-Enterprise 192-bit, advanced
+NCS2-4-8-2	WPA3-Personal with SAE, basic only
+NCS2-4-9	Kerberos
+NCS2-4-9-1	Kerberos encryption types, basic
+NCS2-4-9-2	Kerberos encryption types, advanced
+NCS2-5-1	Algorithms for certificates
+NCS2-5-1-1	Root CA: RSA
+NCS2-5-1-1-1	Root CA: RSA at least 4096 bits
+NCS2-5-1-2	Root CA: elliptic curves
+NCS2-5-1-2-1	Root CA: P-384, P-521, Curve448, BrainpoolP384r1, BrainpoolP512r1
+NCS2-5-1-3	Root CA: PQC
+NCS2-5-1-3-1	Root CA: PQC algorithms accepted at advanced
+NCS2-5-1-4	Intermediate and end-user certificates: RSA
+NCS2-5-1-4-1	Intermediate and end-user: RSA at least 3072 bits
+NCS2-5-1-5	Intermediate and end-user certificates: elliptic curves
+NCS2-5-1-5-1	Intermediate and end-user: P-384, P-521, Curve448, BrainpoolP384r1, BrainpoolP512r1
+NCS2-5-1-6	Intermediate and end-user certificates: PQC
+NCS2-5-1-6-1	Intermediate and end-user: PQC algorithms accepted at basic or advanced
+NCS2-5-1-7	Every certificate carries a CA signature made with a PQC algorithm
+NCS2-5-1-8	Certificates and revocation lists follow RFC 5280
+NCS2-5-1-9	Certificates use the hash functions accepted in section 2
+NCS2-5-1-10	Asymmetric key strength matches hash strength
+NCS2-5-2	Validity of certificates (footnote 27: these are maximums, shorter is allowed)
+NCS2-5-2-1	Root CA certificate: at most 20 years
+NCS2-5-2-2	Intermediate and subordinate CA certificate: at most 5 years
+NCS2-5-2-3	End-user certificate: at most 2 years, basic
+NCS2-5-2-4	End-user certificate: at most 1 year, advanced
+NCS2-6-1	Key protection and lifetime
+NCS2-6-1-1	Hardware cryptographic modules
+NCS2-6-1-1-1	Hardware: private keys valid at most 5 years, basic
+NCS2-6-1-1-2	Hardware: private keys valid at most 3 years, advanced
+NCS2-6-1-2	Software cryptographic modules
+NCS2-6-1-2-1	Software: private keys valid at most 2 years, basic
+NCS2-6-1-2-2	Software: not accepted at advanced
+NCS2-6-1-3	A private key may outlive its certificate and be reused at renewal
+NCS2-6-2	Key lifecycle management processes
+NCS2-6-2-1	Key generation
+NCS2-6-2-1-1	Keys from an unpredictable, unbiased random source
+NCS2-6-2-2	Key registration and certification
+NCS2-6-2-2-1	Public keys bound to their owners by certificates
+NCS2-6-2-2-2	Root certificates distributed to relying parties securely
+NCS2-6-2-2-3	Trusted and approved certificate authorities
+NCS2-6-2-3	Key distribution and installation
+NCS2-6-2-3-1	Keys distributed to users securely
+NCS2-6-2-3-2	Keys transported with confidentiality and authenticity
+NCS2-6-2-3-3	All copies of keys installed and stored safely
+NCS2-6-2-3-4	Public keys transported with certificates
+NCS2-6-2-3-5	Private keys protected, use authorised
+NCS2-6-2-3-6	Protection at least as strong as the key protected
+NCS2-6-2-4	Key use
+NCS2-6-2-4-1	Keys protected from unauthorised use
+NCS2-6-2-4-2	Keys protected from misuse by their owners
+NCS2-6-2-5	Key storage
+NCS2-6-2-5-1	Stored keys kept confidential and intact
+NCS2-6-2-5-2	Authentication and non-repudiation keys under the user's responsibility
+NCS2-6-2-6	Key revocation and validation
+NCS2-6-2-6-1	Up-to-date CRLs and OCSP
+NCS2-6-2-6-2	Key validity checked with CRL or OCSP
+NCS2-6-2-7	Key archival
+NCS2-6-2-7-1	Expired or revoked keys archived while still needed
+NCS2-6-2-7-2	Archival is secure
+NCS2-6-2-7-3	Archives follow the retention periods that apply
+NCS2-6-2-8	Key destruction
+NCS2-6-2-8-1	Keys deleted securely when no longer needed
+NCS2-6-2-8-2	Deletion follows the NCA's procedures
+NCS2-6-2-9	Key accounting
+NCS2-6-2-9-1	Accounting for asymmetric keys through their life
+NCS2-6-2-9-2	Key use monitored
+NCS2-6-2-9-3	Key management duties documented and approved
+NCS2-6-2-10	Key recovery
+NCS2-6-2-10-1	Key recovery procedures documented and approved
+NCS2-7-1	Accepted random number generators
+NCS2-7-1-1	True random number generators
+NCS2-7-1-2	Hybrid pseudo-random number generators
+NCS2-7-2	Technical requirements for random number generators
+NCS2-7-2-1	No deterministic generator with a predictable source
+NCS2-7-2-2	Seed entropy of 128 bits at basic, 256 bits at advanced
+NCS2-7-2-3	Regular reseeding
+NCS2-7-2-4	Statistical tests passed before use
+NCS2-8-1	QKD: compatibility with international standards
+NCS2-8-1-1	QKD solutions follow international standards
+NCS2-8-1-1-1	ISO/IEC 23837
+NCS2-8-1-1-2	ETSI GS QKD 008 and ETSI GS QKD 016
+NCS2-8-2	QKD: technical requirements
+NCS2-8-2-1	QKD used in a hybrid design with PQC and classical algorithms
+NCS2-8-2-2	Independent authentication
+NCS2-8-2-3	Quantum bit error rate monitored
+NCS2-8-2-4	Protection from man-in-the-middle attacks
+NCS2-8-2-5	Technical limits and risks considered

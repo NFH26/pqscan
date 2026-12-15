@@ -1,0 +1,225 @@
+# Live self-test of the NCA NCS-2:2026 profile.
+#
+# Every host and port here is also in selftest.yaml, which lists all the hosts PQScan contacts
+# on its own. The hosts are the same; what a correct scanner must conclude about them follows
+# NCS-2. The keys under `expect` are explained in selftest.yaml. A case that names no `level`
+# is judged at basic.
+version: 1
+cases:
+  # --- Post-quantum in use ------------------------------------------------------------------
+  - name: "X25519MLKEM768 is post-quantum in use, with a note (open point 1)"
+    host: "cloudflare.com"
+    port: 443
+    protocol: "tls"
+    expect:
+      service: "tls"
+      readiness: "pq_open_reading"
+      measured: true
+      group_contains: "MLKEM"
+      absent: ["key_exchange_not_approved", "tls_version_not_approved"]
+      min_band: 4
+
+  - name: "An open reading is never a breach"
+    host: "www.google.com"
+    port: 443
+    protocol: "tls"
+    # A P-256 certificate is a finding of its own (NCS2-5-1-5-1) and does not lower the band.
+    expect:
+      service: "tls"
+      readiness: "pq_open_reading"
+      measured: true
+      absent: ["key_exchange_not_approved"]
+      min_band: 4
+
+  - name: "SMTP STARTTLS"
+    host: "smtp.gmail.com"
+    port: 587
+    protocol: "starttls:smtp"
+    expect:
+      service: "tls"
+      readiness: "pq_open_reading"
+      measured: true
+
+  - name: "IMAPS on 993"
+    host: "imap.gmail.com"
+    port: 993
+    protocol: "tls"
+    expect:
+      service: "tls"
+      readiness: "pq_open_reading"
+      measured: true
+
+  - name: "DNS over TLS"
+    host: "one.one.one.one"
+    port: 853
+    expect:
+      service: "tls"
+      readiness: "pq_open_reading"
+      measured: true
+
+  # --- SSH ----------------------------------------------------------------------------------
+  - name: "SSH ML-KEM hybrid, with curves NCS2-4-5 does not list"
+    host: "github.com"
+    port: 22
+    protocol: "ssh"
+    expect:
+      service: "ssh"
+      readiness: "pq_open_reading"
+      measured: true
+      group_contains: "mlkem"
+      findings: ["unapproved_algorithm_offered"]
+      min_band: 4
+
+  - name: "SSH ML-KEM hybrid at the advanced level"
+    host: "gitlab.com"
+    port: 22
+    protocol: "ssh"
+    level: "advanced"
+    expect:
+      service: "ssh"
+      readiness: "pq_open_reading"
+      measured: true
+      group_contains: "mlkem"
+      findings: ["unapproved_algorithm_offered"]
+
+  - name: "SSH on a TLS port is detected, not failed"
+    host: "ssh.github.com"
+    port: 443
+    expect:
+      service: "ssh"
+      readiness: "pq_open_reading"
+      measured: true
+
+  # --- Classical TLS 1.2 ----------------------------------------------------------------------
+  - name: "TLS 1.2 is accepted; RSA key transport is not"
+    host: "static-rsa.badssl.com"
+    port: 443
+    protocol: "tls"
+    expect:
+      service: "tls"
+      readiness: "classical_only"
+      measured: true
+      group_contains: "rsa_kx"
+      findings: ["no_forward_secrecy", "key_exchange_not_approved"]
+      absent: ["tls_version_not_approved", "obsolete"]
+      min_band: 1
+      max_band: 1
+
+  - name: "A 2048-bit DH modulus is below 3072 (NCS2-2-4-2-3)"
+    host: "dh2048.badssl.com"
+    port: 443
+    protocol: "tls"
+    expect:
+      service: "tls"
+      readiness: "classical_only"
+      measured: true
+      group_contains: "dhe-2048"
+      findings: ["key_exchange_not_approved"]
+      absent: ["weak_dh_parameters", "tls_version_not_approved"]
+      min_band: 1
+      max_band: 1
+
+  - name: "A 1024-bit DH modulus is unsafe today"
+    host: "dh1024.badssl.com"
+    port: 443
+    protocol: "tls"
+    expect:
+      service: "tls"
+      readiness: "classical_only"
+      measured: true
+      group_contains: "dhe-1024"
+      findings: ["weak_dh_parameters"]
+      max_band: 0
+
+  # --- Weak or no encryption --------------------------------------------------------------------
+  - name: "3DES-only host is measured, not unknown"
+    host: "3des.badssl.com"
+    port: 443
+    protocol: "tls"
+    expect:
+      service: "tls"
+      readiness: "classical_only"
+      measured: true
+      max_band: 0
+
+  - name: "NULL cipher scores at the cap"
+    host: "null.badssl.com"
+    port: 443
+    protocol: "tls"
+    expect:
+      service: "tls"
+      readiness: "classical_only"
+      measured: true
+      min_confidentiality: 100
+      max_band: 0
+
+  - name: "RC4-only host is measured"
+    host: "rc4.badssl.com"
+    port: 443
+    protocol: "tls"
+    expect:
+      service: "tls"
+      readiness: "classical_only"
+      measured: true
+      max_band: 0
+
+  - name: "A server that refuses STARTTLS is a finding, not an error"
+    host: "ftp.gnu.org"
+    port: 21
+    protocol: "starttls:ftp"
+    expect:
+      service: "tls"
+      measured: true
+      findings: ["no_tls_offered"]
+      max_band: 0
+
+  # --- Certificates -----------------------------------------------------------------------------
+  - name: "An expired certificate with an RSA 2048 key (NCS2-5-1-4-1)"
+    host: "expired.badssl.com"
+    port: 443
+    protocol: "tls"
+    expect:
+      service: "tls"
+      measured: true
+      findings: ["expired", "key_size_below_minimum"]
+
+  - name: "Hostname mismatch is detected"
+    host: "wrong.host.badssl.com"
+    port: 443
+    protocol: "tls"
+    expect:
+      service: "tls"
+      measured: true
+      findings: ["hostname_mismatch"]
+
+  - name: "Self-signed certificate is detected"
+    host: "self-signed.badssl.com"
+    port: 443
+    protocol: "tls"
+    expect:
+      service: "tls"
+      measured: true
+      findings: ["self_signed"]
+
+  # --- IPsec ------------------------------------------------------------------------------------
+  - name: "IKEv2 transforms"
+    host: "vpn.strongswan.org"
+    port: 500
+    protocol: "ipsec"
+    # Needs outbound UDP 500. A network that filters it gives UNREACHABLE, not FAIL.
+    expect:
+      service: "ipsec"
+      readiness: "classical_only"
+      measured: true
+      absent: ["ike_version_not_approved"]
+
+  # --- Web transport ------------------------------------------------------------------------------
+  - name: "Only HSTS is checked on a domain (NCS2-4-3-2-3)"
+    host: "badssl.com"
+    port: 0
+    protocol: "domain"
+    # This domain has no SPF, DMARC or MTA-STS record. NCS-2 does not cover them.
+    expect:
+      service: "domain"
+      readiness: "not_applicable"
+      absent: ["spf", "dmarc", "mta_sts", "dkim"]

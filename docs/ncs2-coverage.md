@@ -1,0 +1,189 @@
+# NCS-2 coverage
+
+This page lists every numbered section of NCS-2:2026, the National Cryptographic Standards of
+the Saudi National Cybersecurity Authority (NCA). It says what PQScan measures, what waits for
+a change in the engine, and what a network scan cannot see.
+
+**Rule profile:** `nca_ncs2`, rules version `2026.12.1`
+**Sections checked against:** the Arabic PDF, page by page
+
+A clean result means the host **meets the NCS-2:2026 items this tool can observe**. It is not a
+statement about the whole standard.
+
+Section 4-3-5 of the standard is written `NCS2-4-3-5`. A footnote is cited by the section it
+belongs to. R2 to R16 are the requests in [requests/nca.md](requests/nca.md).
+`pqc selftest --offline` checks that every section the profile cites exists and is on this page.
+
+## Measured
+
+### Levels and general rules
+
+| Section | Requirement | How it is measured |
+|---|---|---|
+| NCS2-1-2 | The two levels: basic (MODERATE) and advanced (ADVANCED) | Each target is judged at `basic` or `advanced`; a target that names none is judged at basic. A basic target may use advanced items |
+| NCS2-4-1, NCS2-4-1-1 | Protocols use only the algorithms of sections 2 and 3 | The key exchange, cipher, MAC, host key and certificate the endpoint shows |
+| NCS2-4-1-2, NCS2-2-5, NCS2-2-5-1 | Protocols are quantum-safe | The key exchange an ordinary client gets, and every post-quantum group the server accepts |
+| NCS2-2-5-2 | PQC in a hybrid with an accepted classical algorithm | The TLS group or SSH method. Open points 1 and 2 |
+
+### Algorithms
+
+| Section | Requirement | How it is measured |
+|---|---|---|
+| NCS2-2-2, NCS2-2-2-1, NCS2-2-2-1-1, NCS2-2-2-1-2 | AES by key length | TLS cipher suite and SSH cipher. In IKE the key length is not judged yet (R5) |
+| NCS2-2-1-3, NCS2-2-1-3-1, NCS2-3-2-3 | ChaCha20 and ChaCha20-Poly1305 | TLS cipher suite, SSH cipher, IKE transform |
+| NCS2-2-3, NCS2-2-3-1, NCS2-2-3-1-1, NCS2-2-3-1-2, NCS2-2-3-2, NCS2-2-3-2-1, NCS2-2-3-2-2 | Accepted hash functions | Certificate signature hash, IKE PRF and integrity transform |
+| NCS2-2-4, NCS2-2-4-1, NCS2-2-4-1-1, NCS2-2-4-1-3 | RSA, at least 3072 bits | Key size of the server certificate |
+| NCS2-2-4-1-7, NCS2-3-8, NCS2-3-8-2, NCS2-3-8-2-1 | PSS for RSA signatures | The signature algorithm of each certificate. PKCS#1 v1.5 from a CA is a note (open point 5). The server's own handshake signature is in R8 |
+| NCS2-2-4-2, NCS2-2-4-2-1, NCS2-2-4-2-3, NCS2-3-6-2, NCS2-3-6-2-1 | Finite-field DH, at least 3072 bits | The named group, or the size of the prime the server sends |
+| NCS2-2-4-3, NCS2-2-4-3-1, NCS2-2-4-3-2, NCS2-3-6-3, NCS2-3-6-3-1 | Accepted elliptic curves | TLS group, SSH method, IKE group, certificate key. Brainpool key exchange is in R11 |
+| NCS2-3-6-3-2 | Forward secrecy from ephemeral keys | TLS 1.2 cipher suite; static RSA suites that are only accepted are found with `--deep` |
+| NCS2-2-5-4, NCS2-2-5-4-1 | ML-KEM | TLS group, SSH method, IKE group |
+| NCS2-2-5-6, NCS2-2-5-6-1, NCS2-2-5-6-2 | ML-DSA | Certificate signature and SSH host key |
+| NCS2-3-8-1, NCS2-3-8-1-1 | ECDSA and EdDSA on accepted curves | Certificate signature and key, SSH host key |
+| NCS2-3-1-1 | CTR mode | IKE transform, and SSH, where 4-5-4 does not list it |
+| NCS2-3-2-1, NCS2-3-2-1-3, NCS2-3-2-2, NCS2-3-2-2-2 | GCM and CCM, tag of at least 128 bits | IKE transform name. The 96-bit transforms are a note (open point 7) |
+| NCS2-3-3-1, NCS2-3-3-1-1, NCS2-3-3-1-2 | HMAC with an accepted hash | SSH MAC list (open point 6), IKE PRF and integrity transform |
+| NCS2-3-5-3 | IKEv2 key derivation | The responder answers IKEv2, and its PRF |
+
+### TLS
+
+| Section | Requirement | How it is measured |
+|---|---|---|
+| NCS2-4-3, NCS2-4-3-1 | TLS 1.3 recommended, TLS 1.2 accepted for legacy | The version the server negotiates |
+| NCS2-4-3-2, NCS2-4-3-2-1 | Older TLS and SSL disabled | Found when the server offers nothing newer. A server that accepts TLS 1.3 and also TLS 1.0 is not caught yet (R14) |
+| NCS2-4-3-2-2 | Only accepted algorithms | The chosen suite, and with `--deep` every suite a TLS 1.2 server accepts. TLS 1.2 suites on a server that negotiates TLS 1.3 are not listed yet (R14) |
+| NCS2-4-3-2-3 | HSTS header | One HTTPS request, on a target with protocol `domain` |
+| NCS2-4-3-3, NCS2-4-3-4, NCS2-4-3-5, NCS2-4-3-6 | Accepted cipher suites by level | The cipher inside the suite (AES-128, AES-256, ChaCha20). The exact suite names are in R3 |
+
+### Secure Shell
+
+| Section | Requirement | How it is measured |
+|---|---|---|
+| NCS2-4-5, NCS2-4-5-1 | SSH-2 only | Identification string |
+| NCS2-4-5-2, NCS2-4-5-2-1, NCS2-4-5-2-2 | Public key algorithms | Every host key type the server offers, by level |
+| NCS2-4-5-3, NCS2-4-5-3-1, NCS2-4-5-3-2 | Key exchange methods | Every method the server offers (open point 2). Judged by the basic list at both levels until R5 |
+| NCS2-4-5-4, NCS2-4-5-4-1, NCS2-4-5-4-2 | Encryption and MAC | Every cipher and MAC the server offers, by level (open point 6) |
+
+### IPsec
+
+| Section | Requirement | How it is measured |
+|---|---|---|
+| NCS2-4-2, NCS2-4-2-1, NCS2-4-2-2, NCS2-4-2-3, NCS2-4-2-4 | Authentication and encryption transforms | Only the transforms that protect the key exchange itself, from one `IKE_SA_INIT` exchange. See also "Not observable" |
+
+### Certificates
+
+| Section | Requirement | How it is measured |
+|---|---|---|
+| NCS2-5-1, NCS2-5-1-4, NCS2-5-1-4-1 | End-user RSA key, at least 3072 bits | The server certificate. Intermediates are in R4 |
+| NCS2-5-1-5, NCS2-5-1-5-1 | End-user key on an accepted curve | The server certificate. Intermediates are in R4 |
+| NCS2-5-1-7 | CA signature made with PQC | The weakest signature in the chain the server sends. RSA and ECDSA cost points and are not a breach (open point 3) |
+| NCS2-5-1-9 | Accepted hash functions | The signature hash of every certificate the server sends |
+| NCS2-6-2-2-3 | Trusted certificate authorities | Validation against the public trust store: untrusted root, self-signed, missing issuer |
+
+Email checks (SPF, DKIM, DMARC and MTA-STS) are off: NCS-2 does not cover them.
+
+## Not observable
+
+A scan from the network cannot see these. They need a review of the system or its documents.
+
+### Algorithms that never show in a TLS, SSH or IKE handshake
+
+| Section | Requirement | Why not |
+|---|---|---|
+| NCS2-2-1, NCS2-2-1-1, NCS2-2-1-1-1, NCS2-2-1-2, NCS2-2-1-2-1, NCS2-2-1-2-2 | SNOW 5G and SOSEMANUK | No TLS, SSH or IKE algorithm uses them |
+| NCS2-2-1-4, NCS2-2-1-4-1, NCS2-2-1-4-2, NCS2-2-1-4-3, NCS2-2-1-4-4, NCS2-2-1-4-5 | How stream ciphers are used | Nonce handling and data limits are inside the implementation |
+| NCS2-2-2-3, NCS2-2-2-3-1, NCS2-2-2-3-2 | Serpent | No accepted TLS suite or IKE transform uses it |
+| NCS2-2-3-3, NCS2-2-3-3-1, NCS2-2-3-3-2 | SHAKE128 and SHAKE256 | Used inside other algorithms. The profile classifies them, but no certificate signature with SHAKE is recognised |
+| NCS2-2-4-1-4, NCS2-2-4-1-5 | How RSA primes are chosen | The primes are secret |
+| NCS2-2-5-3 | Secure key combiner | Fixed by the definition of the TLS group or SSH method, so there is nothing separate to see |
+| NCS2-2-5-5, NCS2-2-5-5-1, NCS2-2-5-5-2 | FrodoKEM | No TLS group, SSH method or IKE group is registered for it at IANA (checked 2026-12-15) |
+| NCS2-2-5-7-3 | SLH-DSA signature limit | How often a key signs is known only to its owner |
+| NCS2-2-6, NCS2-2-6-1, NCS2-2-6-1-1, NCS2-2-6-1-2, NCS2-2-6-2, NCS2-2-6-2-1, NCS2-2-6-2-2, NCS2-2-6-3, NCS2-2-6-3-1, NCS2-2-6-3-2, NCS2-2-6-3-3, NCS2-2-6-4, NCS2-2-6-4-1, NCS2-2-6-4-2, NCS2-2-6-4-3, NCS2-2-6-4-4, NCS2-2-6-4-5, NCS2-2-6-4-6, NCS2-2-6-5, NCS2-2-6-5-1, NCS2-2-6-5-2, NCS2-2-6-6, NCS2-2-6-6-1 | Lightweight algorithms | For constrained devices, outside TLS, SSH and IKE |
+
+### Modes, MACs, key derivation and other schemes
+
+| Section | Requirement | Why not |
+|---|---|---|
+| NCS2-3-1, NCS2-3-1-3, NCS2-3-1-4, NCS2-3-1-5, NCS2-3-1-5-1, NCS2-3-1-5-2, NCS2-3-1-6 | OFB, CFB and XTS, and how modes are used | Storage and application encryption, and limits inside the implementation |
+| NCS2-3-2, NCS2-3-2-1-1, NCS2-3-2-1-2, NCS2-3-2-1-4, NCS2-3-2-1-5, NCS2-3-2-2-1, NCS2-3-2-2-3, NCS2-3-2-3-1, NCS2-3-2-3-2, NCS2-3-2-3-3, NCS2-3-2-3-4 | Nonces and data limits of authenticated encryption | Fixed by the protocol or kept inside the implementation |
+| NCS2-3-3, NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-2, NCS2-3-3-2-3, NCS2-3-3-2-4, NCS2-3-3-3, NCS2-3-3-3-1, NCS2-3-3-3-2, NCS2-3-3-4, NCS2-3-3-4-1, NCS2-3-3-4-2, NCS2-3-3-4-3, NCS2-3-3-4-4, NCS2-3-3-5, NCS2-3-3-5-1, NCS2-3-3-5-2 | CMAC, KMAC, GMAC and Poly1305 | KMAC has no registered IKE transform. GMAC is agreed in `IKE_AUTH`. Poly1305 is seen only as part of ChaCha20-Poly1305 |
+| NCS2-3-4, NCS2-3-4-1, NCS2-3-4-2 | Key wrap | Inside applications and key stores |
+| NCS2-3-5, NCS2-3-5-1, NCS2-3-5-2, NCS2-3-5-4, NCS2-3-5-5, NCS2-3-5-6 | HKDF and other key derivation | Fixed by the protocol version, so there is nothing separate to see |
+| NCS2-3-5-7, NCS2-3-5-7-1, NCS2-3-5-7-2, NCS2-3-5-7-3, NCS2-3-5-8, NCS2-3-5-8-1, NCS2-3-5-8-2, NCS2-3-5-8-3, NCS2-3-5-9, NCS2-3-5-9-1, NCS2-3-5-9-2, NCS2-3-5-9-3, NCS2-3-5-9-4, NCS2-3-5-9-5, NCS2-3-5-10 | Password hashing | Passwords are stored and checked inside the application |
+| NCS2-3-6, NCS2-3-6-1, NCS2-3-6-1-1, NCS2-3-6-1-2, NCS2-3-6-4, NCS2-3-6-4-1, NCS2-3-6-4-2, NCS2-3-6-4-3, NCS2-3-6-4-4, NCS2-3-6-4-5 | RSA-OAEP transport and symmetric key exchange | Inside applications. RSA key transport in TLS is reported as `no_forward_secrecy` |
+| NCS2-3-7, NCS2-3-7-1, NCS2-3-7-2, NCS2-3-7-2-1 | ECIES and HPKE | Inside applications |
+| NCS2-3-8-3, NCS2-3-8-3-1, NCS2-3-8-3-2, NCS2-3-8-3-3, NCS2-3-8-3-4, NCS2-3-8-3-5 | Stateful hash-based signatures | Used for firmware and code. State handling is known only to the signer |
+| NCS2-3-9, NCS2-3-9-1, NCS2-3-9-2, NCS2-3-9-3, NCS2-3-9-4, NCS2-3-9-5 | End-to-end encryption | A property of an application, not of one connection |
+
+### Protocols outside this tool
+
+| Section | Requirement | Why not |
+|---|---|---|
+| NCS2-4-2-1, NCS2-4-2-2, NCS2-4-2-3, NCS2-4-2-4 | IPsec transforms that protect the traffic | Agreed in `IKE_AUTH`, which requires credentials |
+| NCS2-4-4-2, NCS2-4-4-3 | DNS message authentication | Between DNS servers that share a key |
+| NCS2-4-6, NCS2-4-6-1, NCS2-4-6-2, NCS2-4-6-3, NCS2-4-6-4, NCS2-4-6-5, NCS2-4-6-6 | Bluetooth | Needs a radio in range |
+| NCS2-4-7, NCS2-4-7-1, NCS2-4-7-2, NCS2-4-7-3, NCS2-4-7-4, NCS2-4-7-5 | Mobile networks | Needs access to the radio network or the operator core |
+| NCS2-4-8, NCS2-4-8-1, NCS2-4-8-1-1, NCS2-4-8-1-2, NCS2-4-8-2 | Wi-Fi | Needs a radio in range |
+| NCS2-4-9, NCS2-4-9-1, NCS2-4-9-2 | Kerberos | Inside the organisation network, and needs an account |
+
+### Keys, random numbers and quantum key distribution
+
+| Section | Requirement | Why not |
+|---|---|---|
+| NCS2-6-1, NCS2-6-1-1, NCS2-6-1-1-1, NCS2-6-1-1-2, NCS2-6-1-2, NCS2-6-1-2-1, NCS2-6-1-2-2, NCS2-6-1-3 | Key protection and lifetime | A certificate does not say where its key is kept or how old the key is |
+| NCS2-6-2, NCS2-6-2-1, NCS2-6-2-1-1, NCS2-6-2-2, NCS2-6-2-2-1, NCS2-6-2-2-2, NCS2-6-2-3, NCS2-6-2-3-1, NCS2-6-2-3-2, NCS2-6-2-3-3, NCS2-6-2-3-4, NCS2-6-2-3-5, NCS2-6-2-3-6, NCS2-6-2-4, NCS2-6-2-4-1, NCS2-6-2-4-2, NCS2-6-2-5, NCS2-6-2-5-1, NCS2-6-2-5-2 | Key generation, distribution, use and storage | Internal processes |
+| NCS2-6-2-7, NCS2-6-2-7-1, NCS2-6-2-7-2, NCS2-6-2-7-3, NCS2-6-2-8, NCS2-6-2-8-1, NCS2-6-2-8-2, NCS2-6-2-9, NCS2-6-2-9-1, NCS2-6-2-9-2, NCS2-6-2-9-3, NCS2-6-2-10, NCS2-6-2-10-1 | Key archival, destruction, accounting and recovery | Internal processes |
+| NCS2-7-1, NCS2-7-1-1, NCS2-7-1-2, NCS2-7-2, NCS2-7-2-1, NCS2-7-2-2, NCS2-7-2-3, NCS2-7-2-4 | Random number generation | Inside the device. Good output cannot be proven from outside |
+| NCS2-8-1, NCS2-8-1-1, NCS2-8-1-1-1, NCS2-8-1-1-2, NCS2-8-2, NCS2-8-2-1, NCS2-8-2-2, NCS2-8-2-3, NCS2-8-2-4, NCS2-8-2-5 | Quantum key distribution | Runs on dedicated links |
+
+## Waiting for an engine change
+
+The network shows these, and the engine cannot judge them yet. Each has a request with the rule
+written out. Until then a clean result says nothing about them. Most are planned for 0.7.0; a
+request says where one is not.
+
+| Section | Requirement | What is missing |
+|---|---|---|
+| NCS2-4-3-3, NCS2-4-3-4, NCS2-4-3-5, NCS2-4-3-6, NCS2-3-1-2, NCS2-3-2-2-2 | Exact cipher suites by level; CBC at basic only; CCM tag length | R3, `tls.cipher_suites` (N1). The encrypt-then-MAC condition on CBC (4-3-3 footnote 24) needs a separate look at the extension |
+| NCS2-5-1-1, NCS2-5-1-1-1, NCS2-5-1-2, NCS2-5-1-2-1 | Root certificate: RSA 4096 or an accepted curve | R4 (N2). Servers rarely send the root, and then the rule is "not observed", never a pass |
+| NCS2-5-1-4-1, NCS2-5-1-5-1 | Intermediate certificates: size and curve | R4 (N2) |
+| NCS2-5-2, NCS2-5-2-1, NCS2-5-2-2, NCS2-5-2-3, NCS2-5-2-4 | Certificate validity by role | R4, `certificate.validity` (N2) |
+| NCS2-2-4-2-2, NCS2-2-4-2-4, NCS2-2-5-4-2, NCS2-3-6-2-2, NCS2-4-5-3-1, NCS2-4-5-3-2 | Key exchange by level | R5. FFDH, ML-KEM-768 and P-384 in SSH are accepted at basic only. At advanced, ML-KEM-768 (X25519MLKEM768 included) will be a finding in band 4, with the fix to move to ML-KEM-1024. Safe primes are in R14 |
+| NCS2-5-1-3, NCS2-5-1-3-1, NCS2-5-1-6, NCS2-5-1-6-1, NCS2-2-4-1-2, NCS2-2-4-1-6, NCS2-3-8-2-2 | Type of the certificate key; RSA exponent | R6. RSA at advanced is an exception for certificates that meet 5-1 (4-3-4 footnote 25) |
+| NCS2-5-1-10 | Key strength matches hash strength | R7 |
+| NCS2-2-4-1-7 | PSS in the server's own handshake signature | R8 |
+| NCS2-4-4, NCS2-4-4-1 | DNSSEC zone signing | R9 (N3) |
+| NCS2-2-2-2, NCS2-2-2-2-1, NCS2-2-2-2-2 | Camellia | R12. Used in IPsec only, and the probe neither offers nor names it |
+| NCS2-2-5-7, NCS2-2-5-7-1, NCS2-2-5-7-2 | SLH-DSA certificate signatures | R13. The profile has the rule, but the engine does not name the algorithm |
+
+## Observable, but not checked
+
+| Section | Requirement | Status |
+|---|---|---|
+| NCS2-5-1-8 | Certificates and revocation lists follow RFC 5280 | Not checked. PQScan reads certificates and does not test them for conformance |
+| NCS2-6-2-6, NCS2-6-2-6-1, NCS2-6-2-6-2 | Revocation with CRL and OCSP | Not checked. PQScan does not fetch revocation data |
+
+## Sections that set no requirement
+
+| Section | Requirement | What it is |
+|---|---|---|
+| NCS2-1-1 | Scope | Scope of the standard |
+| NCS2-1-3 | Structure of the document | How the document is organised |
+
+## Open points
+
+The standard can be read two ways on seven points. Each is reported as a note and never as a
+breach. Both readings are written in `pqc_scan/rules/nca_ncs2.yaml`, marked `verify:`.
+
+| | Point | How it is reported until the NCA says |
+|---|---|---|
+| 1 | X25519MLKEM768, SecP256r1MLKEM768 and ML-KEM alone in TLS: NCS2-2-5-4-1 against NCS2-2-4-3 and NCS2-2-5-2 | Post-quantum in use, band 4, with a note. At advanced, ML-KEM-768 becomes a finding once R5 is done (waiting for 0.7.0) |
+| 2 | The SSH list in NCS2-4-5, with ML-KEM alone and ML-KEM-512, against NCS2-2-4-3, NCS2-2-5-2 and NCS2-4-1-2 | Listed methods raise no finding |
+| 3 | NCS2-5-1-7 on public websites, where public CAs may only sign with RSA and ECDSA | Points, no finding |
+| 4 | No transition date | No date is shown or scored |
+| 5 | RSA certificate signatures with PKCS#1 v1.5 against PSS in NCS2-2-4-1-7 | Points, no finding; the CA decides |
+| 6 | Separate SSH MACs against NCS2-4-5-4 | HMAC-SHA2 is marked for review, no finding |
+| 7 | IPsec transforms with a 96-bit tag in NCS2-4-2-4 against NCS2-3-2-1-3 and NCS2-3-2-2-2 | No finding |
+
+Annex E says RSA and DH keys are "greater than 3072" bits. The body says at least 3072
+(NCS2-2-4-1-3, NCS2-2-4-2-3), and the profile follows the body.
