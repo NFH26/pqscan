@@ -1691,3 +1691,27 @@ def test_every_name_in_a_base_key_exchange_table_is_placed_at_each_level():
         assert names(view["key_exchange_groups"]) == names(engine.rules["key_exchange_groups"])
         assert names(view["ssh"]["key_exchange"]) == names(engine.rules["ssh"]["key_exchange"])
         assert names(view["ipsec"]["dh_groups"]) == names(engine.rules["ipsec"]["dh_groups"])
+
+
+def test_verify_scores_at_the_targets_level(key_exchange_by_level):
+    # pqc verify re-scores with its own arithmetic. It has to read the tables of the target's
+    # level, as the scanner does, or every target at a level with its own tables is a DIFF.
+    from pqc_scan.verify import independent_scores
+
+    engine = key_exchange_by_level
+    facts = {
+        "group": "X25519MLKEM768", "pq_groups": ["X25519MLKEM768"], "tls_version": "TLSv1.3",
+        "cipher_suite": "TLS_AES_256_GCM_SHA384", "leaf_signature": "sha384WithRSAEncryption",
+        "leaf_hash": "sha384", "leaf_key": "rsaEncryption 3072", "intermediate_signatures": [],
+        "validation_failures": [], "leaf_not_after": "Jan 1 2027 00:00:00 GMT",
+    }
+    for level in (None, "NC", "S"):
+        target = {"criticality": "medium", "data_lifetime_years": 0, "classification": level}
+        assert independent_scores(facts, target, "asd_ism")[0] == _tls(engine, "X25519MLKEM768", level).confidentiality_score, level
+    # The made-up table at NC rejects the group; the base table does not.
+    assert independent_scores(facts, {"criticality": "medium", "classification": "NC"}, "asd_ism")[0] == 100
+    # Key sizes follow the level too: RSA 2048 meets the base minimum and not the one at S.
+    small = {**facts, "leaf_key": "rsaEncryption 2048"}
+    base = independent_scores(small, {"criticality": "medium"}, "asd_ism")[1]
+    secret = independent_scores(small, {"criticality": "medium", "classification": "S"}, "asd_ism")[1]
+    assert secret > base

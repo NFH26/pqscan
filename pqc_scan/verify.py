@@ -281,7 +281,10 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
 
     # The same weights file the scanner used, read as data. The arithmetic below is this
     # function's own, which is the point of an independent check.
-    engine = RuleEngine(profile_name)
+    # At the target's level, like the scanner: a level may replace the key exchange, hash,
+    # signature and key size tables, and a score worked out from the base tables would then
+    # disagree with the scan for no reason on the wire.
+    engine = RuleEngine(profile_name).at(target.get("classification") or None)
     weights = engine.scoring
     criticality = target.get("criticality", "medium")
     c_mult = weights["confidentiality"]["criticality_multiplier"][criticality]
@@ -372,8 +375,7 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
                 weights["authentication"]["key_size"].get("below_preferred", 0),
                 weights["authentication"].get("informational_note_cap", 0),
             )
-    level_rules = engine.at(target.get("classification") or None).rules
-    allowed_curves = ((level_rules.get("certificates") or {}).get("leaf") or {}).get("allowed_curves")
+    allowed_curves = ((engine.rules.get("certificates") or {}).get("leaf") or {}).get("allowed_curves")
     if (
         engine.check_on("certificate.curves")
         and allowed_curves is not None and actual.get("leaf_curve") not in (None, "?")
