@@ -79,8 +79,15 @@ Lines beginning with `#` are comments.
 
 ## Which standard a scan uses
 
-A scan is judged by one rule profile: one published standard, as data. PQScan ships with
-`asd_ism`, the Australian ISM. `pqc selftest --offline` lists the profiles installed.
+A scan is judged by one rule profile: one published standard, as data. PQScan ships with two:
+
+| Profile | Short names | Standard | Levels |
+|---|---|---|---|
+| `asd_ism` | `ism`, `asd` | The Australian ISM, Guidelines for cryptography | `NC`, `OS`, `P`, `S`, `TS`. Default `OS` |
+| `nca_ncs2` | `ncs2`, `nca` | NCS-2:2026, the National Cryptographic Standards of the Saudi National Cybersecurity Authority | `basic`, `advanced`. Default `basic` |
+
+`pqc selftest --offline` checks every profile installed. What each one measures, and what a
+scan cannot see, is on its coverage page: [ISM](ism-coverage.md), [NCS-2](ncs2-coverage.md).
 
 ### `--profile`
 
@@ -88,6 +95,8 @@ A scan is judged by one rule profile: one published standard, as data. PQScan sh
 pqc example.gov.au --profile asd_ism     # by name
 pqc example.gov.au --profile ism         # by short name
 PQSCAN_PROFILE=ism pqc example.gov.au    # for every run in this shell
+pqc example.sa --profile nca_ncs2        # NCS-2:2026, at the basic level
+pqc example.sa --profile nca_ncs2 --level advanced
 ```
 
 The profile is chosen in this order, and the first that applies wins:
@@ -115,7 +124,8 @@ falls back to another profile: results under the wrong standard would look like 
 
 ### The domain hint
 
-A profile may claim top-level domains. The ISM profile claims `.au`. When you have chosen
+A profile may claim top-level domains. The ISM profile claims `.au`, and the NCS-2 profile
+claims `.sa` and `.السعودية`. When you have chosen
 nothing (no `--profile`, no `PQSCAN_PROFILE`, no saved choice) and **every** target is under
 a domain one profile claims, that profile is used, and the printed line says a hint picked it.
 
@@ -125,16 +135,18 @@ a domain one profile claims, that profile is used, and the printed line says a h
   centre.
 - The hint only suggests. `--profile asd_ism` always gives ISM results, whatever the targets.
 
-With only the ISM profile installed the hint changes no result: `.au` points to `asd_ism`,
-which is also the default. It matters once a second profile is installed. If your reports must
-be under one standard whatever is scanned, set `--profile` or `PQSCAN_PROFILE` and the hint is
-never consulted.
+For targets under `.au` the hint changes no result: it points to `asd_ism`, which is also the
+default. A run whose targets are all under `.sa` is judged under `nca_ncs2`, and the printed
+line says so. If your reports must be under one standard whatever is scanned, set `--profile`
+or `PQSCAN_PROFILE` and the hint is never consulted.
 
 ### `--level`
 
 A standard may set different rules for different levels. The ISM does, by data classification:
 `NC`, `OS`, `P`, `S` and `TS`. At `S` and `TS` it limits the curves a certificate and a key
-exchange may use and raises the RSA and DH minimum to 3072 bits.
+exchange may use and raises the RSA and DH minimum to 3072 bits. NCS-2 has two levels, `basic`
+and `advanced`. At `advanced` it accepts less: no finite-field Diffie-Hellman, no AES with a
+128-bit key, no P-384 in SSH and IKE, and ML-KEM-768 counts as post-quantum below the level.
 
 ```bash
 pqc --input hosts.csv --level S     # hosts that name no level are judged at SECRET
@@ -144,7 +156,7 @@ A target's level is taken from, in order:
 
 1. The host file: the `classification` column, which may also be called `level`.
 2. `--level NAME`, for targets whose row names none.
-3. The profile's default: `OS` under the ISM.
+3. The profile's default: `OS` under the ISM, `basic` under NCS-2.
 
 Each report shows the level every endpoint was judged at. A level the profile does not have
 stops the scan before anything is measured, with exit code 2 and the host named. Judging a

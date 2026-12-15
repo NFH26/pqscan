@@ -8,29 +8,275 @@ without any code changing.
 
 ## [Unreleased]
 
-### Results that change
+PQScan now checks against two standards. The second is NCS-2:2026, the National Cryptographic
+Standards of the Saudi National Cybersecurity Authority (NCA), as the profile `nca_ncs2`. It was
+added as data, with no NCS-2 value in the code. To make that possible the engine learned to
+judge more things by level and by name, and the ISM profile uses some of that: several ISM
+results change, most of them for targets at SECRET and TOP SECRET. Each change is listed
+below with its reason. The ISM golden file, now 59 observations, was compared after every
+step, and each change to it was agreed before it was written.
 
-What a scan of the same endpoint reports differently from 0.6.0, under the ISM profile.
+### What you will notice first
+
+- **PQScan asks once which standard you report against.** Two profiles are installed, so the
+  first run at a terminal asks, and saves the answer. A run with `-y`, in a script or in CI, is
+  not asked: it uses `asd_ism`, as before, unless every target is under `.sa`, which points to
+  `nca_ncs2`. To fix the standard whatever is scanned, pass `--profile` or set `PQSCAN_PROFILE`.
+- **Some ISM results change.** See the next section.
+- **More rows say what the scan did not see.** Every IKE row, and a TLS row whose certificate
+  was not read, gains a "not observed" line. These lines move no score and no band.
+
+### ISM results that change
+
+What a scan of the same endpoint reports differently from 0.6.0, under the ISM profile. No
+weight changed. What changed is which rule an endpoint is judged by.
+
+**If your targets carry no level, or `NC`, `OS` or `P`**, four things can move a result:
+
+1. A server certificate whose own key is of a type the ISM does not approve (Ed25519, Ed448,
+   DSA, SLH-DSA, ML-DSA-44) is now a finding. Such an endpoint is band 1 where it was band 2,
+   and its authentication risk rises. 0.6.0 judged a certificate by its signatures only.
+2. An IKEv2 gateway that uses ML-KEM-512 is band 1, not band 4. ISM-1995 allows ML-KEM-768 and
+   ML-KEM-1024 only. TLS already did this.
+3. A key exchange built on ML-KEM-768 gains a note and 5 points. The band stays 4. ISM-1995
+   approves ML-KEM-768 and prefers ML-KEM-1024.
+4. A certificate with a hash the ISM does not approve, under a signature name that does not
+   carry the hash (RSA-PSS with SHA-1), is now named, so the band sees it.
+
+**If your targets are at `S` or `TS`**, the key exchange and the certificate hash are now
+judged by the rules of that level. 0.6.0 applied the level only to certificate curves, key
+sizes and the DH group in TLS. A host on X25519, on a 2048-bit DH group, or at `TS` on P-256
+or with a SHA-256 certificate, is band 1 where it was band 2. The controls are ISM-1759,
+ISM-1761, ISM-1762, ISM-1767 and ISM-1768.
+
+**Everything else** adds a line and moves no score and no band.
+
+Of the 44 observations in the 0.6.0 golden file, 28 give the same result. 5 change a score, by
+5 or 6 points, and none changes band. 11 gain a line only. The band changes described here are
+shown by the 15 observations added since.
+
+#### At every level
 
 | What is scanned | 0.6.0 | Now |
 |---|---|---|
-| A key exchange built on ML-KEM-768, on TLS, SSH or IKEv2 (`X25519MLKEM768`, `SecP256r1MLKEM768`, `MLKEM768`, `mlkem768x25519-sha256`, `mlkem768nistp256-sha256`, `ML_KEM_768`) | no finding of its own | the note `key_exchange_transitional (ISM-1995, informational)`, 5 points on the confidentiality score before the criticality multiplier. ISM-1995 approves ML-KEM-768 and prefers ML-KEM-1024. The band stays 4. A key exchange built on ML-KEM-1024 is not noted |
 | A certificate whose own key is of a type the ISM does not approve (Ed25519, Ed448, DSA, SLH-DSA, ML-DSA-44) | named only through its signature | also `certificate_key_not_accepted (ISM-0471): <type>`, which keeps the endpoint out of band 2. The key type counts in the authentication score as the weaker of the chain's signatures and the leaf key |
-| TLS endpoint whose handshake was measured and from which no certificate was read, a server that only speaks obsolete TLS included | band and scores as measured, and nothing said the certificate was missing | also `certificate (not observed: no certificate was read)`. No points and no band change |
-| Every IKEv2 gateway that answers | an authentication risk with nothing to say what it covers | also `ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)`, and the same line in the explanation of the score. No score and no band change |
-| SARIF: a line that says what the scan did not see (`... (not observed: ...)`) | the level of its endpoint, so `error` on an endpoint with a high confidentiality risk | level `note`. Unknown is neither good nor bad |
-| Terminal, detailed view with IKEv2 rows | nothing under the table about the Auth risk of those rows | one more line: "IKE rows: Auth risk is the integrity transform only. Peer authentication is not observed." |
-| IKEv2 gateway that chooses a transform the ISM does not approve: a D-H group, an encryption transform, a PRF or an integrity transform classed `NOT_APPROVED` for the target's level | band 1, and nothing that named the transform; a rejected PRF showed nowhere | also `ipsec_transform_not_accepted (ISM-0471): <names>`, one finding for the gateway. No points and no band change |
 | IKEv2 gateway that chooses `ML_KEM_512` | `TRANSITIONAL`, band 4 "PQ in use" | `NOT_APPROVED`, classical, band 1. ISM-1995 allows ML-KEM-768 and ML-KEM-1024 only. TLS already rejected MLKEM512 |
-| Target at `TS`: a certificate in the chain signed with SHA-256 | `NOT_APPROVED_AFTER_2030`, band 2 possible | `NOT_APPROVED`, `signature_not_approved (ISM-0471, ISM-1768)`, band 1. ISM-1768 needs SHA-2 of at least 384 bits at `TS` |
-| Target at `S` or `TS`: a certificate in the chain signed with SHA-224 | `NOT_APPROVED_AFTER_2030` | `NOT_APPROVED`, `signature_not_approved`. ISM-1767 needs at least 256 bits at `S` |
+| A key exchange built on ML-KEM-768, on TLS, SSH or IKEv2 (`X25519MLKEM768`, `SecP256r1MLKEM768`, `MLKEM768`, `mlkem768x25519-sha256`, `mlkem768nistp256-sha256`, `ML_KEM_768`) | no finding of its own | the note `key_exchange_transitional (ISM-1995, informational)`, 5 points on the confidentiality score before the criticality multiplier. ISM-1995 approves ML-KEM-768 and prefers ML-KEM-1024. The band stays 4. A key exchange built on ML-KEM-1024 is not noted |
 | Any level: a certificate whose hash is not approved and whose signature name does not carry the hash (RSA-PSS with SHA-1) | the hash was scored, no finding | also lists `signature_not_approved`, so the band sees it |
+
+#### Only for targets at `S` or `TS`
+
+| What is scanned | 0.6.0 | Now |
+|---|---|---|
 | Target at `S` or `TS`: key exchange on X25519 or X448 (TLS group, SSH `curve25519-sha256`, IKEv2 `CURVE25519`, `CURVE448`) | `NOT_APPROVED_AFTER_2030`, band 2 | `NOT_APPROVED`, band 1. ISM-1761 and ISM-1762 allow only the NIST P curves at these levels. TLS lists `key_exchange_not_approved`, SSH lists `unapproved_algorithm_offered` |
 | Target at `TS`: key exchange on P-256 (TLS `secp256r1`, SSH `ecdh-sha2-nistp256`, IKEv2 `ECP_256`) | `NOT_APPROVED_AFTER_2030`, band 2 | `NOT_APPROVED`, band 1 (ISM-1762: P-384 or P-521) |
 | Target at `S` or `TS`: a 2048-bit DH group by name on SSH or IKEv2 (`diffie-hellman-group14-sha256`, `MODP_2048`) | `NOT_APPROVED_AFTER_2030`, band 2 | `NOT_APPROVED`, band 1 (ISM-1759: at least 3072 bits). TLS already did this |
-| Target at `S` or `TS`: an SSH server that offers `diffie-hellman-group-exchange-sha256` | no finding; band 2 was possible | `ssh_key_exchange_strength (ISM-1759) (not observed: ...)`, no points. The server picks the modulus when the exchange runs and the scan does not measure it. Beside a measured method of the same class the band does not move. Where it is the only method of the best class, the key exchange is not measured: no confidentiality score and no band |
+| Target at `TS`: a certificate in the chain signed with SHA-256 | `NOT_APPROVED_AFTER_2030`, band 2 possible | `NOT_APPROVED`, `signature_not_approved (ISM-0471, ISM-1768)`, band 1. ISM-1768 needs SHA-2 of at least 384 bits at `TS` |
+| Target at `S` or `TS`: a certificate in the chain signed with SHA-224 | `NOT_APPROVED_AFTER_2030` | `NOT_APPROVED`, `signature_not_approved`. ISM-1767 needs at least 256 bits at `S` |
 | Target at `S` or `TS`: SSH `sntrup761x25519-sha512` | `NOT_APPROVED_AFTER_2030` | `NOT_APPROVED`: sntrup761 is not approved, and X25519 is not an allowed curve at these levels, so neither half meets ISM-1996 |
+| Target at `S` or `TS`: an SSH server that offers `diffie-hellman-group-exchange-sha256` | no finding; band 2 was possible | `ssh_key_exchange_strength (ISM-1759) (not observed: ...)`, no points. The server picks the modulus when the exchange runs and the scan does not measure it. Beside a measured method of the same class the band does not move. Where it is the only method of the best class, the key exchange is not measured: no confidentiality score and no band |
 | Target at `S` or `TS`: the reference on `key_exchange_not_approved` | `ISM-0471` | `ISM-0471, ISM-1759, ISM-1761` at `S`, `ISM-0471, ISM-1759, ISM-1762` at `TS` |
+
+#### New lines that move no score and no band
+
+| What is scanned | 0.6.0 | Now |
+|---|---|---|
+| TLS endpoint whose handshake was measured and from which no certificate was read, a server that only speaks obsolete TLS included | band and scores as measured, and nothing said the certificate was missing | also `certificate (not observed: no certificate was read)`. No points and no band change |
+| Every IKEv2 gateway that answers | an authentication risk with nothing to say what it covers | also `ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)`, and the same line in the explanation of the score. No score and no band change |
+| IKEv2 gateway that chooses a transform the ISM does not approve: a D-H group, an encryption transform, a PRF or an integrity transform classed `NOT_APPROVED` for the target's level | band 1, and nothing that named the transform; a rejected PRF showed nowhere | also `ipsec_transform_not_accepted (ISM-0471): <names>`, one finding for the gateway. No points and no band change |
+| SARIF: a line that says what the scan did not see (`... (not observed: ...)`) | the level of its endpoint, so `error` on an endpoint with a high confidentiality risk | level `note`. Unknown is neither good nor bad |
+| Terminal, detailed view with IKEv2 rows | nothing under the table about the Auth risk of those rows | one more line: "IKE rows: Auth risk is the integrity transform only. Peer authentication is not observed." |
+
+#### What does not change
+
+- A target with no level, on RSA or ECDSA certificates, with X25519, P-256, P-384 or a hybrid
+  built on ML-KEM-1024: the band and both scores are as in 0.6.0.
+- Domain rows (SPF, DMARC, MTA-STS, HSTS) are unchanged, and are still named "Email/web".
+- No weight in the scoring file changed, apart from the 5-point note for ML-KEM-768.
+
+### New profile: NCS-2:2026 (`nca_ncs2`)
+
+The National Cryptographic Standards of the Saudi National Cybersecurity Authority, read from
+the Arabic PDF, section by section. Every classification cites its section, written
+`NCS2-4-3-5` for section 4-3-5.
+
+#### How to run it
+
+```bash
+pqc example.sa --profile nca_ncs2                     # judged at the basic level
+pqc example.sa --profile nca_ncs2 --level advanced    # judged at the advanced level
+pqc --input hosts.csv --profile ncs2 -y -o reports/   # a level per host in the `level` column
+pqc selftest --profile nca_ncs2                       # its own live cases
+```
+
+- The short names are `ncs2` and `nca`.
+- The levels are `basic` (MODERATE in the standard) and `advanced`. A target that names none
+  is judged at `basic`. A basic target may use advanced items.
+- When you have chosen no profile and every target is under `.sa` or `.السعودية`, this profile
+  is used, and the scan prints that a domain hint picked it.
+
+#### What it measures
+
+- **TLS:** the version, the cipher suite by its exact name against the list of the target's
+  level, encrypt-then-MAC on a CBC suite below TLS 1.3, the key exchange group by level, and
+  the HSTS header on a domain row. Email checks are not part of NCS-2, so a domain row is
+  named "HSTS".
+- **SSH:** SSH-2, and every host key, key exchange method, cipher and MAC the server offers,
+  by level.
+- **IPsec:** the transforms an IKEv2 gateway chooses in one `IKE_SA_INIT` exchange: the group,
+  the encryption transform with its key length, the PRF and the integrity transform.
+- **Certificates:** key type, key size, curve, RSA exponent and lifetime, by role (leaf,
+  intermediate, root) and by level, and the signature algorithm and hash of every certificate
+  the server sends. A role the server does not send is "not observed", never a pass.
+- **Four rules are findings of their own**, beside the band: a post-quantum algorithm that is
+  not in a hybrid with an accepted classical one (section 2-5-2, `key_exchange_not_paired`),
+  a CA signature that is not post-quantum (5-1-7, `ca_signature_not_post_quantum`), an RSA
+  signature without PSS (2-4-1-7, `ca_signature_not_pss`), and a separate MAC in SSH (4-5-4,
+  `ssh_separate_mac_offered`). Expect the CA signature finding on almost every public
+  website: it holds for every certificate signed with RSA or ECDSA.
+
+The full list, section by section, is in [docs/ncs2-coverage.md](docs/ncs2-coverage.md).
+
+#### What "meets" means
+
+**A clean result means the host meets the NCS-2:2026 items this tool can observe. It is not a
+statement about the whole standard.**
+
+- The coverage page places all 340 numbered sections. 110 are measured, in full or in part.
+  208 cannot be seen from the network: key management, random numbers, protocols this tool
+  does not speak, and algorithms and modes that never show in a handshake. 13 wait for an
+  engine change, 7 could be observed and are not checked, and 2 set no requirement.
+- The top band reads "Key exchange done". It means the key exchange meets the items the tool
+  can observe. The certificate can still fall short.
+- The standard sets no transition date, so no date is shown or scored.
+
+#### Open points
+
+The standard can be read two ways on eight points. Both readings are written in the profile,
+marked `verify:`. Points 1 to 3 are reported as a note and never as a breach. Points 4 to 8
+follow one reading until the NCA says.
+
+| | Point | How it is reported until the NCA says |
+|---|---|---|
+| 1 | The SSH lists in section 4-5 name X25519, P-256, ML-KEM alone and ML-KEM-512, against the curves of 2-4-3 and the hybrid rule of 2-5-2 | Listed methods raise no finding. A listed post-quantum method that section 2 leaves out is band 4, with a note |
+| 2 | IPsec transforms with a 96-bit tag (4-2-4), against the 128-bit tag of 3-2 | The note `ipsec_tag_open_reading`. No points and no band change |
+| 3 | No transition date | No date is shown or scored |
+| 4 | SHA-384 in certificates at advanced (2-3-1-2 footnote 4) | Accepted in certificates, not accepted in IKE |
+| 5 | ML-KEM-512 and ML-DSA-44, allowed only on constrained systems, which a scan cannot see (2-5-4 footnote 10) | Not accepted |
+| 6 | BrainpoolP384r1 certificate keys at advanced (5-1-5-1 names no level) | Accepted at both levels |
+| 7 | The TLS finite-field groups come from RFC 7919, and 3-6-2 names RFC 3526 | Accepted from 3072 bits |
+| 8 | ML-DSA-65 and SLH-DSA-128/192 in certificates at advanced: 2-5 makes them basic, 5-1-6-1 can be read to allow them below the root | Not accepted at advanced |
+
+Two more readings are marked in [docs/requests/nca.md](docs/requests/nca.md): whose key
+section 5-1-10 means (R7), and whether 4-1-1 reaches DNSSEC DS and NSEC3 records (R9).
+
+#### Not in this release
+
+The network shows these and the engine cannot judge them yet, so a clean result says nothing
+about them: the server's own handshake signature (PSS), DNSSEC, Camellia and CMAC in IKE,
+SLH-DSA and hybrid certificate signatures, old TLS versions and TLS 1.2 suites behind TLS 1.3,
+a weaker group a server accepts beside the one it picks, and IKE hybrids by RFC 9370. Each is
+a request in `docs/requests/nca.md`, planned for 0.7.1. There is no golden file for this
+profile yet; its results are covered by its own tests and self-test cases.
+
+### Added
+
+For profile authors. The contract is [docs/profile-spec.md](docs/profile-spec.md).
+
+- **A check has three states:** `"on"`, `"off"` and `"not_in_standard"`. A check the standard
+  has no rule for is shown in no report and is named once on the profile's coverage page.
+  "Not assessed" stays for a check the standard has and the profile leaves off.
+- **Cipher suites by exact name** (`tls.cipher_suites`), by TLS version and level, with IANA
+  names. Finding `cipher_suite_not_accepted`.
+- **Encrypt-then-MAC** (`tls.encrypt_then_mac`): where a server picks a CBC suite below
+  TLS 1.3, one more connection asks for the extension. Finding
+  `cbc_without_encrypt_then_mac`. No answer is "not observed".
+- **Certificate limits by role:** key size, curve, lifetime and barred key types for leaf,
+  intermediate and root. Findings `certificate_validity_too_long`,
+  `key_exponent_below_minimum` and `<role>_key_type_not_accepted`.
+- **The type of the leaf key** (`certificate.key_type`), judged at the target's level.
+  Finding `certificate_key_not_accepted`.
+- **Key exchange tables by level** on TLS, SSH and IKE, from the probe to the band. An IKE
+  table may name a transform with its key length, such as `ENCR_AES_GCM_16_256`.
+- **A classification can raise a finding** (`class_findings`), wherever the scan sees an
+  algorithm of that class, with points only where the scoring file gives it some.
+- **A readiness state can raise a finding** (`finding:` on the state). The ISM uses it for
+  the ML-KEM-768 note.
+- **`ssh.not_measured`:** a key exchange method whose strength the scan cannot read is
+  reported as "not observed". Where it is the only method of the best class, the key exchange
+  is not measured and the endpoint gets no band.
+- **`ipsec_transform_not_accepted`** names every IKE transform a profile does not accept.
+- `pqc selftest --offline` checks that a profile's coverage page names every check marked
+  `"not_in_standard"`.
+
+### Changed
+
+- A line that says what the scan did not see is a SARIF `note`, whatever the endpoint's score.
+- A domain row is named after the domain checks the profile runs: "Email/web" under the ISM
+  as before, "HSTS" under NCS-2.
+- The detailed terminal view says under the table that the Auth risk of an IKE row is the
+  integrity transform only.
+
+### Fixed
+
+- `pqc verify` scored every target by the base tables. It now reads the tables of the
+  target's level, so its score agrees with the scan at `S` and `TS`.
+- An IKE group that the target's level rejects is never reported as post-quantum ready.
+- The table of cipher suite names lacked SEED, IDEA, 3DES and RC4 suites that some OpenSSL
+  builds still have.
+- The offline check "stronger crypto always scores better" compared a TLS 1.2 rung with a
+  different group. It showed no fault under the ISM and a false one under a second profile.
+
+### Rule profile
+
+- `asd_ism`: key exchange tables for `S` and `TS` on TLS, SSH and IKE; hashes and signature
+  patterns for `S` and `TS`; IKE `ML_KEM_512` is not approved; the check
+  `certificate.key_type` is on; the ML-KEM-768 note; references for the new findings. The
+  checks `tls.cipher_suites`, `tls.encrypt_then_mac` and `certificate.validity` are marked
+  `"not_in_standard"`, because the ISM has no such rule.
+- `nca_ncs2`: new, rules version `2026.12.1`.
+
+### Known issues
+
+- **Unknown still reads as band 2 in two cases.** An IKE group that the profile's tables do not
+  list, and a certificate with an ML-DSA key whose parameter set was not read, get band 2 with
+  no finding. Unknown should not read as good. Planned for 0.7.1.
+- **The Auth risk of an IKE row leaves peer authentication out.** It is the integrity
+  transform only. Who the gateway is, and how it proves it, is settled in a later exchange
+  that needs credentials. The row now says so; the score itself is unchanged. Planned for
+  0.7.1.
+- **An SSH method the tables do not list** is taken as the server's best key exchange, ahead
+  of a known classical one.
+- **SSH `diffie-hellman-group-exchange-sha256`:** the server picks the modulus when the
+  exchange runs, and the scan does not ask for it. At `S` and `TS` the row says "not observed".
+  Below `S` nothing is said, where ISM-0472 asks for at least 2048 bits.
+- **At `S` and `TS`, hashes are judged in certificate signatures only.** A SHA-256 hash inside
+  an IKE transform, an SSH method or a TLS suite is not held to ISM-1767 or ISM-1768.
+  ISM-1770 (AES-192 or AES-256 at `TS`) is not enforced.
+- **A TLS 1.2 server that only offers CBC suites with a SHA-1 MAC still gets a result that
+  depends on the Python build**, as described under 0.6.0. It is not fixed in this release.
+- **The HTML report and the CSV do not show the readiness band.** The terminal, JSON, Markdown
+  and SARIF outputs do.
+- **`pqc verify` does not see** the encrypt-then-MAC result or the findings by certificate
+  role, so it cannot confirm those two.
+- **NCS-2:** an IKE gateway that runs a hybrid by RFC 9370 reads as its classical group alone.
+  See "Not in this release" above for the rest.
+
+### Planned for 0.7.1
+
+- Unknown must not read as good: the unlisted IKE group and the ML-DSA key with an unread
+  parameter set.
+- An IKE authentication result that does not read as peer authentication.
+- From the NCS-2 profile, each written out in `docs/requests/nca.md`:
+  - R7 hash strength against key strength, R8 the signature in the TLS handshake, R9 DNSSEC.
+  - R10 a top-level `not_observable` block, R11 Brainpool groups in TLS.
+  - R12 more IKE transform names and a wider offer, R13 SLH-DSA and hybrid certificate
+    signatures.
+  - R14 what a TLS 1.3 server still accepts below TLS 1.3, and safe primes.
+  - R15 an open reading shown beside the host, R16 a golden file for `nca_ncs2`.
+  - R17 the groups a server accepts beside the one it picks, R18 HPKE in an ECH config.
+  - R19 the signature hashes an IKE gateway allows, R21 SSH certificates of security keys.
+  - R22 IKE hybrids by RFC 9370.
 
 ## [0.6.0] - 2026-12-15
 
