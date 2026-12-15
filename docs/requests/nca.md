@@ -9,6 +9,17 @@ Format: docs/profile-spec.md, section 9.
   `ipsec_transform_not_accepted`.
 - **0.7.1:** R7 to R19 and R21, with the rest of R12 (the new names and the wider offer). A
   status of "answered" on one of those means "agreed, to be built in 0.7.1".
+- **State on 2026-12-15:** everything in the 0.7.0 list is built and on `core/0.7.0`. Nayef
+  approved the one batch of ISM changes that day. After the profile branch is rebased onto
+  it, the profile needs these, each explained in the answer named:
+  - say what `certificate.key_type` is for NCS-2: `"on"`, `"off"` or `"not_in_standard"`
+    (change to R6). Your test `test_every_check_is_on_or_not_part_of_the_standard` fails
+    until then.
+  - the `class_findings` block and its weight, without the `tls.signature_schemes` line,
+    which waits for R8 (R20).
+  - a reference for `ipsec_transform_not_accepted` under `controls` (change to R12).
+  - references for the role findings, and no `certificate_validity_too_long` under
+    `blocked_by_findings` (R4 and the change to R4).
 - New requests and changes arrive in `docs/requests/nca-inbox.md` on the profile branch. Core
   moves each one into this file and answers it here. The entries marked "Change to Rn" below
   were moved from the inbox at 87044d5 on 2026-12-15, word for word.
@@ -332,9 +343,9 @@ controls:
   "root_key_type_not_accepted": "NCS2-5-1-3-1"
 ```
 
-Answer to this change: Built together with R6, on the branch `batch/0.7.0`, with one part
-that waits for 0.7.1 (Core, 2026-12-15). It reaches `core/0.7.0` when Nayef has seen the one
-batch of ISM changes for 0.7.0.
+Answer to this change: Built together with R6, with one part that waits for 0.7.1
+(Core, 2026-12-15). It is on `core/0.7.0`: Nayef approved the one batch of ISM changes for
+0.7.0 on 2026-12-15.
 
 **Decided by Nayef on 2026-12-15:** a certificate lifetime that is too long does not block
 band 2, the same as validity under the ISM. It stays a finding. So do not name
@@ -559,7 +570,7 @@ Answer to this change: Checked against what was built (Core, 2026-12-15).
   the bare name.
 
 ## R6: judge the type of the certificate's own key
-Status: answered
+Status: done
 Asked: 2026-12-15, NCA profile
 **Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R6" below differ, the change is right.
 Need: `public_key_algorithms` is shown in the inventory and never scored. NCS-2 5-1-4 to 5-1-6
@@ -586,7 +597,7 @@ Answer to the request as first asked (the answer to the change below holds where
   `key_exponent_below_minimum`.
 
 ### Change to R6: the key of a certificate, after the independent review (from the inbox, 2026-12-15)
-Status: answered
+Status: done
 Asked: 2026-12-15, NCA profile
 Need: three changes to R6.
 
@@ -623,9 +634,9 @@ class_findings:                                           # R20
     "NOT_PAIRED": ["certificate_key_not_paired"]
 ```
 
-Answer to this change: Built on the branch `batch/0.7.0` (Core, 2026-12-15). It reaches
-`core/0.7.0` when Nayef has seen the one batch of ISM changes for 0.7.0, because the ISM
-switches this check on. `key_sizes: {"RSA": {minimum_exponent: 65537}}` is built too:
+Answer to this change: Built (Core, 2026-12-15). It is on `core/0.7.0`: Nayef approved the
+one batch of ISM changes for 0.7.0 on 2026-12-15, and the ISM now runs this check.
+`key_sizes: {"RSA": {minimum_exponent: 65537}}` is built too:
 `key_exponent_below_minimum`, for every judged role, under the check `certificate.key_size`.
 The label of the key finding carries the type: `certificate_key_not_accepted (<reference>): DSA`.
 
@@ -928,8 +939,8 @@ Both Brainpool groups are accepted classical groups (2-4-3-1, 2-4-3-2).
 Answer to this change: The names and the wider offer stay in 0.7.1, as Nayef set the scope
 (Core, 2026-12-15). The classes are yours and are noted.
 
-**The named finding is built for 0.7.0**, pulled in by Nayef on 2026-12-15. It is on the branch
-`batch/0.7.0` and reaches `core/0.7.0` with the one batch of ISM changes. What was built, which
+**The named finding is built for 0.7.0**, pulled in by Nayef on 2026-12-15. It is on
+`core/0.7.0`: Nayef approved the one batch of ISM changes on 2026-12-15. What was built, which
 is also in docs/profile-spec.md, section 4.3:
 
 1. **When.** A transform the responder chose whose class has the role `not_accepted`, read from
@@ -947,7 +958,7 @@ is also in docs/profile-spec.md, section 4.3:
 5. **Unknown is not rejected.** A transform your tables do not list is classed with the role
    `unknown` and is not named by this finding.
 
-Run from a scratch checkout with your files at 537a598 on top of `batch/0.7.0`
+Run from a scratch checkout with your files at 537a598 on top of this work
 (Core, 2026-12-15): the profile loads, your offline self-test gives 43 correct, and no test of
 yours changes result. At advanced, a gateway on `ECP_384` with a 128-bit AES-GCM key gives
 `ipsec_transform_not_accepted: ECP_384, ENCR_AES_GCM_16_128`, band 1. Without a level the same
@@ -1210,9 +1221,9 @@ class_findings:
 `tests/test_nca_ncs2.py` has tests for all five, marked as expected failures. Once the engine
 supports this and the block is in the profile they pass, the mark makes that an error, and it can go.
 
-Answer: Built on the branch `batch/0.7.0`, with `class_findings` under the name you gave it
-(Core, 2026-12-15). It reaches `core/0.7.0` together with R6, when Nayef has seen the one
-batch of ISM changes for 0.7.0. R20 itself changes no ISM result. What was built, which is
+Answer: Built, with `class_findings` under the name you gave it (Core, 2026-12-15). It is on
+`core/0.7.0` together with R6: Nayef approved the one batch of ISM changes for 0.7.0 on
+2026-12-15. R20 itself changes no ISM result. What was built, which is
 also in docs/profile-spec.md, section 4.2:
 
 1. **The block.** `class_findings`: table, then class, then a list of finding keys. A table
