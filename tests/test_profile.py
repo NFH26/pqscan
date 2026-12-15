@@ -403,19 +403,18 @@ def test_a_level_that_changes_nothing_is_the_base_rules():
 
 
 def test_inside_a_protocol_block_a_level_replaces_one_table_and_keeps_the_rest(rules_copy):
-    path = rules_copy / "asd_ism.yaml"
-    path.write_text(path.read_text(encoding="utf-8").replace(
-        '''  "TS":                                   # ISM-1762 (ECDH), ISM-1764 (ECDSA)
-    certificates:''',
-        '''  "TS":
+    # At NC, a level the ISM does not change, so the test does not depend on what the ISM
+    # says at S and TS.
+    _rewrite(rules_copy / "asd_ism.yaml", "\nlevels:\n", '''
+levels:
+  "NC":
     tls:
       approved_versions: ["TLSv1.3", "TLSv9"]
     hashes:
       "APPROVED": ["sha512"]
-    certificates:''',
-    ), encoding="utf-8")
+''')
     engine = RuleEngine("asd_ism")
-    view = engine.at("TS")
+    view = engine.at("NC")
     # One key down inside tls: the version list is replaced, the cipher table is kept.
     assert view.rules["tls"]["approved_versions"] == ["TLSv1.3", "TLSv9"]
     assert view.rules["tls"]["symmetric"] is engine.rules["tls"]["symmetric"]
@@ -435,23 +434,20 @@ def test_a_certificate_is_judged_by_the_signature_table_of_the_targets_level(rul
     its own signature table, the score must use that level's answer, not the stored one."""
     from pqc_scan.models import CertificateData
 
-    path = rules_copy / "asd_ism.yaml"
-    path.write_text(path.read_text(encoding="utf-8").replace(
-        '''  "TS":                                   # ISM-1762 (ECDH), ISM-1764 (ECDSA)
-    certificates:''',
-        '''  "TS":
+    _rewrite(rules_copy / "asd_ism.yaml", "\nlevels:\n", '''
+levels:
+  "NC":
     signature_patterns:
       - pattern: "sha256withrsa"
         classification: "NOT_APPROVED"
-    certificates:''',
-    ), encoding="utf-8")
+''')
     engine = RuleEngine("asd_ism")
     certificate = CertificateData(
         fingerprint_sha256="a", sig_algo="sha256WithRSAEncryption",
         sig_classification=engine.classify_signature("sha256WithRSAEncryption"),
     )
-    assert engine.at("S").certificate_signature_class(certificate) == "NOT_APPROVED_AFTER_2030"
-    assert engine.at("TS").certificate_signature_class(certificate) == "NOT_APPROVED"
+    assert engine.at("OS").certificate_signature_class(certificate) == "NOT_APPROVED_AFTER_2030"
+    assert engine.at("NC").certificate_signature_class(certificate) == "NOT_APPROVED"
 
 
 def test_scoring_marks_the_target_with_the_level_it_was_judged_at():
