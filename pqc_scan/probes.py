@@ -193,7 +193,13 @@ async def probe_ssh_target(target: Target, context: ProbeContext) -> HostFinding
         "cipher": classify("ciphers", observation.ciphers),
         "mac": classify("macs", observation.macs),
     }
-    best_kex = _best(algorithms["key_exchange"], engine)
+    # The method taken as the endpoint's key exchange: the best class on offer, and within
+    # it a method the scan can measure before one it cannot.
+    best_kex = min(
+        algorithms["key_exchange"],
+        key=lambda item: (engine.severity(item["classification"]), engine.ssh_not_measured(item["name"]) is not None),
+        default={"name": None},
+    )["name"]
 
     approved_versions = engine.rules.get("ssh", {}).get("approved_protocol_versions", [])
     errors = list(observation.errors)

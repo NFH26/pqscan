@@ -103,16 +103,19 @@ class Scorer:
         # A method whose strength is settled only when the exchange runs. The table judges
         # the method; what it would actually use was not measured, and the report says so.
         # One the profile already rejects needs no such note.
-        not_measured = {
-            str(name).lower(): why for name, why in ((engine.rules.get("ssh") or {}).get("not_measured") or {}).items()
-        }
         for item in kex:
-            why = not_measured.get(str(item["name"]).lower())
+            why = engine.ssh_not_measured(item["name"])
             if why is None or engine.is_not_accepted(item["classification"]):
                 continue
             label = f"{engine.cite('ssh_key_exchange_strength')} (not observed: {item['name']}, {why})"
             if label not in finding.rule_findings:
                 finding.rule_findings.append(label)
+        # Unknown is neither good nor bad. Where a measured method of the best class is on
+        # offer, that is what a client gets, and the note above is all there is to say. Where
+        # every method of the best class is one the scan cannot measure, the key exchange
+        # itself is not measured.
+        unmeasured_kex = [name for name in deciding if engine.ssh_not_measured(name) is not None]
+        kex_not_measured = bool(deciding) and len(unmeasured_kex) == len(deciding)
         finding.confidentiality_score = min(conf_weights["cap"], int(conf_score * conf_multiplier))
         finding.confidentiality_explanation = "\n    ".join(conf_explanation) + (
             f"\n    subtotal {conf_score} x criticality {criticality} {conf_multiplier} = {finding.confidentiality_score}"
@@ -138,6 +141,16 @@ class Scorer:
         )
 
         finding.pq_readiness = readiness
+        if kex_not_measured:
+            # No confidentiality score and no readiness, so no band: the same as any endpoint
+            # whose key exchange could not be read. The host keys were read, and stay scored.
+            reason = engine.ssh_not_measured(unmeasured_kex[0])
+            finding.confidentiality_score = None
+            finding.confidentiality_explanation = (
+                f"Not measured (key exchange {', '.join(unmeasured_kex)}: {reason})."
+            )
+            finding.pq_readiness = "unknown"
+            finding.pq_status = "not_determinable"
 
     def _score_ipsec(self, finding: HostFinding, engine: RuleEngine) -> None:
         """Score an IKEv2 responder.

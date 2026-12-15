@@ -82,9 +82,10 @@ on P-256, P-384 or P-521 (ISM-1761) or DH of at least 3072 bits (ISM-1759). At `
 out as well (ISM-1762). ML-KEM-768, ML-KEM-1024 and the hybrids are judged the same at every
 level, since ISM-1995 and ISM-1996 apply to all of them. One thing is not measured: the
 modulus an SSH server picks for `diffie-hellman-group-exchange-sha256`. At `S` and `TS` a
-server that offers that method lists `ssh_key_exchange_strength (ISM-1759) (not observed: ...)`
-and cannot be placed in the "Sound classical" band, so the missing measurement is never read
-as meeting ISM-1759.
+server that offers that method lists `ssh_key_exchange_strength (ISM-1759) (not observed: ...)`.
+Offered beside a measured method of the same class, it is only that note. Where it is the
+only method of the best class, the key exchange is reported as not measured and the endpoint
+gets no band, so the missing measurement reads as neither meeting nor breaching ISM-1759.
 
 ## Not observable, and stated as such
 

@@ -333,9 +333,11 @@ levels:
           - "rsa2048-sha256"
           - "ecdh-sha2-1.3.132.0.10"
       # ISM-1759 needs a modulus of at least 3072 bits at this level. With group exchange the
-      # server picks the modulus when the exchange runs, so KEXINIT does not show it. A server
-      # that offers the method is reported as not measured on this point, and the scoring file
-      # keeps it out of the "Sound classical" band. It is never shown as meeting ISM-1759.
+      # server picks the modulus when the exchange runs, so KEXINIT does not show it. Unknown
+      # is neither good nor bad: offered beside a measured method of the same class, it is a
+      # "not observed" note and the band comes from the measured method. Where it is the only
+      # method of the best class, the key exchange is not measured and the endpoint gets no
+      # band and no confidentiality score.
       not_measured:
         "diffie-hellman-group-exchange-sha256": "the server picks the DH modulus when the exchange runs"
     ipsec:
@@ -470,10 +472,8 @@ levels:
           - "rsa1024-sha1"
           - "rsa2048-sha256"
           - "ecdh-sha2-1.3.132.0.10"
-      # ISM-1759 needs a modulus of at least 3072 bits at this level. With group exchange the
-      # server picks the modulus when the exchange runs, so KEXINIT does not show it. A server
-      # that offers the method is reported as not measured on this point, and the scoring file
-      # keeps it out of the "Sound classical" band. It is never shown as meeting ISM-1759.
+      # As at S: a note beside a measured method, and no band where it is the only method
+      # of the best class.
       not_measured:
         "diffie-hellman-group-exchange-sha256": "the server picks the DH modulus when the exchange runs"
     ipsec:

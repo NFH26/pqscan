@@ -128,7 +128,7 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 
 <h2>Summary</h2>
 <div class="tiles">
-  <div class="tile"><div class="label">Endpoints</div><div class="value">57</div><div class="note">47 scored for confidentiality, 50 for authentication</div></div>
+  <div class="tile"><div class="label">Endpoints</div><div class="value">58</div><div class="note">47 scored for confidentiality, 51 for authentication</div></div>
   <div class="tile"><div class="label">Post-quantum today</div><div class="value" style="color:var(--good)">2</div><div class="note">negotiating a pure approved group</div></div>
   <div class="tile"><div class="label">Hybrid, transitional</div><div class="value" style="color:var(--warning)">7</div><div class="note">approved now, not beyond 2030</div></div>
   <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">38</div><div class="note">no post-quantum key exchange</div></div>
@@ -260,7 +260,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
         <b style="color:#fab219">Remove diffie-hellman-group-exchange-sha256 from KexAlgorithms, or keep only moduli of 3072 bits or more in the server&#39;s moduli file and check it by hand.</b>
         <div class="sub" style="margin-top:3px">ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it.</div>
       </td>
-      <td><a class="tag mono" href="#ep-ssh-secret-classical-golden-example-22-ssh">ssh-secret-classical.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-group-exchange-golden-example-22-ssh">ssh-secret-group-exchange.golden.example:22 (ssh)</a></td>
+      <td><a class="tag mono" href="#ep-ssh-secret-classical-golden-example-22-ssh">ssh-secret-classical.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-group-exchange-only-golden-example-22-ssh">ssh-secret-group-exchange-only.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-group-exchange-golden-example-22-ssh">ssh-secret-group-exchange.golden.example:22 (ssh)</a></td>
     </tr>
   
     <tr>
@@ -331,12 +331,12 @@ it applies to, with the service each one runs; select an endpoint to jump to its
 <h2>Readiness mix</h2>
 <div class="card">
   <div class="stack">
-    <div class="seg" style="width:4%;background:#0ca30c" title="Post-quantum: 2 of 53"></div><div class="seg" style="width:13%;background:#fab219" title="Hybrid (transitional): 7 of 53"></div><div class="seg" style="width:72%;background:#d03b3b" title="Classical only: 38 of 53"></div><div class="seg" style="width:11%;background:#898781" title="Not determined: 6 of 53"></div>
+    <div class="seg" style="width:4%;background:#0ca30c" title="Post-quantum: 2 of 54"></div><div class="seg" style="width:13%;background:#fab219" title="Hybrid (transitional): 7 of 54"></div><div class="seg" style="width:70%;background:#d03b3b" title="Classical only: 38 of 54"></div><div class="seg" style="width:13%;background:#898781" title="Not determined: 7 of 54"></div>
   </div>
   <div class="legend">
-    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (4%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 7 (13%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 38 (72%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 6 (11%)</div>
+    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (4%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 7 (13%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 38 (70%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 7 (13%)</div>
   </div>
-  <p class="sub" style="margin-top:10px">Percentages are of the 53 endpoints with a key exchange. 4 domain row(s) checked only email and web controls and are not counted.</p>
+  <p class="sub" style="margin-top:10px">Percentages are of the 54 endpoints with a key exchange. 4 domain row(s) checked only email and web controls and are not counted.</p>
 </div>
 
 <h2>Score distribution</h2>
@@ -376,8 +376,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <div class="num">13</div>
       
       <div>26-50</div>
-      <div class="track"><div class="fill" style="width:53%;background:#fab219"></div></div>
-      <div class="num">8</div>
+      <div class="track"><div class="fill" style="width:60%;background:#fab219"></div></div>
+      <div class="num">9</div>
       
       <div>51-75</div>
       <div class="track"><div class="fill" style="width:100%;background:#ec835a"></div></div>
@@ -388,7 +388,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <div class="num">14</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 55.6 across 50 measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average 55.5 across 51 measured endpoints.</p>
   </div>
   
 </div>
@@ -924,6 +924,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="unknown" id="ep-ssh-secret-group-exchange-only-golden-example-22-ssh">
+      <td class="host">ssh-secret-group-exchange-only.golden.example:22<br><span class="sub">ssh</span></td>
+      <td class="mono">SSH-2.0</td>
+      <td class="mono">diffie-hellman-group-exchange-sha256</td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#fab219">50</span></td>
+      <td><span class="tag">ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs)</span></td>
     </tr>
   
     <tr data-readiness="unknown" id="ep-ike-no-response-golden-example-500-ipsec">
@@ -1965,6 +1975,22 @@ Not measured (no algorithms observed).
 
 Authentication:
 Not measured (no algorithms observed).</pre>
+    
+  </details>
+
+  <details>
+    <summary>ssh-secret-group-exchange-only.golden.example:22 &mdash; confidentiality risk n/a, authentication risk 50</summary>
+    <pre>Confidentiality:
+Not measured (key exchange diffie-hellman-group-exchange-sha256: the server picks the DH modulus when the exchange runs).
+
+Authentication:
+weakest host key offered -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    subtotal 50 x criticality medium 1.0 = 50 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Remove diffie-hellman-group-exchange-sha256 from KexAlgorithms, or keep only moduli of 3072 bits or more in the server&#39;s moduli file and check it by hand.</b> <span class="tag">config</span><br>ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it.</li>
+    </ul>
     
   </details>
 

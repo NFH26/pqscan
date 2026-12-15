@@ -277,12 +277,19 @@ def _ssh_samples() -> list[dict[str, Any]]:
                              "diffie-hellman-group-exchange-sha256"],
              host_key_algorithms=["rsa-sha2-512"],
              ciphers=["aes256-gcm@openssh.com"], macs=["hmac-sha2-512-etm@openssh.com"])},
-        # Nothing on offer is rejected at S. What keeps this one out of the sound band is the
-        # group exchange, whose modulus the scan does not measure.
+        # Group exchange at S, whose modulus the scan does not measure. Offered beside P-384:
+        # a "not observed" note, and the band comes from P-384.
         {"id": "ssh-secret-group-exchange", "target": {"classification": "S"},
          "observation": SSHObservation(
              banner="SSH-2.0-golden", protocol_version="2.0", software="golden",
              kex_algorithms=["ecdh-sha2-nistp384", "diffie-hellman-group-exchange-sha256"],
+             host_key_algorithms=["rsa-sha2-512"],
+             ciphers=["aes256-gcm@openssh.com"], macs=["hmac-sha2-512-etm@openssh.com"])},
+        # The only key exchange on offer is the one that cannot be measured: no band.
+        {"id": "ssh-secret-group-exchange-only", "target": {"classification": "S"},
+         "observation": SSHObservation(
+             banner="SSH-2.0-golden", protocol_version="2.0", software="golden",
+             kex_algorithms=["diffie-hellman-group-exchange-sha256"],
              host_key_algorithms=["rsa-sha2-512"],
              ciphers=["aes256-gcm@openssh.com"], macs=["hmac-sha2-512-etm@openssh.com"])},
         {"id": "ssh-top-secret-p256", "target": {"classification": "TS"},

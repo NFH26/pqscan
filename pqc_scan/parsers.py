@@ -364,6 +364,13 @@ class RuleEngine:
         """The findings this profile attaches to a classification in one table."""
         return [str(key) for key in ((self.rules.get("class_findings") or {}).get(table) or {}).get(classification or "") or []]
 
+    def ssh_not_measured(self, method: str | None) -> str | None:
+        """Why the scan cannot tell how strong this SSH key exchange method is, or None when
+        it can. From ssh.not_measured, at this level."""
+        table = (self.rules.get("ssh") or {}).get("not_measured") or {}
+        wanted = str(method or "").lower()
+        return next((str(why) for name, why in table.items() if str(name).lower() == wanted), None)
+
     def suite_accepted(self, suite: str, tls_version: str) -> bool:
         """Is this cipher suite on the profile's list for this TLS version, at this level?
 

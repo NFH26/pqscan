@@ -647,6 +647,7 @@
    "effort": "config",
    "hosts": [
     "ssh-secret-classical.golden.example:22 (ssh)",
+    "ssh-secret-group-exchange-only.golden.example:22 (ssh)",
     "ssh-secret-group-exchange.golden.example:22 (ssh)"
    ],
    "priority": 2,
@@ -3107,6 +3108,36 @@
      "type": "cryptographic-asset"
     },
     {
+     "bom-ref": "crypto/protocol/ssh-secret-group-exchange-only.golden.example/22/SSH-2.0",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "ssh",
+       "version": "SSH-2.0"
+      }
+     },
+     "name": "SSH-2.0 on ssh-secret-group-exchange-only.golden.example:22",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "ssh-secret-group-exchange-only.golden.example:22"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "unknown"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "S"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
      "bom-ref": "crypto/protocol/ssh-top-secret-p256.golden.example/22/SSH-2.0",
      "cryptoProperties": {
       "assetType": "protocol",
@@ -5381,6 +5412,18 @@
     "None"
    ],
    [
+    "ssh-secret-group-exchange-only.golden.example:22",
+    "ssh",
+    "SSH-2.0",
+    "diffie-hellman-group-exchange-sha256",
+    "not_determinable",
+    "ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs)",
+    "",
+    "50",
+    "None",
+    "None"
+   ],
+   [
     "ssh-top-secret-p256.golden.example:22",
     "ssh",
     "SSH-2.0",
@@ -5662,7 +5705,7 @@
    "| `ssh-legacy.golden.example:22` | ssh | ecdh-sha2-nistp256 | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (ISM-0471): diffie-hellman-group14-sha1, diffie-hellman-group1-sha1, 3des-cbc, hmac-sha1, hmac-md5, unapproved_algorithm_offered (ISM-0471): ssh-rsa, ssh-dss |",
    "| `ssh-version-1.golden.example:22` | ssh | diffie-hellman-group14-sha256 | classical_only | 1 Dated | 100 | 70 | ssh_version_not_approved (ISM-1506) |",
    "| `ssh-secret-classical.golden.example:22` | ssh | ecdh-sha2-nistp384 | classical_only | 1 Dated | 100 | 50 | unapproved_algorithm_offered (ISM-0471): curve25519-sha256, diffie-hellman-group14-sha256, ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs) |",
-   "| `ssh-secret-group-exchange.golden.example:22` | ssh | ecdh-sha2-nistp384 | classical_only | 1 Dated | 100 | 50 | ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs) |",
+   "| `ssh-secret-group-exchange.golden.example:22` | ssh | ecdh-sha2-nistp384 | classical_only | 2 Sound classical | 100 | 50 | ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs) |",
    "| `ssh-top-secret-p256.golden.example:22` | ssh | ecdh-sha2-nistp256 | classical_only | 1 Dated | 100 | 50 | unapproved_algorithm_offered (ISM-0471): ecdh-sha2-nistp256 |",
    "| `ike-modp2048-cbc.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | 50 | ipsec_encryption_not_aes_gcm (ISM-1771) |",
    "| `ike-modp1024-3des.golden.example:500` | ipsec | MODP_1024 | classical_only | 1 Dated | 100 | 100 | ipsec_encryption_not_aes_gcm (ISM-1771) |",
@@ -5690,6 +5733,7 @@
    "| `tls-dns-failure.golden.example:443` | tls | unknown | unknown | n/a | n/a | n/a | none |",
    "| `tls-connect-timeout.golden.example:443` | tls | unknown | unknown | n/a | n/a | n/a | none |",
    "| `ssh-no-kexinit.golden.example:22` | ssh | unknown | unknown | n/a | n/a | n/a | none |",
+   "| `ssh-secret-group-exchange-only.golden.example:22` | ssh | diffie-hellman-group-exchange-sha256 | unknown | n/a | n/a | 50 | ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs) |",
    "| `ike-mlkem1024.golden.example:500` | ipsec | ML_KEM_1024 | pure_pq_approved | 5 PQ approved | 0 | 0 | none |",
    "| `ike-no-response.golden.example:500` | ipsec | unknown | unknown | n/a | n/a | n/a | none |",
    "| `domain-all-controls-met.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | none |",
@@ -5737,7 +5781,7 @@
    "   - Applies to: `tls10-only-3des.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`",
    "12. **Remove diffie-hellman-group-exchange-sha256 from KexAlgorithms, or keep only moduli of 3072 bits or more in the server's moduli file and check it by hand.** (config)",
    "   - Why: ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it.",
-   "   - Applies to: `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`",
+   "   - Applies to: `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange-only.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`",
    "13. **Replace with a certificate from a CA the relying clients trust.** (certificate)",
    "   - Why: A self-signed certificate provides no third-party identity assurance.",
    "   - Applies to: `tls13-self-signed-ed25519.golden.example:443 (tls)`",
@@ -7433,7 +7477,32 @@
         "authentication_score": 50,
         "confidentiality_score": 100,
         "pq_readiness": "classical_only",
-        "readiness_band": 1
+        "readiness_band": 2
+       },
+       "ruleId": "ssh_key_exchange_strength"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ssh://ssh-secret-group-exchange-only.golden.example:22"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ssh-secret-group-exchange-only.golden.example:22 (ssh): ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs)"
+       },
+       "properties": {
+        "authentication_score": 50,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
        },
        "ruleId": "ssh_key_exchange_strength"
       },
@@ -8876,79 +8945,80 @@
   "terminal_details": [
    "╭─────────────────────────────────────────────────────────────── PQC Readiness  profile asd_ism ───────────────────────────────────────────────────────────────╮",
    "│                                                                                                                                                              │",
-   "│      Endpoints   57 on 57 host(s)                       PQ readiness   CLASSICAL 38  HYBRID 7  PQ 2  UNKNOWN 6                                               │",
-   "│       Services   domain 5  ipsec 12  ssh 9  tls 31                                                                                                           │",
-   "│     Conf ready   4.3%                                    Conf spread   0-25 6  26-50 3  51-75 2  76-100 36                                                   │",
-   "│     Auth ready   20.0%                                   Auth spread   0-25 13  26-50 8  51-75 15  76-100 14                                                 │",
-   "│  Avg conf/auth   83.2 / 55.6                         Classical certs   21 of 24                                                                              │",
-   "│   Not measured   6 of 57                                                                                                                                     │",
-   "│        Profile   asd_ism 2026.09.1                           OpenSSL   golden                                                                                │",
+   "│      Endpoints   58 on 58 host(s)                        PQ readiness   CLASSICAL 38  HYBRID 7  PQ 2  UNKNOWN 7                                              │",
+   "│       Services   domain 5  ipsec 12  ssh 10  tls 31                                                                                                          │",
+   "│     Conf ready   4.3%                                     Conf spread   0-25 6  26-50 3  51-75 2  76-100 36                                                  │",
+   "│     Auth ready   19.6%                                    Auth spread   0-25 13  26-50 9  51-75 15  76-100 14                                                │",
+   "│  Avg conf/auth   83.2 / 55.5                          Classical certs   21 of 24                                                                             │",
+   "│   Not measured   7 of 58                                                                                                                                     │",
+   "│        Profile   asd_ism 2026.09.1                            OpenSSL   golden                                                                               │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
    "",
-   " Endpoint                            Version    Key exchange                     Status               Conf risk   Auth risk   Chain                    Probe",
+   " Endpoint                            Version   Key exchange                        Status              Conf risk   Auth risk   Chain                    Probe",
    " ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-   " tls13-classical-chacha20.golden.…   TLSv1.3    x25519                           1 Dated                    100          42   NOT_APPROVED_AFTER_20…   native",
-   " tls13-mlkem512.golden.example:44…   TLSv1.3    MLKEM512 (can: x25519)           1 Dated                    100          65   NOT_APPROVED_AFTER_20…   native",
-   " tls12-ecdhe-cbc.golden.example:4…   TLSv1.2    secp256r1                        1 Dated                    100          65   NOT_APPROVED_AFTER_20…   native",
-   " tls12-static-rsa.golden.example:…   TLSv1.2    rsa_kx                           1 Dated                    100          65   NOT_APPROVED_AFTER_20…   native",
-   " tls12-static-rsa-no-named-curve.…   TLSv1.2    rsa_kx                           1 Dated                    100          65   NOT_APPROVED_AFTER_20…   native",
-   " tls12-weak-suites-accepted.golde…   TLSv1.2    secp384r1                        1 Dated                    100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls10-only-3des.golden.example:4…   TLSv1      obsolete TLS                     0 Unprotected              100          40   REVIEW                   native",
-   " tls12-null-cipher.golden.example…   TLSv1.2    obsolete TLS                     0 Unprotected              100          40   REVIEW                   native",
-   " tls12-rc4.golden.example:443 tls    TLSv1.2    obsolete TLS                     0 Unprotected              100          40   REVIEW                   native",
-   " starttls-refused.golden.example:…   n/a        unknown                          0 Unprotected              100         n/a   none                     native",
-   " tls13-expired-wrong-host.golden.…   TLSv1.3    x25519                           2 Sound classical          100         100   NOT_APPROVED_AFTER_20…   native",
-   " tls13-self-signed-ed25519.golden…   TLSv1.3    x25519                           1 Dated                    100         100   REVIEW                   native",
-   " tls13-secret-p384.golden.example…   TLSv1.3    secp384r1                        2 Sound classical          100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls13-top-secret-p256.golden.exa…   TLSv1.3    secp384r1                        1 Dated                    100         100   NOT_APPROVED_AFTER_20…   native",
-   " tls13-secret-x25519.golden.examp…   TLSv1.3    x25519 (can: secp384r1)          1 Dated                    100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls13-secret-ffdhe2048.golden.ex…   TLSv1.3    ffdhe2048                        1 Dated                    100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls13-secret-sha256.golden.examp…   TLSv1.3    secp384r1                        2 Sound classical          100          60   NOT_APPROVED_AFTER_20…   native",
-   " tls13-top-secret-sha256.golden.e…   TLSv1.3    secp384r1                        1 Dated                    100         100   NOT_APPROVED_AFTER_20…   native",
-   " tls13-top-secret-p256-group.gold…   TLSv1.3    secp256r1 (can: secp384r1)       1 Dated                    100          70   NOT_APPROVED_AFTER_20…   native",
-   " ssh-legacy.golden.example:22 ssh    SSH-2.0    ecdh-sha2-nistp256               1 Dated                    100         100   none                     native",
-   " ssh-version-1.golden.example:22 …   SSH-1.99   diffie-hellman-group14-sha256    1 Dated                    100          70   none                     native",
-   " ssh-secret-classical.golden.exam…   SSH-2.0    ecdh-sha2-nistp384               1 Dated                    100          50   none                     native",
-   " ssh-secret-group-exchange.golden…   SSH-2.0    ecdh-sha2-nistp384               1 Dated                    100          50   none                     native",
-   " ssh-top-secret-p256.golden.examp…   SSH-2.0    ecdh-sha2-nistp256               1 Dated                    100          50   none                     native",
-   " ike-modp2048-cbc.golden.example:…   IKEv2      MODP_2048                        1 Dated                    100          50   none                     native",
-   " ike-modp1024-3des.golden.example…   IKEv2      MODP_1024                        1 Dated                    100         100   none                     native",
-   " ike-mlkem512.golden.example:500 …   IKEv2      ML_KEM_512                       1 Dated                    100           0   none                     native",
-   " ike-cbc-without-integrity.golden…   IKEv2      ECP_256                          0 Unprotected              100          20   none                     native",
-   " ike-version-1.golden.example:500…   IKEv1      MODP_2048                        0 Unprotected              100          70   none                     native",
-   " ike-secret-modp2048.golden.examp…   IKEv2      MODP_2048                        1 Dated                    100           0   none                     native",
-   " ike-secret-curve25519.golden.exa…   IKEv2      CURVE25519                       1 Dated                    100           0   none                     native",
-   " ike-top-secret-ecp256.golden.exa…   IKEv2      ECP_256                          1 Dated                    100           0   none                     native",
-   " direct-sha1-intermediate.golden.…   TLSv1.3    x25519                           1 Dated                    100         100   NOT_APPROVED             native",
-   " direct-rsa1024-leaf.golden.examp…   TLSv1.3    x25519                           1 Dated                    100         100   NOT_APPROVED_AFTER_20…   native",
-   " direct-slh-dsa-chain.golden.exam…   TLSv1.3    x25519                           1 Dated                    100         100   NOT_APPROVED             native",
-   " tls13-classical-pq-capable.golde…   TLSv1.3    x25519 (can: X25519MLKEM768)     3 PQ capable                80          70   NOT_APPROVED_AFTER_20…   native",
-   " ssh-unknown-names.golden.example…   SSH-2.0    new-kex@example.org              1 Dated                     70         100   none                     native",
-   " ike-ecp384-gcm.golden.example:50…   IKEv2      ECP_384                          2 Sound classical           40           0   none                     native",
+   " tls13-classical-chacha20.golden.…   TLSv1.3   x25519                              1 Dated                   100          42   NOT_APPROVED_AFTER_20…   native",
+   " tls13-mlkem512.golden.example:44…   TLSv1.3   MLKEM512 (can: x25519)              1 Dated                   100          65   NOT_APPROVED_AFTER_20…   native",
+   " tls12-ecdhe-cbc.golden.example:4…   TLSv1.2   secp256r1                           1 Dated                   100          65   NOT_APPROVED_AFTER_20…   native",
+   " tls12-static-rsa.golden.example:…   TLSv1.2   rsa_kx                              1 Dated                   100          65   NOT_APPROVED_AFTER_20…   native",
+   " tls12-static-rsa-no-named-curve.…   TLSv1.2   rsa_kx                              1 Dated                   100          65   NOT_APPROVED_AFTER_20…   native",
+   " tls12-weak-suites-accepted.golde…   TLSv1.2   secp384r1                           1 Dated                   100          70   NOT_APPROVED_AFTER_20…   native",
+   " tls10-only-3des.golden.example:4…   TLSv1     obsolete TLS                        0 Unprotected             100          40   REVIEW                   native",
+   " tls12-null-cipher.golden.example…   TLSv1.2   obsolete TLS                        0 Unprotected             100          40   REVIEW                   native",
+   " tls12-rc4.golden.example:443 tls    TLSv1.2   obsolete TLS                        0 Unprotected             100          40   REVIEW                   native",
+   " starttls-refused.golden.example:…   n/a       unknown                             0 Unprotected             100         n/a   none                     native",
+   " tls13-expired-wrong-host.golden.…   TLSv1.3   x25519                              2 Sound classical         100         100   NOT_APPROVED_AFTER_20…   native",
+   " tls13-self-signed-ed25519.golden…   TLSv1.3   x25519                              1 Dated                   100         100   REVIEW                   native",
+   " tls13-secret-p384.golden.example…   TLSv1.3   secp384r1                           2 Sound classical         100          70   NOT_APPROVED_AFTER_20…   native",
+   " tls13-top-secret-p256.golden.exa…   TLSv1.3   secp384r1                           1 Dated                   100         100   NOT_APPROVED_AFTER_20…   native",
+   " tls13-secret-x25519.golden.examp…   TLSv1.3   x25519 (can: secp384r1)             1 Dated                   100          70   NOT_APPROVED_AFTER_20…   native",
+   " tls13-secret-ffdhe2048.golden.ex…   TLSv1.3   ffdhe2048                           1 Dated                   100          70   NOT_APPROVED_AFTER_20…   native",
+   " tls13-secret-sha256.golden.examp…   TLSv1.3   secp384r1                           2 Sound classical         100          60   NOT_APPROVED_AFTER_20…   native",
+   " tls13-top-secret-sha256.golden.e…   TLSv1.3   secp384r1                           1 Dated                   100         100   NOT_APPROVED_AFTER_20…   native",
+   " tls13-top-secret-p256-group.gold…   TLSv1.3   secp256r1 (can: secp384r1)          1 Dated                   100          70   NOT_APPROVED_AFTER_20…   native",
+   " ssh-legacy.golden.example:22 ssh    SSH-2.0   ecdh-sha2-nistp256                  1 Dated                   100         100   none                     native",
+   " ssh-version-1.golden.example:22 …   SSH-1.…   diffie-hellman-group14-sha256       1 Dated                   100          70   none                     native",
+   " ssh-secret-classical.golden.exam…   SSH-2.0   ecdh-sha2-nistp384                  1 Dated                   100          50   none                     native",
+   " ssh-secret-group-exchange.golden…   SSH-2.0   ecdh-sha2-nistp384                  2 Sound classical         100          50   none                     native",
+   " ssh-top-secret-p256.golden.examp…   SSH-2.0   ecdh-sha2-nistp256                  1 Dated                   100          50   none                     native",
+   " ike-modp2048-cbc.golden.example:…   IKEv2     MODP_2048                           1 Dated                   100          50   none                     native",
+   " ike-modp1024-3des.golden.example…   IKEv2     MODP_1024                           1 Dated                   100         100   none                     native",
+   " ike-mlkem512.golden.example:500 …   IKEv2     ML_KEM_512                          1 Dated                   100           0   none                     native",
+   " ike-cbc-without-integrity.golden…   IKEv2     ECP_256                             0 Unprotected             100          20   none                     native",
+   " ike-version-1.golden.example:500…   IKEv1     MODP_2048                           0 Unprotected             100          70   none                     native",
+   " ike-secret-modp2048.golden.examp…   IKEv2     MODP_2048                           1 Dated                   100           0   none                     native",
+   " ike-secret-curve25519.golden.exa…   IKEv2     CURVE25519                          1 Dated                   100           0   none                     native",
+   " ike-top-secret-ecp256.golden.exa…   IKEv2     ECP_256                             1 Dated                   100           0   none                     native",
+   " direct-sha1-intermediate.golden.…   TLSv1.3   x25519                              1 Dated                   100         100   NOT_APPROVED             native",
+   " direct-rsa1024-leaf.golden.examp…   TLSv1.3   x25519                              1 Dated                   100         100   NOT_APPROVED_AFTER_20…   native",
+   " direct-slh-dsa-chain.golden.exam…   TLSv1.3   x25519                              1 Dated                   100         100   NOT_APPROVED             native",
+   " tls13-classical-pq-capable.golde…   TLSv1.3   x25519 (can: X25519MLKEM768)        3 PQ capable               80          70   NOT_APPROVED_AFTER_20…   native",
+   " ssh-unknown-names.golden.example…   SSH-2.0   new-kex@example.org                 1 Dated                    70         100   none                     native",
+   " ike-ecp384-gcm.golden.example:50…   IKEv2     ECP_384                             2 Sound classical          40           0   none                     native",
    "",
-   " tls13-hybrid-stronger-group-avai…   TLSv1.3    X25519MLKEM768 (can: MLKEM102…   4 PQ in use                 58          84   NOT_APPROVED_AFTER_20…   native",
-   " ssh-openssh-hybrid.golden.exampl…   SSH-2.0    mlkem768x25519-sha256            4 PQ in use                 40         100   none                     native",
-   " ssh-approved-only.golden.example…   SSH-2.0    mlkem1024nistp384-sha384         4 PQ in use                 26           0   none                     native",
-   " tls13-hybrid-rsa-chain.golden.ex…   TLSv1.3    X25519MLKEM768                   4 PQ in use                 25          65   NOT_APPROVED_AFTER_20…   native",
-   " tls13-secret-hybrid.golden.examp…   TLSv1.3    X25519MLKEM768                   4 PQ in use                 25          70   NOT_APPROVED_AFTER_20…   native",
-   " ike-mlkem768.golden.example:500 …   IKEv2      ML_KEM_768                       4 PQ in use                 25           0   none                     native",
-   " tls13-secp384r1mlkem1024-mldsa65…   TLSv1.3    SecP384r1MLKEM1024               4 PQ in use                 20          20   TRANSITIONAL             native",
+   " tls13-hybrid-stronger-group-avai…   TLSv1.3   X25519MLKEM768 (can: MLKEM1024)     4 PQ in use                58          84   NOT_APPROVED_AFTER_20…   native",
+   " ssh-openssh-hybrid.golden.exampl…   SSH-2.0   mlkem768x25519-sha256               4 PQ in use                40         100   none                     native",
+   " ssh-approved-only.golden.example…   SSH-2.0   mlkem1024nistp384-sha384            4 PQ in use                26           0   none                     native",
+   " tls13-hybrid-rsa-chain.golden.ex…   TLSv1.3   X25519MLKEM768                      4 PQ in use                25          65   NOT_APPROVED_AFTER_20…   native",
+   " tls13-secret-hybrid.golden.examp…   TLSv1.3   X25519MLKEM768                      4 PQ in use                25          70   NOT_APPROVED_AFTER_20…   native",
+   " ike-mlkem768.golden.example:500 …   IKEv2     ML_KEM_768                          4 PQ in use                25           0   none                     native",
+   " tls13-secp384r1mlkem1024-mldsa65…   TLSv1.3   SecP384r1MLKEM1024                  4 PQ in use                20          20   TRANSITIONAL             native",
    "",
-   " tls13-pure-mlkem1024-mldsa87.gol…   TLSv1.3    MLKEM1024                        5 PQ approved                0           0   APPROVED                 native",
-   " ike-mlkem1024.golden.example:500…   IKEv2      ML_KEM_1024                      5 PQ approved                0           0   none                     native",
+   " tls13-pure-mlkem1024-mldsa87.gol…   TLSv1.3   MLKEM1024                           5 PQ approved               0           0   APPROVED                 native",
+   " ike-mlkem1024.golden.example:500…   IKEv2     ML_KEM_1024                         5 PQ approved               0           0   none                     native",
    "",
-   " tls-connection-reset.golden.exam…   n/a        unknown                          UNKNOWN                    n/a         n/a   none                     native",
-   " tls-dns-failure.golden.example:4…   n/a        unknown                          UNKNOWN                    n/a         n/a   none                     native",
-   " tls-connect-timeout.golden.examp…   n/a        unknown                          UNKNOWN                    n/a         n/a   none                     native",
-   " ssh-no-kexinit.golden.example:22…   SSH-2.0    unknown                          UNKNOWN                    n/a         n/a   none                     native",
-   " ike-no-response.golden.example:5…   n/a        unknown                          UNKNOWN                    n/a         n/a   none                     native",
-   " domain-lookups-failed.golden.exa…   domain     n/a                              UNKNOWN                    n/a         n/a   none                     native",
+   " tls-connection-reset.golden.exam…   n/a       unknown                             UNKNOWN                   n/a         n/a   none                     native",
+   " tls-dns-failure.golden.example:4…   n/a       unknown                             UNKNOWN                   n/a         n/a   none                     native",
+   " tls-connect-timeout.golden.examp…   n/a       unknown                             UNKNOWN                   n/a         n/a   none                     native",
+   " ssh-no-kexinit.golden.example:22…   SSH-2.0   unknown                             UNKNOWN                   n/a         n/a   none                     native",
+   " ssh-secret-group-exchange-only.g…   SSH-2.0   diffie-hellman-group-exchange-sh…   UNKNOWN                   n/a          50   none                     native",
+   " ike-no-response.golden.example:5…   n/a       unknown                             UNKNOWN                   n/a         n/a   none                     native",
+   " domain-lookups-failed.golden.exa…   domain    n/a                                 UNKNOWN                   n/a         n/a   none                     native",
    "",
-   " domain-all-controls-met.golden.e…   domain     n/a                              email/web ok               n/a           0   none                     native",
-   " domain-nothing-published.golden.…   domain     n/a                              email/web 4 issues         n/a          80   none                     native",
-   " domain-soft-settings.golden.exam…   domain     n/a                              email/web 3 issues         n/a          78   none                     native",
-   " domain-partly-observed.golden.ex…   domain     n/a                              email/web 1 issue          n/a          20   none                     native",
+   " domain-all-controls-met.golden.e…   domain    n/a                                 email/web ok              n/a           0   none                     native",
+   " domain-nothing-published.golden.…   domain    n/a                                 email/web 4 issu…         n/a          80   none                     native",
+   " domain-soft-settings.golden.exam…   domain    n/a                                 email/web 3 issu…         n/a          78   none                     native",
+   " domain-partly-observed.golden.ex…   domain    n/a                                 email/web 1 issue         n/a          20   none                     native",
    "",
    "Status: 5 pure post-quantum, ASD-approved beyond 2030  4 post-quantum in use  3 supports it but does not use it  2 sound classical  1 dated  0 unprotected",
    "UNKNOWN not measured  email/web = domain row, DNS and HSTS controls only, no PQ verdict",
@@ -9070,11 +9140,12 @@
    " domain-lookups-failed.golden.example (e…   Not measured          Could not find this host (DNS).",
    " ike-no-response.golden.example:500 (ips…   Not measured          Could not connect: no IKE response from ike-no-response.golden.example:500 after 10.0s...",
    " ssh-no-kexinit.golden.example:22 (ssh)     Not measured          No answer before the timeout.",
+   " ssh-secret-group-exchange-only.golden.e…   Not measured          Could not measure this endpoint.",
    " tls-connect-timeout.golden.example         Not measured          Could not connect: timed out after 10.0s during TCP connect",
    " tls-connection-reset.golden.example        Not measured          Could not connect: ConnectionResetError: TLS connection failed",
    " tls-dns-failure.golden.example             Not measured          Could not find this host (DNS).",
    "",
-   "57 endpoints checked: 6 unsafe today, 31 not ready, 1 quick fix, 7 almost ready, 2 ready, 4 email/web, 6 not measured",
+   "58 endpoints checked: 6 unsafe today, 31 not ready, 1 quick fix, 7 almost ready, 2 ready, 4 email/web, 7 not measured",
    "Unsafe today = weak or no encryption now, before any quantum computer",
    "Not ready = classical crypto only",
    "Quick fix = supports post-quantum but does not use it, usually one setting",
@@ -12494,8 +12565,8 @@
     "pq_readiness": "classical_only",
     "pq_status": "not_supported",
     "probe_method": "native",
-    "readiness_band": 1,
-    "readiness_band_name": "Dated",
+    "readiness_band": 2,
+    "readiness_band_name": "Sound classical",
     "rule_findings": [
      "ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs)"
     ],
@@ -12515,6 +12586,100 @@
     "version": "SSH-2.0"
    },
    "id": "ssh-secret-group-exchange"
+  },
+  {
+   "actions": [
+    {
+     "action": "Remove diffie-hellman-group-exchange-sha256 from KexAlgorithms, or keep only moduli of 3072 bits or more in the server's moduli file and check it by hand.",
+     "effort": "config",
+     "hosts": [
+      "ssh-secret-group-exchange-only.golden.example:22 (ssh)"
+     ],
+     "priority": 2,
+     "trigger": "ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs)",
+     "why": "ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {
+     "cipher": [
+      {
+       "classification": "APPROVED",
+       "in_use": false,
+       "name": "aes256-gcm@openssh.com"
+      }
+     ],
+     "key_exchange": [
+      {
+       "classification": "NOT_APPROVED_AFTER_2030",
+       "in_use": false,
+       "name": "diffie-hellman-group-exchange-sha256"
+      }
+     ],
+     "mac": [
+      {
+       "classification": "APPROVED",
+       "in_use": false,
+       "name": "hmac-sha2-512-etm@openssh.com"
+      }
+     ],
+     "signature": [
+      {
+       "classification": "NOT_APPROVED_AFTER_2030",
+       "in_use": false,
+       "name": "rsa-sha2-512"
+      }
+     ]
+    },
+    "authentication_explanation": "weakest host key offered -> NOT_APPROVED_AFTER_2030 (+50)\n    subtotal 50 x criticality medium 1.0 = 50 (capped at 100)",
+    "authentication_score": 50,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": "aes256-gcm@openssh.com",
+    "confidentiality_explanation": "Not measured (key exchange diffie-hellman-group-exchange-sha256: the server picks the DH modulus when the exchange runs).",
+    "confidentiality_score": null,
+    "groups_supported": [
+     "diffie-hellman-group-exchange-sha256"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "diffie-hellman-group-exchange-sha256",
+    "not_testable_reason": null,
+    "observations": {
+     "banner": "SSH-2.0-golden",
+     "software": "golden"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "unknown",
+    "pq_status": "not_determinable",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [
+     "ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs)"
+    ],
+    "service": "ssh",
+    "target": {
+     "classification": "S",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "ssh-secret-group-exchange-only.golden.example",
+     "owner": "Unknown",
+     "port": 22,
+     "protocol": "ssh",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [],
+    "version": "SSH-2.0"
+   },
+   "id": "ssh-secret-group-exchange-only"
   },
   {
    "actions": [
