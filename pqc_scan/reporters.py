@@ -10,6 +10,7 @@ from rich import box
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
+from rich.text import Text
 
 from pqc_scan import profile as rule_files
 from pqc_scan import schema
@@ -216,6 +217,17 @@ class Reporter:
         protocol = finding.target.protocol or ""
         label = protocol if protocol.startswith("starttls:") else finding.service
         return f"{finding.target.hostname}:{finding.target.port} [dim]{label}[/dim]"
+
+    @staticmethod
+    def _status_shown(finding: HostFinding, readiness: str) -> int | str:
+        """What the Status cell of this row shows: a band number, or the name of the state
+        that stands in for one. The key under the table counts rows by it, so the key and
+        the column cannot disagree."""
+        if finding.pq_readiness == "not_applicable":
+            return "not_applicable"
+        if finding.readiness_band is None:
+            return readiness
+        return finding.readiness_band
 
     def _status_cell(self, finding: HostFinding, fallback_style: str, fallback_label: str) -> str:
         """One cell carrying both the band and what it means."""
@@ -513,18 +525,33 @@ class Reporter:
         # Only the bands actually on screen. The full 0-5 legend under a table holding one
         # band is five lines of definitions for something the reader is not looking at, and
         # a legend that is mostly irrelevant is one they stop reading.
-        present = {f.readiness_band for f in self.findings if f.readiness_band is not None}
-        legend = "  ".join(
-            f"[{self.BAND_STYLE[band]}]{band}[/{self.BAND_STYLE[band]}] {text}"
-            for band, text in self.band_legend if band in present
-        )
-        if "unknown" in keys.values():
-            legend += "  [dim]UNKNOWN not measured[/dim]"
-        if "not_applicable" in keys.values():
-            legend += f"  [dim]{self.domain.lower} = {self.domain.legend}[/dim]"
+        #
+        # This line is the key to the Status column: the number is the band, not a count. It
+        # used to print "4 post-quantum in use  2 sound classical" under a table holding eight
+        # and one of them, and it read as a count that was wrong. Each entry now says
+        # "band = meaning" and carries the real number of rows in brackets, counted from what
+        # the Status cells show.
+        in_column = Counter(self._status_shown(f, keys[id(f)]) for f in self.findings)
+        entries = [
+            f"[{self.BAND_STYLE[band]}]{band}[/{self.BAND_STYLE[band]}] = {text} ({in_column[band]})"
+            for band, text in self.band_legend if in_column[band]
+        ]
+        if in_column["unknown"]:
+            entries.append(f"[dim]UNKNOWN = not measured ({in_column['unknown']})[/dim]")
+        if in_column["not_applicable"]:
+            entries.append(f"[dim]{self.domain.lower} = {self.domain.legend} ({in_column['not_applicable']})[/dim]")
+        # Packed a whole entry at a time, so a narrow terminal never ends one line with a
+        # band number and starts the next with its meaning.
+        key_lines = ["[dim]Status key, endpoints in brackets:[/dim]"]
+        for position, entry in enumerate(entries):
+            joined = f"{key_lines[-1]}{'  ' if position else ' '}{entry}"
+            if position and Text.from_markup(joined).cell_len > width:
+                key_lines.append(entry)
+            else:
+                key_lines[-1] = joined
         console.print(
-            f"[dim]Status:[/dim] {legend}"
-            "\n[dim]Risk 0 = already meets the profile, 100 = worst. Lower is better.[/dim]"
+            "\n".join(key_lines)
+            + "\n[dim]Risk 0 = already meets the profile, 100 = worst. Lower is better.[/dim]"
         )
         if any(f.service == "ipsec" and f.authentication_score is not None for f in self.findings):
             # A 0 in that column must not read as "authentication is fine": the scan sees the

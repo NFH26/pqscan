@@ -83,7 +83,9 @@ recommendation, the ISM control behind it, and each endpoint's measurements.
 single 0–5 band: **5** is pure post-quantum and ASD-approved beyond 2030 (Ready), **4** is
 post-quantum in use today (Almost ready), **3** supports post-quantum but negotiates something
 classical (Quick fix), **2** is sound classical and **1** is dated (both Not ready), **0** is
-unprotected (Unsafe today), and **UNKNOWN** could not be measured.
+unprotected (Unsafe today), and **UNKNOWN** could not be measured. The line under the table is
+the key to this column. Each entry reads `band = meaning`, with the number of endpoints in that
+band in brackets: `4 = post-quantum in use (8)` is eight endpoints in band 4.
 [Scoring](scoring.md#the-readiness-band) defines each band and what moves an endpoint between them.
 
 **Conf risk** and **Auth risk** are the confidentiality and authentication scores, the same

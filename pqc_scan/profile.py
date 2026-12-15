@@ -542,6 +542,19 @@ def canonical_group(name: str | None) -> str | None:
     return str(common()["group_aliases"].get(name.strip().lower(), name))
 
 
+def canonical_key_type(name: str | None) -> str | None:
+    """The one name a kind of public key goes by, however it was spelled.
+
+    A certificate this tool reads names its key by type: RSA, ECDSA. OpenSSL calls the same
+    keys rsaEncryption, rsassaPss and id-ecPublicKey. common.yaml's key_type_aliases maps
+    those spellings to the name profiles use, so an RSA key is judged as RSA whatever it was
+    called on the way in. A name with no alias is returned as it came.
+    """
+    if not name:
+        return name
+    return str(common()["key_type_aliases"].get(name.strip().lower(), name))
+
+
 def default_client_groups() -> list[str]:
     """The groups a real client offers, in its order."""
     return [str(name) for name in common()["default_client_groups"]]

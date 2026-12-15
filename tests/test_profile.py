@@ -6,6 +6,7 @@ because it is what stops a second profile from moving the first one's results.
 """
 import asyncio
 import datetime
+import logging
 import re
 
 import pytest
@@ -205,15 +206,19 @@ def test_the_unused_keys_are_gone_from_the_ism_profile():
 # The offline checks run for every profile, and each profile brings its own references
 # --------------------------------------------------------------------------------------
 
-def test_every_installed_profile_is_checked():
+def test_every_installed_profile_is_checked(caplog):
     from pqc_scan import checks
 
     # Whatever is installed: the ISM always, and any other profile that ships beside it.
     installed = profile.available_profiles()
     assert "asd_ism" in installed
-    results = checks.run_offline_checks()
+    with caplog.at_level(logging.WARNING):
+        results = checks.run_offline_checks()
     assert all(item.ok for item in results), [(item.name, item.detail) for item in results if not item.ok]
     assert {item.profile for item in results} == {"", *installed}
+    # The checks score their own sample. A name in it that a profile does not know is a
+    # fault in the sample, and it printed a warning a dozen times in every run.
+    assert "Unrecognised" not in caplog.text
 
 
 def test_a_second_profile_is_found_and_checked_with_no_code_change(rules_copy):
@@ -2754,3 +2759,133 @@ def test_the_validation_line_names_a_timeout_and_takes_the_profiles_reference(ru
     assert _named(finding, "certificate_validation") == [
         "certificate_validation (MADE-UP-11) (not observed: the connection that checks the certificate timed out)"
     ]
+
+
+# --------------------------------------------------------------------------------------
+# One name for each kind of key
+# --------------------------------------------------------------------------------------
+
+# A certificate whose key is marked RSASSA-PSS (OpenSSL prints rsassaPss), self-signed with
+# RSASSA-PSS. Made with: openssl req -x509 -newkey rsa-pss -pkeyopt rsa_keygen_bits:2048.
+RSA_PSS_CERTIFICATE = """\
+-----BEGIN CERTIFICATE-----
+MIIDdTCCAiigAwIBAgIUB8zGgT0NPG8Hac5UD7iSdXx4b+AwQgYJKoZIhvcNAQEK
+MDWgDzANBglghkgBZQMEAgEFAKEcMBoGCSqGSIb3DQEBCDANBglghkgBZQMEAgEF
+AKIEAgIA3jAWMRQwEgYDVQQDDAtwc3MuZXhhbXBsZTAeFw0yNjEyMTUyMTA0NTZa
+Fw0yNjEyMTcyMTA0NTZaMBYxFDASBgNVBAMMC3Bzcy5leGFtcGxlMIIBIDALBgkq
+hkiG9w0BAQoDggEPADCCAQoCggEBAMYexjsWDsqpDkCWQ7emxb3U9j4rmxYojrFT
+Wg04s4HaHgF9BxtfApdUapOSQZ7sLeivNZafCB5jeY21B4JsTBdBGOd7lkQM6WCq
+TFddXpeZiDtDMGesU45ObopwMajNY4ucshqW/Yb0R/btxbSZFMjVpDiN3CbsIpJT
+Ny3aH44SMWBlcH4877yT+tKoF6oT/cshVt70yhd9czxUwwV8MVHOgx0IkBjgPw5U
+Y0l7MFwRGwVb4XmFLjy1r3Wx1/qRNqtHzq1go9HUtBcXYKW37MRcHQk4VroH2Nvw
+2p9Q2NxIzipBcwrFgeRLXJ10M/3YwuLvXf6y0O5tXthaVCRaERECAwEAAaNTMFEw
+HQYDVR0OBBYEFJgA1ZmT0q0nVoqSWfP3OkqOKtuWMB8GA1UdIwQYMBaAFJgA1ZmT
+0q0nVoqSWfP3OkqOKtuWMA8GA1UdEwEB/wQFMAMBAf8wQgYJKoZIhvcNAQEKMDWg
+DzANBglghkgBZQMEAgEFAKEcMBoGCSqGSIb3DQEBCDANBglghkgBZQMEAgEFAKIE
+AgIA3gOCAQEAWUqmGl5Hm60YAvOY8ocMp22na/XuqvBXmYYOPtAJ6zOhsrufy0wT
+VIkxs/K+YNfRmF+C9t9tUJ+XFOVl7V47i9PzmOcYSB2AHBLY13zHPNZwVOlfrTvl
+vZv8esbrtVz4gelUOcXDm4NTCOyRicf/HLWD9iXLXhRRdCW5igwvcILiVLamtAoB
+CmpscSgoVXF+yrV6lSjNf5M6PhfWGyodu9LdMByD0WzeYX0ci4WrYWmXXsL9BlUZ
+rDpPRIyeNpqo34B3dFEZhRj6wQL/xxBLpQBcwy2ZYsUPSDvkoewN32fpQA7D5NPk
+wZZFIU8hjJG8LgjukjMbTkZ7MEaaniZzQA==
+-----END CERTIFICATE-----
+"""
+
+RSA_SPELLINGS = ("RSA", "rsa", "rsaEncryption", "RSAENCRYPTION", " rsaEncryption ", "rsassaPss", "RSASSA-PSS")
+
+
+@pytest.mark.parametrize("name", profile.available_profiles())
+def test_an_rsa_key_is_rsa_however_it_is_spelled(name, caplog):
+    """The defect: OpenSSL's name for an RSA key, rsaEncryption, is in no profile's
+    public_key_algorithms, so the key was classed as unknown, with a warning. Nothing a scan
+    reads spells it that way, but the offline checks' sample did. Every spelling of a kind of
+    key now goes by the one name the profiles use, from common.yaml."""
+    engine = RuleEngine(name)
+    as_rsa = engine.classify_public_key("RSA")
+    assert as_rsa != engine.unknown_class
+    with caplog.at_level(logging.WARNING, logger="pqc_scan.parsers"):
+        for spelling in RSA_SPELLINGS:
+            assert engine.classify_public_key(spelling) == as_rsa, spelling
+            assert engine.minimum_key_bits(spelling, "leaf") == engine.minimum_key_bits("RSA", "leaf"), spelling
+        assert engine.classify_public_key("id-ecPublicKey") == engine.classify_public_key("ECDSA")
+        assert engine.classify_public_key("dsaEncryption") == engine.classify_public_key("DSA")
+    assert "Unrecognised" not in caplog.text
+
+
+def test_a_key_type_no_profile_knows_is_still_unknown_and_says_so(caplog):
+    # The aliases name known kinds of key. They must not turn a real unknown into a pass.
+    engine = RuleEngine("asd_ism")
+    with caplog.at_level(logging.WARNING, logger="pqc_scan.parsers"):
+        assert engine.classify_public_key("made-up-key") == engine.unknown_class
+    assert "Unrecognised public key algorithm: 'made-up-key'" in caplog.text
+
+
+def _scored_with_key(name: str, algorithm: str, bits: int):
+    from pqc_scan.models import CertificateData, HostFinding
+    from pqc_scan.scoring import Scorer
+
+    engine = RuleEngine(name)
+    certificate = CertificateData(
+        subject_cn="leaf.example", issuer="CN=ca.example", sans=["leaf.example"],
+        not_before=datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+        not_after=datetime.datetime(2026, 7, 1, tzinfo=datetime.UTC),
+        pub_key_algo=algorithm, pub_key_size=bits, pub_key_curve=None,
+        sig_algo="sha384WithRSAEncryption", sig_hash="sha384", is_self_signed=False,
+        fingerprint_sha256="cd" * 32,
+        pub_key_classification=engine.classify_public_key(algorithm),
+        sig_classification=engine.classify_signature("sha384WithRSAEncryption"),
+    )
+    finding = HostFinding(
+        target=Target(hostname="leaf.example"), service="tls",
+        tls_version="TLSv1.3", cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+        pq_status="not_supported", certificate_fingerprints=[certificate.fingerprint_sha256],
+    )
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, {certificate.fingerprint_sha256: certificate}, engine)
+    scorer.assign_readiness_band(finding)
+    return engine, finding
+
+
+@pytest.mark.parametrize("name", profile.available_profiles())
+@pytest.mark.parametrize("bits", [1024, 4096])
+def test_a_certificate_scores_the_same_under_either_name_for_its_rsa_key(name, bits):
+    """Leaf key type, key size and band: the result must not depend on which name the key
+    arrived under."""
+    engine, plain = _scored_with_key(name, "RSA", bits)
+    _, other = _scored_with_key(name, "rsaEncryption", bits)
+
+    def same_words(text):
+        return str(text).replace("rsaEncryption", "RSA")
+
+    assert other.authentication_score == plain.authentication_score
+    assert other.confidentiality_score == plain.confidentiality_score
+    assert other.readiness_band == plain.readiness_band
+    assert [same_words(item) for item in other.rule_findings] == [same_words(item) for item in plain.rule_findings]
+    assert same_words(other.authentication_explanation) == same_words(plain.authentication_explanation)
+    assert engine.unknown_class not in str(other.authentication_explanation)
+    if bits < engine.minimum_key_bits("RSA", "leaf"):
+        assert "key_size_below_minimum" in str(other.authentication_explanation)
+
+
+@pytest.mark.parametrize("name", profile.available_profiles())
+def test_a_real_rsa_pss_certificate_is_read_as_an_rsa_key(name):
+    """What a scan does: the certificate parser names the key by its type, so an RSASSA-PSS
+    key comes out as RSA and is classed as RSA."""
+    from pqc_scan.parsers import parse_certificate_pem
+
+    engine = RuleEngine(name)
+    certificate = parse_certificate_pem(RSA_PSS_CERTIFICATE, engine)
+    assert (certificate.pub_key_algo, certificate.pub_key_size) == ("RSA", 2048)
+    assert certificate.pub_key_classification == engine.classify_public_key("RSA") != engine.unknown_class
+
+
+@pytest.mark.parametrize("name", profile.available_profiles())
+def test_the_offline_checks_sample_uses_names_the_profile_knows(name, caplog):
+    from pqc_scan import checks
+
+    engine = RuleEngine(name)
+    with caplog.at_level(logging.WARNING):
+        _, certificates = checks._sample(name)
+    assert "Unrecognised" not in caplog.text
+    for certificate in certificates.values():
+        assert engine.classify_public_key(certificate.pub_key_algo) != engine.unknown_class

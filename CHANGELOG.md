@@ -231,6 +231,17 @@ For profile authors. The contract is [docs/profile-spec.md](docs/profile-spec.md
   before. On such a row `pqc selftest` counts a case that depends on validation as not
   reached, after one more try, where it could report the scanner as wrong. A case about the
   key exchange, the version, the cipher or the band is still judged.
+- **The line under the detailed table read as a count, and it was not one.** It printed
+  "Status: 4 post-quantum in use  2 sound classical  1 dated  0 unprotected" whatever the
+  table held. The numbers were the bands, the key to the Status column. Each entry now reads
+  `band = meaning` with the number of endpoints in brackets, for example
+  `Status key, endpoints in brackets: 4 = post-quantum in use (8)  2 = sound classical (1)`.
+  No result changes.
+- `pqc selftest` printed "Unrecognised public key algorithm: 'rsaEncryption'" twelve times.
+  The sample certificate the offline checks score used OpenSSL's name for an RSA key, which
+  no profile lists. No scan result was affected: a scan names the key `RSA`. The sample is
+  fixed, and a key now goes by one name however it is spelled (`rsaEncryption`, `rsassaPss`
+  and `RSA` are all `RSA`), for its classification and for its key size rule.
 - `pqc verify` scored every target by the base tables. It now reads the tables of the
   target's level, so its score agrees with the scan at `S` and `TS`.
 - An IKE group that the target's level rejects is never reported as post-quantum ready.

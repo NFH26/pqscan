@@ -1,6 +1,13 @@
 import json
+import re
+from collections import Counter
+from pathlib import Path
 
+import pytest
+
+from pqc_scan import profile
 from pqc_scan.models import HostFinding, Target
+from pqc_scan.parsers import RuleEngine
 from pqc_scan.reporters import Reporter
 
 
@@ -256,3 +263,83 @@ def test_the_terminal_says_what_the_ike_auth_risk_covers(capsys):
     assert line in " ".join(capsys.readouterr().out.split())
     Reporter([_tls_row("web.example", "hybrid_transitional")], {}, "asd_ism", wide=True).write_terminal()
     assert line not in " ".join(capsys.readouterr().out.split())
+
+
+# --------------------------------------------------------------------------------------
+# The key under the detailed table
+# --------------------------------------------------------------------------------------
+
+STATUS_KEY = "Status key, endpoints in brackets:"
+
+
+def _band_row(number: int, band: int, band_name: str) -> HostFinding:
+    finding = HostFinding(
+        target=Target(hostname=f"h{number}.example", port=443), negotiated_group="secp384r1",
+        confidentiality_score=50, authentication_score=10, readiness_band=band, readiness_band_name=band_name,
+    )
+    finding.pq_readiness = "hybrid_transitional" if band >= 4 else "classical_only"
+    return finding
+
+
+def _status_key(output: str) -> str:
+    """The key, on one line, up to the line that follows it."""
+    flat = " ".join(output.split())
+    assert STATUS_KEY in flat
+    return flat.split(STATUS_KEY, 1)[1].split("Risk 0 =", 1)[0]
+
+
+@pytest.mark.parametrize("name", profile.available_profiles())
+def test_the_status_key_says_what_each_band_means_and_counts_its_rows(name, capsys, monkeypatch):
+    """The defect: the line read "4 post-quantum in use  2 sound classical  1 dated
+    0 unprotected" under a table holding 8, 1, 4 and 5 of them. The numbers were the bands,
+    and nothing said so. Each entry is now "band = meaning (rows)"."""
+    monkeypatch.setenv("COLUMNS", "200")
+    legend = {band: level["legend"] for band, level in RuleEngine(name).scoring["readiness_band"]["levels"].items()}
+    rows_per_band = {4: 8, 2: 1, 1: 4, 0: 5}
+    findings = [
+        _band_row(len(rows_per_band) * 100 + band * 10 + index, band, "Band name")
+        for band, count in rows_per_band.items() for index in range(count)
+    ]
+    for host in ("dead1.example", "dead2.example"):
+        unreachable = HostFinding(target=Target(hostname=host, port=443), not_testable_reason="timeout")
+        unreachable.pq_readiness = "unknown"
+        findings.append(unreachable)
+    findings.append(_domain_row("example.org", authentication_score=0))
+
+    Reporter(findings, {}, name, wide=True).write_terminal()
+    key = _status_key(capsys.readouterr().out)
+
+    for band, count in rows_per_band.items():
+        assert f"{band} = {legend[band]} ({count})" in key
+        # The old wording, a number straight before the words, is what read as a count.
+        assert f"{band} {legend[band]}" not in key
+    # A band with no row on screen is not in the key.
+    assert f"5 = {legend[5]}" not in key and f"3 = {legend[3]}" not in key
+    assert "UNKNOWN = not measured (2)" in key
+    assert re.search(r" = [^()]+ \(1\)$", key.strip()), key  # the domain rows, last
+    # Every row is counted once.
+    assert sum(int(count) for count in re.findall(r"\((\d+)\)", key)) == len(findings)
+
+
+def test_a_one_row_table_has_a_one_entry_key(capsys, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "200")
+    Reporter([_band_row(1, 2, "Sound classical")], {}, "asd_ism", wide=True).write_terminal()
+    assert _status_key(capsys.readouterr().out).strip() == "2 = sound classical (1)"
+
+
+def test_the_golden_file_holds_the_status_key_and_its_counts_match_its_rows():
+    """The golden file pins this line, which is how the old wording stayed unnoticed: it was
+    pinned as written. This checks the line in the golden file against the golden file's own
+    rows, so a key that disagrees with its table cannot be written into it."""
+    golden = json.loads((Path(__file__).parent / "golden" / "asd_ism.json").read_text(encoding="utf-8"))
+    key = _status_key("\n".join(golden["outputs"]["terminal_details"]))
+    rows = [sample["finding"] for sample in golden["samples"]]
+    shown = Counter(
+        "domain" if row["pq_readiness"] == "not_applicable"
+        else row["readiness_band"] if row["readiness_band"] is not None else "unknown"
+        for row in rows
+    )
+    in_key = {int(band): int(count) for band, count in re.findall(r"(?:^| )(\d) = [^()]+? \((\d+)\)", key)}
+    assert in_key == {band: count for band, count in shown.items() if isinstance(band, int)}
+    assert f"UNKNOWN = not measured ({shown['unknown']})" in key
+    assert key.strip().endswith(f"({shown['domain']})")

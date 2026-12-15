@@ -395,6 +395,7 @@ COMMON = Struct({
     "default_profile": STR,
     "tls_groups": Map(STR),
     "group_aliases": Map(STR),
+    "key_type_aliases": Map(STR),
     "default_client_groups": Seq(STR),
     "post_quantum_markers": Seq(STR),
     "post_quantum_signature_keys": Seq(STR),

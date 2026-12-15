@@ -7,7 +7,13 @@ import yaml
 from pqc_scan import schema
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name
-from pqc_scan.profile import canonical_group, is_post_quantum, suite_iana_name, suite_uses_cbc
+from pqc_scan.profile import (
+    canonical_group,
+    canonical_key_type,
+    is_post_quantum,
+    suite_iana_name,
+    suite_uses_cbc,
+)
 
 
 class Scorer:
@@ -546,7 +552,7 @@ class Scorer:
             limits = role_rules.get(role) or {}
             name = certificate.subject_cn or "Unknown"
             if role != "leaf":
-                algorithm, bits = certificate.pub_key_algo, certificate.pub_key_size
+                algorithm, bits = canonical_key_type(certificate.pub_key_algo), certificate.pub_key_size
                 if (
                     engine.check_on("certificate.key_size") and algorithm in key_rules and bits is not None
                     and bits < engine.minimum_key_bits(algorithm, role)
@@ -565,7 +571,7 @@ class Scorer:
                         "classification_curve_violation", f"{role} {name}, {certificate.pub_key_curve}",
                         auth_weights["classification_curve_violation"],
                     )
-            minimum_exponent = (key_rules.get(certificate.pub_key_algo) or {}).get("minimum_exponent")
+            minimum_exponent = (key_rules.get(canonical_key_type(certificate.pub_key_algo)) or {}).get("minimum_exponent")
             if (
                 engine.check_on("certificate.key_size") and minimum_exponent is not None
                 and certificate.pub_key_exponent is not None and certificate.pub_key_exponent < minimum_exponent
@@ -576,7 +582,7 @@ class Scorer:
                     (auth_weights.get("key_size") or {}).get("below_minimum", 0),
                 )
             barred = [str(item).lower() for item in limits.get("not_accepted_key_types") or []]
-            key_type = (certificate.pub_key_algo or "").lower()
+            key_type = (canonical_key_type(certificate.pub_key_algo) or "").lower()
             if engine.check_on("certificate.key_type") and barred and key_type:
                 if key_type in barred:
                     raise_once(f"{role}_key_type_not_accepted", f"{role} {name}, {certificate.pub_key_algo}", 0)
@@ -1026,9 +1032,11 @@ class Scorer:
         # key size and the curve were below preferred, only the second counted - while the
         # explanation printed both, so the breakdown did not add up to the score.
         info_notes = 0
-        if engine.check_on("certificate.key_size") and leaf_cert and leaf_cert.pub_key_algo in key_rules:
-            rules = key_rules[leaf_cert.pub_key_algo]
-            if leaf_cert.pub_key_size is not None and leaf_cert.pub_key_size < engine.minimum_key_bits(leaf_cert.pub_key_algo, "leaf"):
+        # The key size rules are keyed by the kind of key, under the name profiles use for it.
+        leaf_kind = canonical_key_type(leaf_cert.pub_key_algo) if leaf_cert else None
+        if engine.check_on("certificate.key_size") and leaf_cert and leaf_kind in key_rules:
+            rules = key_rules[leaf_kind]
+            if leaf_cert.pub_key_size is not None and leaf_cert.pub_key_size < engine.minimum_key_bits(leaf_kind, "leaf"):
                 points = key_weight.get("below_minimum", 0)
                 auth_score += points
                 auth_explanation.append(f"{engine.cite('key_size_below_minimum')} (+{points})")

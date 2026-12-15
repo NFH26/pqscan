@@ -185,6 +185,22 @@ ipsec_aead_markers:
   - "CCM"
   - "CHACHA20_POLY1305"
 
+# The same kind of key has several names. A certificate read by this tool names its key by
+# type: RSA, ECDSA, Ed25519. OpenSSL prints rsaEncryption, rsassaPss, id-ecPublicKey and
+# dsaEncryption for the same keys. Lowercase spelling -> the name profiles use in
+# public_key_algorithms and key_sizes, so a key is judged by the same rule under any of its
+# names. The plain names are here too, so that upper and lower case are the same key.
+# A name with no entry here is used as it came.
+key_type_aliases:
+  "rsa": "RSA"
+  "ecdsa": "ECDSA"
+  "dsa": "DSA"
+  "rsaencryption": "RSA"
+  "rsassapss": "RSA"
+  "rsassa-pss": "RSA"
+  "id-ecpublickey": "ECDSA"
+  "dsaencryption": "DSA"
+
 # How reports name a domain row: after what was checked, so "ok" never claims more than that.
 # Which domain checks run is the profile's business (its `checks`). The names here are the
 # names of the mechanisms, the same under every profile.

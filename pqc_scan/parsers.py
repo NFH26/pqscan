@@ -353,10 +353,10 @@ class RuleEngine:
         named = self.rules.get("certificates") or {}
         return [role for role in schema.CERTIFICATE_ROLES if role == "leaf" or role in named]
 
-    def minimum_key_bits(self, algorithm: str, role: str) -> int:
+    def minimum_key_bits(self, algorithm: str | None, role: str) -> int:
         """The smallest key of this type a certificate in this role may have: the role's own
         minimum where the profile gives one, the general one otherwise, 0 where neither."""
-        limits = (self.rules.get("key_sizes") or {}).get(algorithm) or {}
+        limits = (self.rules.get("key_sizes") or {}).get(profile.canonical_key_type(algorithm)) or {}
         own = ((limits.get("by_role") or {}).get(role) or {}).get("minimum_bits")
         return int(own if own is not None else limits.get("minimum_bits", 0))
 
@@ -484,7 +484,8 @@ class RuleEngine:
         if not algorithm:
             return self.unknown_class
         algorithms = {str(name).lower(): str(value) for name, value in self.rules.get("public_key_algorithms", {}).items()}
-        wanted = algorithm.strip().lower()
+        # One name per kind of key: rsaEncryption and rsassaPss are RSA.
+        wanted = str(profile.canonical_key_type(algorithm)).strip().lower()
         if wanted in algorithms:
             return algorithms[wanted]
         # A parameter set the profile does not list falls back to its family: ML-DSA-99 to

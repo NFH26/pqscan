@@ -556,7 +556,14 @@ def _sample(name: str | None = None) -> tuple[list[HostFinding], dict[str, Certi
 
     certificate = CertificateData(
         fingerprint_sha256="a" * 64, subject_cn="example.gov.au", issuer="CN=Test CA",
-        pub_key_algo="rsaEncryption", pub_key_size=2048, sig_algo="sha256WithRSAEncryption",
+        # Filled in the way the certificate parser fills it in, so the sample is judged as a
+        # scanned certificate is. It said "rsaEncryption", OpenSSL's name for the key, which
+        # no profile lists, and it left both classifications empty: every run of these
+        # checks warned that the key was unrecognised, and the sample's key and signature
+        # were both scored as unknown.
+        pub_key_algo="RSA", pub_key_size=2048, sig_algo="sha256WithRSAEncryption", sig_hash="sha256",
+        pub_key_classification=engine.classify_public_key("RSA"),
+        sig_classification=engine.classify_signature("sha256WithRSAEncryption"),
         usages=["example.gov.au:443 (tls)"],
     )
     findings = [
