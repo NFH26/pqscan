@@ -1,0 +1,501 @@
+# Requests from the NCA profile
+
+Format: docs/profile-spec.md, section 9.
+
+## R1: update the tests that assume nca_ncs2 is not installed
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: 17 existing tests fail once `pqc_scan/rules/nca_ncs2.yaml` exists. They are outside the
+files this project may edit. No engine change is needed.
+
+How this was measured: on commit 9a93d66, in a throwaway clone outside the repo, with a
+stand-in `nca_ncs2.yaml`. The stand-in is a copy of `asd_ism.yaml` with the name `nca_ncs2`,
+the title `NCA NCS-2`, the aliases `ncs2` and `nca`, and the domain hints `sa` and `السعودية`.
+`./pqc test` gave 17 failed, 585 passed, 1 skipped. Without the stand-in the same commit gives
+602 passed, 1 skipped. With the finished profile and its own tests (2026-12-15): 17 failed, 679
+passed, 1 skipped, and the 17 are the ones below.
+
+**Use `nca_ncs2` as the example of a name that is not installed (4).** Another name, such as
+`not_a_profile`, would do.
+
+- `tests/test_cli.py::test_an_unknown_profile_stops_the_run_and_lists_the_valid_names`
+- `tests/test_cli.py::test_report_does_not_trust_the_profile_name_in_the_cache[nca_ncs2]`
+- `tests/test_profile.py::test_a_name_that_is_not_an_installed_profile_is_refused_before_any_file_is_read[nca_ncs2]`
+- `tests/test_selection.py::test_an_unknown_name_is_an_error_never_a_fallback[nca_ncs2-environ0-'nca_ncs2' is not an installed profile]`
+
+**Expect `asd_ism` to be the only real profile (9).**
+
+- `tests/test_profile.py::test_every_installed_profile_is_checked`
+- `tests/test_profile.py::test_a_second_profile_is_found_and_checked_with_no_code_change`
+- `tests/test_profile.py::test_the_list_of_profiles_follows_the_folder`
+- `tests/test_profile.py::test_a_misnamed_profile_file_is_not_loaded_and_the_offline_check_says_so[Bad-Name.yaml]`
+- `tests/test_profile.py::test_a_misnamed_profile_file_is_not_loaded_and_the_offline_check_says_so[x.yaml]`
+- `tests/test_profile.py::test_a_misnamed_profile_file_is_not_loaded_and_the_offline_check_says_so[9lives.yaml]`
+- `tests/test_profile.py::test_a_misnamed_profile_file_is_not_loaded_and_the_offline_check_says_so[UPPER.yaml]`
+- `tests/test_selection.py::test_with_one_profile_installed_nobody_is_asked`
+- `tests/test_selection.py::test_the_first_run_question_is_asked_once_and_its_answer_saved`
+  (it also depends on the `.sa` hint below)
+
+**The test profile `other` claims `.sa` and `.السعودية`, which `nca_ncs2` now claims (4).**
+The fixture `two_profiles` could leave the real `nca_ncs2.yaml` out of its copy, or use other
+domains.
+
+- `tests/test_selection.py::test_a_hint_applies_when_every_target_points_the_same_way[hosts0-other-the target is under .sa]`
+- `tests/test_selection.py::test_a_hint_applies_when_every_target_points_the_same_way[hosts1-other-every target is under .sa]`
+- `tests/test_selection.py::test_a_hint_applies_when_every_target_points_the_same_way[hosts2-other-under .السعودية]`
+- `tests/test_selection.py::test_a_hint_applies_when_every_target_points_the_same_way[hosts3-other-under .xn--mgberp4a5d4ar]`
+
+Answer:
+
+## R2: the "stronger crypto" check compares two different groups
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: `checks.py::check_weaker_crypto_never_scores_better` fails for `nca_ncs2`: "x25519 on
+TLSv1.3 scored 100, worse than secp384r1 on TLSv1.2 at 70". Its description says the last rung
+puts a classical group on TLS 1.2 and must not beat **the same group** on TLS 1.3. The code
+compares it with whatever rung comes before it. Here that is X25519, which NCS-2 does not
+accept (2-4-3), while P-384 on TLS 1.2 is accepted (4-3-1), so the scores are right. Under the
+ISM both sides are at 100, which hides it.
+
+Suggested change, tried in a throwaway clone, where the check then passes for both profiles:
+
+```python
+rungs = list(itertools.pairwise(ladder))
+if classical:
+    rungs.append((
+        (classical, "TLSv1.3", "TLS_AES_256_GCM_SHA384"),
+        (classical, "TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"),
+    ))
+# then score both sides of each rung and compare them
+```
+
+Until this is done `pqc selftest --offline` reports one failure for `nca_ncs2`.
+
+Answer:
+
+## R3: exact TLS cipher suites by level (N1, `tls.cipher_suites`)
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: compare the suite name with the lists in NCS-2 4-3-3 to 4-3-6. Today only the cipher
+inside the suite is judged, so `ECDHE-RSA-AES128-SHA` (SHA-1 MAC), `AES128-CCM_8` and every DHE
+suite pass. Names checked against the IANA TLS registry on 2026-12-15. The basic lists hold the
+advanced suites too (1-2). Finding `cipher_suite_not_accepted`, which should also block band 2.
+
+```yaml
+tls:
+  cipher_suites:
+    "TLSv1.2":                                            # NCS2-4-3-3, NCS2-4-3-4
+      - "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256"
+      - "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384"
+      - "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+      - "TLS_ECDHE_ECDSA_WITH_AES_128_CCM"
+      - "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"
+      - "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384"
+      - "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+      - "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+      - "TLS_ECDHE_ECDSA_WITH_AES_256_CCM"
+      - "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+      - "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+      - "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+    "TLSv1.3":                                            # NCS2-4-3-5, NCS2-4-3-6
+      - "TLS_AES_128_GCM_SHA256"
+      - "TLS_AES_256_GCM_SHA384"
+      - "TLS_CHACHA20_POLY1305_SHA256"
+levels:
+  "advanced":
+    tls:
+      cipher_suites:
+        "TLSv1.2":                                        # NCS2-4-3-4
+          - "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+          - "TLS_ECDHE_ECDSA_WITH_AES_256_CCM"
+          - "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+          - "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+          - "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        "TLSv1.3":                                        # NCS2-4-3-6
+          - "TLS_AES_256_GCM_SHA384"
+          - "TLS_CHACHA20_POLY1305_SHA256"
+    controls:
+      "cipher_suite_not_accepted": "NCS2-4-3-4, NCS2-4-3-6"
+checks:
+  "tls.cipher_suites": "on"
+controls:
+  "cipher_suite_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
+```
+
+Footnote 24 accepts the CBC suites only with encrypt-then-MAC. If the probe can read the
+`encrypt_then_mac` extension (RFC 7366), please expose it. If not, the profile will say so in a
+note.
+
+Answer:
+
+## R4: certificate limits by role (N2)
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: validity (5-2), RSA size (5-1-1-1) and curves (5-1-2-1, 5-1-5-1) for root, intermediate
+and leaf. The standard gives whole years. `max_days` below is the most days that many calendar
+years can hold, so a certificate issued for exactly 2 years never fails because of a leap day.
+A role that was not received stays "not observed".
+
+```yaml
+key_sizes:
+  "RSA":
+    minimum_bits: 3072                                    # NCS2-5-1-4-1
+    by_role:
+      "root": {minimum_bits: 4096}                        # NCS2-5-1-1-1
+certificates:
+  "leaf":
+    max_days: 731                                         # 2 years, NCS2-5-2-3
+    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # NCS2-5-1-5-1
+  "intermediate":
+    max_days: 1827                                        # 5 years, NCS2-5-2-2
+    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # NCS2-5-1-5-1
+  "root":
+    max_days: 7305                                        # 20 years, NCS2-5-2-1
+    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # NCS2-5-1-2-1
+levels:
+  "advanced":
+    certificates:
+      "leaf":
+        max_days: 366                                     # 1 year, NCS2-5-2-4
+        allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]
+checks:
+  "certificate.validity": "on"
+controls:
+  "certificate_validity_too_long": "NCS2-5-2"
+```
+
+Answer:
+
+## R5: key exchange by level (TLS, SSH, IKE), and the AES key length in IKE
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: confirm that key exchange tables may be replaced per level in 0.7.0, from the probe to the
+band. The loader already accepts the block below; it is left out of the profile until then, and
+the report tells the reader that advanced targets are judged by the basic lists.
+
+At advanced the standard has no FFDH (2-4-2-2), ML-KEM-1024 only (2-5-4-2), and P-384 only where
+no advanced curve is possible, such as TLS (2-4-3-1 footnote 8).
+
+**Decided by Nayef on 2026-12-15:** at advanced, ML-KEM-768 in any form is a finding, because
+2-5-4-2 lists only ML-KEM-1024. The band stays 4, because the host does use post-quantum, and the
+fix is to move to ML-KEM-1024. The same holds for the ML-KEM-768 and ML-KEM-512 methods in SSH
+and ML_KEM_768 in IKE.
+
+A classification with the role `not_accepted` cannot do this: it makes the host classical and
+band 1. So this needs one more thing from Core: a post-quantum state that raises a finding.
+Proposed: a classification `BELOW_LEVEL`, declared in the base profile and used only in the
+advanced tables, whose readiness state is post-quantum, sits in band 4, and raises
+`key_exchange_below_level` when it is the negotiated group (TLS, IKE) or the best offered method
+(SSH). The names are suggestions. The keys `role: "below_level"` and `finding:` do not exist yet.
+
+```yaml
+# base profile, added once Core supports it
+classifications:
+  - name: "ACCEPTED"
+  - name: "OPEN_READING"
+  - name: "BELOW_LEVEL"                   # post-quantum, but not at the target's level
+    role: "below_level"
+  - name: "NOT_QUANTUM_SAFE"
+  - name: "REVIEW"
+    role: "unknown"
+  - name: "NOT_ACCEPTED"
+    role: "not_accepted"
+pq_readiness:
+  - name: "pq_below_level"
+    post_quantum: true
+    from: ["BELOW_LEVEL"]
+    finding: "key_exchange_below_level"
+    label: "Post-quantum, below this level"
+    short: "PQ (level)"
+    tone: "warning"
+    tile: "Post-quantum, below the level"
+    note: "post-quantum in use, with a parameter set the advanced level does not accept"
+controls:
+  "key_exchange_below_level": "NCS2-2-5-4-2"
+remediation:
+  readiness:
+    "pq_below_level":
+      priority: 2
+      effort: "config"
+      action: "Move to ML-KEM-1024: SecP384r1MLKEM1024 on TLS 1.3, mlkem1024nistp384-sha384 on SSH, ML_KEM_1024 on IKEv2."
+      why: "At the advanced level NCS2-2-5-4-2 accepts ML-KEM-1024 only."
+# scoring file
+#   confidentiality.key_exchange."BELOW_LEVEL": 20
+#   authentication.signature_algorithm."BELOW_LEVEL": 20
+#   readiness_band.levels.4.requires_readiness: ["pq_open_reading", "pq_below_level"]
+levels:
+  "advanced":
+    key_exchange_groups:
+      "ACCEPTED": ["SecP384r1MLKEM1024"]                  # NCS2-2-5-4-2, NCS2-2-4-3-1 footnote 8
+      "OPEN_READING": ["MLKEM1024"]                       # alone, not a hybrid: open point 1
+      "BELOW_LEVEL": ["X25519MLKEM768", "SecP256r1MLKEM768", "MLKEM768"]  # NCS2-2-5-4-2
+      "NOT_QUANTUM_SAFE": ["p-521", "x448", "secp384r1"]  # NCS2-2-4-3-2, NCS2-2-4-3-1 footnote 8
+      "REVIEW": []
+      "NOT_ACCEPTED": ["x25519", "secp256r1", "secp224r1", "ffdhe2048", "ffdhe3072", "ffdhe4096", "ffdhe6144", "ffdhe8192", "MLKEM512", "rsa_kx", "anon_dh"]  # FFDH: NCS2-2-4-2-2
+    ssh:
+      key_exchange:
+        "ACCEPTED": ["mlkem1024nistp384-sha384"]          # NCS2-4-5-3-2
+        "OPEN_READING": ["mlkem1024-sha384"]              # NCS2-4-5-3-2, open point 2
+        "BELOW_LEVEL": ["mlkem768x25519-sha256", "mlkem768nistp256-sha256", "mlkem768-sha256", "mlkem512-sha256"]  # NCS2-4-5-3-1 only
+        "NOT_QUANTUM_SAFE": ["ecdh-sha2-nistp521", "curve448-sha512"]  # NCS2-4-5-3-2
+        "REVIEW": []
+        "NOT_ACCEPTED": ["ecdh-sha2-nistp384", "curve25519-sha256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp256", "sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com", "diffie-hellman-group1-sha1", "diffie-hellman-group14-sha1", "diffie-hellman-group14-sha256", "diffie-hellman-group15-sha512", "diffie-hellman-group16-sha512", "diffie-hellman-group17-sha512", "diffie-hellman-group18-sha512", "diffie-hellman-group-exchange-sha1", "diffie-hellman-group-exchange-sha256", "rsa1024-sha1", "rsa2048-sha256", "ecdh-sha2-1.3.132.0.10"]
+    ipsec:
+      dh_groups:
+        "ACCEPTED": []
+        "OPEN_READING": ["ML_KEM_1024"]
+        "BELOW_LEVEL": ["ML_KEM_768"]                     # NCS2-2-5-4-2
+        "NOT_QUANTUM_SAFE": ["ECP_521", "CURVE448"]       # NCS2-2-4-3-2
+        "REVIEW": []
+        "NOT_ACCEPTED": ["ECP_384", "ECP_256", "CURVE25519", "MODP_768", "MODP_1024", "MODP_1536", "MODP_2048", "MODP_3072", "MODP_4096", "MODP_6144", "MODP_8192", "ML_KEM_512"]
+```
+
+Expected with this in place, at advanced: X25519MLKEM768 band 4 with `key_exchange_below_level`;
+SecP384r1MLKEM1024 band 5; P-384 on TLS band 2; FFDH-3072 band 1. At basic nothing changes.
+The blocks without `BELOW_LEVEL` were tried in a throwaway clone and load today.
+
+Also: `classify_ipsec` gets the transform name only. AES-128 is basic and AES-256 is
+advanced (2-2-2-1-1, 2-2-2-1-2). Please let a table name the key length,
+for example `ENCR_AES_GCM_16_256`, with the bare name as the fallback.
+
+Answer:
+
+## R6: judge the type of the certificate's own key
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: `public_key_algorithms` is shown in the inventory and never scored. NCS-2 5-1-4 to 5-1-6
+say which key types a certificate may have. An Ed25519 leaf is caught by its curve today; a DSA
+or ML-DSA-44 leaf raises nothing. Please judge the leaf key at the target's level and raise a
+finding when its class has the role `not_accepted`. Suggested names below.
+
+RSA stays at advanced, because 4-3-4 footnote 25 accepts it as an exception for certificates that
+meet 5-1.
+
+```yaml
+levels:
+  "advanced":
+    public_key_algorithms:
+      "ML-DSA-87": "ACCEPTED"                             # NCS2-2-5-6-2
+      "ML-DSA-65": "NOT_ACCEPTED"                         # basic only, NCS2-2-5-6-1
+      "ML-DSA-44": "NOT_ACCEPTED"                         # NCS2-2-5-6 footnote 10
+      "ML-DSA": "REVIEW"
+      "SLH-DSA": "REVIEW"                                 # the parameter set decides, NCS2-2-5-7
+      "RSA": "NOT_QUANTUM_SAFE"                           # NCS2-4-3-4 footnote 25
+      "ECDSA": "NOT_QUANTUM_SAFE"
+      "Ed448": "NOT_QUANTUM_SAFE"
+      "DH": "NOT_ACCEPTED"                                # NCS2-2-4-2-2
+      "Ed25519": "NOT_ACCEPTED"
+      "DSA": "NOT_ACCEPTED"
+      "Unknown": "REVIEW"
+checks:
+  "certificate.key_type": "on"
+controls:
+  "certificate_key_not_accepted": "NCS2-5-1-4, NCS2-5-1-5, NCS2-5-1-6"
+```
+
+The RSA public exponent is in the certificate too. NCS-2 2-4-1-6 asks for an odd exponent larger
+than 2^16. A small addition, if you agree: `key_sizes: {"RSA": {minimum_exponent: 65537}}`.
+
+Answer:
+
+## R7: hash strength against key strength (5-1-10)
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: 5-1-10 says the strength of the asymmetric key matches the strength of the hash. The key
+that matters is the one that **signed**, so it is the issuer's key, which is the next certificate
+in the chain. If the issuer was not received, the rule is "not observed".
+
+The standard gives no table of strengths. The one below is the usual mapping of NIST SP 800-57
+part 1 (RSA 3072 is 128 bits, P-384 is 192, P-521 is 256), where a hash gives half its length
+against collisions. A stronger hash than needed passes. The block name is a suggestion.
+
+```yaml
+certificates:
+  "hash_strength":                                        # NCS2-5-1-10
+    "RSA": ["sha256", "sha384", "sha512", "sha512-256", "sha3-256", "sha3-384", "sha3-512"]
+    "secp384r1": ["sha384", "sha512", "sha3-384", "sha3-512"]
+    "brainpoolP384r1": ["sha384", "sha512", "sha3-384", "sha3-512"]
+    "p-521": ["sha512", "sha3-512"]
+    "brainpoolP512r1": ["sha512", "sha3-512"]
+checks:
+  "certificate.hash_strength": "on"
+controls:
+  "certificate_hash_below_key_strength": "NCS2-5-1-10"
+```
+
+Answer:
+
+## R8: the signature in the TLS handshake (PSS, 2-4-1-7)
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: the scheme the server signs its own handshake with. It is in `ServerKeyExchange` in TLS 1.2
+and in `CertificateVerify` in TLS 1.3. NCS-2 2-4-1-7 and 3-8-2 name PSS for RSA. TLS 1.3 always
+uses PSS for RSA (RFC 9846), so the case to catch is TLS 1.2 with `rsa_pkcs1_*`. This is the
+server's own choice, so it is a real finding and not an open reading. Names from the IANA TLS
+SignatureScheme registry, read on 2026-12-15.
+
+```yaml
+tls:
+  signature_schemes:
+    "ACCEPTED": ["mldsa65", "mldsa87"]                    # NCS2-2-5-6-1, NCS2-2-5-6-2
+    "NOT_QUANTUM_SAFE": ["ecdsa_secp384r1_sha384", "ecdsa_secp521r1_sha512", "ed448", "ecdsa_brainpoolP384r1tls13_sha384", "ecdsa_brainpoolP512r1tls13_sha512", "rsa_pss_rsae_sha256", "rsa_pss_rsae_sha384", "rsa_pss_rsae_sha512", "rsa_pss_pss_sha256", "rsa_pss_pss_sha384", "rsa_pss_pss_sha512"]  # NCS2-3-8-1, NCS2-3-8-2
+    "REVIEW": []
+    "NOT_ACCEPTED": ["rsa_pkcs1_sha1", "rsa_pkcs1_sha256", "rsa_pkcs1_sha384", "rsa_pkcs1_sha512", "ecdsa_sha1", "ecdsa_secp256r1_sha256", "ed25519", "mldsa44"]  # NCS2-2-4-1-7, NCS2-2-4-3
+checks:
+  "tls.signature_scheme": "on"
+controls:
+  "tls_signature_not_accepted": "NCS2-2-4-1-7, NCS2-3-8"
+```
+
+Answer:
+
+## R9: DNSSEC algorithm (N3, 4-4-1)
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: 4-4-1 accepts two zone signing algorithms, at both levels.
+
+```yaml
+domain:
+  dnssec:
+    accepted_algorithms: ["ECDSAP384SHA384", "ED448"]     # NCS2-4-4-1
+checks:
+  "domain.dnssec": "on"
+controls:
+  "dnssec_algorithm_not_accepted": "NCS2-4-4-1"
+```
+
+The names are the mnemonics of the IANA DNSSEC algorithm registry, numbers 14 and 16.
+
+Answer:
+
+## R10: a top-level `not_observable` block
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: spec section 4.7 describes a top-level `not_observable` map, and `schema.py` does not know
+the key, so a profile that uses it does not load. Only `ipsec.not_observable` works. Until this is
+done the reasons are on the coverage page only, and DNSSEC is not named in the report.
+
+```yaml
+not_observable:
+  "NCS2-4-4-1": "DNSSEC algorithms are not checked yet."
+  "NCS2-4-4-2": "Message authentication between DNS servers needs their shared key."
+  "NCS2-5-1-8": "PQScan does not test certificates for conformance with RFC 5280."
+  "NCS2-6-1": "A certificate does not say where its private key is kept."
+  "NCS2-6-2": "Key management is an internal process."
+  "NCS2-7-1": "Random number generation happens inside the device."
+```
+
+Answer:
+
+## R11: Brainpool groups in common.yaml
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: NCS-2 2-4-3-1 and 2-4-3-2 accept BrainpoolP384r1 and BrainpoolP512r1. Codepoints from the
+IANA TLS Supported Groups registry, read on 2026-12-15:
+
+| Group | TLS 1.2 (RFC 7027) | TLS 1.3 (RFC 8734) |
+|---|---|---|
+| P384r1 | `brainpoolP384r1`, 27, 0x001b | `brainpoolP384r1tls13`, 32, 0x0020 |
+| P512r1 | `brainpoolP512r1`, 28, 0x001c | `brainpoolP512r1tls13`, 33, 0x0021 |
+
+```yaml
+# common.yaml
+tls_groups:
+  "brainpoolP384r1": "0x001b"
+  "brainpoolP512r1": "0x001c"
+  "brainpoolP384r1tls13": "0x0020"
+  "brainpoolP512r1tls13": "0x0021"
+group_aliases:
+  "brainpoolp384r1": "brainpoolP384r1"
+  "brainpoolp512r1": "brainpoolP512r1"
+  "brainpoolp384r1tls13": "brainpoolP384r1tls13"
+  "brainpoolp512r1tls13": "brainpoolP512r1tls13"
+```
+
+The profile would add all four names to `key_exchange_groups` under `NOT_QUANTUM_SAFE`. Please
+keep the certificate curve names `brainpoolP384r1` and `brainpoolP512r1` as they are.
+
+Answer:
+
+## R12: IKE transforms the probe does not name or offer
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: names for these transforms, from the IANA IKEv2 registry, read on 2026-12-15. The profile
+already lists the encryption names. Today they would show as `ENCR_27` or `GROUP_29` and be
+classified as `REVIEW`.
+
+| Type | Number and name |
+|---|---|
+| Encryption | 24 `ENCR_CAMELLIA_CTR`, 25 `ENCR_CAMELLIA_CCM_8`, 26 `ENCR_CAMELLIA_CCM_12`, 27 `ENCR_CAMELLIA_CCM_16` |
+| PRF | 8 `PRF_AES128_CMAC` |
+| Integrity | 8 `AUTH_AES_CMAC_96` |
+| D-H group | 29 `brainpoolP384r1`, 30 `brainpoolP512r1` |
+
+The probe offers AES-GCM_16, AES-CBC and 3DES only. A gateway that accepts nothing but CTR, CCM,
+Camellia or ChaCha20, all in NCS-2 4-2, refuses the offer and is not measured. Please offer them,
+or in a second attempt.
+
+A hybrid in IKEv2 adds ML-KEM as an additional key exchange (RFC 9370). The probe does not offer
+one, so a gateway with a hybrid reads as classical. The report says so under NCS2-2-5-2.
+
+Two more points on IPsec results. A `NOT_ACCEPTED` transform moves the host to band 1 and raises
+no named finding, so the reader sees the band and not the reason; a finding such as
+`ipsec_transform_not_accepted` would fix that. And GMAC (4-2-1, 4-2-2) needs no work here, because
+RFC 4543 does not allow it in the key exchange.
+
+Answer:
+
+## R13: name SLH-DSA certificate signatures
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: NCS-2 2-5-7 accepts SLH-DSA. The `cryptography` library names the ML-DSA signature OIDs and
+not the SLH-DSA ones, so such a certificate cannot match the profile's pattern and reads as
+`REVIEW`. OIDs as OpenSSL 4.1.1 lists them, each `2.16.840.1.101.3.4.3.<n>`:
+
+| n | Name | n | Name |
+|---|---|---|---|
+| 20, 21 | SLH-DSA-SHA2-128s, 128f | 26, 27 | SLH-DSA-SHAKE-128s, 128f |
+| 22, 23 | SLH-DSA-SHA2-192s, 192f | 28, 29 | SLH-DSA-SHAKE-192s, 192f |
+| 24, 25 | SLH-DSA-SHA2-256s, 256f | 30, 31 | SLH-DSA-SHAKE-256s, 256f |
+
+With the name in `sig_algo`, the patterns already in the profile decide the rest, by level.
+
+Answer:
+
+## R14: what a TLS 1.3 server still accepts below TLS 1.3, and safe primes
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: three gaps in how far the probe looks. No profile change is needed for any of them.
+
+1. 4-3-2-1 asks for older versions to be disabled. The probe finds TLS 1.0 or 1.1 only when the
+   server offers nothing newer. A server with TLS 1.3 and TLS 1.0 both on passes.
+2. 4-3-2-2 limits the server to accepted algorithms. `--deep` lists the suites of a server only
+   when it negotiates TLS 1.2 or older (`probes.py`, `enumerate_ciphers`). The TLS 1.2 suites of
+   a server that prefers TLS 1.3 are never listed.
+3. 2-4-2-4 asks for safe primes in FFDH. The named groups have them. For a prime the server makes
+   itself, the probe has the value and reads only its size.
+
+Answer:
+
+## R15: show an open reading beside the host it applies to
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: an informational finding for an algorithm in a class that is neither best nor not accepted.
+Nayef asked for the open points to be "reported as notes, not hard fails". For key exchange this
+works through the readiness state. For certificate signatures (points 3 and 5), SSH MACs (point 6)
+and IPsec tags (point 7) there is no finding, so the note is only in the method section of the
+report, and the advice under `remediation.findings."NOT_QUANTUM_SAFE"` is never shown. A
+finding such as `signature_note: NOT_QUANTUM_SAFE`, with no points and no effect on the band,
+would be enough.
+
+Answer:
+
+## R16: golden file for nca_ncs2
+Status: open
+Asked: 2026-12-15, NCA profile
+Need: Core writes the golden file for this profile. Please wait for R2, and for Nayef's word that
+the profile is final. Cases worth having, with the band each one gives today: X25519MLKEM768 with
+a P-256 certificate (4), SecP384r1MLKEM1024 (5), P-384 on TLS 1.2 (2), X25519 where P-384 or a
+hybrid is also accepted (1), P-384 where a hybrid is also accepted (3), ML-KEM-512 (1).
+
+Answer:
