@@ -125,6 +125,21 @@ permission question for you, so use it only when that is true for every target.
 DNS over TLS (ISM-2017) and SIP over TLS (ISM-0548) need no extra code — they are TLS on
 another port, and the port map already knows them.
 
+## A second standard: NCS-2:2026
+
+PQScan can also check against NCS-2:2026, the National Cryptographic Standards of the Saudi
+National Cybersecurity Authority (NCA). It is a rule profile, `nca_ncs2`, with two levels,
+`basic` and `advanced`.
+
+```bash
+pqc example.sa --profile nca_ncs2 --level advanced
+```
+
+A clean result means the host meets the NCS-2:2026 items a scan can observe. It is not a
+statement about the whole standard. What is measured, what a scan cannot see, and the points
+where the standard can be read two ways are in [NCS-2 coverage](docs/ncs2-coverage.md).
+PQScan is not affiliated with, endorsed by, or produced by the NCA.
+
 ## Documentation
 
 | Guide | What it covers |
@@ -133,6 +148,7 @@ another port, and the port map already knows them.
 | [Scanning](docs/scanning.md) | Host files, protocols, discovery, every flag |
 | [Scores and bands](docs/scoring.md) | How the numbers are built and what they mean |
 | [ISM coverage](docs/ism-coverage.md) | Every control, what is measured, what cannot be |
+| [NCS-2 coverage](docs/ncs2-coverage.md) | Every section of NCS-2:2026, what is measured, what cannot be |
 | [Output formats](docs/outputs.md) | HTML, CSV, JSON, CBOM, SARIF, Markdown |
 | [CI and automation](docs/ci.md) | Exit codes, policy gates, GitHub Actions |
 | [Architecture](docs/architecture.md) | How it works, and how to add a protocol |
