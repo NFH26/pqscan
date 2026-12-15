@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 from pqc_scan import profile as rule_files
 from pqc_scan import schema
@@ -547,6 +548,29 @@ def test_the_lifetime_of_a_server_certificate(engine, days, level, too_long):
     assert ("certificate_validity_too_long" in _keys(finding)) == too_long
 
 
+def test_a_lifetime_that_is_too_long_is_a_finding_and_moves_no_band(engine):
+    """Nayef, 2026-12-15: as certificate validity under the ISM, it does not block band 2."""
+    from datetime import UTC, datetime, timedelta
+
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    within = _chain(engine, "basic", {"not_before": start, "not_after": start + timedelta(days=731)})
+    too_long = _chain(engine, "basic", {"not_before": start, "not_after": start + timedelta(days=800)})
+    assert "certificate_validity_too_long" in _keys(too_long)
+    assert too_long.readiness_band == within.readiness_band
+    scoring = yaml.safe_load((RULES / f"{NAME}.scoring.yaml").read_text(encoding="utf-8"))
+
+    def blocked(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                yield from value if key == "blocked_by_findings" else blocked(value)
+        elif isinstance(node, list):
+            for item in node:
+                yield from blocked(item)
+
+    assert "cipher_suite_not_accepted" in set(blocked(scoring))   # the walk finds the lists
+    assert "certificate_validity_too_long" not in set(blocked(scoring))
+
+
 @pytest.mark.parametrize("algorithm, expected", [
     ("RSA", "NOT_QUANTUM_SAFE"), ("ECDSA", "NOT_QUANTUM_SAFE"), ("Ed448", "NOT_QUANTUM_SAFE"),
     ("ML-DSA-87", "NOT_PAIRED"), ("ML-DSA-65", "NOT_PAIRED"), ("SLH-DSA", "NOT_PAIRED"),
@@ -575,9 +599,11 @@ def test_the_leaf_key_is_judged_by_type_and_level(engine, algorithm, bits, basic
 
 @pytest.mark.parametrize("exponent, too_small", [(3, True), (65537, False)])
 def test_the_rsa_exponent(engine, exponent, too_small):
-    """2-4-1-6: an odd exponent larger than 2^16."""
-    finding = _chain(engine, "basic", {"pub_key_size": 3072, "pub_key_exponent": exponent})
-    assert ("key_exponent_below_minimum" in _keys(finding)) == too_small
+    """2-4-1-6: an odd exponent larger than 2^16. 65537 passes and 3 does not, at both levels
+    (Nayef, 2026-12-15)."""
+    for level in ("basic", "advanced"):
+        finding = _chain(engine, level, {"pub_key_size": 3072, "pub_key_exponent": exponent})
+        assert ("key_exponent_below_minimum" in _keys(finding)) == too_small, level
 
 
 @pytest.mark.parametrize("root_key, level, finding_key", [
