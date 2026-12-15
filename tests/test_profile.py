@@ -1328,17 +1328,62 @@ def test_a_finding_limited_to_some_algorithms_is_raised_for_those_alone(rules_co
     assert engine.readiness_finding("classical_only", ["X25519MLKEM768"]) is None
 
 
-def test_ssh_and_ike_raise_the_states_finding_too(rules_copy, monkeypatch):
-    from pqc_scan import checks
+def _probed(monkeypatch, engine, protocol: str, observation, level: str | None = None):
+    """One SSH or IKE endpoint, from a canned observation through the probe, the scorer and
+    the band."""
+    from pqc_scan import probes
+    from pqc_scan.scoring import Scorer
 
-    _state_finding(rules_copy, '    finding: "made_up_state_finding"\n')
-    findings, _ = checks._sample("asd_ism")
-    by_service = {}
-    for finding in findings:
-        if finding.pq_readiness == "hybrid_transitional":
-            by_service.setdefault(finding.service, []).append("made_up_state_finding" in finding.rule_findings)
-    assert by_service, "the offline sample has no endpoint in the state"
-    assert all(all(flags) for flags in by_service.values()), by_service
+    async def fake(*args, **kwargs):
+        return observation
+
+    monkeypatch.setattr(probes, "probe_ssh" if protocol == "ssh" else "probe_ike", fake)
+    target = Target(hostname="x.example", port=22 if protocol == "ssh" else 500, protocol=protocol, classification=level)
+    finding = asyncio.run(probes.probe_for(protocol)(target, probes.ProbeContext(engine=engine)))
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, {}, engine)
+    scorer.assign_readiness_band(finding)
+    return finding
+
+
+def _ssh_offering(*methods: str):
+    from pqc_scan.ssh_probe import SSHObservation
+
+    return SSHObservation(
+        banner="SSH-2.0-test", protocol_version="2.0", software="test", kex_algorithms=list(methods),
+        host_key_algorithms=["rsa-sha2-512"], ciphers=["aes256-gcm@openssh.com"], macs=["hmac-sha2-512-etm@openssh.com"],
+    )
+
+
+def _ike_choosing(group: str):
+    from pqc_scan.ike_probe import IKEObservation
+
+    return IKEObservation(
+        responded=True, version_major=2, encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+        prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group=group,
+    )
+
+
+def test_ssh_and_ike_raise_the_states_finding_too(rules_copy, monkeypatch):
+    _state_finding(
+        rules_copy,
+        '    finding: "made_up_state_finding"\n    finding_only_for: ["mlkem768x25519-sha256", "ML_KEM_768"]\n',
+    )
+    engine = RuleEngine("asd_ism")
+
+    ssh = _probed(monkeypatch, engine, "ssh", _ssh_offering("mlkem768x25519-sha256", "curve25519-sha256"))
+    assert ssh.pq_readiness == "hybrid_transitional" and ssh.readiness_band == 4
+    assert "made_up_state_finding" in ssh.rule_findings
+    # A better method of the same class on offer: the finding no longer applies.
+    both = _probed(monkeypatch, engine, "ssh", _ssh_offering("mlkem768x25519-sha256", "mlkem1024nistp384-sha384"))
+    assert both.pq_readiness == "hybrid_transitional"
+    assert "made_up_state_finding" not in both.rule_findings
+
+    ike = _probed(monkeypatch, engine, "ipsec", _ike_choosing("ML_KEM_768"))
+    assert ike.pq_readiness == "hybrid_transitional" and ike.readiness_band == 4
+    assert "made_up_state_finding" in ike.rule_findings
+    assert "made_up_state_finding" not in _probed(monkeypatch, engine, "ipsec", _ike_choosing("ML_KEM_1024")).rule_findings
+    assert "made_up_state_finding" not in _probed(monkeypatch, engine, "ipsec", _ike_choosing("ECP_384")).rule_findings
 
 
 def test_a_weight_for_a_finding_no_state_raises_stops_the_load(rules_copy):
@@ -1406,3 +1451,99 @@ def _tls_classical(engine, group: str):
     scorer = Scorer(engine)
     scorer.calculate_scores(finding, {}, engine)
     return finding
+
+
+# --------------------------------------------------------------------------------------
+# Key exchange tables by level, from the probe to the band (TLS, SSH, IKE)
+# --------------------------------------------------------------------------------------
+
+LEVEL_KEY_EXCHANGE = """levels:
+  "NC":
+    key_exchange_groups:
+      "APPROVED": ["MLKEM1024"]
+      "TRANSITIONAL": ["SecP384r1MLKEM1024"]
+      "NOT_APPROVED_AFTER_2030": ["secp384r1"]
+      "REVIEW": []
+      "NOT_APPROVED": ["X25519MLKEM768", "x25519", "rsa_kx"]
+    ssh:
+      key_exchange:
+        "APPROVED": []
+        "TRANSITIONAL": ["mlkem1024nistp384-sha384"]
+        "NOT_APPROVED_AFTER_2030": ["ecdh-sha2-nistp384"]
+        "REVIEW": []
+        "NOT_APPROVED": ["mlkem768x25519-sha256", "curve25519-sha256"]
+    ipsec:
+      dh_groups:
+        "APPROVED": ["ML_KEM_1024"]
+        "TRANSITIONAL": ["ECP_384"]
+        "NOT_APPROVED_AFTER_2030": []
+        "REVIEW": []
+        "NOT_APPROVED": ["ML_KEM_768", "MODP_2048"]
+"""
+
+
+@pytest.fixture
+def key_exchange_by_level(rules_copy):
+    """The ISM with made-up key exchange tables at NC, a level it does not otherwise change."""
+    path = rules_copy / "asd_ism.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert text.count("\nlevels:\n") == 1 and '\n  "NC":' not in text
+    path.write_text(text.replace("\nlevels:\n", "\n" + LEVEL_KEY_EXCHANGE), encoding="utf-8")
+    return RuleEngine("asd_ism")
+
+
+def test_a_tls_group_is_judged_by_the_table_of_the_targets_level(key_exchange_by_level):
+    engine = key_exchange_by_level
+    base = _tls(engine, "X25519MLKEM768")
+    assert (base.pq_readiness, base.readiness_band) == ("hybrid_transitional", 4)
+    assert not any(item.startswith("key_exchange_not_approved") for item in base.rule_findings)
+
+    level = _tls(engine, "X25519MLKEM768", "NC")
+    assert level.target.classification == "NC"
+    assert (level.pq_readiness, level.readiness_band) == ("classical_only", 1)
+    assert any(item.startswith("key_exchange_not_approved") for item in level.rule_findings)
+    assert level.confidentiality_score > base.confidentiality_score
+    # A group the level keeps is unchanged by it.
+    kept = _tls(engine, "SecP384r1MLKEM1024", "NC")
+    assert (kept.pq_readiness, kept.readiness_band) == ("hybrid_transitional", 4)
+
+
+def test_the_capability_probe_tries_the_groups_of_the_targets_level(key_exchange_by_level):
+    engine = key_exchange_by_level
+    base, at_level = engine.probe_groups(), engine.for_target(Target(hostname="x.example", classification="NC")).probe_groups()
+    assert {name.lower() for name in at_level} == {"mlkem1024", "secp384r1mlkem1024", "secp384r1", "x25519mlkem768", "x25519"}
+    # A group the level's table does not place is not offered for that target.
+    assert "secp256r1mlkem768" in {name.lower() for name in base}
+    assert "secp256r1mlkem768" not in {name.lower() for name in at_level}
+
+
+def test_ssh_methods_are_judged_by_the_table_of_the_targets_level(key_exchange_by_level, monkeypatch):
+    engine = key_exchange_by_level
+    offer = _ssh_offering("mlkem768x25519-sha256", "ecdh-sha2-nistp384")
+
+    base = _probed(monkeypatch, engine, "ssh", offer)
+    assert (base.pq_readiness, base.readiness_band) == ("hybrid_transitional", 4)
+
+    level = _probed(monkeypatch, engine, "ssh", offer, "NC")
+    assert level.pq_readiness == "classical_only" and level.readiness_band == 1
+    assert level.negotiated_group == "ecdh-sha2-nistp384"
+    classes = {item["name"]: item["classification"] for item in level.algorithms["key_exchange"]}
+    assert classes == {"mlkem768x25519-sha256": "NOT_APPROVED", "ecdh-sha2-nistp384": "NOT_APPROVED_AFTER_2030"}
+    assert any("unapproved_algorithm_offered" in item and "mlkem768x25519-sha256" in item for item in level.rule_findings)
+
+
+def test_an_ike_group_is_judged_by_the_table_of_the_targets_level(key_exchange_by_level, monkeypatch):
+    engine = key_exchange_by_level
+    base = _probed(monkeypatch, engine, "ipsec", _ike_choosing("ML_KEM_768"))
+    assert (base.pq_readiness, base.readiness_band) == ("hybrid_transitional", 4)
+
+    # The ISM names the readiness of IKE groups by name. A group the level rejects is not
+    # post-quantum ready, whatever that map says.
+    level = _probed(monkeypatch, engine, "ipsec", _ike_choosing("ML_KEM_768"), "NC")
+    assert level.algorithms["key_exchange"][0]["classification"] == "NOT_APPROVED"
+    assert level.pq_readiness == "classical_only" and level.pq_status == "not_supported"
+    assert level.readiness_band is not None and level.readiness_band <= 1
+    assert level.confidentiality_score == 100
+
+    kept = _probed(monkeypatch, engine, "ipsec", _ike_choosing("ML_KEM_1024"), "NC")
+    assert (kept.pq_readiness, kept.readiness_band) == ("pure_pq_approved", 5)

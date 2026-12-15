@@ -155,7 +155,8 @@ pq_readiness:                 # best first
   classifications do not line up with post-quantum (ISM IPsec, where a preferred classical
   group sits above the others), the protocol block names the state by group:
   `ipsec.pq_readiness: {"ML_KEM_1024": "pure_pq_approved", ...}`. A group not named there
-  gets the `post_quantum: false` state.
+  gets the `post_quantum: false` state. So does a group whose classification at the
+  target's level has the role `not_accepted`, whatever the map says of its name.
 - A state may raise a finding of its own: `finding: "<key>"`. Every endpoint in the state
   lists it, with the reference `controls` gives that key. It adds no points and does not
   move the band: the state's classification is the score. It is for a choice that is good
@@ -219,6 +220,10 @@ levels:
 - **Levels do not inherit from each other.** Some standards let a lower level use the higher
   level's items too (NCS-2 1-2: a basic target may use basic or advanced components). The
   engine does not work that out. The lower level's table must list both sets itself.
+- **Key exchange follows the level** on TLS, SSH and IKE, from the probe to the band: a
+  level may replace `key_exchange_groups`, `ssh.key_exchange` and `ipsec.dh_groups`. The TLS
+  capability probe tries the groups of the target's level, each SSH method and IKE group is
+  classified by the level's table, and the score, the readiness state and the band follow.
 - A level with nothing to change is left out. It still has to be in `profile.levels`.
 - A target's level comes from the host file (`classification` column, or `level`), then
   `--level`, then `profile.default_level`. A level the profile does not list is an error.

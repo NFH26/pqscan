@@ -184,6 +184,10 @@ class Scorer:
         else:
             named = {str(key).upper(): value for key, value in by_group.items()}
             finding.pq_readiness = named.get((finding.negotiated_group or "").upper(), engine.classical_state)
+            if engine.is_not_accepted(group):
+                # The map goes by name and a level may reject the group. A group the profile
+                # rejects for this target is not a step towards post-quantum.
+                finding.pq_readiness = engine.classical_state
         finding.pq_status = "supported" if engine.is_post_quantum_state(finding.pq_readiness) else "not_supported"
         if finding.pq_status == "not_supported":
             conf_score += conf_weights["no_pq_group_offered"]
