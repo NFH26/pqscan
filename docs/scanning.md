@@ -95,9 +95,13 @@ scan cannot see, is on its coverage page: [ISM](ism-coverage.md), [NCS-2](ncs2-c
 pqc example.gov.au --profile asd_ism     # by name
 pqc example.gov.au --profile ism         # by short name
 PQSCAN_PROFILE=ism pqc example.gov.au    # for every run in this shell
-pqc example.sa --profile nca_ncs2        # NCS-2:2026, at the basic level
-pqc example.sa --profile nca_ncs2 --level advanced
+pqc example.sa --profile nca             # NCS-2:2026, at the basic level
+pqc example.sa --profile nca --level advanced
+pqc example.sa --profile nca_ncs2        # the same, pinned to this version
 ```
+
+`nca` points to the current NCA standard. Use `nca_ncs2` to pin the version, for example in CI.
+A short name only chooses the profile: the printed line and every report carry the full name.
 
 The profile is chosen in this order, and the first that applies wins:
 

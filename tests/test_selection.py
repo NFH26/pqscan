@@ -5,11 +5,16 @@ hint from the targets' domain, then the default. A name that is not installed is
 every step, never a silent fallback: a scan meant for one standard must not come back judged
 by another.
 """
+import re
 import shutil
+from pathlib import Path
 
 import pytest
 
 from pqc_scan import profile
+from pqc_scan.models import HostFinding, Target
+from pqc_scan.parsers import RuleEngine
+from pqc_scan.reporters import Reporter
 from pqc_scan.selection import choose_profile, read_saved_choice, saved_choice_path
 
 # Everything the second profile is known by is made up, and chosen so that no real profile
@@ -200,3 +205,86 @@ def test_the_first_run_question_says_what_enter_picks(monkeypatch, capsys):
     answer = cli._ask_profile({"asd_ism": "ASD ISM", "other": "Other Standard"}, "asd_ism")
     assert answer == "asd_ism" and seen["default"] == "asd_ism"
     assert "Press Enter for asd_ism." in " ".join(capsys.readouterr().out.split())
+
+
+# --------------------------------------------------------------------------------------
+# Short names
+# --------------------------------------------------------------------------------------
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+def _short_names() -> list[tuple[str, str]]:
+    return [(name, str(alias)) for name, block in profile.profile_blocks().items() for alias in block.get("aliases") or []]
+
+
+@pytest.mark.parametrize(("name", "alias"), _short_names())
+def test_a_short_name_only_chooses_and_the_full_name_is_what_is_printed(name, alias):
+    """A short name may point to another profile one day ("the current standard of this
+    body"). So it only chooses. The line a scan prints names the profile in full, with its
+    title, and a reader can tell which standard judged a result without knowing what the
+    short name pointed to on the day."""
+    title = profile.profile_blocks()[name]["title"]
+    full = choose_profile(name, [], environ={})
+    assert full.line() == f"Profile: {name} ({title}), set with --profile"
+    for spelled in (alias, alias.upper(), f" {alias} "):
+        assert choose_profile(spelled, [], environ={}) == full
+    from_environment = choose_profile(None, [], environ={"PQSCAN_PROFILE": alias})
+    assert from_environment.line() == f"Profile: {name} ({title}), set with PQSCAN_PROFILE"
+    # What a scan loads from that choice is the profile itself, under its own name.
+    assert RuleEngine(choose_profile(alias, [], environ={}).name).profile_name == name
+
+
+@pytest.mark.parametrize(("name", "alias"), _short_names())
+def test_a_report_made_after_a_short_name_carries_the_full_name(name, alias, tmp_path):
+    """The report header: the profile's full name, its rules version and its own subtitle,
+    which is where a profile names the document it was read from."""
+    engine = RuleEngine(choose_profile(alias, [], environ={}).name)
+    finding = HostFinding(
+        target=Target(hostname="one.example", port=443), tls_version="TLSv1.3", negotiated_group="X25519MLKEM768",
+        confidentiality_score=20, authentication_score=10,
+    )
+    version = engine.rules["profile"]["rules_version"]
+    reporter = Reporter([finding], {}, engine.profile_name, engine=engine, metadata={"rules_version": version})
+    reporter.write_html(str(tmp_path / "report.html"))
+    header = (tmp_path / "report.html").read_text(encoding="utf-8")
+    assert f"profile <b>{name}</b>" in header
+    assert f"rules {version}" in header
+    assert engine.rules["text"]["report_subtitle"] in header
+    assert f"<b>{alias}</b>" not in header
+
+
+def test_nca_is_a_short_name_of_the_ncs2_profile_and_saudi_is_not_a_name():
+    """Nayef, 16 Dec 2026: `nca` points to the current NCA standard and `nca_ncs2` pins the
+    version. Not `saudi`: it would be unclear the day another Saudi standard gets a profile."""
+    if "nca_ncs2" not in profile.available_profiles():
+        pytest.skip("the NCS-2 profile is not installed")
+    choice = choose_profile("nca", [], environ={})
+    assert choice.name == "nca_ncs2"
+    assert choice.line().startswith("Profile: nca_ncs2 (")
+    with pytest.raises(profile.ProfileError, match="not an installed profile"):
+        choose_profile("saudi", [], environ={})
+
+
+def _newest_changelog_section() -> str:
+    text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+    start = text.index("\n## [")
+    return text[start:text.index("\n## [", start + 1)]
+
+
+@pytest.mark.parametrize("page", ["README.md", "CHANGELOG.md", "docs/scanning.md", "docs/faq.md", "docs/getting-started.md"])
+def test_every_profile_named_in_an_example_command_is_installed(page):
+    """An example must run as written: the name after --profile, or in PQSCAN_PROFILE, is an
+    installed profile or one of its short names."""
+    text = _newest_changelog_section() if page == "CHANGELOG.md" else (REPO / page).read_text(encoding="utf-8")
+    named = re.findall(r"pqc [^`\n]*?--profile[ =]([A-Za-z0-9_]+)", text) + re.findall(r"PQSCAN_PROFILE=([A-Za-z0-9_]+)", text)
+    for name in named:
+        assert profile.resolve_name(name) in profile.available_profiles(), (page, name)
+
+
+def test_the_readme_example_for_the_second_standard_uses_its_short_name():
+    if "nca_ncs2" not in profile.available_profiles():
+        pytest.skip("the NCS-2 profile is not installed")
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    assert "pqc example.sa --profile nca --level advanced" in readme
+    assert "`nca` points to the current NCA standard. Use `nca_ncs2` to pin the version, for example in CI." in readme

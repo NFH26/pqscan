@@ -106,13 +106,14 @@ the Arabic PDF, section by section. Every classification cites its section, writ
 #### How to run it
 
 ```bash
-pqc example.sa --profile nca_ncs2                     # judged at the basic level
-pqc example.sa --profile nca_ncs2 --level advanced    # judged at the advanced level
-pqc --input hosts.csv --profile ncs2 -y -o reports/   # a level per host in the `level` column
-pqc selftest --profile nca_ncs2                       # its own live cases
+pqc example.sa --profile nca                         # judged at the basic level
+pqc example.sa --profile nca --level advanced        # judged at the advanced level
+pqc --input hosts.csv --profile nca -y -o reports/   # a level per host in the `level` column
+pqc selftest --profile nca                           # its own live cases
 ```
 
-- The short names are `ncs2` and `nca`.
+- The short names are `nca` and `ncs2`. `nca` points to the current NCA standard. Use
+  `nca_ncs2` to pin the version, for example in CI.
 - The levels are `basic` (MODERATE in the standard) and `advanced`. A target that names none
   is judged at `basic`. A basic target may use advanced items.
 - When you have chosen no profile and every target is under `.sa` or `.السعودية`, this profile

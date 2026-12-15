@@ -50,7 +50,7 @@ checks need a resolver, which it reads from `/etc/resolv.conf`.
 
 ### Does it support frameworks other than the ISM?
 
-Yes, one so far. `--profile nca_ncs2` checks against NCS-2:2026, the National Cryptographic
+Yes, one so far. `--profile nca` checks against NCS-2:2026, the National Cryptographic
 Standards of the Saudi National Cybersecurity Authority. See [NCS-2 coverage](ncs2-coverage.md)
 for what it measures and what a scan cannot see. A rule profile is data, so adding NIST or BSI
 TR-02102 is a YAML file and its reference list, not a code change. The contract is in

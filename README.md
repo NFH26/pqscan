@@ -132,8 +132,10 @@ National Cybersecurity Authority (NCA). It is a rule profile, `nca_ncs2`, with t
 `basic` and `advanced`.
 
 ```bash
-pqc example.sa --profile nca_ncs2 --level advanced
+pqc example.sa --profile nca --level advanced
 ```
+
+`nca` points to the current NCA standard. Use `nca_ncs2` to pin the version, for example in CI.
 
 A clean result means the host meets the NCS-2:2026 items a scan can observe. It is not a
 statement about the whole standard. What is measured, what a scan cannot see, and the points
