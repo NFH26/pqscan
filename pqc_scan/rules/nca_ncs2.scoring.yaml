@@ -1,0 +1,170 @@
+# Scoring weights for the NCA NCS-2:2026 profile.
+#
+# Companion to nca_ncs2.yaml, which holds the classifications and the citations. This file
+# holds only the numbers and the bands. NCS-2 sets no scores: every number here is PQScan's
+# own, on the same 0 to 100 scale as the other profiles.
+#
+# Weights are added up, multiplied by criticality, then cut off at `cap`. Four rules:
+#   1. What the standard does not accept takes a real penalty.
+#   2. What it can be read two ways on (OPEN_READING) takes a small one and no finding.
+#   3. Post-quantum without an accepted classical partner (NOT_PAIRED) takes the same small one,
+#      and a finding: it falls short of NCS2-2-5-2, and it does protect against a quantum computer.
+#   4. An accepted classical algorithm (NOT_QUANTUM_SAFE) sits between 1 and 3, because
+#      NCS2-4-1-2 asks for quantum-safe protocols.
+# The loader wants a weight for every class in every table. NOT_PSS is used for certificate
+# signatures only and SEPARATE_MAC for SSH MACs only; their other weights are never charged. The
+# separate MAC has a low weight of its own under confidentiality.class_findings (R20).
+
+confidentiality:
+  cap: 100
+  key_exchange:
+    "ACCEPTED": 0
+    "OPEN_READING": 10
+    "NOT_PAIRED": 10                        # NCS2-2-5-2
+    "BELOW_LEVEL": 20                       # NCS2-2-5-4-2
+    "NOT_QUANTUM_SAFE": 50
+    "NOT_PSS": 50
+    "SEPARATE_MAC": 50
+    "REVIEW": 60
+    "NOT_ACCEPTED": 80
+  # Added when no post-quantum group is offered (NCS2-2-5-1).
+  no_pq_group_offered: 20
+  data_lifetime_years:
+    5_to_10: 10
+    over_10: 20
+  protocol:
+    "tls_version_not_approved": 20          # NCS2-4-3-2-1
+    "symmetric_not_accepted": 40            # NCS2-4-3-3 to NCS2-4-3-6
+    "cipher_suite_not_accepted": 40         # NCS2-4-3-3 to NCS2-4-3-6
+    "cbc_without_encrypt_then_mac": 40      # NCS2-4-3-3 footnote 24
+    "no_encryption": 100                    # reaches the cap alone
+    "unapproved_cipher_accepted": 35        # NCS2-4-3-2-2
+    "no_forward_secrecy": 40                # NCS2-3-6-3-2
+  ipsec_encryption:                         # NCS2-4-2-3, NCS2-4-2-4
+    "ACCEPTED": 0
+    "OPEN_READING": 0
+    "NOT_PAIRED": 0
+    "BELOW_LEVEL": 0
+    "NOT_QUANTUM_SAFE": 0
+    "NOT_PSS": 0
+    "SEPARATE_MAC": 0
+    "REVIEW": 0
+    "NOT_ACCEPTED": 40
+  # Findings by class (R20). Only the separate SSH MAC has points of its own, once per host;
+  # the other class findings are charged through their class.
+  class_findings:
+    "ssh_separate_mac_offered": 5           # NCS2-4-5-4
+  unapproved_algorithm_offered: 15          # NCS2-4-5, per algorithm
+  unapproved_algorithm_cap: 45
+  criticality_multiplier:
+    low: 0.7
+    medium: 1.0
+    high: 1.3
+
+authentication:
+  cap: 100
+  # The weakest signature in the chain, or the weakest SSH host key, counted once.
+  signature_algorithm:
+    "ACCEPTED": 0
+    "OPEN_READING": 10
+    "NOT_PAIRED": 10                        # NCS2-2-5-2
+    "BELOW_LEVEL": 20
+    "NOT_QUANTUM_SAFE": 20                  # NCS2-5-1-7
+    "NOT_PSS": 20                           # NCS2-2-4-1-7, NCS2-5-1-7
+    "SEPARATE_MAC": 20
+    "REVIEW": 30
+    "NOT_ACCEPTED": 100
+  hashes:                                   # NCS2-5-1-9
+    "ACCEPTED": 0
+    "NOT_ACCEPTED": 20
+  validation_failure_penalty: 20
+  validation_failure_cap: 60
+  obsolete_tls_penalty: 40
+  # No certificate_outlives: the standard sets no date.
+  key_size:
+    below_minimum: 40                       # NCS2-5-1-4-1
+    below_preferred: 5                      # not used: the standard states no preference
+  classification_curve_violation: 30        # NCS2-5-1-5-1
+  certificate_validity_too_long: 20         # NCS2-5-2
+  informational_note_cap: 10
+  unapproved_algorithm_offered: 15
+  unapproved_algorithm_cap: 45
+  criticality_multiplier:
+    low: 0.7
+    medium: 1.0
+    high: 1.3
+
+# The 0 to 5 band describes what an endpoint does. It is PQScan's own scale and not a level of
+# NCS-2. Bands 4 and 5 describe the key exchange and no finding blocks them, so band 5 is not a
+# statement about the certificate: almost every CA signature falls short of NCS2-5-1-7 today.
+readiness_band:
+  disqualifiers:
+    - "no_tls_offered"
+    - "null_or_export_cipher"
+    - "broken_stream_cipher"
+    - "obsolete_cipher"
+    - "weak_dh_parameters"
+    - "ipsec_no_integrity_without_aead"
+  disqualify_obsolete_protocol: true
+  levels:
+    5:
+      name: "Accepted hybrid"
+      verdict: "Key exchange done"
+      verdict_meaning: "key exchange meets the NCS-2:2026 items this tool can observe; the certificate can still fall short"
+      legend: "hybrid of accepted algorithms"
+      summary: "Negotiates a post-quantum hybrid built from algorithms the standard accepts"
+      requires_readiness: ["hybrid_accepted"]
+    4:
+      name: "PQ in use"
+      verdict: "Almost ready"
+      verdict_meaning: "uses post-quantum, but not a hybrid the standard clearly accepts"
+      legend: "post-quantum in use, not a clearly accepted hybrid"
+      summary: "Negotiates a post-quantum key exchange that is not a hybrid of accepted algorithms, or that the standard can be read two ways on"
+      requires_readiness: ["pq_open_reading", "pq_not_paired", "pq_below_level"]
+    3:
+      name: "PQ capable"
+      verdict: "Quick fix"
+      verdict_meaning: "supports post-quantum but does not use it, usually one setting"
+      legend: "supports it but does not use it"
+      summary: "Uses an accepted classical key exchange and supports a post-quantum one it does not negotiate"
+      requires_readiness: ["classical_only"]
+      requires_pq_capability: true
+      # A server that uses a group the standard does not accept, such as X25519, stays in band
+      # 1 even when it accepts something better. The advice then says it is one setting.
+      blocked_by_findings:
+        - "key_exchange_not_approved"
+    2:
+      name: "Sound classical"
+      verdict: "Not ready"
+      verdict_meaning: "classical crypto only"
+      legend: "sound classical"
+      summary: "No post-quantum support, but accepted protocol versions and algorithms"
+      # TLS 1.2 is accepted for legacy systems (NCS2-4-3-1), so it does not block this band.
+      # An SSH or IPsec algorithm that is NOT_ACCEPTED also counts, whatever its finding.
+      blocked_by_findings:
+        - "tls_version_not_approved"            # NCS2-4-3-2-1
+        - "symmetric_not_accepted"              # NCS2-4-3-3 to NCS2-4-3-6
+        - "cipher_suite_not_accepted"           # NCS2-4-3-3 to NCS2-4-3-6
+        - "cbc_without_encrypt_then_mac"        # NCS2-4-3-3 footnote 24
+        - "no_forward_secrecy"                  # NCS2-3-6-3-2
+        - "static_rsa_key_transport_accepted"   # NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7
+        - "unapproved_cipher_accepted"          # NCS2-4-3-2-2
+        - "unapproved_algorithm_offered"        # NCS2-4-5
+        - "key_exchange_not_approved"           # NCS2-4-1-1
+        - "signature_not_approved"              # NCS2-5-1-9, NCS2-3-8, NCS2-2-4-3
+        - "key_size_below_minimum"              # NCS2-5-1-4-1
+        - "classification_curve_violation"      # NCS2-5-1-5-1
+        - "ssh_version_not_approved"            # NCS2-4-5-1
+        - "ike_version_not_approved"            # NCS2-3-5-3
+    1:
+      name: "Dated"
+      verdict: "Not ready"
+      verdict_meaning: "classical crypto only"
+      legend: "dated"
+      summary: "Reachable and encrypted, but uses a version or algorithm the standard does not accept"
+    0:
+      name: "Unprotected"
+      verdict: "Unsafe today"
+      verdict_meaning: "weak or no encryption now, before any quantum computer"
+      legend: "unprotected"
+      summary: "No encryption, an obsolete protocol, or a service that will not encrypt"
