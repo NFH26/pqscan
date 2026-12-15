@@ -154,12 +154,13 @@ def test_the_first_run_question_is_asked_once_and_its_answer_saved(two_profiles,
 
     first = choose_profile(None, [HINTED], environ=environ, ask=ask)
     assert first.name == "other" and first.reason.startswith("your choice, saved in ")
-    # The hint is offered as the suggested answer, not applied behind the user's back.
+    # Enter picks the default profile, also when every target points to another one. The
+    # hint is never applied behind the user's back, and it does not change what Enter does.
     # The question lists every installed profile, so this looks for the two this test knows
     # and does not count the rest: the list grows when a real profile ships.
     assert len(asked) == 1
     titles, suggested = asked[0]
-    assert suggested == "other"
+    assert suggested == profile.default_profile() == "asd_ism"
     assert titles["asd_ism"] == "ASD ISM" and titles["other"] == "Other Standard"
     assert read_saved_choice(environ) == "other"
 
@@ -184,3 +185,18 @@ def test_an_alias_shared_by_two_profiles_is_refused(two_profiles):
     path.write_text(path.read_text(encoding="utf-8").replace('aliases: ["oth"]', 'aliases: ["ism"]'), encoding="utf-8")
     with pytest.raises(profile.ProfileError, match="alias of more than one profile"):
         choose_profile("ism", ["example.com"], environ={})
+
+
+def test_the_first_run_question_says_what_enter_picks(monkeypatch, capsys):
+    from pqc_scan import cli
+
+    seen = {}
+
+    def prompt(text, default=None):
+        seen["text"], seen["default"] = text, default
+        return default
+
+    monkeypatch.setattr(cli.typer, "prompt", prompt)
+    answer = cli._ask_profile({"asd_ism": "ASD ISM", "other": "Other Standard"}, "asd_ism")
+    assert answer == "asd_ism" and seen["default"] == "asd_ism"
+    assert "Press Enter for asd_ism." in " ".join(capsys.readouterr().out.split())

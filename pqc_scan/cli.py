@@ -161,7 +161,10 @@ def _ask_profile(titles: dict[str, str], suggested: str) -> str:
     console.print("PQScan can check against more than one standard:")
     for name, title in titles.items():
         console.print(f"  [bold]{name}[/bold]  {title}")
-    console.print("[dim]Your answer is saved. --profile chooses another for one run.[/dim]")
+    console.print(
+        f"[dim]Press Enter for {suggested}. Your answer is saved. "
+        "--profile chooses another for one run.[/dim]"
+    )
     return typer.prompt("Which one do you report against?", default=suggested)
 
 

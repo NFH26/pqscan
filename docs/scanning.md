@@ -104,7 +104,8 @@ The profile is chosen in this order, and the first that applies wins:
 1. `--profile NAME`. It always wins.
 2. The `PQSCAN_PROFILE` environment variable.
 3. Your saved choice. PQScan asks once, the first time more than one profile is installed and
-   a person is at the terminal, and saves the answer. With one profile installed it never asks.
+   a person is at the terminal, and saves the answer. Pressing Enter picks `asd_ism`, whatever
+   the targets are. With one profile installed it never asks.
 4. A domain hint, described below.
 5. The default, `asd_ism`.
 

@@ -80,8 +80,8 @@ def choose_profile(
 ) -> Choice:
     """Decide the profile for one run. Raises ProfileError for a name that is not installed.
 
-    `ask` is the first-run question: given {name: title} and a suggested name, it returns the
-    user's answer. Pass it only when there is a person at a terminal to answer. It is used
+    `ask` is the first-run question: given {name: title} and the name that Enter picks, which
+    is always the default profile, it returns the user's answer. Pass it only when there is a person at a terminal to answer. It is used
     once, when more than one profile is installed and nothing has been chosen or saved; the
     answer is saved so the question is not asked again.
     """
@@ -115,9 +115,11 @@ def choose_profile(
     fallback = profile.default_profile()
 
     if ask is not None and len(blocks) > 1:
-        suggested = hint[0] if hint else fallback
+        # Enter picks the default profile, whatever the targets are. A domain hint decides
+        # only a run where nobody is asked. At the question the answer is the person's, and
+        # the one that needs no typing is the same on every machine.
         titles = {name: str(block.get("title") or "") for name, block in blocks.items()}
-        answer = profile.resolve_name(ask(titles, suggested))
+        answer = profile.resolve_name(ask(titles, fallback))
         path = save_choice(answer, environ)
         return made(answer, f"your choice, saved in {path}")
 
