@@ -294,10 +294,10 @@ levels:
       # ISM-0999 with ISM-1759 (MODP of at least 3072 bits) and ISM-1761 (ECP curves).
       dh_groups:
         "APPROVED": ["ML_KEM_1024"]
-        "TRANSITIONAL": ["ECP_384", "MODP_3072", "MODP_4096", "ML_KEM_768", "ML_KEM_512"]
+        "TRANSITIONAL": ["ECP_384", "MODP_3072", "MODP_4096", "ML_KEM_768"]
         "NOT_APPROVED_AFTER_2030": ["ECP_256", "ECP_521", "MODP_6144", "MODP_8192"]
         "REVIEW": []
-        "NOT_APPROVED": ["MODP_768", "MODP_1024", "MODP_1536", "MODP_2048", "CURVE25519", "CURVE448"]
+        "NOT_APPROVED": ["MODP_768", "MODP_1024", "MODP_1536", "MODP_2048", "CURVE25519", "CURVE448", "ML_KEM_512"]
     controls:
       "key_size_below_minimum": "ISM-1759, ISM-1765"
       "key_exchange_not_approved": "ISM-0471, ISM-1759, ISM-1761"
@@ -383,10 +383,10 @@ levels:
       # ISM-0999 with ISM-1759 (MODP of at least 3072 bits) and ISM-1762 (ECP curves).
       dh_groups:
         "APPROVED": ["ML_KEM_1024"]
-        "TRANSITIONAL": ["ECP_384", "MODP_3072", "MODP_4096", "ML_KEM_768", "ML_KEM_512"]
+        "TRANSITIONAL": ["ECP_384", "MODP_3072", "MODP_4096", "ML_KEM_768"]
         "NOT_APPROVED_AFTER_2030": ["ECP_521", "MODP_6144", "MODP_8192"]
         "REVIEW": []
-        "NOT_APPROVED": ["MODP_768", "MODP_1024", "MODP_1536", "MODP_2048", "ECP_256", "CURVE25519", "CURVE448"]
+        "NOT_APPROVED": ["MODP_768", "MODP_1024", "MODP_1536", "MODP_2048", "ECP_256", "CURVE25519", "CURVE448", "ML_KEM_512"]
     controls:
       "key_size_below_minimum": "ISM-1759, ISM-1765"
       "key_exchange_not_approved": "ISM-0471, ISM-1759, ISM-1762"
@@ -947,13 +947,13 @@ ipsec:
   pq_readiness:
     "ML_KEM_1024": "pure_pq_approved"
     "ML_KEM_768": "hybrid_transitional"
-    "ML_KEM_512": "hybrid_transitional"
 
   # ISM-0999: "DH or ECDH is used for key establishment ... preferably 384-bit random ECP
   # group, 3072-bit MODP Group or 4096-bit MODP Group."
   dh_groups:
     "APPROVED": ["ML_KEM_1024"]
-    "TRANSITIONAL": ["ECP_384", "MODP_3072", "MODP_4096", "ML_KEM_768", "ML_KEM_512"]
+    "TRANSITIONAL": ["ECP_384", "MODP_3072", "MODP_4096", "ML_KEM_768"]
     "NOT_APPROVED_AFTER_2030": ["ECP_256", "ECP_521", "MODP_2048", "MODP_6144", "MODP_8192", "CURVE25519", "CURVE448"]
     "REVIEW": []
-    "NOT_APPROVED": ["MODP_768", "MODP_1024", "MODP_1536"]
+    # ML_KEM_512: ISM-1995 allows ML-KEM-768 and ML-KEM-1024 only, as in the TLS table.
+    "NOT_APPROVED": ["MODP_768", "MODP_1024", "MODP_1536", "ML_KEM_512"]

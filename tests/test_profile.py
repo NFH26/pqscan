@@ -1668,6 +1668,7 @@ def test_ism_ssh_key_exchange_by_level(method, protected, secret, top_secret):
     ("CURVE448", AFTER_2030, REJECTED, REJECTED),
     ("ML_KEM_1024", "APPROVED", "APPROVED", "APPROVED"),
     ("ML_KEM_768", "TRANSITIONAL", "TRANSITIONAL", "TRANSITIONAL"),
+    ("ML_KEM_512", REJECTED, REJECTED, REJECTED),             # ISM-1995, as on TLS
     ("MODP_1024", REJECTED, REJECTED, REJECTED),
 ])
 def test_ism_ike_groups_by_level(group, protected, secret, top_secret):
