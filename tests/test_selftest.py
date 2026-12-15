@@ -262,3 +262,99 @@ def test_a_reset_endpoint_that_was_expected_to_be_measured_still_fails_without_t
     """Only the named reason excuses a case. An endpoint that simply has no score fails."""
     result = check(case(measured=True), finding(service="tls", confidentiality_score=None))
     assert result.status == FAIL
+
+
+NOT_VALIDATED = {"certificate_validation_not_observed": "failed"}
+
+
+def test_a_case_about_validation_is_not_reached_when_nobody_validated_the_certificate():
+    from pqc_scan.selftest import UNREACHABLE
+
+    row = {"service": "tls", "confidentiality_score": 10, "observations": dict(NOT_VALIDATED)}
+    # A finding the case expects is missing: not the scanner's fault.
+    missing = check(case(findings=["hostname_mismatch"]), finding(**row))
+    # A finding the case forbids is absent: not a pass either.
+    clean = check(case(absent=["expired", "self_signed"]), finding(**row))
+    for result in (missing, clean):
+        assert result.status == UNREACHABLE
+        assert result.detail == "not reachable from here (certificate validation not observed)"
+        assert result.try_again
+    # With the certificate validated the same two cases are judged as always.
+    judged = {"service": "tls", "confidentiality_score": 10}
+    assert check(case(findings=["hostname_mismatch"]), finding(**judged)).status == FAIL
+    assert check(case(absent=["expired", "self_signed"]), finding(**judged)).status == PASS
+
+
+def test_a_case_whose_certificate_was_not_validated_is_tried_once_more(monkeypatch):
+    import asyncio
+
+    from pqc_scan import selftest
+    from pqc_scan.parsers import RuleEngine
+    from pqc_scan.selftest import UNREACHABLE
+
+    async def no_sleep(seconds):
+        return None
+
+    def rows(*observations):
+        seen = iter(observations)
+
+        async def probe(target, context):
+            return HostFinding(
+                target=target, service="tls", tls_version="TLSv1.3", negotiated_group="x25519",
+                cipher_suite="TLS_AES_256_GCM_SHA384", pq_status="not_supported",
+                validation_failures=["hostname_mismatch"], observations=dict(next(seen)),
+            )
+        return probe
+
+    one_case = [c for c in selftest.load_cases("asd_ism") if c["name"] == "Hostname mismatch is detected"]
+    assert len(one_case) == 1
+    monkeypatch.setattr(selftest.asyncio, "sleep", no_sleep)
+
+    # The first try was not validated and the second was: the case is judged on the second.
+    monkeypatch.setattr(selftest, "run_probe", rows(NOT_VALIDATED, {}))
+    results, _, _ = asyncio.run(selftest.run_cases_with_findings(one_case, engine=RuleEngine("asd_ism")))
+    assert results[0].status == PASS and "passed on retry" in results[0].detail
+
+    # Not validated both times: not reached, and never wrong.
+    monkeypatch.setattr(selftest, "run_probe", rows(NOT_VALIDATED, NOT_VALIDATED))
+    results, _, _ = asyncio.run(selftest.run_cases_with_findings(one_case, engine=RuleEngine("asd_ism")))
+    assert results[0].status == UNREACHABLE
+    assert results[0].detail == "not reachable from here (certificate validation not observed)"
+
+
+def test_a_case_about_the_first_connection_is_still_judged_when_validation_was_not_observed():
+    from pqc_scan.selftest import UNREACHABLE
+
+    row = {
+        "service": "tls", "pq_readiness": "hybrid_transitional", "negotiated_group": "X25519MLKEM768",
+        "confidentiality_score": 20, "readiness_band": 4, "observations": dict(NOT_VALIDATED),
+    }
+    first_connection = {"service": "tls", "readiness": "hybrid_transitional", "measured": True,
+                        "group_contains": "MLKEM", "min_band": 3}
+    # Key exchange, readiness and band come from the connection that answered: judged, right.
+    assert check(case(**first_connection), finding(**row)).status == PASS
+    # And judged wrong when they are wrong: the missing validation excuses nothing here.
+    wrong = check(case(**{**first_connection, "readiness": "pure_pq_approved"}), finding(**row))
+    assert wrong.status == FAIL and not wrong.try_again
+    # A finding that is not about validation is judged too.
+    assert check(case(findings=["tls_version_not_approved"]), finding(**row)).status == FAIL
+    assert check(case(absent=["obsolete", "weak_dh_parameters"]), finding(**row)).status == PASS
+    # A case that asks both is about validation: not reached.
+    both = check(case(**first_connection, absent=["expired"]), finding(**row))
+    assert both.status == UNREACHABLE
+
+
+def test_the_cases_that_depend_on_validation_are_the_ones_that_name_a_validation_finding():
+    from pqc_scan.collectors import VALIDATION_FINDINGS
+    from pqc_scan.selftest import _depends_on_validation, load_cases
+
+    for name in (*VALIDATION_FINDINGS, "strict_verify_error"):
+        assert _depends_on_validation({"findings": [name]}) and _depends_on_validation({"absent": [name]})
+    assert not _depends_on_validation({"service": "tls", "measured": True, "min_band": 3, "group_contains": "MLKEM"})
+    assert not _depends_on_validation({"findings": ["tls_version_not_approved", "no_forward_secrecy"], "absent": ["obsolete"]})
+    # In the shipped ISM cases: the certificate cases depend on it, the key exchange cases do not.
+    by_name = {item["name"]: item.get("expect", {}) for item in load_cases("asd_ism")}
+    assert _depends_on_validation(by_name["Hostname mismatch is detected"])
+    assert _depends_on_validation(by_name["Expired certificate is detected"])
+    assert not _depends_on_validation(by_name["TLS hybrid post-quantum"])
+    assert not _depends_on_validation(by_name["TLS capability exceeds negotiation"])

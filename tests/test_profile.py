@@ -2709,3 +2709,48 @@ def test_reports_name_a_domain_row_by_what_the_profile_checks(rules_copy, capsys
     context = reporter._html_context()
     assert context["summary"]["domain_name"] == "HSTS" and context["summary"]["domain_checked"] == "HSTS"
     assert {row["readiness_label"] for row in context["rows"]} == {"HSTS ok", "HSTS 1 issue"}
+
+
+VALIDATION_NOTE = "certificate_validation (not observed: the connection that checks the certificate failed)"
+
+
+def _chain_not_validated(engine, why: str | None, level: str | None = None):
+    """The full chain of _full_chain, read from the server, with or without an answer from
+    the connection that validates it."""
+    from pqc_scan.models import HostFinding
+    from pqc_scan.scoring import Scorer
+
+    certificates = _full_chain()
+    by_print = {certificate.fingerprint_sha256: certificate for certificate in certificates}
+    finding = HostFinding(
+        target=Target(hostname="x.example", classification=level), service="tls", tls_version="TLSv1.3",
+        cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1", pq_status="not_supported",
+        certificate_fingerprints=list(by_print),
+        observations={"certificate_validation_not_observed": why} if why else {},
+    )
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, by_print, engine)
+    scorer.assign_readiness_band(finding)
+    return finding
+
+
+def test_a_certificate_that_was_not_validated_says_so_and_adds_no_points():
+    engine = RuleEngine("asd_ism")
+    validated = _chain_not_validated(engine, None)
+    unchecked = _chain_not_validated(engine, "failed")
+    assert VALIDATION_NOTE in unchecked.rule_findings
+    assert _named(validated, "certificate_validation") == []
+    line = "certificate validation not observed (the connection that checks the certificate failed): this score leaves validation out"
+    assert line in unchecked.authentication_explanation and line not in validated.authentication_explanation
+    # No points and no band change: everything else about the row is the same.
+    assert unchecked.authentication_score == validated.authentication_score
+    assert unchecked.confidentiality_score == validated.confidentiality_score
+    assert unchecked.readiness_band == validated.readiness_band
+
+
+def test_the_validation_line_names_a_timeout_and_takes_the_profiles_reference(rules_copy):
+    _rewrite(rules_copy / "asd_ism.yaml", '\ncontrols:\n', '\ncontrols:\n  "certificate_validation": "MADE-UP-11"\n')
+    finding = _chain_not_validated(RuleEngine("asd_ism"), "timed_out")
+    assert _named(finding, "certificate_validation") == [
+        "certificate_validation (MADE-UP-11) (not observed: the connection that checks the certificate timed out)"
+    ]

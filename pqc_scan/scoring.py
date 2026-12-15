@@ -1,6 +1,6 @@
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import yaml
 
@@ -259,6 +259,32 @@ class Scorer:
     IKE_PEER_AUTH_LINE = "peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only"
     # What a TLS row says when the handshake was measured and no certificate was read.
     CERTIFICATE_NOT_READ_NOTE = "not observed: no certificate was read"
+    # What a TLS row says when the certificate was read and the connection that validates it
+    # gave no answer, by the reason the collector recorded.
+    VALIDATION_NOT_OBSERVED: ClassVar[dict[str, str]] = {
+        "timed_out": "the connection that checks the certificate timed out",
+        "failed": "the connection that checks the certificate failed",
+    }
+
+    @classmethod
+    def _note_validation_not_observed(
+        cls, finding: HostFinding, engine: RuleEngine, explanation: list[str],
+    ) -> None:
+        """Say so when the certificate was read and its validity could not be checked.
+
+        Validation runs on a second connection. When that connection fails for a reason that
+        is not a verdict on the certificate, there is no validation finding, and that must
+        not read as a valid certificate. The row gets a "not observed" line and the
+        explanation says the score leaves validation out. No points and no band change.
+        """
+        why = finding.observations.get("certificate_validation_not_observed")
+        if not why:
+            return
+        reason = cls.VALIDATION_NOT_OBSERVED.get(str(why), cls.VALIDATION_NOT_OBSERVED["failed"])
+        note = f"{engine.cite('certificate_validation')} (not observed: {reason})"
+        if note not in finding.rule_findings:
+            finding.rule_findings.append(note)
+        explanation.append(f"certificate validation not observed ({reason}): this score leaves validation out")
 
     @classmethod
     def _note_certificate_not_read(
@@ -988,6 +1014,7 @@ class Scorer:
         if capped_val > 0:
             auth_score += capped_val
             auth_explanation.append(f"validation failures {val_failures} (+{capped_val})")
+        self._note_validation_not_observed(finding, engine, auth_explanation)
 
         leaf_cert = certs_map.get(finding.certificate_fingerprints[0]) if finding.certificate_fingerprints else None
         # Curves are compared under one name each, so a rule that says p-521 matches a

@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from pqc_scan import profile as rule_files
+from pqc_scan.collectors import VALIDATION_FINDINGS
 from pqc_scan.models import HostFinding, Target
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.probes import ProbeContext, run_probe
@@ -46,6 +47,8 @@ class CaseResult:
     endpoint: str
     status: str
     detail: str = ""
+    # The endpoint answered and one connection of the scan did not. Worth one more try.
+    try_again: bool = False
 
 
 # The one file that says which hosts PQScan contacts on its own. Every profile's cases must
@@ -78,6 +81,21 @@ def _findings(finding: HostFinding) -> list[str]:
     return [str(item) for item in (finding.rule_findings + finding.validation_failures)]
 
 
+def _depends_on_validation(expect: dict[str, Any]) -> bool:
+    """Does this case need the connection that validates the certificate to have answered?
+
+    It does when it expects a validation finding, or expects one to be absent: `expired`,
+    `hostname_mismatch`, `strict_verify_error` and the like. Everything else a case can
+    expect comes from the first connection: the service, the key exchange, the readiness
+    state, the confidentiality score and the band. No expectation reads the authentication
+    score today. One that does belongs here too, because that score counts validation
+    failures.
+    """
+    names = (*VALIDATION_FINDINGS, "strict_verify_error")
+    needles = [str(item) for key in ("findings", "absent") for item in expect.get(key, []) or []]
+    return any(name in needle or needle in name for needle in needles for name in names)
+
+
 def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
     endpoint = f"{case['host']}:{case['port']}"
     expect = case.get("expect", {}) or {}
@@ -87,6 +105,19 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
         return CaseResult(
             case["name"], endpoint, UNREACHABLE,
             f"not reachable from here ({finding.not_testable_reason})",
+        )
+
+    if finding.observations.get("certificate_validation_not_observed") and _depends_on_validation(expect):
+        # The certificate was read and the connection that validates it gave no answer. The
+        # scan says so on the row. For a case about validation that is a network failure
+        # like any other: the case was not reached. Counting it would be judging a
+        # certificate nobody validated, and that goes wrong both ways: a missing "expired"
+        # would be a fault of the scanner, and a "no validation failure" would be a pass.
+        # A case about the first connection (key exchange, version, cipher, band) is judged
+        # as always: that connection answered.
+        return CaseResult(
+            case["name"], endpoint, UNREACHABLE,
+            "not reachable from here (certificate validation not observed)", try_again=True,
         )
 
     if "service" in expect and finding.service != expect["service"]:
@@ -192,7 +223,7 @@ async def run_cases_with_findings(
 
     results = list(await asyncio.gather(*(one(i, c) for i, c in enumerate(cases))))
     for index, result in enumerate(results):
-        if result.status != FAIL:
+        if result.status != FAIL and not result.try_again:
             continue
         await asyncio.sleep(1.0)
         retry = await one(index, cases[index], patience=timeout * 2.5)

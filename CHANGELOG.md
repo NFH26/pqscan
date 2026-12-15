@@ -23,8 +23,9 @@ step, and each change to it was agreed before it was written.
   the targets are. A run with `-y`, in a script or in CI, is not asked: it uses `asd_ism`, as before, unless every target is under `.sa`, which points to
   `nca_ncs2`. To fix the standard whatever is scanned, pass `--profile` or set `PQSCAN_PROFILE`.
 - **Some ISM results change.** See the next section.
-- **More rows say what the scan did not see.** Every IKE row, and a TLS row whose certificate
-  was not read, gains a "not observed" line. These lines move no score and no band.
+- **More rows say what the scan did not see.** Every IKE row, a TLS row whose certificate was
+  not read, and a TLS row whose certificate could not be validated, gain a "not observed"
+  line. These lines move no score and no band.
 
 ### ISM results that change
 
@@ -82,6 +83,7 @@ shown by the 15 observations added since.
 | What is scanned | 0.6.0 | Now |
 |---|---|---|
 | TLS endpoint whose handshake was measured and from which no certificate was read, a server that only speaks obsolete TLS included | band and scores as measured, and nothing said the certificate was missing | also `certificate (not observed: no certificate was read)`. No points and no band change |
+| TLS endpoint whose certificate was read, where the connection that validates it failed or timed out | no validation finding and nothing to say the check was not made, so the certificate read as valid. The error was only in the errors column | also `certificate_validation (not observed: the connection that checks the certificate failed)`, or `... timed out`, and a line in the explanation that the score leaves validation out. No points and no band change |
 | Every IKEv2 gateway that answers | an authentication risk with nothing to say what it covers | also `ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)`, and the same line in the explanation of the score. No score and no band change |
 | IKEv2 gateway that chooses a transform the ISM does not approve: a D-H group, an encryption transform, a PRF or an integrity transform classed `NOT_APPROVED` for the target's level | band 1, and nothing that named the transform; a rejected PRF showed nowhere | also `ipsec_transform_not_accepted (ISM-0471): <names>`, one finding for the gateway. No points and no band change |
 | SARIF: a line that says what the scan did not see (`... (not observed: ...)`) | the level of its endpoint, so `error` on an endpoint with a high confidentiality risk | level `note`. Unknown is neither good nor bad |
@@ -220,6 +222,15 @@ For profile authors. The contract is [docs/profile-spec.md](docs/profile-spec.md
 
 ### Fixed
 
+- **A certificate check that could not be made no longer reads as a valid certificate.**
+  PQScan validates a certificate on a second connection. When that connection was reset or
+  timed out, the row had no validation finding and a lower authentication risk than it
+  should, and only the errors column said anything. The row now says validation was not
+  observed. This was in every release since at least 0.5.2. A verdict on the certificate
+  itself, such as an untrusted root, a wrong host or an expired certificate, is reported as
+  before. On such a row `pqc selftest` counts a case that depends on validation as not
+  reached, after one more try, where it could report the scanner as wrong. A case about the
+  key exchange, the version, the cipher or the band is still judged.
 - `pqc verify` scored every target by the base tables. It now reads the tables of the
   target's level, so its score agrees with the scan at `S` and `TS`.
 - An IKE group that the target's level rejects is never reported as post-quantum ready.
@@ -250,13 +261,6 @@ For profile authors. The contract is [docs/profile-spec.md](docs/profile-spec.md
   transform only. Who the gateway is, and how it proves it, is settled in a later exchange
   that needs credentials. The row now says so; the score itself is unchanged. Planned for
   0.7.1.
-- **A certificate check that could not be made reads as a valid certificate.** PQScan checks
-  a certificate's validity on a second connection. When that connection fails for a network
-  reason, a reset or a timeout, the row lists the error (`strict_verify_error`, or "timed out
-  ... during strict certificate verification") and nothing says the check was not made. The
-  row then shows no validation finding and a lower authentication risk than it should. Seen
-  once in the live self-test, on a host whose certificate is for another name. If a row lists
-  one of those errors, scan it again. This is not new in this release.
 - **An SSH method the tables do not list** is taken as the server's best key exchange, ahead
   of a known classical one.
 - **SSH `diffie-hellman-group-exchange-sha256`:** the server picks the modulus when the

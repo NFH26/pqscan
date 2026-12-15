@@ -61,9 +61,22 @@ class HostObservation:
     obsolete_tls_only: bool = False
     max_supported_tls: str | None = None
     supported_groups: list[str] = field(default_factory=list)
+    # Set when certificates were read and the connection that validates them did not give an
+    # answer: "timed_out" or "failed". Then validation_failures says nothing either way, and
+    # an empty list must not be read as a valid certificate.
+    validation_not_observed: str | None = None
 
 
 
+
+# What validation can say about a certificate. The first six come from the connection that
+# validates it; `verify_error` is any other verdict OpenSSL gives; `incomplete_chain` is what
+# the scorer says of a lone certificate that does not sign itself. The self-test reads this
+# list to know which of its cases need the validating connection to have answered.
+VALIDATION_FINDINGS = (
+    "untrusted_root", "self_signed", "incomplete_chain_or_unknown_issuer", "expired",
+    "not_yet_valid", "hostname_mismatch", "verify_error", "incomplete_chain",
+)
 
 # The STARTTLS dialects _perform_starttls actually implements. The port map is checked
 # against this list, because the two used to be able to drift: port 3306 advertised
@@ -290,6 +303,7 @@ class NativeTLSCollector:
         # Set when the server was reached by a ClientHello built here: the one suite the
         # certificate check has to offer to get the same answer from the server.
         verify_ciphers: str | None = None
+        validation_not_observed: str | None = None
         phase_name = "TLS connection"
 
         def observation() -> HostObservation:
@@ -298,6 +312,7 @@ class NativeTLSCollector:
                 negotiated_group=negotiated_group, validation_failures=validation_failures,
                 errors=errors, obsolete_tls_only=obsolete_tls_only,
                 max_supported_tls=max_supported_tls, supported_groups=supported_groups,
+                validation_not_observed=validation_not_observed,
             )
 
         if target.protocol and target.protocol.startswith("starttls:") and target.protocol not in SUPPORTED_STARTTLS:
@@ -536,9 +551,14 @@ class NativeTLSCollector:
                     validation_failures.append(f"verify_error:{e!s}")
             except TimeoutError:
                 errors.append(f"timed out after {self.timeout}s during strict certificate verification")
+                # No verdict on the certificate. Saying nothing here read as "valid".
+                validation_not_observed = "timed_out"
             except Exception as e:
                 logging.getLogger(__name__).warning("strict certificate verification failed: %s", e)
                 errors.append(f"strict_verify_error:{e or 'unknown error'}")
+                # A reset, a refused connection or a handshake that broke for another reason:
+                # the certificate was not judged, which is not the same as judged valid.
+                validation_not_observed = "failed"
 
         return observation()
 

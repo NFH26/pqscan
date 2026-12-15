@@ -378,7 +378,7 @@ certificates of that role that were actually received. If none was received, the
 the rule was not observed for that role. The same holds for an intermediate that is missing
 from the chain.
 
-**Two more lines say what a row did not see**, under every profile. Each adds no points and
+**Three more lines say what a row did not see**, under every profile. Each adds no points and
 moves no band, and each takes a reference from `controls` if the profile gives its key one.
 
 - `certificate (not observed: no certificate was read)`: a TLS endpoint whose handshake was
@@ -390,6 +390,15 @@ moves no band, and each takes a reference from `controls` if the profile gives i
   of an IKE row is the integrity transform and nothing else. Who the gateway is, and how it
   proves it, is settled in IKE_AUTH, which needs credentials. The explanation of the score
   says the same.
+- `certificate_validation (not observed: the connection that checks the certificate failed)`,
+  or `... timed out`: a TLS endpoint whose certificate was read and whose validity could not
+  be checked. Validation runs on a second connection. When that connection fails for a reason
+  that is not a verdict on the certificate, there is no validation finding, and that is not a
+  valid certificate. The explanation of the authentication score says it leaves validation
+  out. A TLS failure that is a verdict on the certificate (an untrusted root, a wrong host, an
+  expired certificate) is its finding as always, never "not observed". `pqc selftest` counts
+  a case that depends on validation as not reached on such a row, after one more try. A case
+  about the first connection (key exchange, version, cipher, band) is still judged.
 
 ### 4.6 `controls` and the reference list (E3, E4)
 

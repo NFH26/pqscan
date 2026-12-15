@@ -170,6 +170,14 @@ def _tls_samples() -> list[dict[str, Any]]:
              tls_version="TLSv1.3", cipher_suite="TLS_AES_256_GCM_SHA384",
              negotiated_group="secp384r1", supported_groups=["x25519", "secp256r1", "secp384r1"],
              errors=["the certificate chain could not be read"])},
+        # The certificate was read and the connection that validates it was reset. The band
+        # and the certificate findings stay; the row says validation was not observed.
+        {"id": "tls13-validation-not-observed", "target": {},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["x25519", "secp256r1", "secp384r1"],
+             errors=["strict_verify_error:connection lost"], validation_not_observed="failed")},
         {"id": "tls13-self-signed-ed25519", "target": {},
          "observation": HostObservation(
              pems=_pems("ed25519-selfsigned"), tls_version="TLSv1.3",

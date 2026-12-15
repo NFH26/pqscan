@@ -152,6 +152,12 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             "cipher_suite": observation.cipher_suite,
             "negotiated_group": negotiated_group,
             **encrypt_then_mac,
+            # Only present when the validating connection gave no answer, so a finding that
+            # was validated looks as it always did.
+            **(
+                {"certificate_validation_not_observed": observation.validation_not_observed}
+                if observation.validation_not_observed else {}
+            ),
         },
         not_testable_reason=_not_testable(errors, context.no_pq_probe),
         negotiated_group=negotiated_group,
