@@ -70,6 +70,8 @@ classifications:
                                       # be read against each other. A note, never a breach
   - name: "NOT_PAIRED"                # post-quantum, but not in a hybrid with an accepted
                                       # classical algorithm, which NCS2-2-5-2 requires
+  - name: "BELOW_LEVEL"               # post-quantum, but a parameter set the target's level does
+                                      # not accept. Used only in the advanced tables (NCS2-2-5-4-2)
   - name: "NOT_QUANTUM_SAFE"          # an accepted classical algorithm. NCS2-4-1-2 also asks for
                                       # quantum-safe protocols, so it is not the end state
   - name: "NOT_PSS"                   # an RSA signature with PKCS#1 v1.5 padding, where
@@ -158,11 +160,21 @@ pq_readiness:
   - name: "pq_not_paired"
     post_quantum: true
     from: ["NOT_PAIRED"]
+    finding: "key_exchange_not_paired"          # NCS2-2-5-2
     label: "Post-quantum (not an accepted hybrid)"
     short: "PQ (finding)"
     tone: "warning"
     tile: "Post-quantum, not an accepted hybrid"
     note: "post-quantum in use, with no accepted classical algorithm beside it"
+  - name: "pq_below_level"
+    post_quantum: true
+    from: ["BELOW_LEVEL"]
+    finding: "key_exchange_below_level"         # NCS2-2-5-4-2
+    label: "Post-quantum, below this level"
+    short: "PQ (level)"
+    tone: "warning"
+    tile: "Post-quantum, below the level"
+    note: "post-quantum in use, with a parameter set the advanced level does not accept"
   - name: "classical_only"
     post_quantum: false
     from: ["NOT_QUANTUM_SAFE", "NOT_PSS", "SEPARATE_MAC", "REVIEW", "NOT_ACCEPTED"]
@@ -590,8 +602,11 @@ ipsec:
 # ---------------------------------------------------------------------------
 # NCS2-1-2: an advanced target uses advanced items. Where no advanced item is possible, the
 # standard keeps SHA-384 (NCS2-2-3-1-2 footnote 4) and P-384 (NCS2-2-4-3-1 footnote 8).
-# Not here, because the engine cannot judge them by level yet: key exchange groups, AES key
-# length in IKE, and the key type of the certificate.
+# Key exchange is judged by level too (TLS, SSH, IKE). At advanced the standard has no FFDH
+# (NCS2-2-4-2-2), ML-KEM-1024 only (NCS2-2-5-4-2), and P-384 only where no advanced curve is
+# possible, as in TLS (NCS2-2-4-3-1 footnote 8). ML-KEM-768 is BELOW_LEVEL: post-quantum, band 4,
+# and a finding whose fix is ML-KEM-1024 (Nayef, 2026-12-15). Not here yet: AES key length in IKE
+# and the key type of the certificate (R6).
 levels:
   "advanced":
     # verify: open point 4. NCS2-2-3-1-2 footnote 4 allows SHA-384 and SHA3-384 where one of the
@@ -656,6 +671,34 @@ levels:
       - pattern: "(?<![a-z-])dsa[-_]with"
         classification: "NOT_ACCEPTED"      # not in NCS2-3-8
 
+    key_exchange_groups:
+      "ACCEPTED":
+        - "SecP384r1MLKEM1024"              # NCS2-2-5-4-2, NCS2-2-4-3-1 footnote 8
+      "OPEN_READING": []
+      "NOT_PAIRED":
+        - "MLKEM1024"                       # alone, not a hybrid: NCS2-2-5-2
+      "BELOW_LEVEL":                        # ML-KEM-768 is basic only, NCS2-2-5-4-2
+        - "X25519MLKEM768"
+        - "SecP256r1MLKEM768"
+        - "MLKEM768"
+      "NOT_QUANTUM_SAFE":
+        - "secp384r1"                       # NCS2-2-4-3-1 footnote 8: TLS has no advanced curve in common use
+        - "p-521"                           # NCS2-2-4-3-2
+        - "x448"                            # NCS2-2-4-3-2
+      "REVIEW": []
+      "NOT_ACCEPTED":
+        - "x25519"
+        - "secp256r1"
+        - "secp224r1"
+        - "ffdhe2048"                       # no FFDH at advanced, NCS2-2-4-2-2
+        - "ffdhe3072"
+        - "ffdhe4096"
+        - "ffdhe6144"
+        - "ffdhe8192"
+        - "MLKEM512"
+        - "rsa_kx"
+        - "anon_dh"
+
     tls:
       symmetric:                            # NCS2-4-3-4, NCS2-4-3-6
         "ACCEPTED": ["aes256", "chacha20"]
@@ -663,6 +706,39 @@ levels:
         "NO_ENCRYPTION": ["null", "export"]
 
     ssh:
+      key_exchange:
+        "ACCEPTED":
+          - "mlkem1024nistp384-sha384"      # NCS2-4-5-3-2
+        "OPEN_READING":
+          - "mlkem1024-sha384"              # NCS2-4-5-3-2, open point 1
+        "BELOW_LEVEL":                      # NCS2-4-5-3-1 only
+          - "mlkem768x25519-sha256"
+          - "mlkem768nistp256-sha256"
+          - "mlkem768-sha256"
+          - "mlkem512-sha256"
+        "NOT_QUANTUM_SAFE":                 # NCS2-4-5-3-2
+          - "ecdh-sha2-nistp521"
+          - "curve448-sha512"
+        "REVIEW": []
+        "NOT_ACCEPTED":
+          - "ecdh-sha2-nistp384"            # basic only, NCS2-4-5-3-1
+          - "curve25519-sha256"
+          - "curve25519-sha256@libssh.org"
+          - "ecdh-sha2-nistp256"
+          - "sntrup761x25519-sha512"
+          - "sntrup761x25519-sha512@openssh.com"
+          - "diffie-hellman-group1-sha1"
+          - "diffie-hellman-group14-sha1"
+          - "diffie-hellman-group14-sha256"
+          - "diffie-hellman-group15-sha512"
+          - "diffie-hellman-group16-sha512"
+          - "diffie-hellman-group17-sha512"
+          - "diffie-hellman-group18-sha512"
+          - "diffie-hellman-group-exchange-sha1"
+          - "diffie-hellman-group-exchange-sha256"
+          - "rsa1024-sha1"
+          - "rsa2048-sha256"
+          - "ecdh-sha2-1.3.132.0.10"
       host_keys:
         "ACCEPTED": []
         "OPEN_READING":                     # open point 1
@@ -755,6 +831,32 @@ levels:
           - "none"
 
     ipsec:
+      dh_groups:
+        "ACCEPTED": []
+        "OPEN_READING": []
+        "NOT_PAIRED":
+          - "ML_KEM_1024"                   # alone, not a hybrid: NCS2-2-5-2
+        "BELOW_LEVEL":
+          - "ML_KEM_768"                    # NCS2-2-5-4-2
+        "NOT_QUANTUM_SAFE":                 # NCS2-2-4-3-2
+          - "ECP_521"
+          - "CURVE448"
+          - "brainpoolP512r1"
+        "REVIEW": []
+        "NOT_ACCEPTED":
+          - "ECP_384"                       # basic only; IKE can use P-521
+          - "brainpoolP384r1"
+          - "ECP_256"
+          - "CURVE25519"
+          - "MODP_768"                      # no FFDH at advanced, NCS2-2-4-2-2
+          - "MODP_1024"
+          - "MODP_1536"
+          - "MODP_2048"
+          - "MODP_3072"
+          - "MODP_4096"
+          - "MODP_6144"
+          - "MODP_8192"
+          - "ML_KEM_512"
       prf:
         "ACCEPTED": ["PRF_HMAC_SHA2_512"]   # NCS2-2-3-1-2
         "REVIEW": []
@@ -839,8 +941,10 @@ controls:
   "ike_version_not_approved": "NCS2-3-5-3"
   "ipsec_no_integrity_without_aead": "NCS2-4-2-3"
   "hsts_absent": "NCS2-4-3-2-3"
-  # Findings by class. The engine raises them once request R20 is done.
+  # Raised by a readiness state (pq_not_paired, pq_below_level).
   "key_exchange_not_paired": "NCS2-2-5-2, NCS2-2-4-3"
+  "key_exchange_below_level": "NCS2-2-5-4-2"
+  # Findings by class. The engine raises them once request R20 is done.
   "ca_signature_not_post_quantum": "NCS2-5-1-7"
   "ca_signature_not_pss": "NCS2-2-4-1-7, NCS2-3-8-2"
   "ca_signature_not_paired": "NCS2-2-5-2, NCS2-5-1-3-1, NCS2-5-1-6-1, NCS2-5-1-7"
@@ -874,12 +978,18 @@ remediation:
       effort: "vendor"
       action: "Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it."
       why: "NCS2-4-5-3 lists this method by name, while NCS2-2-4-3 and NCS2-2-5-2 leave a part of it out. The standard can be read either way, so this is a note and not a breach."
-    # Also the advice for the finding key_exchange_not_paired (R20).
+    # Also the advice for the finding key_exchange_not_paired.
     "pq_not_paired":
       priority: 3
       effort: "vendor"
       action: "Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first. On IKEv2, use a classical group such as P-384 and add ML-KEM as an additional key exchange."
       why: "NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers."
+    # Also the advice for the finding key_exchange_below_level.
+    "pq_below_level":
+      priority: 2
+      effort: "config"
+      action: "Move to ML-KEM-1024 in a hybrid: SecP384r1MLKEM1024 on TLS 1.3, and mlkem1024nistp384-sha384 on SSH. On IKEv2, use a classical group such as P-521 and add ML-KEM-1024 as an additional key exchange."
+      why: "At the advanced level NCS2-2-5-4-2 accepts ML-KEM-1024 only, and NCS2-2-5-2 asks for it in a hybrid."
     "hybrid_accepted":
       priority: 5
       effort: "vendor"
@@ -1092,10 +1202,10 @@ text:
     - title: "No deadline is shown."
       body: |-
         The standard sets no transition date, so none is scored.
-    - title: "Advanced targets are judged on key exchange by the basic lists for now."
+    - title: "Advanced targets are judged on key exchange by the advanced lists."
       body: |-
-        A key exchange accepted only at the basic level, such as ML-KEM-768, P-384 in SSH or
-        finite-field Diffie-Hellman, is not yet reported at the advanced level.
+        ML-KEM-768 is reported as post-quantum below the level, with a finding. P-384 in SSH and
+        IKE and finite-field Diffie-Hellman are not accepted at the advanced level.
   footer_citation: "Classifications cite the NCA National Cryptographic Standards, NCS-2:2026."
   short_findings:
     "capability_exceeds_default_negotiation": "better group available"
@@ -1107,6 +1217,7 @@ text:
     "unapproved_cipher_accepted": "weak suite accepted"
     "static_rsa_key_transport_accepted": "static RSA accepted"
     "key_exchange_not_paired": "not an accepted hybrid"
+    "key_exchange_below_level": "ML-KEM-768 at advanced"
     "ca_signature_not_post_quantum": "CA signature not PQ"
     "ca_signature_not_pss": "CA signature not PSS"
     "ca_signature_not_paired": "CA signature not a hybrid"

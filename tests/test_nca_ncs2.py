@@ -146,14 +146,99 @@ def test_readiness_and_band_of_a_tls_group(engine, group, state, band):
     assert ("key_exchange_not_approved" in _keys(finding)) == (band == 1)
 
 
-@pytest.mark.parametrize("group", ["X25519MLKEM768", "SecP256r1MLKEM768", "MLKEM768", "MLKEM1024"])
-@pytest.mark.parametrize("level", ["basic", "advanced"])
-def test_post_quantum_without_an_accepted_partner_stays_in_band_4(engine, group, level):
-    """2-5-2: it falls short, and it still protects against a quantum computer."""
+@pytest.mark.parametrize("group, level, finding_key", [
+    ("X25519MLKEM768", "basic", "key_exchange_not_paired"),
+    ("SecP256r1MLKEM768", "basic", "key_exchange_not_paired"),
+    ("MLKEM768", "basic", "key_exchange_not_paired"),
+    ("MLKEM1024", "basic", "key_exchange_not_paired"),
+    ("MLKEM1024", "advanced", "key_exchange_not_paired"),
+    ("X25519MLKEM768", "advanced", "key_exchange_below_level"),   # 2-5-4-2, Nayef 2026-12-15
+    ("SecP256r1MLKEM768", "advanced", "key_exchange_below_level"),
+    ("MLKEM768", "advanced", "key_exchange_below_level"),
+])
+def test_post_quantum_that_falls_short_stays_in_band_4_with_a_finding(engine, group, level, finding_key):
+    """2-5-2 and 2-5-4-2: it falls short, and it still protects against a quantum computer."""
     finding = _tls(engine, group, level)
-    assert engine.at(level).classify_key_exchange(group) == "NOT_PAIRED"
     assert finding.readiness_band == 4
     assert "key_exchange_not_approved" not in _keys(finding)
+    assert finding_key in _keys(finding)
+
+
+@pytest.mark.parametrize("group, state, band", [
+    ("SecP384r1MLKEM1024", "hybrid_accepted", 5),
+    ("secp384r1", "classical_only", 2),       # 2-4-3-1 footnote 8: TLS keeps P-384
+    ("p-521", "classical_only", 2),
+    ("ffdhe3072", "classical_only", 1),       # no FFDH at advanced, 2-4-2-2
+])
+def test_tls_groups_at_the_advanced_level(engine, group, state, band):
+    finding = _tls(engine, group, "advanced")
+    assert (finding.pq_readiness, finding.readiness_band) == (state, band)
+
+
+def _probed(monkeypatch, engine, protocol: str, observation, level: str | None = None):
+    """One SSH or IKE endpoint, from a canned observation through the probe, the scorer and
+    the band. The same as the helper in test_profile.py."""
+    import asyncio
+
+    from pqc_scan import probes
+
+    async def fake(*args, **kwargs):
+        return observation
+
+    monkeypatch.setattr(probes, "probe_ssh" if protocol == "ssh" else "probe_ike", fake)
+    target = Target(hostname="x.example", port=22 if protocol == "ssh" else 500, protocol=protocol, classification=level)
+    finding = asyncio.run(probes.probe_for(protocol)(target, probes.ProbeContext(engine=engine)))
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, {}, engine)
+    scorer.assign_readiness_band(finding)
+    return finding
+
+
+def _ike_choosing(group: str):
+    from pqc_scan.ike_probe import IKEObservation
+
+    return IKEObservation(
+        responded=True, version_major=2, encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+        prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group=group,
+    )
+
+
+def _ssh_offering(*methods: str):
+    from pqc_scan.ssh_probe import SSHObservation
+
+    return SSHObservation(
+        banner="SSH-2.0-test", protocol_version="2.0", software="test", kex_algorithms=list(methods),
+        host_key_algorithms=["ecdsa-sha2-nistp521"], ciphers=["aes256-gcm@openssh.com"], macs=[],
+    )
+
+
+@pytest.mark.parametrize("group, level, state, band, finding_key", [
+    ("ML_KEM_768", "basic", "pq_not_paired", 4, "key_exchange_not_paired"),
+    ("ML_KEM_1024", "basic", "pq_not_paired", 4, "key_exchange_not_paired"),
+    ("ML_KEM_768", "advanced", "pq_below_level", 4, "key_exchange_below_level"),
+    ("ML_KEM_1024", "advanced", "pq_not_paired", 4, "key_exchange_not_paired"),
+    ("ECP_384", "advanced", "classical_only", 1, None),
+])
+def test_ike_groups_by_level(engine, monkeypatch, group, level, state, band, finding_key):
+    """2-5-2 and 2-5-4-2 in IKE. A finding from a state works for IKE since Core's R5."""
+    finding = _probed(monkeypatch, engine, "ipsec", _ike_choosing(group), level)
+    assert (finding.pq_readiness, finding.readiness_band) == (state, band)
+    if finding_key:
+        assert finding_key in _keys(finding)
+
+
+@pytest.mark.parametrize("methods, level, state, band, finding_key", [
+    (["mlkem768x25519-sha256", "ecdh-sha2-nistp384"], "basic", "pq_open_reading", 4, None),
+    (["mlkem768x25519-sha256", "ecdh-sha2-nistp521"], "advanced", "pq_below_level", 4, "key_exchange_below_level"),
+    (["mlkem1024nistp384-sha384", "ecdh-sha2-nistp521"], "advanced", "hybrid_accepted", 5, None),
+])
+def test_ssh_key_exchange_by_level(engine, monkeypatch, methods, level, state, band, finding_key):
+    """4-5-3-1 and 4-5-3-2. The basic SSH methods are an open reading (open point 1), not a
+    finding; at advanced, ML-KEM-768 is below the level."""
+    finding = _probed(monkeypatch, engine, "ssh", _ssh_offering(*methods), level)
+    assert (finding.pq_readiness, finding.readiness_band) == (state, band)
+    if finding_key:
+        assert finding_key in _keys(finding)
 
 
 def test_a_host_is_never_told_that_p_384_is_better_than_its_post_quantum_group(engine):
@@ -167,7 +252,7 @@ def test_a_certificate_problem_does_not_make_post_quantum_dated(engine):
         "pub_key_algo": "ECDSA", "pub_key_size": 256, "pub_key_curve": "secp256r1",
         "sig_algo": "ecdsa-with-SHA384", "sig_hash": "sha384",
     })
-    assert _keys(finding) == {"classification_curve_violation"}
+    assert _keys(finding) == {"classification_curve_violation", "key_exchange_not_paired"}
     assert finding.readiness_band == 4
 
 
@@ -255,13 +340,9 @@ def test_every_finding_by_class_has_its_section_and_its_advice(engine, key, sect
     assert advice["effort"] == ("config" if key == "ssh_separate_mac_offered" else "vendor")
 
 
+# Key exchange works through a readiness state since Core's R5. Certificate signatures and SSH
+# MACs are not key exchange, so they still wait.
 WAITS_FOR_R20 = pytest.mark.xfail(reason="the engine has no finding by class yet: docs/requests/nca-inbox.md R20", strict=True)
-
-
-@WAITS_FOR_R20
-@pytest.mark.parametrize("group", ["X25519MLKEM768", "SecP256r1MLKEM768", "MLKEM768", "MLKEM1024"])
-def test_a_group_that_is_not_an_accepted_hybrid_is_a_finding(engine, group):
-    assert "key_exchange_not_paired" in _keys(_tls(engine, group))
 
 
 @WAITS_FOR_R20
@@ -494,11 +575,11 @@ def test_an_ssh_certificate_name_takes_the_class_of_its_key(engine, name, basic,
     ("integrity", "AUTH_AES_CMAC_96", "NOT_ACCEPTED", "NOT_ACCEPTED"),
     ("prf", "PRF_HMAC_SHA2_256", "ACCEPTED", "NOT_ACCEPTED"),
     ("prf", "PRF_AES128_CMAC", "ACCEPTED", "NOT_ACCEPTED"),
-    ("dh_groups", "ML_KEM_768", "NOT_PAIRED", "NOT_PAIRED"),
+    ("dh_groups", "ML_KEM_768", "NOT_PAIRED", "BELOW_LEVEL"),
     ("dh_groups", "ML_KEM_1024", "NOT_PAIRED", "NOT_PAIRED"),
-    ("dh_groups", "brainpoolP384r1", "NOT_QUANTUM_SAFE", "NOT_QUANTUM_SAFE"),
+    ("dh_groups", "brainpoolP384r1", "NOT_QUANTUM_SAFE", "NOT_ACCEPTED"),
     ("dh_groups", "brainpoolP512r1", "NOT_QUANTUM_SAFE", "NOT_QUANTUM_SAFE"),
-    ("dh_groups", "ECP_384", "NOT_QUANTUM_SAFE", "NOT_QUANTUM_SAFE"),
+    ("dh_groups", "ECP_384", "NOT_QUANTUM_SAFE", "NOT_ACCEPTED"),
     ("dh_groups", "ECP_256", "NOT_ACCEPTED", "NOT_ACCEPTED"),
     ("dh_groups", "MODP_2048", "NOT_ACCEPTED", "NOT_ACCEPTED"),
 ])

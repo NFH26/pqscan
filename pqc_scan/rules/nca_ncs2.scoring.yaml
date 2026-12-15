@@ -21,6 +21,7 @@ confidentiality:
     "ACCEPTED": 0
     "OPEN_READING": 10
     "NOT_PAIRED": 10                        # NCS2-2-5-2
+    "BELOW_LEVEL": 20                       # NCS2-2-5-4-2
     "NOT_QUANTUM_SAFE": 50
     "NOT_PSS": 50
     "SEPARATE_MAC": 50
@@ -41,6 +42,7 @@ confidentiality:
     "ACCEPTED": 0
     "OPEN_READING": 0
     "NOT_PAIRED": 0
+    "BELOW_LEVEL": 0
     "NOT_QUANTUM_SAFE": 0
     "NOT_PSS": 0
     "SEPARATE_MAC": 0
@@ -60,6 +62,7 @@ authentication:
     "ACCEPTED": 0
     "OPEN_READING": 10
     "NOT_PAIRED": 10                        # NCS2-2-5-2
+    "BELOW_LEVEL": 20
     "NOT_QUANTUM_SAFE": 20                  # NCS2-5-1-7
     "NOT_PSS": 20                           # NCS2-2-4-1-7, NCS2-5-1-7
     "SEPARATE_MAC": 20
@@ -110,7 +113,7 @@ readiness_band:
       verdict_meaning: "uses post-quantum, but not a hybrid the standard clearly accepts"
       legend: "post-quantum in use, not a clearly accepted hybrid"
       summary: "Negotiates a post-quantum key exchange that is not a hybrid of accepted algorithms, or that the standard can be read two ways on"
-      requires_readiness: ["pq_open_reading", "pq_not_paired"]
+      requires_readiness: ["pq_open_reading", "pq_not_paired", "pq_below_level"]
     3:
       name: "PQ capable"
       verdict: "Quick fix"

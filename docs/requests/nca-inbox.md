@@ -3,154 +3,50 @@
 Core owns `docs/requests/nca.md`. The NCA profile adds here only and never edits that file. Core
 moves each entry into `nca.md` and answers it there. Format: docs/profile-spec.md, section 9.
 
-A "Change to Rn" entry replaces part of request Rn. Its YAML is the whole YAML of the request as
-it should now read, so it can replace the old block. Everything here was written after Core took
+A "Change to Rn" entry adds to request Rn or replaces part of it. Where the request is not built
+yet, its YAML is the whole YAML of the request as it should now read. Everything here was written after Core took
 over `nca.md` in 8377cf1, most of it after the independent review of 2026-12-15.
 
 ## Change to R4: the PQC level of a root
 Status: open
 Asked: 2026-12-15, NCA profile
-Need: two additions to R4.
-
-- 5-1-3-1 accepts only the advanced PQC algorithms for a root, at both levels: ML-DSA-87 and
-  SLH-DSA-256. 5-1-6-1 accepts basic or advanced ones for the certificates below it. So an
-  ML-DSA-65, SLH-DSA-128 or SLH-DSA-192 root falls short even for a basic target. A scan sees it in
-  the key of a root the server sends, and in the signature on a certificate a root issued, because
-  that signature names the root's algorithm. If it is not known that the issuer is a root, the rule
-  is "not observed". The signature patterns cannot do this, because they do not know the role. The
-  key `not_accepted_key_types` is a suggestion; the SLH-DSA names need R13.
-- A comment on brainpoolP384r1 at advanced, which is an open point of the profile.
+Need: one addition to R4 as built on `core/0.7.0`. 5-1-3-1 accepts only the advanced PQC
+algorithms for a root, at both levels: ML-DSA-87 and SLH-DSA-256. 5-1-6-1 accepts basic or
+advanced ones for the certificates below it. So an ML-DSA-65, SLH-DSA-128 or SLH-DSA-192 root falls
+short even for a basic target. A scan sees it in the key of a root the server sends, and in the
+signature on a certificate a root issued, because that signature names the root's algorithm. If it
+is not known that the issuer is a root, the rule is "not observed". The signature patterns cannot
+do this, because they do not know the role. The key `not_accepted_key_types` is a suggestion; the
+SLH-DSA names need R13.
 
 ```yaml
-key_sizes:
-  "RSA":
-    minimum_bits: 3072                                    # NCS2-5-1-4-1
-    by_role:
-      "root": {minimum_bits: 4096}                        # NCS2-5-1-1-1
 certificates:
-  "leaf":
-    max_days: 731                                         # 2 years, NCS2-5-2-3
-    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # NCS2-5-1-5-1
-  "intermediate":
-    max_days: 1827                                        # 5 years, NCS2-5-2-2
-    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # NCS2-5-1-5-1
   "root":
-    max_days: 7305                                        # 20 years, NCS2-5-2-1
-    allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # NCS2-5-1-2-1
     not_accepted_key_types: ["ML-DSA-65", "ML-DSA-44", "SLH-DSA-SHA2-128", "SLH-DSA-SHAKE-128", "SLH-DSA-SHA2-192", "SLH-DSA-SHAKE-192"]  # NCS2-5-1-3-1
-levels:
-  "advanced":
-    certificates:
-      "leaf":
-        max_days: 366                                     # 1 year, NCS2-5-2-4
-        # brainpoolP384r1 at advanced is open point 6 of the profile, with both readings there:
-        # NCS2-5-1-5-1 names no level, and NCS2-2-4-3-1 makes the curve basic only.
-        allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]
-checks:
-  "certificate.validity": "on"
 controls:
-  "certificate_validity_too_long": "NCS2-5-2"
   "root_key_type_not_accepted": "NCS2-5-1-3-1"
 ```
 
+The rest of the earlier change to R4 is in the profile's notes only: brainpoolP384r1 at advanced
+is open point 6.
+
 Answer:
 
-## Change to R5: key exchange by level, with ML-KEM-768 at advanced as a finding
+## Change to R5: one finding per state
 Status: open
 Asked: 2026-12-15, NCA profile
-Need: the decision below, and a class `BELOW_LEVEL` for it. The finding is raised the way R20
-asks for, so R5 now depends on R20. The part on findings by class that was planned for R5 is R20.
-
-Need: confirm that key exchange tables may be replaced per level in 0.7.0, from the probe to the
-band. The block below is left out of the profile until then, and the report tells the reader that
-advanced targets are judged by the basic lists.
-
-At advanced the standard has no FFDH (2-4-2-2), ML-KEM-1024 only (2-5-4-2), and P-384 only where
-no advanced curve is possible, such as TLS (2-4-3-1 footnote 8).
-
-**Decided by Nayef on 2026-12-15:** at advanced, ML-KEM-768 in any form is a finding, because
-2-5-4-2 lists only ML-KEM-1024. The band stays 4, because the host does use post-quantum, and the
-fix is to move to ML-KEM-1024. The same holds for the ML-KEM-768 and ML-KEM-512 methods in SSH
-and ML_KEM_768 in IKE.
-
-So the advanced tables need one more class, `BELOW_LEVEL`, with a post-quantum state in band 4 and
-a finding through R20. It is judged on the negotiated group (TLS, IKE) or the best
-offered method (SSH). In TLS and IKE these groups also break the hybrid rule, so they raise both
-findings.
+Need: nothing more for R5 itself. The block is in the profile since 2026-12-15, with
+`finding:` on `pq_not_paired` and `pq_below_level`, and works on TLS, SSH and IKE
+(`tests/test_nca_ncs2.py`). One small gap, for later: at advanced, X25519MLKEM768 falls short of
+two rules, 2-5-4-2 (ML-KEM-768) and 2-5-2 (X25519 is not an accepted partner). A state raises one
+finding, so the report names `key_exchange_below_level` only. Its advice already says "in a
+hybrid", so nothing is lost for the reader. A list under `finding:` would name both:
 
 ```yaml
-# base profile, added once Core supports it
-classifications:                          # after NOT_PAIRED, before NOT_QUANTUM_SAFE
-  - name: "BELOW_LEVEL"                   # post-quantum, but not at the target's level
-pq_readiness:                             # after pq_not_paired
+pq_readiness:
   - name: "pq_below_level"
-    post_quantum: true
-    from: ["BELOW_LEVEL"]
-    label: "Post-quantum, below this level"
-    short: "PQ (level)"
-    tone: "warning"
-    tile: "Post-quantum, below the level"
-    note: "post-quantum in use, with a parameter set the advanced level does not accept"
-class_findings:
-  "key_exchange_groups":
-    "BELOW_LEVEL": ["key_exchange_below_level", "key_exchange_not_paired"]
-  "ipsec.dh_groups":
-    "BELOW_LEVEL": ["key_exchange_below_level", "key_exchange_not_paired"]
-  "ssh.key_exchange":
-    "BELOW_LEVEL": ["key_exchange_below_level"]
-controls:
-  "key_exchange_below_level": "NCS2-2-5-4-2"
-remediation:
-  readiness:
-    "pq_below_level":
-      priority: 2
-      effort: "config"
-      action: "Move to ML-KEM-1024 in a hybrid: SecP384r1MLKEM1024 on TLS 1.3, and mlkem1024nistp384-sha384 on SSH. On IKEv2, use a classical group such as P-521 and add ML-KEM-1024 as an additional key exchange."
-      why: "At the advanced level NCS2-2-5-4-2 accepts ML-KEM-1024 only, and NCS2-2-5-2 asks for it in a hybrid."
-# scoring file
-#   confidentiality.key_exchange."BELOW_LEVEL": 20
-#   confidentiality.ipsec_encryption."BELOW_LEVEL": 0
-#   authentication.signature_algorithm."BELOW_LEVEL": 20
-#   readiness_band.levels.4.requires_readiness: ["pq_open_reading", "pq_not_paired", "pq_below_level"]
-levels:
-  "advanced":
-    key_exchange_groups:
-      "ACCEPTED": ["SecP384r1MLKEM1024"]                  # NCS2-2-5-4-2, NCS2-2-4-3-1 footnote 8
-      "OPEN_READING": []
-      "NOT_PAIRED": ["MLKEM1024"]                         # alone, not a hybrid: NCS2-2-5-2
-      "BELOW_LEVEL": ["X25519MLKEM768", "SecP256r1MLKEM768", "MLKEM768"]  # NCS2-2-5-4-2
-      "NOT_QUANTUM_SAFE": ["p-521", "x448", "secp384r1"]  # NCS2-2-4-3-2, NCS2-2-4-3-1 footnote 8
-      "REVIEW": []
-      "NOT_ACCEPTED": ["x25519", "secp256r1", "secp224r1", "ffdhe2048", "ffdhe3072", "ffdhe4096", "ffdhe6144", "ffdhe8192", "MLKEM512", "rsa_kx", "anon_dh"]  # FFDH: NCS2-2-4-2-2
-    ssh:
-      key_exchange:
-        "ACCEPTED": ["mlkem1024nistp384-sha384"]          # NCS2-4-5-3-2
-        "OPEN_READING": ["mlkem1024-sha384"]              # NCS2-4-5-3-2, open point 1
-        "BELOW_LEVEL": ["mlkem768x25519-sha256", "mlkem768nistp256-sha256", "mlkem768-sha256", "mlkem512-sha256"]  # NCS2-4-5-3-1 only
-        "NOT_QUANTUM_SAFE": ["ecdh-sha2-nistp521", "curve448-sha512"]  # NCS2-4-5-3-2
-        "REVIEW": []
-        "NOT_ACCEPTED": ["ecdh-sha2-nistp384", "curve25519-sha256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp256", "sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com", "diffie-hellman-group1-sha1", "diffie-hellman-group14-sha1", "diffie-hellman-group14-sha256", "diffie-hellman-group15-sha512", "diffie-hellman-group16-sha512", "diffie-hellman-group17-sha512", "diffie-hellman-group18-sha512", "diffie-hellman-group-exchange-sha1", "diffie-hellman-group-exchange-sha256", "rsa1024-sha1", "rsa2048-sha256", "ecdh-sha2-1.3.132.0.10"]
-    ipsec:
-      dh_groups:
-        "ACCEPTED": []
-        "OPEN_READING": []
-        "NOT_PAIRED": ["ML_KEM_1024"]                     # alone, not a hybrid: NCS2-2-5-2
-        "BELOW_LEVEL": ["ML_KEM_768"]                     # NCS2-2-5-4-2
-        "NOT_QUANTUM_SAFE": ["ECP_521", "CURVE448", "brainpoolP512r1"]  # NCS2-2-4-3-2
-        "REVIEW": []
-        "NOT_ACCEPTED": ["ECP_384", "brainpoolP384r1", "ECP_256", "CURVE25519", "MODP_768", "MODP_1024", "MODP_1536", "MODP_2048", "MODP_3072", "MODP_4096", "MODP_6144", "MODP_8192", "ML_KEM_512"]
+    finding: ["key_exchange_below_level", "key_exchange_not_paired"]
 ```
-
-Expected with this in place, at advanced: X25519MLKEM768 band 4 with both findings;
-SecP384r1MLKEM1024 band 5; P-384 on TLS band 2; FFDH-3072 band 1. At basic nothing changes beyond
-R20. Tried in a throwaway clone with the weights above: everything here except `class_findings`
-loads today and gives these bands.
-
-The AES key length in IKE is unchanged:
-
-`classify_ipsec` gets the transform name only. AES with a 128-bit or 192-bit key is basic
-(NCS2-2-2-1-1) and with a 256-bit key is advanced (NCS2-2-2-1-2). Please let a table name the key
-length, for example `ENCR_AES_GCM_16_256`, with the bare name as the fallback.
 
 Answer:
 
@@ -296,15 +192,16 @@ controls:
 
 Answer:
 
-## Change to R10: two entries out of `not_observable`
+## Change to R10: RFC 5280 conformance out of `not_observable`
 Status: open
 Asked: 2026-12-15, NCA profile
-Need: DNSSEC zone signing (4-4-1) and RFC 5280 conformance (5-1-8) come out of the block: a scan
-can see both, in a DNS answer and in a certificate. The first waits for R9. The second is on the
-coverage page under "Observable, but not checked".
+Need: RFC 5280 conformance (5-1-8) comes out of the block: a scan can see it in a certificate. It is
+on the coverage page under "Observable, but not checked". DNSSEC (4-4-1) stays, as the answer to
+R9 asks, until 0.7.1.
 
 ```yaml
 not_observable:
+  "NCS2-4-4-1": "DNSSEC algorithms are not checked yet."
   "NCS2-4-4-2": "Message authentication between DNS servers needs their shared key."
   "NCS2-6-1": "A certificate does not say where its private key is kept."
   "NCS2-6-2": "Key management is an internal process."
@@ -346,11 +243,10 @@ Answer:
 ## Change to R15: narrowed to IPsec tags
 Status: open
 Asked: 2026-12-15, NCA profile
-Need: CA signatures and SSH MACs are now findings (R20), so R15 is left with one case. For the SSH
-lists the open reading works through the readiness state. For IPsec tags with 96 bits there is
-nothing beside the host, so the note is only in the method section of the report. A finding with
-no points and no effect on the band would be enough, and the block in R20 could carry it:
-`"ipsec.encryption": {"OPEN_READING": ["ipsec_tag_open_reading"]}`.
+Need: CA signatures and SSH MACs are findings (R20), so R15 is left with one case: IPsec tags with
+96 bits (open point 2). The SSH lists work through the readiness state. The answer to R15
+(`note: true` on a classification) covers the IPsec case: the profile will mark `OPEN_READING`.
+Nothing more is needed.
 
 Answer:
 
@@ -419,40 +315,47 @@ Answer:
 Status: open
 Asked: 2026-12-15, NCA profile
 Need: the classes `NOT_PAIRED`, `NOT_PSS` and `SEPARATE_MAC` must show as a finding wherever an
-algorithm of that class is seen: the key exchange group (TLS, IKE), the certificate signature and
-key, and the SSH MAC. So must `NOT_QUANTUM_SAFE` in a CA signature. Today a class gives points and
-a band and nothing beside the host, so the reader sees a score and not the reason.
+algorithm of that class is seen. So must `NOT_QUANTUM_SAFE` in a CA signature. Today a class gives
+points and a band and nothing beside the host, so the reader sees a score and not the reason.
 
-**Decided by Nayef on 2026-12-15:** the standard is clear on the rules below, so each is a real
-finding and not a note or points only. The bands stay as they are.
+**Checked on `core/0.7.0` with R5, 2026-12-15.** Six items, the five rules below with the hybrid
+rule split into TLS and IKE:
+
+| # | Item | Works with R5 |
+|---|---|---|
+| 1 | `key_exchange_not_paired` on a TLS group | yes, `finding:` on `pq_not_paired` |
+| 2 | `key_exchange_not_paired` on an IKE group | yes, the same state |
+| 3 | `ca_signature_not_post_quantum` | no |
+| 4 | `ca_signature_not_pss` | no |
+| 5 | `ca_signature_not_paired` | no |
+| 6 | `ssh_separate_mac_offered` | no |
+
+1 and 2 are in the profile now and tested. 3 to 6 are not key exchange, so no readiness state
+covers them: a state is chosen by the key exchange only. They stay here, with the two tables R6 and
+R8 add.
+
+**Decided by Nayef on 2026-12-15:** the standard is clear on these rules, so each is a real finding
+and not a note or points only. The bands stay as they are.
 
 | Rule | Class | Judged on | Finding | Effort |
 |---|---|---|---|---|
-| 2-5-2, 2-4-3: PQC in a hybrid with an accepted classical algorithm | `NOT_PAIRED` | the TLS or IKE group in use | `key_exchange_not_paired` | vendor |
 | 5-1-7: PQC signature by the CA on all certificates | `NOT_QUANTUM_SAFE`, `NOT_PSS` | every certificate received | `ca_signature_not_post_quantum` | vendor |
 | 2-4-1-7, 3-8-2: PSS for RSA signatures | `NOT_PSS` | every certificate received | `ca_signature_not_pss` | vendor |
-| 2-5-2 with 5-1-3-1, 5-1-6-1 and 5-1-7: the same hybrid rule for signatures | `NOT_PAIRED` | every certificate received | `ca_signature_not_paired` | vendor |
+| 2-5-2 with 5-1-3-1, 5-1-6-1 and 5-1-7: the hybrid rule for signatures | `NOT_PAIRED` | every certificate received | `ca_signature_not_paired` | vendor |
 | 4-5-4: no separate MAC in SSH | `SEPARATE_MAC` | every MAC the server offers | `ssh_separate_mac_offered` | config |
 
-The classes, `controls`, `remediation` and `short_findings` for these are in the profile now. What
-is missing is the engine raising the finding. The role `not_accepted` cannot be used for it:
+The role `not_accepted` cannot be used for these: `signature_not_approved` carries one reference
+and one effort, right for SHA-1 and wrong here, and it blocks band 2, so every P-384 host with a
+public certificate would drop to band 1. An HMAC in SSH would do the same.
 
-- it ranks X25519MLKEM768 below P-384, so a host that accepts both is told that P-384 is the better
-  group;
-- `key_exchange_not_approved` and `signature_not_approved` carry one reference and one effort each,
-  and they are right for X25519 and SHA-1 and wrong here;
-- `signature_not_approved` blocks band 2, so every P-384 host with a public certificate would drop
-  to band 1, and an HMAC in SSH would do the same.
+The `note: true` planned for R15 is close, and not enough: a note says "open reading", has no
+reference of its own, and the advice for these four is different from one class to the next.
 
 Proposed: a block that names the findings of a class, table by table. The block name is a
 suggestion.
 
 ```yaml
 class_findings:
-  "key_exchange_groups":
-    "NOT_PAIRED": ["key_exchange_not_paired"]
-  "ipsec.dh_groups":
-    "NOT_PAIRED": ["key_exchange_not_paired"]
   "signature_patterns":
     "NOT_QUANTUM_SAFE": ["ca_signature_not_post_quantum"]
     "NOT_PSS": ["ca_signature_not_pss", "ca_signature_not_post_quantum"]
@@ -470,10 +373,8 @@ class_findings:
 - Each finding is listed once per host. It changes no band and no order of preference.
 - The points are those of the class, which are charged already. Only `ssh_separate_mac_offered` needs
   its own weight. It is low because a separate MAC is never used beside an AEAD cipher.
-- The advice for `key_exchange_not_paired` is the one under `remediation.readiness."pq_not_paired"`.
-  Please show it once and not twice.
 
-`tests/test_nca_ncs2.py` has tests for all five, marked as expected failures. Once the engine
+`tests/test_nca_ncs2.py` has tests for 3 to 6, marked as expected failures. Once the engine
 supports this and the block is in the profile they pass, the mark makes that an error, and it can go.
 
 Answer:

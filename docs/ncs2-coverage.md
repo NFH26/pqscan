@@ -29,13 +29,13 @@ does not mean that the host meets the section.
 | NCS2-1-2 | The two levels: basic (MODERATE) and advanced (ADVANCED) | Each target is judged at `basic` or `advanced`; a target that names none is judged at basic. A basic target may use advanced items |
 | NCS2-4-1, NCS2-4-1-1 | Protocols use only the algorithms of sections 2 and 3 | The key exchange, cipher, MAC, host key and certificate the endpoint shows |
 | NCS2-4-1-2, NCS2-2-5, NCS2-2-5-1 | Protocols are quantum-safe | The key exchange an ordinary client gets, and every post-quantum group the server accepts |
-| NCS2-2-5-2 | PQC in a hybrid with an accepted classical algorithm | The TLS group. X25519MLKEM768, SecP256r1MLKEM768 and ML-KEM alone fall short: band 4, and a finding with R20. The same holds for ML-KEM alone in IKE and for ML-DSA or SLH-DSA alone in a certificate signature. For SSH methods see open point 1 |
+| NCS2-2-5-2 | PQC in a hybrid with an accepted classical algorithm | The TLS group. X25519MLKEM768, SecP256r1MLKEM768 and ML-KEM alone fall short: band 4, and the finding `key_exchange_not_paired`. The same holds for ML-KEM alone in IKE. ML-DSA or SLH-DSA alone in a certificate signature falls short too: points today, and a finding with R20. For SSH methods see open point 1 |
 
 ### Algorithms
 
 | Section | Requirement | How it is measured |
 |---|---|---|
-| NCS2-2-2, NCS2-2-2-1, NCS2-2-2-1-1, NCS2-2-2-1-2 | AES by key length | TLS cipher suite and SSH cipher. In IKE the key length is not judged yet (R5) |
+| NCS2-2-2, NCS2-2-2-1, NCS2-2-2-1-1, NCS2-2-2-1-2 | AES by key length | TLS cipher suite and SSH cipher. In IKE the engine can judge the key length since R5; the profile does not use it yet |
 | NCS2-2-1-3, NCS2-2-1-3-1, NCS2-3-2-3 | ChaCha20 and ChaCha20-Poly1305 | TLS cipher suite, SSH cipher, IKE transform |
 | NCS2-2-3, NCS2-2-3-1, NCS2-2-3-1-1, NCS2-2-3-1-2, NCS2-2-3-2, NCS2-2-3-2-1, NCS2-2-3-2-2 | Accepted hash functions | Certificate signature hash, IKE PRF and integrity transform |
 | NCS2-2-4, NCS2-2-4-1, NCS2-2-4-1-1, NCS2-2-4-1-3 | RSA, at least 3072 bits | Key size of the server certificate |
@@ -68,7 +68,7 @@ does not mean that the host meets the section.
 |---|---|---|
 | NCS2-4-5, NCS2-4-5-1 | SSH-2 only | Identification string |
 | NCS2-4-5-2, NCS2-4-5-2-1, NCS2-4-5-2-2 | Public key algorithms | Every host key type the server offers, by level. A certificate of a security key type (`sk-...-cert-v01`) reads REVIEW until R21 |
-| NCS2-4-5-3, NCS2-4-5-3-1, NCS2-4-5-3-2 | Key exchange methods | Every method the server offers (open point 1). Judged by the basic list at both levels until R5 |
+| NCS2-4-5-3, NCS2-4-5-3-1, NCS2-4-5-3-2 | Key exchange methods | Every method the server offers (open point 1), by the list of the target's level |
 | NCS2-4-5-4, NCS2-4-5-4-1, NCS2-4-5-4-2 | Encryption and MAC | Every cipher and MAC the server offers, by level. An HMAC-SHA2 MAC is not on the list: it does not move the band, and is a finding with R20 |
 
 ### IPsec
@@ -86,6 +86,7 @@ does not mean that the host meets the section.
 | NCS2-5-1-7 | CA signature made with PQC | The weakest signature in the chain the server sends. RSA and ECDSA fall short: points today, and a finding with R20. The band does not change |
 | NCS2-5-1-9 | Accepted hash functions | The signature hash of every certificate the server sends |
 | NCS2-6-2-2-3 | Trusted certificate authorities | Validation against the public trust store: untrusted root, self-signed, missing issuer |
+| NCS2-2-4-2-2, NCS2-2-5-4-2, NCS2-3-6-2-2 | Key exchange by level | The TLS group, the SSH methods and the IKE group, by the table of the target's level. At advanced there is no FFDH, P-384 only in TLS, and ML-KEM-768 (X25519MLKEM768 included) is post-quantum below the level: band 4 and the finding `key_exchange_below_level`, with the fix to move to ML-KEM-1024 |
 
 Email checks (SPF, DKIM, DMARC and MTA-STS) are off: NCS-2 does not cover them.
 
@@ -151,14 +152,14 @@ request says where one is not.
 
 | Section | Requirement | What is missing |
 |---|---|---|
-| NCS2-2-5-2, NCS2-5-1-7, NCS2-2-4-1-7, NCS2-3-8-2, NCS2-4-5-4 | PQC in a hybrid, a post-quantum CA signature, PSS, no separate SSH MAC | R20. These are measured (see above). What is missing is the finding beside the host |
+| NCS2-2-5-2, NCS2-5-1-7, NCS2-2-4-1-7, NCS2-3-8-2, NCS2-4-5-4 | PQC in a hybrid, a post-quantum CA signature, PSS, no separate SSH MAC | R20. These are measured (see above). The key exchange finding works; for certificate signatures and SSH MACs the finding beside the host is missing |
 | NCS2-4-3-3, NCS2-4-3-4, NCS2-4-3-5, NCS2-4-3-6, NCS2-3-1-2, NCS2-3-2-2-2 | Exact cipher suites by level; CBC at basic only; CCM tag length | R3, `tls.cipher_suites` (N1). The encrypt-then-MAC condition on CBC (4-3-3 footnote 24) needs a separate look at the extension |
 | NCS2-5-1-1, NCS2-5-1-1-1, NCS2-5-1-2, NCS2-5-1-2-1 | Root certificate: RSA 4096 or an accepted curve | R4 (N2). Servers rarely send the root, and then the rule is "not observed", never a pass |
 | NCS2-5-1-3, NCS2-5-1-3-1 | Root certificate with PQC: an advanced algorithm, also for a basic target | R4 (N2). Seen in a root that is sent, and in the signature of a root on the certificate below it |
 | NCS2-3-8-1-1 | The curve of the CA key that signed a certificate | R4 (N2), from the key of the certificate above it |
 | NCS2-5-1-4-1, NCS2-5-1-5-1 | Intermediate certificates: size and curve | R4 (N2) |
 | NCS2-5-2, NCS2-5-2-1, NCS2-5-2-2, NCS2-5-2-3, NCS2-5-2-4 | Certificate validity by role | R4, `certificate.validity` (N2) |
-| NCS2-2-4-2-2, NCS2-2-4-2-4, NCS2-2-5-4-2, NCS2-3-6-2-2, NCS2-4-5-3-1, NCS2-4-5-3-2 | Key exchange by level | R5. FFDH, ML-KEM-768 and P-384 in SSH are accepted at basic only. At advanced, ML-KEM-768 (X25519MLKEM768 included) will be a finding in band 4, with the fix to move to ML-KEM-1024. Safe primes are in R14 |
+| NCS2-2-4-2-4 | Safe primes in FFDH | R14. The named groups have them; a prime the server makes itself is read for its size only |
 | NCS2-5-1-6, NCS2-5-1-6-1, NCS2-2-4-1-2, NCS2-2-4-1-6, NCS2-3-8-2-2 | Type of the certificate key; RSA exponent | R6. RSA at advanced is an exception for certificates that meet 5-1 (4-3-4 footnote 25) |
 | NCS2-5-1-10 | Key strength matches hash strength | R7. The section does not say whose key, and gives no table; both readings are in the request |
 | NCS2-2-4-1-7 | PSS in the server's own handshake signature | R8 |
