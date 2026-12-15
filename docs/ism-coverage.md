@@ -3,7 +3,7 @@
 PQScan scores against the ASD Information Security Manual. This page says exactly which
 controls it measures, which it cannot, and why.
 
-**Rule profile:** `asd_ism`, rules version `2026.09.1`
+**Rule profile:** `asd_ism`, rules version `2026.12.1`
 **Control identifiers verified against:** ASD OSCAL catalog `2026.09.4` (published 2026-09-03)
 
 `pqc selftest --offline` re-verifies every cited control number against the catalog. The ISM is

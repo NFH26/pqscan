@@ -19,8 +19,8 @@ step, and each change to it was agreed before it was written.
 ### What you will notice first
 
 - **PQScan asks once which standard you report against.** Two profiles are installed, so the
-  first run at a terminal asks, and saves the answer. A run with `-y`, in a script or in CI, is
-  not asked: it uses `asd_ism`, as before, unless every target is under `.sa`, which points to
+  first run at a terminal asks, and saves the answer. Pressing Enter picks `asd_ism`, whatever
+  the targets are. A run with `-y`, in a script or in CI, is not asked: it uses `asd_ism`, as before, unless every target is under `.sa`, which points to
   `nca_ncs2`. To fix the standard whatever is scanned, pass `--profile` or set `PQSCAN_PROFILE`.
 - **Some ISM results change.** See the next section.
 - **More rows say what the scan did not see.** Every IKE row, and a TLS row whose certificate
@@ -85,6 +85,7 @@ shown by the 15 observations added since.
 | Every IKEv2 gateway that answers | an authentication risk with nothing to say what it covers | also `ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)`, and the same line in the explanation of the score. No score and no band change |
 | IKEv2 gateway that chooses a transform the ISM does not approve: a D-H group, an encryption transform, a PRF or an integrity transform classed `NOT_APPROVED` for the target's level | band 1, and nothing that named the transform; a rejected PRF showed nowhere | also `ipsec_transform_not_accepted (ISM-0471): <names>`, one finding for the gateway. No points and no band change |
 | SARIF: a line that says what the scan did not see (`... (not observed: ...)`) | the level of its endpoint, so `error` on an endpoint with a high confidentiality risk | level `note`. Unknown is neither good nor bad |
+| Every report: the rules version of `asd_ism`, in the header and the metadata | `2026.09.1` | `2026.12.1`. The rule file changed, so its version did. The ISM it was read from is the same |
 | Terminal, detailed view with IKEv2 rows | nothing under the table about the Auth risk of those rows | one more line: "IKE rows: Auth risk is the integrity transform only. Peer authentication is not observed." |
 
 #### What does not change
@@ -229,6 +230,10 @@ For profile authors. The contract is [docs/profile-spec.md](docs/profile-spec.md
 
 ### Rule profile
 
+- `asd_ism` is now rules version `2026.12.1`. It was `2026.09.1` since 0.4.0, through rule
+  changes in several releases. From now on the version moves when a rule changes a result.
+  The source is still the September 2026 ISM, and the date the profile was last reviewed
+  against the ISM has not changed.
 - `asd_ism`: key exchange tables for `S` and `TS` on TLS, SSH and IKE; hashes and signature
   patterns for `S` and `TS`; IKE `ML_KEM_512` is not approved; the check
   `certificate.key_type` is on; the ML-KEM-768 note; references for the new findings. The
@@ -264,6 +269,8 @@ For profile authors. The contract is [docs/profile-spec.md](docs/profile-spec.md
 
 ### Planned for 0.7.1
 
+- Refresh the ISM profile against the latest ISM. It was last read against the September 2026
+  ISM.
 - Unknown must not read as good: the unlisted IKE group and the ML-DSA key with an unread
   parameter set.
 - An IKE authentication result that does not read as peer authentication.

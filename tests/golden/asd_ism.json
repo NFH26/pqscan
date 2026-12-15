@@ -4968,7 +4968,7 @@
      },
      {
       "name": "pqscan:ruleset",
-      "value": "2026.09.1"
+      "value": "2026.12.1"
      },
      {
       "name": "pqscan:ism-controls",
@@ -5722,7 +5722,7 @@
   "markdown": [
    "# Post-quantum readiness: golden",
    "",
-   "Profile `asd_ism`, rules `2026.09.1`, scanned 2026-12-14T00:00:00+00:00 by golden.",
+   "Profile `asd_ism`, rules `2026.12.1`, scanned 2026-12-14T00:00:00+00:00 by golden.",
    "",
    "| Endpoint | Service | Key exchange | Readiness | Band | Conf | Auth | Findings |",
    "|---|---|---|---|---:|---:|---:|---|",
@@ -9543,7 +9543,7 @@
    "│     Auth ready   19.6%                                    Auth spread   0-25 13  26-50 9  51-75 15  76-100 14                                                │",
    "│  Avg conf/auth   83.5 / 55.5                          Classical certs   21 of 24                                                                             │",
    "│   Not measured   7 of 59                                                                                                                                     │",
-   "│        Profile   asd_ism 2026.09.1                            OpenSSL   golden                                                                               │",
+   "│        Profile   asd_ism 2026.12.1                            OpenSSL   golden                                                                               │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
    "",
@@ -9752,7 +9752,7 @@
  },
  "profile": {
   "name": "asd_ism",
-  "rules_version": "2026.09.1"
+  "rules_version": "2026.12.1"
  },
  "samples": [
   {

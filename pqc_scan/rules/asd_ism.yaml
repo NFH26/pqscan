@@ -16,7 +16,13 @@ profile:
   # Top-level domains that suggest this profile when none was chosen. Only a hint: it
   # applies when every target in the run points here, and --profile always wins.
   tld_hints: ["au"]
-  rules_version: "2026.09.1"
+  # The version of this rule file, not of the ISM. It moves when a rule here changes a result.
+  # 2026.12.1, with PQScan 0.7.0: key exchange and certificate hashes are judged by level at S
+  # and TS, IKE ML_KEM_512 is not approved, the type of the leaf key is judged, and a key
+  # exchange on ML-KEM-768 is noted. All of it is read from the same ISM as before, so
+  # source_document and last_reviewed below did not change. The profile has not yet been read
+  # against a later ISM.
+  rules_version: "2026.12.1"
   source_document: "ASD ISM, Guidelines for cryptography (September 2026)"
   source_url: "https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/ism/cyber-security-guidelines/guidelines-for-cryptography"
   source_published: "September 2026"
