@@ -315,6 +315,17 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
             and not any(token in cipher_name for token in ("ecdhe", "dhe"))
         ):
             base += protocol_weights["no_forward_secrecy"]
+        # A readiness state may raise a note that carries a token weight (profile-spec 4.2).
+        notes = weights["confidentiality"].get("informational") or {}
+        for state in engine.rules.get("pq_readiness", []):
+            only_for = state.get("finding_only_for")
+            if (
+                group_class in state.get("from", [])
+                and state.get("finding") in notes
+                and (only_for is None or str(group).lower() in {str(name).lower() for name in only_for})
+            ):
+                note = notes[state["finding"]]
+                base += min(note, weights["confidentiality"].get("informational_note_cap", note))
         lifetime = int(target.get("data_lifetime_years") or 0)
         if lifetime > 10:
             base += weights["confidentiality"]["data_lifetime_years"]["over_10"]

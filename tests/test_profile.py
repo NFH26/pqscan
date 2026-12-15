@@ -1342,3 +1342,43 @@ def test_a_transform_with_its_key_length_is_looked_up_before_the_bare_name(rules
     assert engine.classify_ipsec("encryption", "ENCR_AES_GCM_16", 128) == "TRANSITIONAL"
     assert engine.classify_ipsec("encryption", "ENCR_AES_GCM_16") == "TRANSITIONAL"
     assert engine.classify_ipsec("encryption", "ENCR_MADE_UP", 128) == engine.unknown_class
+
+
+def test_verify_and_the_scanner_agree_on_a_state_note(rules_copy):
+    # pqc verify re-scores from OpenSSL's facts with its own arithmetic. A note with a weight
+    # that only the scanner charged would show every such host as a DIFF.
+    from pqc_scan.verify import independent_scores
+
+    _rewrite(
+        rules_copy / "asd_ism.yaml", STATE_LINE,
+        STATE_LINE + '    finding: "made_up_state_finding"\n    finding_only_for: ["X25519MLKEM768"]\n',
+    )
+    _rewrite(rules_copy / "scoring.yaml", "  no_pq_group_offered: 20\n",
+             '  no_pq_group_offered: 20\n  informational:\n    "made_up_state_finding": 7\n  informational_note_cap: 3\n')
+    engine = RuleEngine("asd_ism")
+    target = {"criticality": "medium", "data_lifetime_years": 0}
+    for group in ("X25519MLKEM768", "x25519mlkem768", "SecP384r1MLKEM1024", "MLKEM1024", "x25519"):
+        facts = {
+            "group": group, "pq_groups": [] if group == "x25519" else [group], "tls_version": "TLSv1.3",
+            "cipher_suite": "TLS_AES_256_GCM_SHA384", "leaf_signature": "sha256WithRSAEncryption",
+            "leaf_hash": "sha256", "leaf_key": "rsaEncryption 2048", "intermediate_signatures": [],
+            "validation_failures": [], "leaf_not_after": "Jan 1 2027 00:00:00 GMT",
+        }
+        scanner = _tls(engine, group)
+        if group == "x25519":
+            scanner = _tls_classical(engine, group)
+        assert independent_scores(facts, target, "asd_ism")[0] == scanner.confidentiality_score, group
+    assert independent_scores({**facts, "group": "X25519MLKEM768", "pq_groups": ["X25519MLKEM768"]}, target, "asd_ism")[0] == 23
+
+
+def _tls_classical(engine, group: str):
+    from pqc_scan.models import HostFinding
+    from pqc_scan.scoring import Scorer
+
+    finding = HostFinding(
+        target=Target(hostname="x.example"), service="tls", tls_version="TLSv1.3",
+        cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group=group, pq_status="not_supported",
+    )
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, {}, engine)
+    return finding
