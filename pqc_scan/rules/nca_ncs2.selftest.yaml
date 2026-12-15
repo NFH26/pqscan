@@ -7,26 +7,26 @@
 version: 1
 cases:
   # --- Post-quantum in use ------------------------------------------------------------------
-  - name: "X25519MLKEM768 is post-quantum in use, with a note (open point 1)"
+  - name: "X25519MLKEM768 is post-quantum in use, not an accepted hybrid (NCS2-2-5-2)"
     host: "cloudflare.com"
     port: 443
     protocol: "tls"
     expect:
       service: "tls"
-      readiness: "pq_open_reading"
+      readiness: "pq_not_paired"
       measured: true
       group_contains: "MLKEM"
       absent: ["key_exchange_not_approved", "tls_version_not_approved"]
       min_band: 4
 
-  - name: "An open reading is never a breach"
+  - name: "A certificate finding does not lower band 4"
     host: "www.google.com"
     port: 443
     protocol: "tls"
     # A P-256 certificate is a finding of its own (NCS2-5-1-5-1) and does not lower the band.
     expect:
       service: "tls"
-      readiness: "pq_open_reading"
+      readiness: "pq_not_paired"
       measured: true
       absent: ["key_exchange_not_approved"]
       min_band: 4
@@ -37,7 +37,7 @@ cases:
     protocol: "starttls:smtp"
     expect:
       service: "tls"
-      readiness: "pq_open_reading"
+      readiness: "pq_not_paired"
       measured: true
 
   - name: "IMAPS on 993"
@@ -46,7 +46,7 @@ cases:
     protocol: "tls"
     expect:
       service: "tls"
-      readiness: "pq_open_reading"
+      readiness: "pq_not_paired"
       measured: true
 
   - name: "DNS over TLS"
@@ -54,7 +54,7 @@ cases:
     port: 853
     expect:
       service: "tls"
-      readiness: "pq_open_reading"
+      readiness: "pq_not_paired"
       measured: true
 
   # --- SSH ----------------------------------------------------------------------------------

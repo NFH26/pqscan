@@ -1,7 +1,8 @@
 # Sections of NCS-2:2026, the National Cryptographic Standards of the Saudi National
 # Cybersecurity Authority (NCA).
 # catalog version: NCS-2:2026
-# source: https://nca.gov.sa (Arabic PDF dated 13-12-2026, 52 pages)
+# source: https://nca.gov.sa (Arabic PDF, 52 pages; the document gives its date as 2026)
+# file date: 2026-12-13, from the name and metadata of the PDF that was read
 # Read by hand from the page images, because extracted text scrambles the Arabic section
 # numbers. Titles are short English descriptions, not a translation of the standard.
 # A footnote is cited by the section it belongs to. Chapters (1 to 8) and annexes have no
@@ -151,7 +152,7 @@ NCS2-3-4-1	KW
 NCS2-3-4-2	KWP
 NCS2-3-5	Key derivation functions
 NCS2-3-5-1	HKDF
-NCS2-3-5-2	KDF in counter mode with HMAC, CMAC or KMAC
+NCS2-3-5-2	KDF using a MAC (HMAC, CMAC, KMAC) as in NIST SP 800-108r1
 NCS2-3-5-3	IKE-v2-KDF
 NCS2-3-5-4	TLS-v1.2-KDF
 NCS2-3-5-5	X9.63-KDF

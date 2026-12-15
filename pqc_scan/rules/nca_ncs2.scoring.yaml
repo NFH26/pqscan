@@ -4,18 +4,26 @@
 # holds only the numbers and the bands. NCS-2 sets no scores: every number here is PQScan's
 # own, on the same 0 to 100 scale as the other profiles.
 #
-# Weights are added up, multiplied by criticality, then cut off at `cap`. Three rules:
+# Weights are added up, multiplied by criticality, then cut off at `cap`. Four rules:
 #   1. What the standard does not accept takes a real penalty.
 #   2. What it can be read two ways on (OPEN_READING) takes a small one and no finding.
-#   3. An accepted classical algorithm (NOT_QUANTUM_SAFE) sits between them, because
+#   3. Post-quantum without an accepted classical partner (NOT_PAIRED) takes the same small one,
+#      and a finding: it falls short of NCS2-2-5-2, and it does protect against a quantum computer.
+#   4. An accepted classical algorithm (NOT_QUANTUM_SAFE) sits between 1 and 3, because
 #      NCS2-4-1-2 asks for quantum-safe protocols.
+# The loader wants a weight for every class in every table. NOT_PSS is used for certificate
+# signatures only and SEPARATE_MAC for SSH MACs only; their other weights are never charged. The
+# low weight of a separate MAC is in request R5.
 
 confidentiality:
   cap: 100
   key_exchange:
     "ACCEPTED": 0
     "OPEN_READING": 10
+    "NOT_PAIRED": 10                        # NCS2-2-5-2
     "NOT_QUANTUM_SAFE": 50
+    "NOT_PSS": 50
+    "SEPARATE_MAC": 50
     "REVIEW": 60
     "NOT_ACCEPTED": 80
   # Added when no post-quantum group is offered (NCS2-2-5-1).
@@ -32,7 +40,10 @@ confidentiality:
   ipsec_encryption:                         # NCS2-4-2-3, NCS2-4-2-4
     "ACCEPTED": 0
     "OPEN_READING": 0
+    "NOT_PAIRED": 0
     "NOT_QUANTUM_SAFE": 0
+    "NOT_PSS": 0
+    "SEPARATE_MAC": 0
     "REVIEW": 0
     "NOT_ACCEPTED": 40
   unapproved_algorithm_offered: 15          # NCS2-4-5, per algorithm
@@ -48,7 +59,10 @@ authentication:
   signature_algorithm:
     "ACCEPTED": 0
     "OPEN_READING": 10
-    "NOT_QUANTUM_SAFE": 20                  # NCS2-5-1-7, open point 3
+    "NOT_PAIRED": 10                        # NCS2-2-5-2
+    "NOT_QUANTUM_SAFE": 20                  # NCS2-5-1-7
+    "NOT_PSS": 20                           # NCS2-2-4-1-7, NCS2-5-1-7
+    "SEPARATE_MAC": 20
     "REVIEW": 30
     "NOT_ACCEPTED": 100
   hashes:                                   # NCS2-5-1-9
@@ -71,7 +85,8 @@ authentication:
     high: 1.3
 
 # The 0 to 5 band describes what an endpoint does. It is PQScan's own scale and not a level of
-# NCS-2. An open reading never lowers a band: bands 4 and 5 are not blocked by any finding.
+# NCS-2. Bands 4 and 5 describe the key exchange and no finding blocks them, so band 5 is not a
+# statement about the certificate: almost every CA signature falls short of NCS2-5-1-7 today.
 readiness_band:
   disqualifiers:
     - "no_tls_offered"
@@ -84,18 +99,18 @@ readiness_band:
   levels:
     5:
       name: "Accepted hybrid"
-      verdict: "Ready"
-      verdict_meaning: "key exchange meets the NCS-2:2026 items this tool can observe"
+      verdict: "Key exchange done"
+      verdict_meaning: "key exchange meets the NCS-2:2026 items this tool can observe; the certificate can still fall short"
       legend: "hybrid of accepted algorithms"
       summary: "Negotiates a post-quantum hybrid built from algorithms the standard accepts"
       requires_readiness: ["hybrid_accepted"]
     4:
       name: "PQ in use"
       verdict: "Almost ready"
-      verdict_meaning: "uses post-quantum; the standard can be read two ways on this group"
-      legend: "post-quantum in use, open reading"
-      summary: "Negotiates a post-quantum key exchange that the standard can be read two ways on"
-      requires_readiness: ["pq_open_reading"]
+      verdict_meaning: "uses post-quantum, but not a hybrid the standard clearly accepts"
+      legend: "post-quantum in use, not a clearly accepted hybrid"
+      summary: "Negotiates a post-quantum key exchange that is not a hybrid of accepted algorithms, or that the standard can be read two ways on"
+      requires_readiness: ["pq_open_reading", "pq_not_paired"]
     3:
       name: "PQ capable"
       verdict: "Quick fix"
@@ -120,11 +135,11 @@ readiness_band:
         - "tls_version_not_approved"            # NCS2-4-3-2-1
         - "symmetric_not_accepted"              # NCS2-4-3-3 to NCS2-4-3-6
         - "no_forward_secrecy"                  # NCS2-3-6-3-2
-        - "static_rsa_key_transport_accepted"   # NCS2-3-6-3-2
+        - "static_rsa_key_transport_accepted"   # NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7
         - "unapproved_cipher_accepted"          # NCS2-4-3-2-2
         - "unapproved_algorithm_offered"        # NCS2-4-5
         - "key_exchange_not_approved"           # NCS2-4-1-1
-        - "signature_not_approved"              # NCS2-5-1-9
+        - "signature_not_approved"              # NCS2-5-1-9, NCS2-3-8, NCS2-2-4-3
         - "key_size_below_minimum"              # NCS2-5-1-4-1
         - "classification_curve_violation"      # NCS2-5-1-5-1
         - "ssh_version_not_approved"            # NCS2-4-5-1

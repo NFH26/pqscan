@@ -9,15 +9,23 @@
 # A clean result means the host meets the NCS-2:2026 items this tool can observe. What it
 # cannot observe is in docs/ncs2-coverage.md.
 #
-# Seven points in the standard can be read two ways. Each is marked once for checking, with both
-# readings, and is reported as a note and never as a breach:
-#   1  TLS groups with ML-KEM beside P-256 or X25519, or with ML-KEM alone
-#   2  the SSH lists in 4-5 against the curves in 2-4-3 and the hybrid rule in 2-5-2
-#   3  post-quantum CA signatures on public websites (5-1-7)
-#   4  no transition date
-#   5  RSA certificate signatures with PKCS#1 v1.5 padding (2-4-1-7)
-#   6  separate SSH MAC algorithms (4-5-4)
-#   7  IPsec GCM and CCM with a 96-bit tag (4-2-4)
+# Where the text is clear, the profile follows it, also where a public website cannot meet it yet.
+# Four rules are findings of their own: a post-quantum algorithm with no accepted classical
+# partner (2-5-2), a CA signature that is not post-quantum (5-1-7), an RSA signature without PSS
+# (2-4-1-7) and a separate SSH MAC (4-5-4). The engine cannot raise a finding from a class yet, so
+# until request R5 is done a scan gives the class, the points and the band, and not the finding.
+#
+# Seven points can be read two ways. Each is marked once for checking, with both readings. Points
+# 1 to 3 are reported as a note and never as a breach. Points 4 to 7 follow one reading until the
+# NCA says, and the entry names it:
+#   1  the SSH lists in 4-5 against the curves in 2-4-3 and the hybrid rule in 2-5-2
+#   2  IPsec GCM and CCM with a 96-bit tag (4-2-4)
+#   3  no transition date
+#   4  SHA-384 in certificates at the advanced level (2-3-1-2 footnote 4)
+#   5  ML-KEM-512 and ML-DSA-44, kept for constrained systems (2-5-4 footnote 10)
+#   6  BrainpoolP384r1 certificate keys at the advanced level (5-1-5-1)
+#   7  the TLS finite-field groups, which come from RFC 7919 (3-6-2)
+# Two more are marked in docs/requests/nca.md, beside the rules they belong to: R7 and R9.
 
 profile:
   spec: "1"
@@ -27,9 +35,11 @@ profile:
   # The second entry is the Arabic country domain. The engine also matches its DNS spelling.
   tld_hints: ["sa", "السعودية"]
   rules_version: "2026.12.1"
-  source_document: "NCA National Cryptographic Standards, NCS-2:2026 (Arabic, 13 December 2026)"
+  # The document says only "2026", on the cover and in its version table. The day and month are
+  # those of the file that was read, from its name and metadata, and are not a publication date.
+  source_document: "NCA National Cryptographic Standards, NCS-2:2026 (Arabic PDF, file date 13 December 2026)"
   source_url: "https://nca.gov.sa"
-  source_published: "December 2026"
+  source_published: "2026"
   last_reviewed: "2026-12-15"
   # NCS2-1-2: MODERATE (basic) and ADVANCED. A target that names no level is judged at basic.
   levels: ["basic", "advanced"]
@@ -42,19 +52,30 @@ profile:
     file: "ncs2_sections.txt"
     pattern: "NCS2-\\d{1,2}(?:-\\d{1,2})+"
   # There is no `milestones` block: the standard sets no date.
-  # verify: open point 4. Reading one: the requirements, including quantum-safe protocols
+  # verify: open point 3. Reading one: the requirements, including quantum-safe protocols
   # (NCS2-2-5-1, NCS2-4-1-2), hold from publication. Reading two: the NCA will give a
   # transition period in another document. Until it does, no date is shown or scored.
 
 # ---------------------------------------------------------------------------
 # Classifications, best first
 # ---------------------------------------------------------------------------
+# NOT_PAIRED, NOT_PSS and SEPARATE_MAC each fall short of a clear rule, and a certificate signature
+# that is NOT_QUANTUM_SAFE does too (NCS2-5-1-7). They have no role, because the role
+# "not_accepted" does more than raise a finding: it ranks a post-quantum group below P-384, so a
+# host would be told to switch post-quantum off, and it moves the band. Request R5 asks for a
+# finding by class.
 classifications:
   - name: "ACCEPTED"                  # listed by the standard, no open question
   - name: "OPEN_READING"              # listed, or built from listed parts, but two sections can
                                       # be read against each other. A note, never a breach
+  - name: "NOT_PAIRED"                # post-quantum, but not in a hybrid with an accepted
+                                      # classical algorithm, which NCS2-2-5-2 requires
   - name: "NOT_QUANTUM_SAFE"          # an accepted classical algorithm. NCS2-4-1-2 also asks for
                                       # quantum-safe protocols, so it is not the end state
+  - name: "NOT_PSS"                   # an RSA signature with PKCS#1 v1.5 padding, where
+                                      # NCS2-2-4-1-7 requires PSS. Not quantum-safe either
+  - name: "SEPARATE_MAC"              # an SSH MAC outside NCS2-4-5-4, on an accepted hash. Not
+                                      # used beside the ciphers that section lists
   - name: "REVIEW"                    # the standard does not settle it; a person must decide
     role: "unknown"
   - name: "NOT_ACCEPTED"              # not in the standard's lists, or ruled out by a section
@@ -65,29 +86,33 @@ classifications:
 # ---------------------------------------------------------------------------
 # NCS2-4-1-1: protocols use only the primitives and schemes of sections 2 and 3.
 # NCS2-4-1-2 and NCS2-2-5-1: protocols are quantum-safe.
-# NCS2-2-5-2: PQC is used in a hybrid design with an accepted classical algorithm.
+# NCS2-2-5-2: PQC must be used in a hybrid design with an accepted classical algorithm.
+# NCS2-2-4-3 has no X25519 and no P-256, and annex H lists both as deleted in this version.
+# NCS2-4-3 lists no TLS groups, and the SSH list in NCS2-4-5-3-1, the only place these pairs
+# appear, covers SSH only. So for TLS the text is clear: X25519MLKEM768 and SecP256r1MLKEM768 have
+# a classical half that is not accepted, and ML-KEM alone has none. They are NOT_PAIRED: band 4,
+# because they do protect traffic against a quantum computer, and a finding (R5).
 # This is the basic level. NCS2-1-2 lets a basic target use basic or advanced items, so both
 # are listed together. Groups per level wait for Core, so an advanced target is judged by this
 # same table for now; the report says so (text.method_notes).
 key_exchange_groups:
   "ACCEPTED":
     - "SecP384r1MLKEM1024"     # NCS2-2-5-4-2 with P-384, NCS2-2-4-3-1
-  "OPEN_READING":
-    # verify: open point 1. NCS2-2-5-2 pairs PQC with an accepted classical algorithm, and
-    # X25519 and P-256 are not in NCS2-2-4-3. Reading one: both hybrids fall short because
-    # their classical half is not accepted. Reading two: ML-KEM-768 is accepted
-    # (NCS2-2-5-4-1) and gives the security, and the NCA lists the same two pairs for SSH
-    # (NCS2-4-5-3-1), so they are accepted in TLS too.
-    - "X25519MLKEM768"
-    - "SecP256r1MLKEM768"
-    # ML-KEM alone: accepted as an algorithm (NCS2-2-5-4-1, NCS2-2-5-4-2), but not a hybrid
-    # as NCS2-2-5-2 asks. The same open point: the NCA lists ML-KEM alone for SSH.
-    - "MLKEM768"
-    - "MLKEM1024"
+  "OPEN_READING": []
+  "NOT_PAIRED":                # NCS2-2-5-2
+    - "X25519MLKEM768"         # X25519 is not in NCS2-2-4-3
+    - "SecP256r1MLKEM768"      # P-256 is not in NCS2-2-4-3
+    - "MLKEM768"               # NCS2-2-5-4-1 alone
+    - "MLKEM1024"              # NCS2-2-5-4-2 alone
   "NOT_QUANTUM_SAFE":
     - "secp384r1"              # NCS2-2-4-3-1
     - "p-521"                  # NCS2-2-4-3-2
     - "x448"                   # NCS2-2-4-3-2, Curve448
+    # verify: open point 7. NCS2-3-6-2 accepts DH "as in RFC 3526", and the TLS groups below come
+    # from RFC 7919. Reading one: only the RFC 3526 groups are accepted, so TLS has no accepted DH
+    # group. Reading two: the rule is about the algorithm, the size (NCS2-2-4-2-3, NCS2-3-6-2-1)
+    # and safe primes (NCS2-2-4-2-4), and these groups meet all three. Reading two is followed. The
+    # MODP groups in IKE are the RFC 3526 groups and have no such question.
     - "ffdhe3072"              # NCS2-2-4-2-1, NCS2-2-4-2-3: basic only, at least 3072 bits
     - "ffdhe4096"
     - "ffdhe6144"
@@ -100,7 +125,13 @@ key_exchange_groups:
     - "secp256r1"              # not in NCS2-2-4-3; annex H lists P-256 as removed
     - "secp224r1"              # not in NCS2-2-4-3
     - "ffdhe2048"              # below 3072 bits, NCS2-2-4-2-3
-    - "MLKEM512"               # only for constrained systems, NCS2-2-5-4 footnote 10
+    # verify: open point 5. NCS2-2-5-4 footnote 10 accepts ML-KEM-512 and ML-DSA-44 as an exception
+    # for constrained systems. They are allowed only on constrained systems, which a scan cannot
+    # see. Reading one: a host that answers a scan is an ordinary system, so they are not
+    # accepted. Reading two: the host may be a constrained system, and then they are. Reading one
+    # is followed, here and for ML-DSA-44 and ML_KEM_512 below. SSH is apart: NCS2-4-5-3-1 lists
+    # mlkem512-sha256 by name (open point 1).
+    - "MLKEM512"               # NCS2-2-5-4 footnote 10
     - "rsa_kx"                 # no forward secrecy, and no such suite in NCS2-4-3-3 or NCS2-4-3-4
     - "anon_dh"                # unauthenticated, NCS2-3-6-3-2; no such suite in NCS2-4-3-3
 
@@ -123,10 +154,18 @@ pq_readiness:
     short: "PQ (note)"
     tone: "warning"
     tile: "Post-quantum, open reading"
-    note: "post-quantum in use; the standard can be read two ways on this group"
+    note: "post-quantum in use; the standard can be read two ways on this method"
+  - name: "pq_not_paired"
+    post_quantum: true
+    from: ["NOT_PAIRED"]
+    label: "Post-quantum (not an accepted hybrid)"
+    short: "PQ (finding)"
+    tone: "warning"
+    tile: "Post-quantum, not an accepted hybrid"
+    note: "post-quantum in use, with no accepted classical algorithm beside it"
   - name: "classical_only"
     post_quantum: false
-    from: ["NOT_QUANTUM_SAFE", "REVIEW", "NOT_ACCEPTED"]
+    from: ["NOT_QUANTUM_SAFE", "NOT_PSS", "SEPARATE_MAC", "REVIEW", "NOT_ACCEPTED"]
     label: "Classical only"
     short: "CLASSICAL"
     tone: "critical"
@@ -138,17 +177,20 @@ pq_readiness:
 # ---------------------------------------------------------------------------
 # NCS2-5-1-4, NCS2-5-1-5 and NCS2-5-1-6: RSA, elliptic curves or PQC for intermediate and
 # end-user certificates. Which curve and what size are judged below. This table is shown in the
-# certificate inventory; the engine does not score it yet.
+# certificate inventory; the engine does not score it yet (R6).
+# NCS2-5-1-3-1 and NCS2-5-1-6-1 accept PQC keys "as in section 2-5", and NCS2-2-5-2 there requires a
+# hybrid for all PQC, signatures included. An ML-DSA or SLH-DSA key alone is the same case as
+# ML-KEM alone.
 public_key_algorithms:
-  "ML-DSA-87": "ACCEPTED"                   # NCS2-2-5-6-2
-  "ML-DSA-65": "ACCEPTED"                   # NCS2-2-5-6-1, basic
-  "ML-DSA-44": "NOT_ACCEPTED"               # only for constrained systems, NCS2-2-5-6 footnote 10
+  "ML-DSA-87": "NOT_PAIRED"                 # NCS2-2-5-6-2 alone, NCS2-2-5-2
+  "ML-DSA-65": "NOT_PAIRED"                 # NCS2-2-5-6-1 alone, NCS2-2-5-2
+  "ML-DSA-44": "NOT_ACCEPTED"               # NCS2-2-5-6 footnote 10, open point 5
   "ML-DSA": "REVIEW"                        # ML-DSA with an unidentified parameter set
-  "SLH-DSA": "ACCEPTED"                     # NCS2-2-5-7-1, NCS2-2-5-7-2
+  "SLH-DSA": "NOT_PAIRED"                   # NCS2-2-5-7-1 or NCS2-2-5-7-2 alone, NCS2-2-5-2
   "RSA": "NOT_QUANTUM_SAFE"                 # NCS2-2-4-1, NCS2-5-1-4-1
   "ECDSA": "NOT_QUANTUM_SAFE"               # NCS2-3-8-1, NCS2-5-1-5-1
   "Ed448": "NOT_QUANTUM_SAFE"               # NCS2-2-4-3-2, NCS2-5-1-5-1
-  "DH": "NOT_QUANTUM_SAFE"                  # NCS2-2-4-2
+  "DH": "NOT_ACCEPTED"                      # NCS2-5-1-1 to NCS2-5-1-6: RSA, curves or PQC only
   "Ed25519": "NOT_ACCEPTED"                 # Curve25519 is not in NCS2-2-4-3
   "DSA": "NOT_ACCEPTED"                     # not in NCS2-3-8
   "Unknown": "REVIEW"
@@ -163,8 +205,11 @@ key_sizes:
   "DH":
     minimum_bits: 3072                      # NCS2-2-4-2-3, NCS2-3-6-2-1
 
-# The same five curves at both levels. P-384 stays usable at advanced where no advanced curve
-# is possible, such as in TLS (NCS2-2-4-3-1 footnote 8).
+# verify: open point 6. The same five curves at both levels, BrainpoolP384r1 included. Reading one:
+# NCS2-5-1-5-1 lists it and names no level, and NCS2-1-2 says a rule with no level applies to
+# both. Reading two: NCS2-2-4-3-1 makes it basic only. Reading one is followed. P-384 has a second
+# ground: NCS2-2-4-3-1 footnote 8 allows it at advanced where no advanced curve is possible, such
+# as in TLS. That footnote does not cover BrainpoolP384r1.
 certificates:
   "leaf":                                   # NCS2-5-1-5-1
     allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]
@@ -196,18 +241,20 @@ hashes:
 # ---------------------------------------------------------------------------
 # Matched in order against the lower-cased name, first match wins.
 #
-# verify: open point 3. NCS2-5-1-7 says every certificate carries a CA signature made with PQC.
-# Reading one: it covers public website certificates too, and none can meet it today, because
-# the CA/Browser Forum rules (version 2.3.2, 3 December 2026, section 7.1.3) let public CAs use
-# RSA and ECDSA only. Reading two: it applies where a CA can issue such a certificate, so to
-# internal and national CAs first. Until the NCA says, an RSA or ECDSA signature is
-# NOT_QUANTUM_SAFE: it costs points and raises no breach.
+# NCS2-5-1-7: all certificates carry a CA signature made with PQC. There is no exception for public
+# CAs, so an RSA or ECDSA signature falls short on every certificate. A public CA cannot do better
+# today: the CA/Browser Forum rules (version 2.3.2, 3 December 2026, section 7.1.3) allow RSA and
+# ECDSA only. That is why the effort is "vendor". It is not a second reading. When the rule starts
+# to apply is open point 3.
 #
-# verify: open point 5. NCS2-2-4-1-7 and NCS2-3-8-2 name PSS for RSA signatures. Almost all
-# certificates are signed with PKCS#1 v1.5. Reading one: those CA signatures fall short.
-# Reading two: the padding rule is for signatures the owner makes, and the certificate rules
-# (NCS2-5-1-4) set no padding. The CA chooses the padding, so this is a note. The RSA
-# signature in a TLS 1.3 handshake is always PSS (RFC 9846), and is a separate matter.
+# NCS2-2-4-1-7 and NCS2-3-8-2: an RSA signature uses PSS, and no other RSA signature is listed. CA
+# signatures are not exempt, so PKCS#1 v1.5 is NOT_PSS, below an RSA signature with PSS. The CA
+# chooses the padding, so this is "vendor" too. The server's own signature in the TLS handshake is
+# a separate matter (R8).
+#
+# NCS2-2-5-2: an ML-DSA or SLH-DSA signature alone is not a hybrid, so it is NOT_PAIRED. The ML-DSA
+# patterns end in $ so that they match the algorithm alone. A hybrid such as ML-DSA-87 with ECDSA
+# P-384 (RFC 10073) falls through to REVIEW until the engine names it (R13).
 signature_patterns:
   # Hashes that are not in NCS2-2-3, under any signature algorithm (NCS2-5-1-9).
   - pattern: "md5|md2"
@@ -216,16 +263,16 @@ signature_patterns:
     classification: "NOT_ACCEPTED"
   - pattern: "sha(3-|512-)?224"
     classification: "NOT_ACCEPTED"
-  - pattern: "ml-?dsa-?87"
-    classification: "ACCEPTED"              # NCS2-2-5-6-2
-  - pattern: "ml-?dsa-?65"
-    classification: "ACCEPTED"              # NCS2-2-5-6-1, basic
+  - pattern: "ml-?dsa-?87$"
+    classification: "NOT_PAIRED"            # NCS2-2-5-2; NCS2-2-5-6-2 alone
+  - pattern: "ml-?dsa-?65$"
+    classification: "NOT_PAIRED"            # NCS2-2-5-2; NCS2-2-5-6-1 alone
   - pattern: "ml-?dsa-?44"
-    classification: "NOT_ACCEPTED"          # NCS2-2-5-6 footnote 10
+    classification: "NOT_ACCEPTED"          # NCS2-2-5-6 footnote 10, open point 5
   - pattern: "ml-?dsa"
-    classification: "REVIEW"                # ML-DSA with an unidentified parameter set
+    classification: "REVIEW"                # an unidentified parameter set, or a hybrid
   - pattern: "slh-?dsa"
-    classification: "ACCEPTED"              # NCS2-2-5-7-1, NCS2-2-5-7-2
+    classification: "NOT_PAIRED"            # NCS2-2-5-2; NCS2-2-5-7-1 or NCS2-2-5-7-2 alone
   - pattern: "ecdsa-with-sha(256|384|512|3-256|3-384|3-512)"
     classification: "NOT_QUANTUM_SAFE"      # NCS2-3-8-1
   - pattern: "ecdsa"
@@ -233,7 +280,7 @@ signature_patterns:
   - pattern: "rsassa-?pss|rsapss"
     classification: "NOT_QUANTUM_SAFE"      # NCS2-3-8-2
   - pattern: "sha(256|384|512)-?with-?rsa"
-    classification: "NOT_QUANTUM_SAFE"      # PKCS#1 v1.5, open point 5
+    classification: "NOT_PSS"               # PKCS#1 v1.5: NCS2-2-4-1-7, NCS2-3-8-2
   - pattern: "ed448"
     classification: "NOT_QUANTUM_SAFE"      # NCS2-3-8-1, NCS2-2-4-3-2
   - pattern: "ed25519"
@@ -265,7 +312,7 @@ tls:
 # ---------------------------------------------------------------------------
 # Secure Shell
 # ---------------------------------------------------------------------------
-# verify: open point 2. NCS2-4-5-3 lists mlkem768x25519-sha256, mlkem768nistp256-sha256,
+# verify: open point 1. NCS2-4-5-3 lists mlkem768x25519-sha256, mlkem768nistp256-sha256,
 # mlkem512-sha256 and ML-KEM alone, while NCS2-2-4-3 has no X25519 or P-256, NCS2-2-5-2 asks
 # for a hybrid, and NCS2-2-5-4 footnote 10 keeps ML-KEM-512 for constrained systems. The same
 # section lists classical methods and host keys, while NCS2-4-1-2 asks for quantum-safe.
@@ -321,7 +368,7 @@ ssh:
     "ACCEPTED": []
     "OPEN_READING":
       # ML-DSA-65 and ML-DSA-87 are accepted algorithms (NCS2-2-5-6-1, NCS2-2-5-6-2), but
-      # NCS2-4-5-2 lists no post-quantum host key. Part of open point 2.
+      # NCS2-4-5-2 lists no post-quantum host key. Part of open point 1.
       - "ssh-mldsa-65"
       - "ssh-mldsa-87"
       - "ssh-mldsa87-p384"
@@ -339,7 +386,7 @@ ssh:
       - "rsa-sha2-512"
       - "ssh-rsa"
       - "ssh-dss"
-      - "ssh-mldsa-44"                      # NCS2-2-5-6 footnote 10
+      - "ssh-mldsa-44"                      # NCS2-2-5-6 footnote 10, open point 5
       - "ssh-mldsa44-ed25519"
       - "ssh-mldsa44-ed25519@openssh.com"
 
@@ -388,21 +435,22 @@ ssh:
       - "twofish256-ctr"
       - "none"
 
-  # verify: open point 6. NCS2-4-5-4 is titled "encryption and MAC" and lists only ciphers that
-  # protect integrity themselves. Reading one: a server may offer no separate MAC. Reading two:
-  # a separate MAC is never used with those ciphers, so listing HMAC-SHA2 (accepted in
-  # NCS2-3-3-1) changes nothing. SSH servers list MACs whatever the cipher, so HMAC-SHA2 is
-  # REVIEW. MACs built on a hash that NCS2-2-3 does not accept, and UMAC, which is not in
-  # NCS2-3-3, are NOT_ACCEPTED under either reading.
+  # NCS2-4-5 accepts SSH-2 with the encryption and authentication algorithms it lists, and NCS2-4-5-4
+  # ("encryption and MAC") lists only ciphers that protect integrity themselves. So no separate
+  # MAC is on the list, HMAC-SHA2 included, although NCS2-3-3-1 accepts it in general. Offering one
+  # falls short of NCS2-4-5-4. It weighs little, because a separate MAC is never used beside those
+  # ciphers, so it is SEPARATE_MAC and does not move the band (R5). MACs built on a hash that
+  # NCS2-2-3 does not accept, and UMAC, which is not in NCS2-3-3, are NOT_ACCEPTED.
   macs:
     "ACCEPTED":
       - "AEAD_AES_128_GCM"                  # NCS2-4-5-4-1
       - "AEAD_AES_256_GCM"                  # NCS2-4-5-4-2
-    "REVIEW":
+    "SEPARATE_MAC":                         # not in NCS2-4-5-4
       - "hmac-sha2-256"
       - "hmac-sha2-256-etm@openssh.com"
       - "hmac-sha2-512"
       - "hmac-sha2-512-etm@openssh.com"
+    "REVIEW": []
     "NOT_ACCEPTED":
       - "hmac-sha1"
       - "hmac-sha1-96"
@@ -447,7 +495,7 @@ ipsec:
       - "ENCR_CHACHA20_POLY1305"            # NCS2-4-2-4, written there AEAD_CHACHA20_POLY1305
       - "ENCR_AES_CTR"                      # NCS2-4-2-3, with a MAC
       - "ENCR_CAMELLIA_CTR"                 # NCS2-4-2-3, with a MAC
-    # verify: open point 7. NCS2-4-2-4 lists the _12 transforms, whose tag is 96 bits, while
+    # verify: open point 2. NCS2-4-2-4 lists the _12 transforms, whose tag is 96 bits, while
     # NCS2-3-2-1-3 and NCS2-3-2-2-2 ask for a tag of at least 128 bits. Reading one: the _12
     # transforms fall short. Reading two: the IPsec list is the specific rule and accepts them.
     "OPEN_READING":
@@ -466,12 +514,14 @@ ipsec:
       - "ENCR_BLOWFISH"
       - "ENCR_NULL"
 
-  # The IKEv2 key derivation (NCS2-3-5-3) with HMAC (NCS2-3-3-1) and an accepted hash.
+  # The IKEv2 key derivation (NCS2-3-5-3) with HMAC (NCS2-3-3-1) and an accepted hash, or with CMAC
+  # (NCS2-3-3-2). The engine does not name the CMAC transforms yet (R12).
   prf:
     "ACCEPTED":
       - "PRF_HMAC_SHA2_256"                 # NCS2-2-3-1-1
       - "PRF_HMAC_SHA2_384"                 # NCS2-2-3-1-1
       - "PRF_HMAC_SHA2_512"                 # NCS2-2-3-1-2
+      - "PRF_AES128_CMAC"                   # NCS2-3-3-2, with an AES-128 key (NCS2-3-3-2-1)
     "REVIEW": []
     "NOT_ACCEPTED":
       - "PRF_HMAC_SHA1"                     # not in NCS2-2-3
@@ -503,17 +553,24 @@ ipsec:
       - "AUTH_HMAC_SHA1_96"
       - "AUTH_HMAC_MD5_96"
       - "AUTH_AES_XCBC_96"
+      - "AUTH_AES_CMAC_96"                  # a 96-bit tag also breaks NCS2-3-3-2-4
 
-  # There is no list of groups for IPsec, so sections 2-4 and 2-5 decide (NCS2-4-1-1).
+  # There is no list of groups for IPsec, so sections 2-4 and 2-5 decide (NCS2-4-1-1). In IKEv2 a
+  # hybrid is a classical group with ML-KEM as an additional key exchange (RFC 9370). ML-KEM as the
+  # only key exchange is not one, as in TLS. The engine does not name the Brainpool groups yet
+  # (R12).
   dh_groups:
     "ACCEPTED": []
-    "OPEN_READING":                         # ML-KEM alone, the same question as open point 1
-      - "ML_KEM_768"                        # NCS2-2-5-4-1
-      - "ML_KEM_1024"                       # NCS2-2-5-4-2
+    "OPEN_READING": []
+    "NOT_PAIRED":                           # NCS2-2-5-2
+      - "ML_KEM_768"                        # NCS2-2-5-4-1 alone
+      - "ML_KEM_1024"                       # NCS2-2-5-4-2 alone
     "NOT_QUANTUM_SAFE":
       - "ECP_384"                           # NCS2-2-4-3-1
       - "ECP_521"                           # NCS2-2-4-3-2
       - "CURVE448"                          # NCS2-2-4-3-2
+      - "brainpoolP384r1"                   # NCS2-2-4-3-1, IKE group 29
+      - "brainpoolP512r1"                   # NCS2-2-4-3-2, IKE group 30
       - "MODP_3072"                         # NCS2-2-4-2-3
       - "MODP_4096"
       - "MODP_6144"
@@ -526,7 +583,7 @@ ipsec:
       - "MODP_1024"
       - "MODP_1536"
       - "MODP_2048"
-      - "ML_KEM_512"                        # NCS2-2-5-4 footnote 10
+      - "ML_KEM_512"                        # NCS2-2-5-4 footnote 10, open point 5
 
 # ---------------------------------------------------------------------------
 # The advanced level
@@ -537,6 +594,12 @@ ipsec:
 # length in IKE, and the key type of the certificate.
 levels:
   "advanced":
+    # verify: open point 4. NCS2-2-3-1-2 footnote 4 allows SHA-384 and SHA3-384 where one of the
+    # advanced functions cannot be applied, "for example TLS". Reading one: a certificate can be
+    # signed with SHA-512, so SHA-384 falls short in certificates. Reading two: these certificates
+    # are used in TLS, which the footnote names, so SHA-384 is accepted in them. Reading two is
+    # followed, here and in the signature patterns below. In IKE, SHA-512 is always possible, so
+    # there SHA-384 is not accepted.
     hashes:
       "ACCEPTED":
         - "sha512"                          # NCS2-2-3-1-2
@@ -564,14 +627,14 @@ levels:
         classification: "NOT_ACCEPTED"      # NCS2-5-1-9
       - pattern: "sha(3-|512-)?224"
         classification: "NOT_ACCEPTED"      # NCS2-5-1-9
-      - pattern: "ml-?dsa-?87"
-        classification: "ACCEPTED"          # NCS2-2-5-6-2
+      - pattern: "ml-?dsa-?87$"
+        classification: "NOT_PAIRED"        # NCS2-2-5-2; NCS2-2-5-6-2 alone
       - pattern: "ml-?dsa-?(65|44)"
         classification: "NOT_ACCEPTED"      # ML-DSA-65 is basic only, NCS2-2-5-6-1
       - pattern: "ml-?dsa"
         classification: "REVIEW"
       - pattern: "slh-?dsa-(sha2|shake)-256"
-        classification: "ACCEPTED"          # NCS2-2-5-7-2
+        classification: "NOT_PAIRED"        # NCS2-2-5-2; NCS2-2-5-7-2 alone
       - pattern: "slh-?dsa-(sha2|shake)-(128|192)"
         classification: "NOT_ACCEPTED"      # basic only, NCS2-2-5-7-1
       - pattern: "slh-?dsa"
@@ -579,13 +642,13 @@ levels:
       - pattern: "(ecdsa-with-sha(3-)?256)|(sha256-?with-?rsa)"
         classification: "NOT_ACCEPTED"      # SHA-256 is basic only, NCS2-2-3-1-1
       - pattern: "ecdsa-with-sha(384|512|3-384|3-512)"
-        classification: "NOT_QUANTUM_SAFE"  # NCS2-3-8-1
+        classification: "NOT_QUANTUM_SAFE"  # NCS2-3-8-1; SHA-384 is open point 4
       - pattern: "ecdsa"
         classification: "REVIEW"
       - pattern: "rsassa-?pss|rsapss"
         classification: "NOT_QUANTUM_SAFE"  # NCS2-4-3-4 footnote 25
       - pattern: "sha(384|512)-?with-?rsa"
-        classification: "NOT_QUANTUM_SAFE"  # NCS2-4-3-4 footnote 25
+        classification: "NOT_PSS"           # NCS2-2-4-1-7, NCS2-3-8-2
       - pattern: "ed448"
         classification: "NOT_QUANTUM_SAFE"  # NCS2-2-4-3-2
       - pattern: "ed25519"
@@ -602,7 +665,7 @@ levels:
     ssh:
       host_keys:
         "ACCEPTED": []
-        "OPEN_READING":                     # open point 2
+        "OPEN_READING":                     # open point 1
           - "ssh-mldsa-87"
           - "ssh-mldsa87-p384"
         "NOT_QUANTUM_SAFE":                 # NCS2-4-5-2-2
@@ -666,6 +729,30 @@ levels:
           - "twofish192-ctr"
           - "twofish256-ctr"
           - "none"
+      macs:
+        "ACCEPTED":
+          - "AEAD_AES_256_GCM"              # NCS2-4-5-4-2
+        "SEPARATE_MAC":                     # not in NCS2-4-5-4; unused, so not split by hash
+          - "hmac-sha2-256"
+          - "hmac-sha2-256-etm@openssh.com"
+          - "hmac-sha2-512"
+          - "hmac-sha2-512-etm@openssh.com"
+        "REVIEW": []
+        "NOT_ACCEPTED":
+          - "AEAD_AES_128_GCM"              # basic only, NCS2-4-5-4-1
+          - "hmac-sha1"
+          - "hmac-sha1-96"
+          - "hmac-sha1-etm@openssh.com"
+          - "hmac-sha1-96-etm@openssh.com"
+          - "hmac-md5"
+          - "hmac-md5-96"
+          - "hmac-md5-etm@openssh.com"
+          - "hmac-md5-96-etm@openssh.com"
+          - "umac-64@openssh.com"
+          - "umac-64-etm@openssh.com"
+          - "umac-128@openssh.com"
+          - "umac-128-etm@openssh.com"
+          - "none"
 
     ipsec:
       prf:
@@ -677,6 +764,7 @@ levels:
           - "PRF_HMAC_SHA1"
           - "PRF_HMAC_MD5"
           - "PRF_AES128_XCBC"
+          - "PRF_AES128_CMAC"               # the key is 128 bits, NCS2-3-3-2-1
       integrity:
         "ACCEPTED":                         # NCS2-4-2-2
           - "AUTH_HMAC_SHA2_512_256"
@@ -695,10 +783,11 @@ levels:
           - "AUTH_HMAC_SHA1_96"
           - "AUTH_HMAC_MD5_96"
           - "AUTH_AES_XCBC_96"
+          - "AUTH_AES_CMAC_96"
 
     controls:
       "symmetric_not_accepted": "NCS2-4-3-4, NCS2-4-3-6"
-      "signature_not_approved": "NCS2-5-1-9, NCS2-2-3-1-2"
+      "signature_not_approved": "NCS2-5-1-9, NCS2-2-3-1-2, NCS2-3-8, NCS2-3-8-1-1, NCS2-2-4-3, NCS2-2-5-6"
 
 # ---------------------------------------------------------------------------
 # Checks
@@ -731,7 +820,8 @@ controls:
   "symmetric_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
   "no_encryption": "NCS2-4-1-1"
   "no_forward_secrecy": "NCS2-3-6-3-2, NCS2-4-3-3"
-  "static_rsa_key_transport_accepted": "NCS2-3-6-3-2, NCS2-4-3-2-2"
+  # No TLS_RSA suite is listed, and these suites do not use OAEP.
+  "static_rsa_key_transport_accepted": "NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7"
   "unapproved_cipher_accepted": "NCS2-4-3-2-2"
   "no_tls_offered": "NCS2-4-3-1"
   "weak_dh_parameters": "NCS2-2-4-2-3"
@@ -739,7 +829,9 @@ controls:
   "broken_stream_cipher": "NCS2-4-3-2-2"
   "obsolete_cipher": "NCS2-4-3-2-2"
   "key_exchange_not_approved": "NCS2-4-1-1, NCS2-2-4"
-  "signature_not_approved": "NCS2-5-1-9, NCS2-2-3"
+  # The hash (NCS2-5-1-9, NCS2-2-3), the algorithm (NCS2-3-8), its curve (NCS2-3-8-1-1, NCS2-2-4-3) or
+  # ML-DSA-44 (NCS2-2-5-6 footnote 10).
+  "signature_not_approved": "NCS2-5-1-9, NCS2-2-3, NCS2-3-8, NCS2-3-8-1-1, NCS2-2-4-3, NCS2-2-5-6"
   "unapproved_algorithm_offered": "NCS2-4-5"
   "key_size_below_minimum": "NCS2-5-1-4-1"
   "classification_curve_violation": "NCS2-5-1-5-1"
@@ -747,6 +839,12 @@ controls:
   "ike_version_not_approved": "NCS2-3-5-3"
   "ipsec_no_integrity_without_aead": "NCS2-4-2-3"
   "hsts_absent": "NCS2-4-3-2-3"
+  # Findings by class. The engine raises them once request R5 is done.
+  "key_exchange_not_paired": "NCS2-2-5-2, NCS2-2-4-3"
+  "ca_signature_not_post_quantum": "NCS2-5-1-7"
+  "ca_signature_not_pss": "NCS2-2-4-1-7, NCS2-3-8-2"
+  "ca_signature_not_paired": "NCS2-2-5-2, NCS2-5-1-3-1, NCS2-5-1-6-1, NCS2-5-1-7"
+  "ssh_separate_mac_offered": "NCS2-4-5-4"
   # Names the engine uses for what it measured, not findings.
   "ipsec_dh_group": "NCS2-2-4, NCS2-2-5"
   "ipsec_encryption": "NCS2-4-2"
@@ -761,26 +859,32 @@ controls:
 #
 # Browser support, read from the browsers' own source code on 2026-12-15: Chrome offers
 # X25519MLKEM768, X25519, P-256 and P-384 by default. Firefox offers the same and P-521, and
-# has ML-KEM-1024 alone behind a setting that is off. Neither offers SecP384r1MLKEM1024. So
-# removing X25519MLKEM768 from a public website leaves its browser visitors with no
-# post-quantum protection. Safari was not checked at its source.
+# has ML-KEM-1024 alone behind a setting that is off. Neither offers SecP384r1MLKEM1024. Safari
+# was not checked at its source. No advice here says to offer X25519MLKEM768, because NCS2-2-5-2
+# rules it out. The advice is to add SecP384r1MLKEM1024 alongside it.
 remediation:
   readiness:
     "classical_only":
       priority: 1
       effort: "config"
-      action: "Enable a post-quantum key exchange. On TLS 1.3, offer SecP384r1MLKEM1024 first, then X25519MLKEM768 for browsers, then P-384. On SSH, add mlkem1024nistp384-sha384 where the server has it, and mlkem768x25519-sha256 where it does not."
+      action: "Enable a post-quantum key exchange. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384. On SSH, add mlkem1024nistp384-sha384 where the server has it, and mlkem768x25519-sha256 where it does not. On IKEv2, keep a classical group such as P-384 and add ML-KEM as an additional key exchange."
       why: "NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists."
     "pq_open_reading":
       priority: 3
       effort: "vendor"
-      action: "Keep this post-quantum key exchange on. Do not remove X25519MLKEM768: it is the only post-quantum group Chrome and Firefox offer by default. Add SecP384r1MLKEM1024 ahead of it for clients you control."
-      why: "NCS2-2-5-2 pairs ML-KEM with an accepted classical algorithm, and X25519 and P-256 are not in NCS2-2-4-3. The standard can be read either way, so this is a note and not a breach."
+      action: "Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it."
+      why: "NCS2-4-5-3 lists this method by name, while NCS2-2-4-3 and NCS2-2-5-2 leave a part of it out. The standard can be read either way, so this is a note and not a breach."
+    # Also the advice for the finding key_exchange_not_paired (R5).
+    "pq_not_paired":
+      priority: 3
+      effort: "vendor"
+      action: "Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first. On IKEv2, use a classical group such as P-384 and add ML-KEM as an additional key exchange."
+      why: "NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers."
     "hybrid_accepted":
       priority: 5
       effort: "vendor"
-      action: "Key exchange meets the items this tool can observe. Certificates are the remaining work: ask your CA when it will sign with ML-DSA."
-      why: "NCS2-5-1-7 asks for a post-quantum CA signature. Public CAs may only use RSA and ECDSA today; an internal CA can move sooner."
+      action: "The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384."
+      why: "NCS2-5-1-7 asks for a post-quantum CA signature on every certificate, and NCS2-2-5-2 asks for a hybrid. Public CAs may only use RSA and ECDSA today; an internal CA can move sooner."
   findings:
     "tls_version_not_approved":
       priority: 1
@@ -821,7 +925,7 @@ remediation:
       priority: 1
       effort: "config"
       action: "Remove the TLS_RSA_ cipher suites."
-      why: "They give no forward secrecy, and NCS2-4-3-3 and NCS2-4-3-4 do not list them."
+      why: "NCS2-4-3-3 and NCS2-4-3-4 do not list them, and they do not use the OAEP padding that NCS2-2-4-1-7 asks for. They also give no forward secrecy."
     "weak_dh_parameters":
       priority: 1
       effort: "config"
@@ -830,7 +934,7 @@ remediation:
     "key_exchange_not_approved":
       priority: 1
       effort: "config"
-      action: "Replace this key exchange. Use P-384 for classical clients and a post-quantum hybrid for the rest. P-256, X25519 and DH below 3072 bits are not accepted on their own."
+      action: "Replace this key exchange. Use SecP384r1MLKEM1024, and P-384 for clients that are still classical. P-256 and X25519 are not accepted, alone or inside a hybrid, and DH needs at least 3072 bits."
       why: "NCS2-4-1-1 limits protocols to the algorithms in sections 2 and 3, and NCS2-2-4-3 lists P-384, P-521, Curve448 and two Brainpool curves. Chrome and Firefox both offer P-384."
     "unapproved_algorithm_offered":
       priority: 1
@@ -840,8 +944,8 @@ remediation:
     "signature_not_approved":
       priority: 1
       effort: "certificate"
-      action: "Reissue the certificate chain with an accepted signature hash: SHA-256 or stronger at basic, SHA-384 or SHA-512 at advanced."
-      why: "NCS2-5-1-9 limits certificates to the hash functions of section 2. Ed25519 and DSA signatures are not accepted either."
+      action: "Reissue the certificate chain with an accepted signature: RSA-PSS, or ECDSA on P-384, with SHA-256 or stronger at basic and SHA-384 or SHA-512 at advanced."
+      why: "NCS2-5-1-9 limits certificates to the hash functions of section 2. NCS2-3-8 does not list DSA, NCS2-2-4-3 does not list Curve25519, and NCS2-2-5-6 allows ML-DSA-44 only on constrained systems, which a scan cannot see."
     "key_size_below_minimum":
       priority: 1
       effort: "certificate"
@@ -855,7 +959,7 @@ remediation:
     "capability_exceeds_default_negotiation":
       priority: 1
       effort: "config"
-      action: "This server already accepts a better group than the one it uses. Put the better group first in the server group order."
+      action: "This server already accepts a better group than the one it uses. Put that group first in the server group order, and SecP384r1MLKEM1024 ahead of it where the server has it."
       why: "Support does not help until the server chooses it for ordinary clients."
     "hsts_absent":
       priority: 2
@@ -907,12 +1011,29 @@ remediation:
       effort: "config"
       action: "Send the full certificate chain, and confirm the clients trust the issuing CA."
       why: "Clients that cannot find the missing certificate fail validation."
-    # Keyed by classification, as the contract allows (docs/profile-spec.md, section 4.8).
-    "NOT_QUANTUM_SAFE":
+    # Findings by class, shown once request R5 is done.
+    "ca_signature_not_post_quantum":
       priority: 4
       effort: "vendor"
-      action: "Ask your CA when it will issue with ML-DSA, and when it can sign RSA certificates with PSS. An internal CA can plan both now."
-      why: "NCS2-5-1-7 asks for a post-quantum CA signature and NCS2-2-4-1-7 names PSS for RSA. The CA decides both, so this is a note."
+      action: "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now."
+      why: "NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today."
+    "ca_signature_not_pss":
+      priority: 4
+      effort: "vendor"
+      action: "Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now."
+      why: "NCS2-2-4-1-7 requires PSS for RSA signatures, and NCS2-3-8-2 lists no other RSA signature. The CA chooses the padding."
+    "ca_signature_not_paired":
+      priority: 4
+      effort: "vendor"
+      action: "Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384."
+      why: "NCS2-5-1 accepts PQC in certificates as section 2-5 sets it, and NCS2-2-5-2 asks for a hybrid. ML-DSA or SLH-DSA alone is not one."
+    # MACs -* was tried on OpenSSH 10.5p1: the server then sends an empty MAC list, and a client
+    # with AES-GCM connects.
+    "ssh_separate_mac_offered":
+      priority: 4
+      effort: "config"
+      action: "Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config."
+      why: "NCS2-4-5-4 lists only ciphers that protect integrity themselves. A separate MAC is never used beside them, so this weighs little."
 
 # ---------------------------------------------------------------------------
 # Report wording
@@ -923,29 +1044,51 @@ text:
     which cites the NCS-2:2026 section
     behind every entry.
   method_wording: |-
-    An algorithm the standard does not list is a breach. Where the standard can be read two ways, the
-    result is a note with a small weight or none, and never a breach.
+    What the standard does not accept is a breach. Where the standard can be read two ways, the
+    notes below say which reading is used.
   method_notes:
     - title: "What a good result means."
       body: |-
         The host meets the NCS-2:2026 items this tool can observe. Many items, such as key
         storage and random number generation, cannot be seen from the network.
-    - title: "X25519MLKEM768 and SecP256r1MLKEM768 are an open reading."
+    - title: "X25519MLKEM768 and SecP256r1MLKEM768 do not meet section 2-5-2."
       body: |-
-        The standard accepts ML-KEM-768 and asks for a hybrid with an accepted classical
-        algorithm, and it does not list X25519 or P-256. It does list both pairs for SSH. They are
-        reported as post-quantum in use, with this note. The same holds for ML-KEM on its own.
+        The standard asks for ML-KEM in a hybrid with an accepted classical algorithm, and it does
+        not accept X25519 or P-256. ML-KEM on its own is not a hybrid. Hosts that use one of these
+        are in band 4, because the traffic is protected against a quantum computer, and the advice
+        is to add SecP384r1MLKEM1024 alongside.
+    - title: "Almost every certificate falls short of section 5-1-7."
+      body: |-
+        The standard asks for a post-quantum CA signature on all certificates, in a hybrid (2-5-2).
+        Public CAs may only sign with RSA and ECDSA today, so the fix waits on the CA. The same
+        holds for RSA signatures with PKCS#1 v1.5 padding, where section 2-4-1-7 asks for PSS.
+        Neither changes the band.
+    - title: "SSH servers that list a separate MAC fall short of section 4-5-4."
+      body: |-
+        That section lists only ciphers that protect integrity themselves. A separate MAC is not
+        used beside them, so HMAC-SHA2 does not change the band.
+    - title: "These three are not in the list of findings yet."
+      body: |-
+        The engine cannot raise them beside each host for now. A key exchange that does not meet
+        2-5-2 shows in the status and in the advice. Certificate signatures and separate MACs show
+        only by their class. No finding there does not mean that the host meets these sections.
     - title: "The SSH lists and the general rules do not fully agree."
       body: |-
-        Section 4-5 lists methods that sections 2-4 and 2-5 leave out, and lists no separate MAC.
-        Listed methods and HMAC-SHA2 are not reported as breaches.
-    - title: "Certificate signatures are noted, not failed."
-      body: |-
-        Section 5-1-7 asks for a post-quantum CA signature and section 2-4-1-7 names PSS for RSA.
-        Public CAs may only sign with RSA and ECDSA today, and the CA chooses the padding.
+        Section 4-5 lists key exchange methods that sections 2-4 and 2-5 leave out. The methods it
+        lists are a note and not a breach.
     - title: "IPsec transforms with a 96-bit tag are an open reading."
       body: |-
-        Section 4-2-4 lists them, and section 3-2 asks for a tag of at least 128 bits.
+        Section 4-2-4 lists them, and section 3-2 asks for a tag of at least 128 bits. They are a
+        note and not a breach.
+    - title: "ML-KEM-512 and ML-DSA-44 are reported as not accepted."
+      body: |-
+        They are allowed only on constrained systems, which a scan cannot see. If the host is one,
+        this result does not apply to it.
+    - title: "Three smaller readings are in the host's favour."
+      body: |-
+        SHA-384 in certificates and BrainpoolP384r1 certificate keys are accepted at the advanced
+        level, and the TLS finite-field groups of RFC 7919 are accepted at the basic level. The
+        standard can also be read more strictly on each.
     - title: "No deadline is shown."
       body: |-
         The standard sets no transition date, so none is scored.
@@ -963,6 +1106,11 @@ text:
     "unapproved_algorithm_offered": "algorithm not accepted"
     "unapproved_cipher_accepted": "weak suite accepted"
     "static_rsa_key_transport_accepted": "static RSA accepted"
+    "key_exchange_not_paired": "not an accepted hybrid"
+    "ca_signature_not_post_quantum": "CA signature not PQ"
+    "ca_signature_not_pss": "CA signature not PSS"
+    "ca_signature_not_paired": "CA signature not a hybrid"
+    "ssh_separate_mac_offered": "separate MAC offered"
     "key_size_below_minimum": "RSA < 3072"
     "classification_curve_violation": "curve not accepted"
     "incomplete_chain_or_unknown_issuer": "unknown issuer"
