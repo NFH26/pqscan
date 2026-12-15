@@ -13,7 +13,7 @@
 #      NCS2-4-1-2 asks for quantum-safe protocols.
 # The loader wants a weight for every class in every table. NOT_PSS is used for certificate
 # signatures only and SEPARATE_MAC for SSH MACs only; their other weights are never charged. The
-# low weight of a separate MAC is in request R20.
+# separate MAC has a low weight of its own under confidentiality.class_findings (R20).
 
 confidentiality:
   cap: 100
@@ -50,6 +50,10 @@ confidentiality:
     "SEPARATE_MAC": 0
     "REVIEW": 0
     "NOT_ACCEPTED": 40
+  # Findings by class (R20). Only the separate SSH MAC has points of its own, once per host;
+  # the other class findings are charged through their class.
+  class_findings:
+    "ssh_separate_mac_offered": 5           # NCS2-4-5-4
   unapproved_algorithm_offered: 15          # NCS2-4-5, per algorithm
   unapproved_algorithm_cap: 45
   criticality_multiplier:

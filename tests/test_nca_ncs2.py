@@ -24,10 +24,11 @@ ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "pqc_scan" / "rules"
 TLS13 = {"tls_version": "TLSv1.3", "cipher_suite": "TLS_AES_256_GCM_SHA384"}
 TLS12 = {"tls_version": "TLSv1.2", "cipher_suite": "ECDHE-RSA-AES256-GCM-SHA384"}
-# Findings by class, asked for in docs/requests/nca.md R20. The profile has the classes, the sections
-# and the advice; the engine cannot raise them yet.
+# Findings by class (R20, docs/requests/nca.md), with the section each one must cite.
 BY_CLASS = {
     "key_exchange_not_paired": "NCS2-2-5-2",
+    "key_exchange_below_level": "NCS2-2-5-4-2",
+    "certificate_key_not_paired": "NCS2-2-5-2",
     "ca_signature_not_post_quantum": "NCS2-5-1-7",
     "ca_signature_not_pss": "NCS2-2-4-1-7",
     "ca_signature_not_paired": "NCS2-2-5-2",
@@ -64,6 +65,12 @@ def _tls(engine: RuleEngine, group: str, level: str = "basic", accepts: str | No
         observed |= {"groups_supported": [accepts, group], "best_supported_group": accepts}
     status = "supported" if rule_files.is_post_quantum(group) else "not_supported"
     return _judge(engine, level, negotiated_group=group, pq_status=status, **observed)
+
+
+def _keys_besides_the_ca_signature(finding: HostFinding) -> set[str]:
+    """Every certificate signed with RSA or ECDSA raises ca_signature_not_post_quantum (5-1-7).
+    Tests about something else leave it out."""
+    return _keys(finding) - {"ca_signature_not_post_quantum"}
 
 
 def _keys(finding: HostFinding) -> set[str]:
@@ -177,14 +184,6 @@ def test_post_quantum_that_falls_short_stays_in_band_4(engine, group, level, fin
     assert "key_exchange_not_approved" not in _keys(finding)
 
 
-# Core's answers to R5 and R20: a key exchange finding comes from `class_findings` (R20), not
-# from `finding:` on a readiness state.
-WAITS_FOR_CLASS_FINDINGS = pytest.mark.xfail(
-    reason="key exchange findings come from class_findings: docs/requests/nca.md R20", strict=True,
-)
-
-
-@WAITS_FOR_CLASS_FINDINGS
 @pytest.mark.parametrize("group, level, finding_key", TLS_KEY_EXCHANGE_FINDINGS)
 def test_post_quantum_that_falls_short_is_a_finding(engine, group, level, finding_key):
     assert finding_key in _keys(_tls(engine, group, level))
@@ -251,7 +250,6 @@ def test_ike_groups_by_level(engine, monkeypatch, group, level, state, band, fin
     assert (finding.pq_readiness, finding.readiness_band) == (state, band)
 
 
-@WAITS_FOR_CLASS_FINDINGS
 @pytest.mark.parametrize("group, level, finding_key", [
     ("ML_KEM_768", "basic", "key_exchange_not_paired"),
     ("ML_KEM_768", "advanced", "key_exchange_below_level"),
@@ -272,7 +270,6 @@ def test_ssh_key_exchange_by_level(engine, monkeypatch, methods, level, state, b
     assert (finding.pq_readiness, finding.readiness_band) == (state, band)
 
 
-@WAITS_FOR_CLASS_FINDINGS
 def test_ml_kem_768_in_ssh_at_advanced_is_a_finding(engine, monkeypatch):
     finding = _probed(monkeypatch, engine, "ssh", _ssh_offering("mlkem768x25519-sha256", "ecdh-sha2-nistp521"), "advanced")
     assert "key_exchange_below_level" in _keys(finding)
@@ -289,7 +286,7 @@ def test_a_certificate_problem_does_not_make_post_quantum_dated(engine):
         "pub_key_algo": "ECDSA", "pub_key_size": 256, "pub_key_curve": "secp256r1",
         "sig_algo": "ecdsa-with-SHA384", "sig_hash": "sha384",
     })
-    assert _keys(finding) == {"classification_curve_violation"}
+    assert _keys(finding) == {"classification_curve_violation", "key_exchange_not_paired", "ca_signature_not_post_quantum"}
     assert finding.readiness_band == 4
 
 
@@ -374,19 +371,17 @@ def test_every_finding_by_class_has_its_section_and_its_advice(engine, key, sect
     rules = engine.rules
     assert section in rules["controls"][key].split(", ")
     assert key in rules["text"]["short_findings"]
-    if key == "key_exchange_not_paired":
-        advice = rules["remediation"]["readiness"]["pq_not_paired"]
-    else:
-        advice = rules["remediation"]["findings"][key]
-    assert advice["effort"] == ("config" if key == "ssh_separate_mac_offered" else "vendor")
+    advice = rules["remediation"]["findings"][key]
+    assert advice["effort"] == ("config" if key in ("ssh_separate_mac_offered", "key_exchange_below_level") else "vendor")
 
 
-# Key exchange works through a readiness state since Core's R5. Certificate signatures and SSH
-# MACs are not key exchange, so they still wait.
-WAITS_FOR_R20 = pytest.mark.xfail(reason="the engine has no finding by class yet: docs/requests/nca.md R20", strict=True)
+@pytest.mark.parametrize("key, state", [("key_exchange_not_paired", "pq_not_paired"), ("key_exchange_below_level", "pq_below_level")])
+def test_a_key_exchange_finding_carries_the_advice_of_its_state(engine, key, state):
+    """Advice with the same text as the readiness state is shown once (R20)."""
+    remediation = engine.rules["remediation"]
+    assert remediation["findings"][key]["action"] == remediation["readiness"][state]["action"]
 
 
-@WAITS_FOR_R20
 @pytest.mark.parametrize("sig_algo, sig_hash, expected", [
     ("ecdsa-with-SHA384", "sha384", {"ca_signature_not_post_quantum"}),
     ("RSASSA-PSS", "sha384", {"ca_signature_not_post_quantum"}),
@@ -401,7 +396,6 @@ def test_a_ca_signature_that_falls_short_is_a_finding(engine, sig_algo, sig_hash
     assert finding.readiness_band == 5
 
 
-@WAITS_FOR_R20
 def test_a_separate_ssh_mac_is_a_finding(engine):
     finding = _ssh(
         engine, "basic", ["ecdh-sha2-nistp384"], ["ecdsa-sha2-nistp384"], ["aes128-gcm@openssh.com"], ["hmac-sha2-256"],
@@ -519,7 +513,7 @@ def test_a_hybrid_signature_is_not_taken_for_ml_dsa_alone(engine, name, advanced
     ("ECDSA", 512, "brainpoolP512r1", set()),
     ("ECDSA", 256, "brainpoolP256r1", {"classification_curve_violation"}),
     ("Ed448", 448, "ed448", set()),
-    ("Ed25519", 256, "ed25519", {"classification_curve_violation"}),
+    ("Ed25519", 256, "ed25519", {"classification_curve_violation", "certificate_key_not_accepted"}),
 ])
 def test_the_key_of_the_server_certificate(engine, algorithm, bits, curve, expected):
     """5-1-4-1 and 5-1-5-1, the same at both levels."""
@@ -528,7 +522,7 @@ def test_the_key_of_the_server_certificate(engine, algorithm, bits, curve, expec
             "pub_key_algo": algorithm, "pub_key_size": bits, "pub_key_curve": curve,
             "sig_algo": "ecdsa-with-SHA384", "sig_hash": "sha384",
         })
-        assert _keys(finding) == expected
+        assert _keys_besides_the_ca_signature(finding) == expected
 
 
 def test_a_leaf_alone_leaves_the_other_roles_not_observed(engine):
@@ -561,6 +555,42 @@ def test_the_lifetime_of_a_server_certificate(engine, days, level, too_long):
 def test_the_type_of_a_certificate_key(engine, algorithm, expected):
     """5-1-1 to 5-1-6 name RSA, curves and PQC, and 2-5-2 asks for PQC in a hybrid."""
     assert engine.rules["public_key_algorithms"][algorithm] == expected
+
+
+@pytest.mark.parametrize("algorithm, bits, basic, advanced", [
+    ("ML-DSA-87", 0, {"certificate_key_not_paired"}, {"certificate_key_not_paired"}),
+    ("ML-DSA-65", 0, {"certificate_key_not_paired"}, {"certificate_key_not_accepted"}),   # open point 8
+    ("ML-DSA-44", 0, {"certificate_key_not_accepted"}, {"certificate_key_not_accepted"}),  # open point 5
+    ("DSA", 3072, {"certificate_key_not_accepted"}, {"certificate_key_not_accepted"}),
+    ("RSA", 3072, set(), set()),                                                         # 4-3-4 footnote 25
+])
+def test_the_leaf_key_is_judged_by_type_and_level(engine, algorithm, bits, basic, advanced):
+    """R6: certificate.key_type, with ML-DSA alone NOT_PAIRED through class_findings."""
+    for level, expected in (("basic", basic), ("advanced", advanced)):
+        finding = _tls(engine, "SecP384r1MLKEM1024", level, certificate={
+            "pub_key_algo": algorithm, "pub_key_size": bits, "sig_algo": "ecdsa-with-SHA384", "sig_hash": "sha384",
+        })
+        assert _keys_besides_the_ca_signature(finding) == expected, level
+
+
+@pytest.mark.parametrize("exponent, too_small", [(3, True), (65537, False)])
+def test_the_rsa_exponent(engine, exponent, too_small):
+    """2-4-1-6: an odd exponent larger than 2^16."""
+    finding = _chain(engine, "basic", {"pub_key_size": 3072, "pub_key_exponent": exponent})
+    assert ("key_exponent_below_minimum" in _keys(finding)) == too_small
+
+
+@pytest.mark.parametrize("root_key, level, finding_key", [
+    ("ML-DSA-65", "basic", "root_key_type_not_accepted"),
+    ("ML-DSA-87", "basic", None),
+])
+def test_a_root_takes_post_quantum_at_the_advanced_level_only(engine, root_key, level, finding_key):
+    """5-1-3-1: a root uses advanced PQC, also for a basic target."""
+    finding = _chain(
+        engine, level, {}, {"pub_key_algo": root_key, "pub_key_size": 0, "is_self_signed": True,
+                            "sig_algo": "ML-DSA-87", "sig_hash": None},
+    )
+    assert ("root_key_type_not_accepted" in _keys(finding)) == (finding_key is not None)
 
 
 # --- SSH ------------------------------------------------------------------------------------
