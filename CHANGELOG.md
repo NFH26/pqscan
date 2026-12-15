@@ -250,6 +250,13 @@ For profile authors. The contract is [docs/profile-spec.md](docs/profile-spec.md
   transform only. Who the gateway is, and how it proves it, is settled in a later exchange
   that needs credentials. The row now says so; the score itself is unchanged. Planned for
   0.7.1.
+- **A certificate check that could not be made reads as a valid certificate.** PQScan checks
+  a certificate's validity on a second connection. When that connection fails for a network
+  reason, a reset or a timeout, the row lists the error (`strict_verify_error`, or "timed out
+  ... during strict certificate verification") and nothing says the check was not made. The
+  row then shows no validation finding and a lower authentication risk than it should. Seen
+  once in the live self-test, on a host whose certificate is for another name. If a row lists
+  one of those errors, scan it again. This is not new in this release.
 - **An SSH method the tables do not list** is taken as the server's best key exchange, ahead
   of a known classical one.
 - **SSH `diffie-hellman-group-exchange-sha256`:** the server picks the modulus when the
