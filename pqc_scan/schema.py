@@ -265,6 +265,15 @@ PROFILE = Struct(
         "pq_readiness": Seq(Struct({
             "name": STR, "post_quantum": BOOL, "from": Seq(STR),
             "label": STR, "short": STR, "tone": STR, "tile": STR, "note": STR,
+        }, {
+            # A finding every endpoint in this state lists, for a state that is acceptable
+            # enough to keep its band and still has to be said: a post-quantum key exchange
+            # the standard accepts for now, or accepts at another level.
+            "finding": STR,
+            # Where the finding is true of some algorithms in the state and not of others,
+            # the ones it is true of, under the names each protocol uses. Without this list
+            # the finding applies to every endpoint in the state.
+            "finding_only_for": Seq(STR),
         })),
         **{name: _TABLES[name] for name in _REQUIRED_TABLES},
         # Check id -> "on" or "off".
@@ -312,6 +321,11 @@ SCORING = Struct({
     }, {
         # Needed when the profile has an ipsec.encryption table.
         "ipsec_encryption": Map(INT),
+        # Finding key -> a token weight, for a finding that is a note and not a breach. The
+        # report marks it "informational". Only findings a readiness state raises go here.
+        "informational": Map(INT),
+        # The most all such notes together may add.
+        "informational_note_cap": INT,
     }),
     "authentication": Struct(
         required={

@@ -270,6 +270,17 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
                 f"{protocol}.{key}: {family!r} is not a cipher family common.yaml defines for {protocol}"
             )
 
+    for item in rules["pq_readiness"]:
+        if item.get("finding_only_for") is not None and not item.get("finding"):
+            problems.append(f"pq_readiness.{item['name']}: finding_only_for is set and finding is not")
+    state_findings = {item["finding"] for item in rules["pq_readiness"] if item.get("finding")}
+    for key in sorted(set(scoring["confidentiality"].get("informational") or {}) - state_findings):
+        # A weight for a finding nothing raises is a typo, and the note would silently
+        # carry no weight.
+        problems.append(
+            f"scoring confidentiality.informational.{key}: no readiness state raises this finding"
+        )
+
     none_family = (rules.get("ipsec") or {}).get("integrity_none_only_with")
     if none_family and not (families.get(none_family) or {}).get("ipsec"):
         # An unknown family has no words to look for, so every transform would be "in" it

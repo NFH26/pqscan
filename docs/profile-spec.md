@@ -156,6 +156,15 @@ pq_readiness:                 # best first
   group sits above the others), the protocol block names the state by group:
   `ipsec.pq_readiness: {"ML_KEM_1024": "pure_pq_approved", ...}`. A group not named there
   gets the `post_quantum: false` state.
+- A state may raise a finding of its own: `finding: "<key>"`. Every endpoint in the state
+  lists it, with the reference `controls` gives that key. It adds no points and does not
+  move the band: the state's classification is the score. It is for a choice that is good
+  enough to keep its band and still needs saying. To make it a note with a token weight,
+  the scoring file lists the key under `confidentiality.informational` (section 5).
+  `finding_only_for: ["<name>", ...]` limits the finding to some algorithms of the state,
+  under the names each protocol uses, in any letter case. It is then raised only when every
+  algorithm that put the endpoint in the state is on the list: the negotiated group for
+  TLS and IKE, every method of the best class on offer for SSH.
 - Two orders come from the list. **Severity** is the list order: how bad a choice is.
   **Preference** is which of two algorithms a server should rather pick: the same, except an
   unknown algorithm ranks below every one the profile places and above a rejected one.
@@ -177,7 +186,7 @@ An algorithm appears in one list only. An empty list is written `[]`.
 | `hashes` | hash names | |
 | `tls.symmetric` | substrings of a cipher suite name | a suite in the first classification is clean; any other gives the finding `symmetric_<classification in lower case>` |
 | `ssh.key_exchange`, `ssh.host_keys`, `ssh.ciphers`, `ssh.macs` | names as sent in KEXINIT | `ssh.ignore` lists signalling entries |
-| `ipsec.encryption`, `ipsec.prf`, `ipsec.integrity`, `ipsec.dh_groups` | IKEv2 transform names | |
+| `ipsec.encryption`, `ipsec.prf`, `ipsec.integrity`, `ipsec.dh_groups` | IKEv2 transform names | an encryption transform may be listed with its key length, `ENCR_AES_GCM_16_256`. The engine looks up the name with the length the responder chose first, and the bare name second, so a table may list both |
 
 ### 4.4 `levels` (E5)
 
@@ -351,6 +360,11 @@ Same three blocks as `scoring.yaml` today: `confidentiality`, `authentication`,
   finding keys.
 - `confidentiality.ipsec_encryption` gives a weight per classification for the IKEv2
   encryption transform. Needed when the profile has an `ipsec.encryption` table.
+- `confidentiality.informational` gives a token weight per finding key, for a finding that
+  is a note and not a breach. Only a finding that a readiness state raises (section 4.2)
+  may be listed; any other key stops the load. The report marks the finding
+  `(informational)`. `confidentiality.informational_note_cap` is the most one such note
+  may add.
 - Bands come from evidence, never from the weighted score.
 - `authentication.certificate_outlives` has one entry per milestone in the profile, each
   with `points` and the `label` shown in the explanation. A milestone without an entry, or

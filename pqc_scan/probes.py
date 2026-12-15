@@ -220,12 +220,12 @@ async def probe_ipsec(target: Target, context: ProbeContext) -> HostFinding:
     port = target.port or 500
     observation = await probe_ike(target.hostname, port, context.timeout)
 
-    def entry(category: str, name: str | None) -> list[dict]:
+    def entry(category: str, name: str | None, key_bits: int | None = None) -> list[dict]:
         if not name:
             return []
         return [{
             "name": name,
-            "classification": engine.classify_ipsec(category, name),
+            "classification": engine.classify_ipsec(category, name, key_bits),
             # Unlike SSH, IKEv2 returns the ONE proposal the responder chose, so every
             # transform here is actually in use rather than merely offered.
             "in_use": True,
@@ -233,7 +233,7 @@ async def probe_ipsec(target: Target, context: ProbeContext) -> HostFinding:
 
     algorithms = {
         "key_exchange": entry("dh_groups", observation.dh_group),
-        "cipher": entry("encryption", observation.encryption),
+        "cipher": entry("encryption", observation.encryption, observation.encryption_key_bits),
         "mac": entry("integrity", observation.integrity),
         "prf": entry("prf", observation.prf),
     }

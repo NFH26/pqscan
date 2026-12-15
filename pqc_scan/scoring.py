@@ -1,5 +1,6 @@
 import re
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -96,6 +97,8 @@ class Scorer:
             conf_score += penalty
             conf_explanation.append(f"{labels[0]} (+{penalty})")
             finding.rule_findings.extend(labels)
+        deciding = [item["name"] for item in kex if item["classification"] == best_kex]
+        conf_score += self._readiness_finding(finding, engine, readiness, deciding, conf_weights, conf_explanation)
         finding.confidentiality_score = min(conf_weights["cap"], int(conf_score * conf_multiplier))
         finding.confidentiality_explanation = "\n    ".join(conf_explanation) + (
             f"\n    subtotal {conf_score} x criticality {criticality} {conf_multiplier} = {finding.confidentiality_score}"
@@ -185,6 +188,9 @@ class Scorer:
         if finding.pq_status == "not_supported":
             conf_score += conf_weights["no_pq_group_offered"]
             conf_explanation.append(f"no post-quantum key exchange (+{conf_weights['no_pq_group_offered']})")
+        conf_score += self._readiness_finding(
+            finding, engine, finding.pq_readiness, [finding.negotiated_group or ""], conf_weights, conf_explanation,
+        )
 
         finding.confidentiality_score = min(conf_weights["cap"], int(conf_score * conf_multiplier))
         finding.confidentiality_explanation = "\n    ".join(conf_explanation) + (
@@ -279,6 +285,34 @@ class Scorer:
             return
         finding.readiness_band = 0
         finding.readiness_band_name = (levels.get(0) or {}).get("name", "Unprotected")
+
+    @staticmethod
+    def _readiness_finding(
+        finding: HostFinding, engine: RuleEngine, state: str | None, algorithms: list[str],
+        conf_weights: dict[str, Any], explanation: list[str],
+    ) -> int:
+        """List the finding the profile attaches to this readiness state, and return the
+        points it adds.
+
+        A state can be good enough to keep its band and still need saying: ML-KEM-768 under
+        the ISM, which approves it and prefers ML-KEM-1024, or a parameter set a standard
+        accepts at one level and not at the target's. The classification's weight is the
+        score. The finding adds nothing of its own unless the scoring file lists it under
+        `informational`, and then it is a note with a token weight, marked as one.
+        """
+        key = engine.readiness_finding(state, algorithms)
+        if not key:
+            return 0
+        points = (conf_weights.get("informational") or {}).get(key)
+        label = engine.cite(key, "informational" if points is not None else None)
+        if label not in finding.rule_findings:
+            finding.rule_findings.append(label)
+        if points is None:
+            return 0
+        cap = conf_weights.get("informational_note_cap")
+        points = points if cap is None else min(points, cap)
+        explanation.append(f"{label} (+{points})")
+        return int(points)
 
     def list_validation_failures(self, finding: HostFinding) -> None:
         """Add what the probes found wrong to the endpoint's list of findings, once each.
@@ -501,6 +535,9 @@ class Scorer:
             if finding.pq_status == "not_supported":
                 conf_score += conf_weights["no_pq_group_offered"]
                 ex.append(f"pq_state not_supported (+{conf_weights['no_pq_group_offered']})")
+            conf_score += self._readiness_finding(
+                finding, engine, finding.pq_readiness, [finding.negotiated_group or ""], conf_weights, ex,
+            )
 
             lifetime = finding.target.data_lifetime_years
             if lifetime > 10:

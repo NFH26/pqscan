@@ -241,6 +241,26 @@ class RuleEngine:
             return self.classical_state
         return self._state_of_class.get(classification, "unknown")
 
+    def readiness_finding(self, state: str | None, algorithms: list[str] | None = None) -> str | None:
+        """The finding the profile attaches to a readiness state, or None.
+
+        `algorithms` are the key exchange names that put the endpoint in the state: the
+        negotiated group, or for SSH every method of the best class on offer. Where the
+        profile limits the finding to some names (`finding_only_for`), it applies only when
+        all of them are on that list. One that is not on it means the endpoint can already
+        do what the finding asks for.
+        """
+        for item in self.readiness_states:
+            if item["name"] != state or not item.get("finding"):
+                continue
+            only_for = item.get("finding_only_for")
+            if only_for is None:
+                return str(item["finding"])
+            listed = {str(name).strip().lower() for name in only_for}
+            names = [str(name).strip().lower() for name in algorithms or [] if name]
+            return str(item["finding"]) if names and all(name in listed for name in names) else None
+        return None
+
     def is_post_quantum_state(self, state: str | None) -> bool:
         return any(item["name"] == state and item["post_quantum"] for item in self.readiness_states)
 
@@ -366,16 +386,24 @@ class RuleEngine:
         _log.warning("Unrecognised SSH %s algorithm: %r", category, name)
         return self.unknown_class
 
-    def classify_ipsec(self, category: str, name: str) -> str:
-        """Classify one IKEv2 transform. `category` is encryption, prf, integrity or dh_groups."""
+    def classify_ipsec(self, category: str, name: str, key_bits: int | None = None) -> str:
+        """Classify one IKEv2 transform. `category` is encryption, prf, integrity or dh_groups.
+
+        An encryption transform comes with a key length, and a standard may accept one
+        length and not another. So a table may list the transform with its length, as
+        `ENCR_AES_GCM_16_256`. That name is looked up first, then the bare transform.
+        """
         if not name:
             return self.unknown_class
         cleaned = name.strip().upper()
         table = self.rules.get("ipsec", {}).get(category, {})
-        for classification, entries in table.items():
-            for entry in entries or []:
-                if str(entry).strip().upper() == cleaned:
-                    return str(classification)
+        listed = {
+            str(entry).strip().upper(): str(classification)
+            for classification, entries in table.items() for entry in entries or []
+        }
+        for candidate in ([f"{cleaned}_{key_bits}"] if key_bits else []) + [cleaned]:
+            if candidate in listed:
+                return listed[candidate]
         _log.warning("Unrecognised IPsec %s transform: %r", category, name)
         return self.unknown_class
 

@@ -1223,3 +1223,122 @@ def test_the_ism_profile_passes_the_check_as_shipped():
 
     result = checks.check_weaker_crypto_never_scores_better("asd_ism")
     assert result.ok, result.detail
+
+
+# --------------------------------------------------------------------------------------
+# A readiness state may raise a finding and keep its band
+# --------------------------------------------------------------------------------------
+
+STATE_LINE = '    note: "approved now, not beyond 2030"\n'
+
+
+def _tls(engine, group: str, level: str | None = None):
+    from pqc_scan.models import HostFinding
+    from pqc_scan.scoring import Scorer
+
+    finding = HostFinding(
+        target=Target(hostname="x.example", classification=level), service="tls", tls_version="TLSv1.3",
+        cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group=group, pq_status="supported",
+    )
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, {}, engine)
+    scorer.assign_readiness_band(finding)
+    return finding
+
+
+def test_a_state_with_a_finding_lists_it_and_keeps_score_and_band(rules_copy):
+    before = _tls(RuleEngine("asd_ism"), "X25519MLKEM768")
+    _rewrite(rules_copy / "asd_ism.yaml", STATE_LINE, STATE_LINE + '    finding: "made_up_state_finding"\n')
+    after = _tls(RuleEngine("asd_ism"), "X25519MLKEM768")
+
+    assert "made_up_state_finding" in after.rule_findings
+    assert [item for item in after.rule_findings if item != "made_up_state_finding"] == before.rule_findings
+    assert (after.confidentiality_score, after.readiness_band) == (before.confidentiality_score, before.readiness_band)
+    assert after.readiness_band == 4
+    # Another state raises nothing.
+    assert "made_up_state_finding" not in _tls(RuleEngine("asd_ism"), "MLKEM1024").rule_findings
+
+
+def test_the_finding_carries_the_profiles_reference(rules_copy):
+    path = rules_copy / "asd_ism.yaml"
+    _rewrite(path, STATE_LINE, STATE_LINE + '    finding: "made_up_state_finding"\n')
+    _rewrite(path, '  "tls_version_not_approved": "ISM-1139"\n',
+             '  "tls_version_not_approved": "ISM-1139"\n  "made_up_state_finding": "ISM-1995"\n')
+    assert "made_up_state_finding (ISM-1995)" in _tls(RuleEngine("asd_ism"), "X25519MLKEM768").rule_findings
+
+
+def test_a_finding_listed_as_informational_is_a_note_with_a_token_weight(rules_copy):
+    before = _tls(RuleEngine("asd_ism"), "X25519MLKEM768")
+    _rewrite(rules_copy / "asd_ism.yaml", STATE_LINE, STATE_LINE + '    finding: "made_up_state_finding"\n')
+    _rewrite(rules_copy / "scoring.yaml", "  no_pq_group_offered: 20\n",
+             '  no_pq_group_offered: 20\n  informational:\n    "made_up_state_finding": 7\n  informational_note_cap: 3\n')
+    after = _tls(RuleEngine("asd_ism"), "X25519MLKEM768")
+
+    assert "made_up_state_finding (informational)" in after.rule_findings
+    # The weight, held to the cap for notes.
+    assert after.confidentiality_score == before.confidentiality_score + 3
+    assert "made_up_state_finding (informational) (+3)" in after.confidentiality_explanation
+    assert after.readiness_band == before.readiness_band == 4
+
+
+def test_a_finding_limited_to_some_algorithms_is_raised_for_those_alone(rules_copy):
+    _rewrite(
+        rules_copy / "asd_ism.yaml", STATE_LINE,
+        STATE_LINE + '    finding: "made_up_state_finding"\n    finding_only_for: ["X25519MLKEM768", "mlkem768x25519-sha256"]\n',
+    )
+    engine = RuleEngine("asd_ism")
+    assert "made_up_state_finding" in _tls(engine, "X25519MLKEM768").rule_findings
+    assert "made_up_state_finding" in _tls(engine, "x25519mlkem768").rule_findings          # any letter case
+    # The same state and the same band, and the finding does not apply to this group.
+    other = _tls(engine, "SecP384r1MLKEM1024")
+    assert other.pq_readiness == "hybrid_transitional" and other.readiness_band == 4
+    assert "made_up_state_finding" not in other.rule_findings
+    # SSH: every method of the best class has to be on the list.
+    assert engine.readiness_finding("hybrid_transitional", ["mlkem768x25519-sha256"]) == "made_up_state_finding"
+    assert engine.readiness_finding("hybrid_transitional", ["mlkem768x25519-sha256", "mlkem1024nistp384-sha384"]) is None
+    assert engine.readiness_finding("hybrid_transitional", []) is None
+    assert engine.readiness_finding("classical_only", ["X25519MLKEM768"]) is None
+
+
+def test_ssh_and_ike_raise_the_states_finding_too(rules_copy, monkeypatch):
+    from pqc_scan import checks
+
+    _rewrite(rules_copy / "asd_ism.yaml", STATE_LINE, STATE_LINE + '    finding: "made_up_state_finding"\n')
+    findings, _ = checks._sample("asd_ism")
+    by_service = {}
+    for finding in findings:
+        if finding.pq_readiness == "hybrid_transitional":
+            by_service.setdefault(finding.service, []).append("made_up_state_finding" in finding.rule_findings)
+    assert by_service, "the offline sample has no endpoint in the state"
+    assert all(all(flags) for flags in by_service.values()), by_service
+
+
+def test_a_weight_for_a_finding_no_state_raises_stops_the_load(rules_copy):
+    _rewrite(rules_copy / "scoring.yaml", "  no_pq_group_offered: 20\n",
+             '  no_pq_group_offered: 20\n  informational:\n    "nobody_raises_this": 5\n')
+    with pytest.raises(profile.ProfileError, match="nobody_raises_this"):
+        RuleEngine("asd_ism")
+
+
+def test_finding_only_for_needs_a_finding(rules_copy):
+    _rewrite(rules_copy / "asd_ism.yaml", STATE_LINE, STATE_LINE + '    finding_only_for: ["X25519MLKEM768"]\n')
+    with pytest.raises(profile.ProfileError, match="finding_only_for"):
+        RuleEngine("asd_ism")
+
+
+# --------------------------------------------------------------------------------------
+# An IKE table may name the key length of an encryption transform
+# --------------------------------------------------------------------------------------
+
+def test_a_transform_with_its_key_length_is_looked_up_before_the_bare_name(rules_copy):
+    path = rules_copy / "asd_ism.yaml"
+    _rewrite(path, '    "APPROVED": ["ENCR_AES_GCM_16"]\n', '    "APPROVED": ["ENCR_AES_GCM_16_256"]\n')
+    _rewrite(path, '"TRANSITIONAL": ["ENCR_AES_GCM_12", "ENCR_AES_GCM_8", "ENCR_AES_CCM_16"]',
+             '"TRANSITIONAL": ["ENCR_AES_GCM_12", "ENCR_AES_GCM_8", "ENCR_AES_CCM_16", "ENCR_AES_GCM_16"]')
+    engine = RuleEngine("asd_ism")
+    assert engine.classify_ipsec("encryption", "ENCR_AES_GCM_16", 256) == "APPROVED"
+    assert engine.classify_ipsec("encryption", "encr_aes_gcm_16", 256) == "APPROVED"
+    # A length the table does not name falls back to the bare transform.
+    assert engine.classify_ipsec("encryption", "ENCR_AES_GCM_16", 128) == "TRANSITIONAL"
+    assert engine.classify_ipsec("encryption", "ENCR_AES_GCM_16") == "TRANSITIONAL"
+    assert engine.classify_ipsec("encryption", "ENCR_MADE_UP", 128) == engine.unknown_class
