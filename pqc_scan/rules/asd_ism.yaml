@@ -225,6 +225,54 @@ levels:
       "DH":
         minimum_bits: 3072                # ISM-1759
         preferred_bits: 3072
+    # ISM-1767: SHA-2 with an output of at least 256 bits. SHA-224 is out at this level.
+    hashes:
+      "APPROVED": ["sha384", "sha512"]
+      "NOT_APPROVED_AFTER_2030": ["sha256"]
+      "NOT_APPROVED": ["sha224", "sha1", "md5", "sha3-256", "sha3-384", "sha3-512", "shake128", "shake256"]
+    signature_patterns:
+      - pattern: "ml-?dsa-?87"
+        classification: "APPROVED"
+      - pattern: "ml-?dsa-?65"
+        classification: "TRANSITIONAL"
+      - pattern: "ml-?dsa-?44"
+        classification: "NOT_APPROVED"
+      - pattern: "ml-?dsa"
+        classification: "REVIEW"
+      - pattern: "slh-?dsa|sphincs"
+        classification: "NOT_APPROVED"
+      - pattern: "ecdsa-with-sha1"
+        classification: "NOT_APPROVED"
+      - pattern: "ecdsa-with-sha224"
+        classification: "NOT_APPROVED"         # ISM-1767
+      - pattern: "ecdsa-with-sha256"
+        classification: "NOT_APPROVED_AFTER_2030"
+      - pattern: "ecdsa-with-sha384"
+        classification: "NOT_APPROVED_AFTER_2030"
+      - pattern: "ecdsa-with-sha512"
+        classification: "NOT_APPROVED_AFTER_2030"
+      - pattern: "ecdsa"
+        classification: "REVIEW"
+      - pattern: "md5withrsa|md5-?with-?rsa"
+        classification: "NOT_APPROVED"
+      - pattern: "sha1withrsa|sha1-?with-?rsa"
+        classification: "NOT_APPROVED"
+      - pattern: "sha224withrsa"
+        classification: "NOT_APPROVED"         # ISM-1767
+      - pattern: "sha256withrsa"
+        classification: "NOT_APPROVED_AFTER_2030"
+      - pattern: "sha384withrsa"
+        classification: "NOT_APPROVED_AFTER_2030"
+      - pattern: "sha512withrsa"
+        classification: "NOT_APPROVED_AFTER_2030"
+      - pattern: "rsassa-?pss|rsapss"
+        classification: "NOT_APPROVED_AFTER_2030"
+      - pattern: "ed25519|ed448|eddsa"
+        classification: "NOT_APPROVED"
+      - pattern: "(?<![a-z-])dsa[-_]with"
+        classification: "NOT_APPROVED"
+      - pattern: "sha3-|shake"
+        classification: "NOT_APPROVED"
     # Key exchange at this level. ISM-1761: ECDH on NIST P-256, P-384 or P-521 only. ISM-1759: a DH
     # modulus of at least 3072 bits. ISM-1995 and ISM-1996 apply at every level, so ML-KEM-768
     # and the hybrids keep their place: a hybrid meets ISM-1996 through its ML-KEM half.
@@ -303,6 +351,7 @@ levels:
       "key_exchange_not_approved": "ISM-0471, ISM-1759, ISM-1761"
       "ssh_key_exchange_strength": "ISM-1759"
       "ipsec_dh_group": "ISM-0999, ISM-1759, ISM-1761"
+      "signature_not_approved": "ISM-0471, ISM-1767"
   "TS":                                   # ISM-1762 (ECDH), ISM-1764 (ECDSA)
     certificates:
       "leaf":
@@ -314,6 +363,54 @@ levels:
       "DH":
         minimum_bits: 3072                # ISM-1759
         preferred_bits: 3072
+    # ISM-1768: SHA-2 with an output of at least 384 bits. SHA-224 and SHA-256 are out.
+    hashes:
+      "APPROVED": ["sha384", "sha512"]
+      "NOT_APPROVED_AFTER_2030": []
+      "NOT_APPROVED": ["sha256", "sha224", "sha1", "md5", "sha3-256", "sha3-384", "sha3-512", "shake128", "shake256"]
+    signature_patterns:
+      - pattern: "ml-?dsa-?87"
+        classification: "APPROVED"
+      - pattern: "ml-?dsa-?65"
+        classification: "TRANSITIONAL"
+      - pattern: "ml-?dsa-?44"
+        classification: "NOT_APPROVED"
+      - pattern: "ml-?dsa"
+        classification: "REVIEW"
+      - pattern: "slh-?dsa|sphincs"
+        classification: "NOT_APPROVED"
+      - pattern: "ecdsa-with-sha1"
+        classification: "NOT_APPROVED"
+      - pattern: "ecdsa-with-sha224"
+        classification: "NOT_APPROVED"         # ISM-1768
+      - pattern: "ecdsa-with-sha256"
+        classification: "NOT_APPROVED"         # ISM-1768
+      - pattern: "ecdsa-with-sha384"
+        classification: "NOT_APPROVED_AFTER_2030"
+      - pattern: "ecdsa-with-sha512"
+        classification: "NOT_APPROVED_AFTER_2030"
+      - pattern: "ecdsa"
+        classification: "REVIEW"
+      - pattern: "md5withrsa|md5-?with-?rsa"
+        classification: "NOT_APPROVED"
+      - pattern: "sha1withrsa|sha1-?with-?rsa"
+        classification: "NOT_APPROVED"
+      - pattern: "sha224withrsa"
+        classification: "NOT_APPROVED"         # ISM-1768
+      - pattern: "sha256withrsa"
+        classification: "NOT_APPROVED"         # ISM-1768
+      - pattern: "sha384withrsa"
+        classification: "NOT_APPROVED_AFTER_2030"
+      - pattern: "sha512withrsa"
+        classification: "NOT_APPROVED_AFTER_2030"
+      - pattern: "rsassa-?pss|rsapss"
+        classification: "NOT_APPROVED_AFTER_2030"
+      - pattern: "ed25519|ed448|eddsa"
+        classification: "NOT_APPROVED"
+      - pattern: "(?<![a-z-])dsa[-_]with"
+        classification: "NOT_APPROVED"
+      - pattern: "sha3-|shake"
+        classification: "NOT_APPROVED"
     # Key exchange at this level. ISM-1762: ECDH on NIST P-384 or P-521 only. ISM-1759: a DH
     # modulus of at least 3072 bits. ISM-1995 and ISM-1996 apply at every level, so ML-KEM-768
     # and the hybrids keep their place: a hybrid meets ISM-1996 through its ML-KEM half.
@@ -392,6 +489,7 @@ levels:
       "key_exchange_not_approved": "ISM-0471, ISM-1759, ISM-1762"
       "ssh_key_exchange_strength": "ISM-1759"
       "ipsec_dh_group": "ISM-0999, ISM-1759, ISM-1762"
+      "signature_not_approved": "ISM-0471, ISM-1768"
 
 # ---------------------------------------------------------------------------
 # Hashing

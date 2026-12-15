@@ -128,10 +128,10 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 
 <h2>Summary</h2>
 <div class="tiles">
-  <div class="tile"><div class="label">Endpoints</div><div class="value">55</div><div class="note">45 scored for confidentiality, 48 for authentication</div></div>
+  <div class="tile"><div class="label">Endpoints</div><div class="value">57</div><div class="note">47 scored for confidentiality, 50 for authentication</div></div>
   <div class="tile"><div class="label">Post-quantum today</div><div class="value" style="color:var(--good)">2</div><div class="note">negotiating a pure approved group</div></div>
   <div class="tile"><div class="label">Hybrid, transitional</div><div class="value" style="color:var(--warning)">7</div><div class="note">approved now, not beyond 2030</div></div>
-  <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">36</div><div class="note">no post-quantum key exchange</div></div>
+  <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">38</div><div class="note">no post-quantum key exchange</div></div>
 </div>
 
 
@@ -150,7 +150,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
         <b style="color:#d03b3b">Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b>
         <div class="sub" style="margin-top:3px">No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</div>
       </td>
-      <td><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-slh-dsa-chain-golden-example-443-tls">direct-slh-dsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-ike-cbc-without-integrity-golden-example-500-ipsec">ike-cbc-without-integrity.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-ecp384-gcm-golden-example-500-ipsec">ike-ecp384-gcm.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-mlkem512-golden-example-500-ipsec">ike-mlkem512.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp1024-3des-golden-example-500-ipsec">ike-modp1024-3des.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp2048-cbc-golden-example-500-ipsec">ike-modp2048-cbc.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-secret-curve25519-golden-example-500-ipsec">ike-secret-curve25519.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-secret-modp2048-golden-example-500-ipsec">ike-secret-modp2048.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-top-secret-ecp256-golden-example-500-ipsec">ike-top-secret-ecp256.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-version-1-golden-example-500-ipsec">ike-version-1.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-legacy-golden-example-22-ssh">ssh-legacy.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-classical-golden-example-22-ssh">ssh-secret-classical.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-group-exchange-golden-example-22-ssh">ssh-secret-group-exchange.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-top-secret-p256-golden-example-22-ssh">ssh-top-secret-p256.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-unknown-names-golden-example-22-ssh">ssh-unknown-names.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-version-1-golden-example-22-ssh">ssh-version-1.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-starttls-refused-golden-example-21-tls">starttls-refused.golden.example:21 (starttls:ftp)</a><a class="tag mono" href="#ep-tls10-only-3des-golden-example-443-tls">tls10-only-3des.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-null-cipher-golden-example-443-tls">tls12-null-cipher.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-rc4-golden-example-443-tls">tls12-rc4.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-ffdhe2048-golden-example-443-tls">tls13-secret-ffdhe2048.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-p384-golden-example-443-tls">tls13-secret-p384.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-x25519-golden-example-443-tls">tls13-secret-x25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-self-signed-ed25519-golden-example-443-tls">tls13-self-signed-ed25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-group-golden-example-443-tls">tls13-top-secret-p256-group.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-golden-example-443-tls">tls13-top-secret-p256.golden.example:443 (tls)</a></td>
+      <td><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-slh-dsa-chain-golden-example-443-tls">direct-slh-dsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-ike-cbc-without-integrity-golden-example-500-ipsec">ike-cbc-without-integrity.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-ecp384-gcm-golden-example-500-ipsec">ike-ecp384-gcm.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-mlkem512-golden-example-500-ipsec">ike-mlkem512.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp1024-3des-golden-example-500-ipsec">ike-modp1024-3des.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp2048-cbc-golden-example-500-ipsec">ike-modp2048-cbc.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-secret-curve25519-golden-example-500-ipsec">ike-secret-curve25519.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-secret-modp2048-golden-example-500-ipsec">ike-secret-modp2048.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-top-secret-ecp256-golden-example-500-ipsec">ike-top-secret-ecp256.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-version-1-golden-example-500-ipsec">ike-version-1.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-legacy-golden-example-22-ssh">ssh-legacy.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-classical-golden-example-22-ssh">ssh-secret-classical.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-group-exchange-golden-example-22-ssh">ssh-secret-group-exchange.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-top-secret-p256-golden-example-22-ssh">ssh-top-secret-p256.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-unknown-names-golden-example-22-ssh">ssh-unknown-names.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-version-1-golden-example-22-ssh">ssh-version-1.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-starttls-refused-golden-example-21-tls">starttls-refused.golden.example:21 (starttls:ftp)</a><a class="tag mono" href="#ep-tls10-only-3des-golden-example-443-tls">tls10-only-3des.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-null-cipher-golden-example-443-tls">tls12-null-cipher.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-rc4-golden-example-443-tls">tls12-rc4.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-ffdhe2048-golden-example-443-tls">tls13-secret-ffdhe2048.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-p384-golden-example-443-tls">tls13-secret-p384.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-sha256-golden-example-443-tls">tls13-secret-sha256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-x25519-golden-example-443-tls">tls13-secret-x25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-self-signed-ed25519-golden-example-443-tls">tls13-self-signed-ed25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-group-golden-example-443-tls">tls13-top-secret-p256-group.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-golden-example-443-tls">tls13-top-secret-p256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-sha256-golden-example-443-tls">tls13-top-secret-sha256.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
@@ -331,12 +331,12 @@ it applies to, with the service each one runs; select an endpoint to jump to its
 <h2>Readiness mix</h2>
 <div class="card">
   <div class="stack">
-    <div class="seg" style="width:4%;background:#0ca30c" title="Post-quantum: 2 of 51"></div><div class="seg" style="width:14%;background:#fab219" title="Hybrid (transitional): 7 of 51"></div><div class="seg" style="width:71%;background:#d03b3b" title="Classical only: 36 of 51"></div><div class="seg" style="width:12%;background:#898781" title="Not determined: 6 of 51"></div>
+    <div class="seg" style="width:4%;background:#0ca30c" title="Post-quantum: 2 of 53"></div><div class="seg" style="width:13%;background:#fab219" title="Hybrid (transitional): 7 of 53"></div><div class="seg" style="width:72%;background:#d03b3b" title="Classical only: 38 of 53"></div><div class="seg" style="width:11%;background:#898781" title="Not determined: 6 of 53"></div>
   </div>
   <div class="legend">
-    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (4%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 7 (14%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 36 (71%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 6 (12%)</div>
+    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (4%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 7 (13%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 38 (72%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 6 (11%)</div>
   </div>
-  <p class="sub" style="margin-top:10px">Percentages are of the 51 endpoints with a key exchange. 4 domain row(s) checked only email and web controls and are not counted.</p>
+  <p class="sub" style="margin-top:10px">Percentages are of the 53 endpoints with a key exchange. 4 domain row(s) checked only email and web controls and are not counted.</p>
 </div>
 
 <h2>Score distribution</h2>
@@ -348,11 +348,11 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:18%;background:#0ca30c"></div></div>
+      <div class="track"><div class="fill" style="width:17%;background:#0ca30c"></div></div>
       <div class="num">6</div>
       
       <div>26-50</div>
-      <div class="track"><div class="fill" style="width:9%;background:#fab219"></div></div>
+      <div class="track"><div class="fill" style="width:8%;background:#fab219"></div></div>
       <div class="num">3</div>
       
       <div>51-75</div>
@@ -361,10 +361,10 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       
       <div>76-100</div>
       <div class="track"><div class="fill" style="width:100%;background:#d03b3b"></div></div>
-      <div class="num">34</div>
+      <div class="num">36</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 82.4 across 45 measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average 83.2 across 47 measured endpoints.</p>
   </div>
   
   <div class="card">
@@ -372,23 +372,23 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:93%;background:#0ca30c"></div></div>
+      <div class="track"><div class="fill" style="width:87%;background:#0ca30c"></div></div>
       <div class="num">13</div>
       
       <div>26-50</div>
-      <div class="track"><div class="fill" style="width:57%;background:#fab219"></div></div>
+      <div class="track"><div class="fill" style="width:53%;background:#fab219"></div></div>
       <div class="num">8</div>
       
       <div>51-75</div>
       <div class="track"><div class="fill" style="width:100%;background:#ec835a"></div></div>
-      <div class="num">14</div>
+      <div class="num">15</div>
       
       <div>76-100</div>
       <div class="track"><div class="fill" style="width:93%;background:#d03b3b"></div></div>
-      <div class="num">13</div>
+      <div class="num">14</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 54.5 across 48 measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average 55.6 across 50 measured endpoints.</p>
   </div>
   
 </div>
@@ -552,8 +552,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">secp384r1</td>
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td class="num"><span class="score" style="color:#d03b3b">95</span></td>
-      <td><span class="tag">curve_below_preferred (informational)</span><span class="tag">classification_curve_violation (ISM-1761/1762/1763/1764)</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td><span class="tag">signature_not_approved (ISM-0471, ISM-1768)</span><span class="tag">curve_below_preferred (informational)</span><span class="tag">classification_curve_violation (ISM-1761/1762/1763/1764)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls13-secret-x25519-golden-example-443-tls">
@@ -574,6 +574,26 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">70</span></td>
       <td><span class="tag">key_exchange_not_approved (ISM-0471, ISM-1759, ISM-1761)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls13-secret-sha256-golden-example-443-tls">
+      <td class="host">tls13-secret-sha256.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">secp384r1</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">60</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls13-top-secret-sha256-golden-example-443-tls">
+      <td class="host">tls13-top-secret-sha256.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">secp384r1</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td><span class="tag">signature_not_approved (ISM-0471, ISM-1768)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls13-top-secret-p256-group-golden-example-443-tls">
@@ -1258,18 +1278,18 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_A
   </details>
 
   <details>
-    <summary>tls13-top-secret-p256.golden.example:443 &mdash; confidentiality risk 100, authentication risk 95</summary>
+    <summary>tls13-top-secret-p256.golden.example:443 &mdash; confidentiality risk 100, authentication risk 100</summary>
     <pre>Confidentiality:
 key exchange secp384r1 -&gt; NOT_APPROVED_AFTER_2030 (+80)
     pq_state not_supported (+20)
     subtotal 100 x criticality medium 1.0 = 100
 
 Authentication:
-weakest signature in chain: ecdsa-with-SHA256 on p256.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
-    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)
+weakest signature in chain: ecdsa-with-SHA256 on p256.golden.example -&gt; NOT_APPROVED (+100)
+    worst hash in chain: NOT_APPROVED (+20)
     curve_below_preferred (informational) (+5)
     classification_curve_violation (ISM-1761/1762/1763/1764) (+30)
-    subtotal 95 x criticality medium 1.0 = 95 (capped at 100)</pre>
+    subtotal 155 x criticality medium 1.0 = 100 (capped at 100)</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -1310,6 +1330,44 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_A
     worst hash in chain: APPROVED (+0)
     notAfter &gt; 2030 (+20)
     subtotal 70 x criticality medium 1.0 = 70 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-secret-sha256.golden.example:443 &mdash; confidentiality risk 100, authentication risk 60</summary>
+    <pre>Confidentiality:
+key exchange secp384r1 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    pq_state not_supported (+20)
+    subtotal 100 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA256 on p384-sha256.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)
+    subtotal 60 x criticality medium 1.0 = 60 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-top-secret-sha256.golden.example:443 &mdash; confidentiality risk 100, authentication risk 100</summary>
+    <pre>Confidentiality:
+key exchange secp384r1 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    pq_state not_supported (+20)
+    subtotal 100 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA256 on p384-sha256.golden.example -&gt; NOT_APPROVED (+100)
+    worst hash in chain: NOT_APPROVED (+20)
+    subtotal 120 x criticality medium 1.0 = 100 (capped at 100)</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -2042,6 +2100,15 @@ dmarc_absent (ISM-1540) (+20)
     </tr>
   
     <tr>
+      <td class="host">Golden ECC Issuing CA</td>
+      <td>CN=Golden ECC Root</td>
+      <td class="mono">ECDSA 384</td>
+      <td class="mono">ecdsa-with-SHA384</td>
+      <td class="mono">2035-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-secret-sha256.golden.example:443 (tls)</span><span class="tag mono">tls13-top-secret-sha256.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
       <td class="host">Golden mldsa65 Root</td>
       <td>CN=Golden mldsa65 Root</td>
       <td class="mono">ML-DSA-65</td>
@@ -2129,6 +2196,15 @@ dmarc_absent (ISM-1540) (+20)
       <td class="mono">ecdsa-with-SHA256</td>
       <td class="mono">2027-06-01 00:00:00+00:00</td>
       <td><span class="tag mono">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</span><span class="tag mono">tls13-top-secret-p256.golden.example:443 (tls)</span></td>
+    </tr>
+  
+    <tr>
+      <td class="host">p384-sha256.golden.example</td>
+      <td>CN=Golden ECC Issuing CA</td>
+      <td class="mono">ECDSA 384</td>
+      <td class="mono">ecdsa-with-SHA256</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td><span class="tag mono">tls13-secret-sha256.golden.example:443 (tls)</span><span class="tag mono">tls13-top-secret-sha256.golden.example:443 (tls)</span></td>
     </tr>
   
     <tr>

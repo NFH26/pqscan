@@ -385,9 +385,11 @@ def test_a_level_replaces_only_the_tables_it_names():
     assert secret.rules["certificates"]["leaf"]["allowed_curves"] == ["secp256r1", "secp384r1", "p-521"]
     assert top_secret.rules["certificates"]["leaf"]["allowed_curves"] == ["secp384r1", "p-521"]
     # Everything the level did not name is the base table itself.
-    assert secret.rules["hashes"] is engine.rules["hashes"]
+    assert secret.rules["public_key_algorithms"] is engine.rules["public_key_algorithms"]
     assert secret.scoring is engine.scoring
-    assert secret.replaced == frozenset({"certificates", "key_sizes", "controls", "key_exchange_groups", "ssh", "ipsec"})
+    assert secret.replaced == frozenset({
+        "certificates", "key_sizes", "controls", "key_exchange_groups", "ssh", "ipsec", "hashes", "signature_patterns",
+    })
     # Inside a protocol block only the key exchange table is the level's own.
     assert secret.rules["ssh"]["host_keys"] is engine.rules["ssh"]["host_keys"]
     assert secret.rules["ipsec"]["encryption"] is engine.rules["ipsec"]["encryption"]
@@ -1041,7 +1043,7 @@ def test_a_level_keeps_the_key_sizes_and_references_it_does_not_replace():
     assert secret["key_sizes"]["ECDH"] == base["key_sizes"]["ECDH"]
     assert secret["key_sizes"]["RSA"] == {"minimum_bits": 3072, "preferred_bits": 3072}
     changed = {key for key in base["controls"] if base["controls"][key] != secret["controls"][key]}
-    assert changed == {"key_size_below_minimum", "key_exchange_not_approved", "ipsec_dh_group"}
+    assert changed == {"key_size_below_minimum", "key_exchange_not_approved", "ipsec_dh_group", "signature_not_approved"}
     # One reference exists at S and TS only: what an SSH group exchange could not show.
     assert set(secret["controls"]) - set(base["controls"]) == {"ssh_key_exchange_strength"}
     assert set(base["controls"]) <= set(secret["controls"])
@@ -1712,3 +1714,73 @@ def test_verify_scores_at_the_targets_level(key_exchange_by_level):
     base = independent_scores(small, {"criticality": "medium"}, "asd_ism")[1]
     secret = independent_scores(small, {"criticality": "medium", "classification": "S"}, "asd_ism")[1]
     assert secret > base
+
+
+# --------------------------------------------------------------------------------------
+# The ISM's hashes at SECRET and TOP SECRET (ISM-1767, ISM-1768)
+# --------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("signature, protected, secret, top_secret", [
+    ("sha384WithRSAEncryption", AFTER_2030, AFTER_2030, AFTER_2030),
+    ("ecdsa-with-SHA384", AFTER_2030, AFTER_2030, AFTER_2030),
+    ("ecdsa-with-SHA512", AFTER_2030, AFTER_2030, AFTER_2030),
+    ("sha256WithRSAEncryption", AFTER_2030, AFTER_2030, REJECTED),     # ISM-1768
+    ("ecdsa-with-SHA256", AFTER_2030, AFTER_2030, REJECTED),
+    ("sha224WithRSAEncryption", AFTER_2030, REJECTED, REJECTED),       # ISM-1767
+    ("ecdsa-with-SHA224", AFTER_2030, REJECTED, REJECTED),
+    ("sha1WithRSAEncryption", REJECTED, REJECTED, REJECTED),
+    ("ML-DSA-87", "APPROVED", "APPROVED", "APPROVED"),
+    ("ML-DSA-65", "TRANSITIONAL", "TRANSITIONAL", "TRANSITIONAL"),
+])
+def test_ism_certificate_signatures_by_level(signature, protected, secret, top_secret):
+    engine = RuleEngine("asd_ism")
+    assert [engine.at(level).classify_signature(signature) for level in ("P", "S", "TS")] == [protected, secret, top_secret]
+
+
+def test_ism_hash_tables_by_level():
+    engine = RuleEngine("asd_ism")
+
+    def class_of(level: str, name: str) -> str:
+        return next(cls for cls, names in engine.at(level).rules["hashes"].items() if name in (names or []))
+
+    assert [class_of(level, "sha256") for level in ("P", "S", "TS")] == [AFTER_2030, AFTER_2030, REJECTED]
+    assert [class_of(level, "sha224") for level in ("P", "S", "TS")] == [AFTER_2030, REJECTED, REJECTED]
+    assert [class_of(level, "sha384") for level in ("P", "S", "TS")] == ["APPROVED"] * 3
+    # A level replaces the whole table, so every name of the base table has to be placed.
+    for level in ("S", "TS"):
+        names = {name for group in engine.at(level).rules["hashes"].values() for name in group or []}
+        assert names == {name for group in engine.rules["hashes"].values() for name in group or []}
+        assert [item["pattern"] for item in engine.at(level).rules["signature_patterns"]] == [
+            item["pattern"] for item in engine.rules["signature_patterns"]
+        ]
+
+
+def test_a_rejected_hash_is_named_even_when_the_signature_name_does_not_carry_it():
+    # RSA-PSS: the hash is a parameter, not part of the algorithm name.
+    from pqc_scan.models import CertificateData, HostFinding
+    from pqc_scan.scoring import Scorer
+
+    engine = RuleEngine("asd_ism")
+
+    def scored(level: str, sig_hash: str):
+        certificate = CertificateData(
+            fingerprint_sha256="b" * 64, subject_cn="pss.example", pub_key_algo="RSA", pub_key_size=3072,
+            sig_algo="rsassaPss", sig_hash=sig_hash, usages=["x.example:443 (tls)"],
+        )
+        finding = HostFinding(
+            target=Target(hostname="x.example", classification=level), service="tls", tls_version="TLSv1.3",
+            cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1", pq_status="not_supported",
+            certificate_fingerprints=["b" * 64],
+        )
+        scorer = Scorer(engine)
+        scorer.calculate_scores(finding, {"b" * 64: certificate}, engine)
+        scorer.assign_readiness_band(finding)
+        return finding
+
+    fine = scored("TS", "sha384")
+    assert not any(item.startswith("signature_not_approved") for item in fine.rule_findings) and fine.readiness_band == 2
+    at_secret = scored("S", "sha256")
+    assert not any(item.startswith("signature_not_approved") for item in at_secret.rule_findings)
+    rejected = scored("TS", "sha256")
+    assert "signature_not_approved (ISM-0471, ISM-1768)" in rejected.rule_findings and rejected.readiness_band == 1
+    assert "signature_not_approved (ISM-0471)" in scored("OS", "sha1").rule_findings

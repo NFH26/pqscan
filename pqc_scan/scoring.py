@@ -648,6 +648,12 @@ class Scorer:
             hash_points = auth_weights["hashes"][worst_hash]
             auth_score += hash_points
             auth_explanation.append(f"worst hash in chain: {worst_hash} (+{hash_points})")
+            if engine.is_not_accepted(worst_hash) and not any(
+                item.startswith("signature_not_approved") for item in finding.rule_findings
+            ):
+                # The signature name does not always carry the hash (RSA-PSS). A hash the
+                # profile rejects is named the same way, so the finding and the band see it.
+                finding.rule_findings.append(engine.cite("signature_not_approved"))
 
         leaf_cert = certs_map.get(finding.certificate_fingerprints[0])
         outlived = (

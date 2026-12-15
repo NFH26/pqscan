@@ -67,7 +67,7 @@ Answered from one unauthenticated, plaintext `IKE_SA_INIT` exchange.
 | ISM-0475, ISM-1763, ISM-1764 | ECDSA curves |
 | ISM-0476, ISM-1765 | RSA modulus size |
 | ISM-1446 | NIST SP 800-186 curves |
-| ISM-1766 | SHA-2 output size |
+| ISM-1766, ISM-1767, ISM-1768 | SHA-2 output size: at least 224 bits, 256 at `S`, 384 at `TS` |
 | ISM-1917 | Support for ML-DSA-87, ML-KEM-1024, SHA-384, SHA-512, AES-256 by 2030 |
 | ISM-1991 | ML-DSA-65 or ML-DSA-87, preferably 87 |
 | ISM-1995 | ML-KEM-768 or ML-KEM-1024, preferably 1024. A key exchange built on ML-KEM-768 gets the note `key_exchange_transitional` |

@@ -195,6 +195,18 @@ def _tls_samples() -> list[dict[str, Any]]:
              pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
              cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="X25519MLKEM768",
              supported_groups=["X25519MLKEM768", "secp384r1"])},
+        # The same P-384 key and group at both levels, the leaf signed with SHA-256. S allows
+        # SHA-256 (ISM-1767) and TS does not (ISM-1768).
+        {"id": "tls13-secret-sha256", "target": {"classification": "S"},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-sha256-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1"])},
+        {"id": "tls13-top-secret-sha256", "target": {"classification": "TS"},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-sha256-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1"])},
         {"id": "tls13-top-secret-p256-group", "target": {"classification": "TS"},
          "observation": HostObservation(
              pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",

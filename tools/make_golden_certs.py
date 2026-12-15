@@ -104,6 +104,17 @@ def main() -> None:
                      hashes.SHA384(), not_after=year(2035), ca=True, serial=402),
     ])
 
+    # 4b. ECDSA P-384 leaf signed with SHA-256. Key and curve are fine at every ISM level, so
+    #     whatever a level says about this chain is about the hash alone.
+    ec_leaf384_sha256 = ec.generate_private_key(ec.SECP384R1())
+    _write("ecdsa-p384-sha256-chain", [
+        _certificate("p384-sha256.golden.example", "Golden ECC Issuing CA", ec_leaf384_sha256.public_key(), ec_inter,
+                     hashes.SHA256(), not_after=year(2027), ca=False, serial=411,
+                     sans=["p384-sha256.golden.example"]),
+        _certificate("Golden ECC Issuing CA", "Golden ECC Root", ec_inter.public_key(), ec_inter,
+                     hashes.SHA384(), not_after=year(2035), ca=True, serial=412),
+    ])
+
     # 5. A lone self-signed Ed25519 certificate.
     ed_key = ed25519.Ed25519PrivateKey.generate()
     _write("ed25519-selfsigned", [
