@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-16
+
 ### Results that change
 
 Unknown is neither good nor bad. Three cases read as good until now.
