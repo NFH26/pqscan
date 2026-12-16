@@ -369,3 +369,86 @@ def test_skip_live_says_it_was_skipped_and_runs_nothing(ready_to_release, capsys
                            skip_live=True, live=must_not_run)
     assert code == 0
     assert "The live self-test was skipped (--skip-live)" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------------------
+# The body of the GitHub release: the version's own notes
+# --------------------------------------------------------------------------------------
+
+ROOT = _PATH.parent.parent
+STAMPED = """# Changelog
+
+## [Unreleased]
+
+## [0.7.4] - 2026-12-20
+
+### Fixed
+
+- A thing.
+
+## [0.7.3] - 2026-12-16
+
+### Changed
+
+- Another thing.
+"""
+
+
+def test_a_versions_notes_are_its_section_only():
+    assert release.version_notes(STAMPED, "0.7.4") == "### Fixed\n\n- A thing."
+    assert release.version_notes(STAMPED, "0.7.3") == "### Changed\n\n- Another thing."
+
+
+def test_a_tag_name_gives_the_same_notes():
+    assert release.version_notes(STAMPED, "v0.7.4") == release.version_notes(STAMPED, "0.7.4")
+
+
+@pytest.mark.parametrize(("changelog", "version", "says"), [
+    (STAMPED, "0.7.5", "has no '## [0.7.5]' heading"),
+    ("## [Unreleased]\n\n## [0.7.4] - 2026-12-20\n\n## [0.7.3] - 2026-12-16\n\n- x\n", "0.7.4", "nothing under '## [0.7.4]'"),
+])
+def test_no_notes_stops_rather_than_publishing_an_empty_body(changelog, version, says):
+    with pytest.raises(release.Stop, match=re.escape(says)):
+        release.version_notes(changelog, version)
+
+
+def test_stamping_then_reading_gives_the_notes_shown_before_publishing():
+    changelog = "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- New.\n\n## [0.7.3] - 2026-12-16\n\n- Old.\n"
+    stamped = release.stamp_changelog(changelog, "0.7.4", "2026-12-20")
+    assert release.version_notes(stamped, "0.7.4") == release.unreleased_notes(changelog)
+
+
+def test_every_released_version_in_the_changelog_has_notes():
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    versions = re.findall(r"^## \[(\d+\.\d+\.\d+)\]", changelog, flags=re.MULTILINE)
+    assert "0.7.3" in versions
+    for version in versions:
+        notes = release.version_notes(changelog, version)
+        assert "## [" not in notes
+    assert release.version_notes(changelog, "v0.7.3").startswith("### Rule profile")
+
+
+def test_notes_for_prints_the_notes_and_stops(monkeypatch, capsys):
+    monkeypatch.setattr(release.sys, "argv", ["release.py", "--notes-for", "v0.7.3"])
+    assert release.main() == 0
+    assert capsys.readouterr().out.startswith("### Rule profile")
+
+
+def test_notes_for_a_version_with_none_fails(monkeypatch, capsys):
+    monkeypatch.setattr(release.sys, "argv", ["release.py", "--notes-for", "9.9.9"])
+    assert release.main() == 1
+    assert "no '## [9.9.9]' heading" in capsys.readouterr().err
+
+
+def test_the_release_workflow_uses_the_versions_notes_as_the_body():
+    import yaml
+
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["github-release"]["steps"]
+    runs = [step["run"] for step in steps if "run" in step]
+    assert any('tools/release.py --notes-for "$GITHUB_REF_NAME" > notes.md' in run for run in runs)
+    publish = next(step for step in steps if str(step.get("uses", "")).startswith("softprops/action-gh-release"))
+    assert publish["with"]["body_path"] == "notes.md"
+    assert "body" not in publish["with"]
+    # The notes are written before the release is made.
+    assert steps.index(publish) > max(i for i, step in enumerate(steps) if "notes.md" in step.get("run", ""))

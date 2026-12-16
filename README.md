@@ -1,7 +1,7 @@
 # PQScan
 
-**Post-quantum readiness scanning for TLS, SSH, IPsec and email, scored against the Australian
-ASD Information Security Manual.**
+**Post-quantum readiness scanning for TLS, SSH, IPsec and email, scored against a published
+standard: the Australian ASD ISM or the Saudi NCA NCS-2:2026.**
 
 [![CI](https://github.com/NFH26/pqscan/actions/workflows/ci.yml/badge.svg)](https://github.com/NFH26/pqscan/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
@@ -19,12 +19,12 @@ PQScan tells you where you actually stand. It connects to your endpoints, reads 
 negotiate, and reports each one against the ISM controls that govern it: the control numbers, a
 risk score, and what to change.
 
-PQScan is an independent project. It is not affiliated with, endorsed by, or produced by ASD.
+PQScan is an independent project. It is not affiliated with, endorsed by, or produced by ASD or
+the NCA.
 
-**This is a beta (0.4).** Every protocol it supports is exercised against public endpoints with
-known answers on each run, but it has not been used widely yet. Treat its output as evidence
-towards your transition plan, not as an assessment, and please
-[report anything it gets wrong](https://github.com/NFH26/pqscan/issues).
+Every protocol it supports is checked against public endpoints with known answers before each
+release. Treat its output as evidence towards your transition plan, not as an assessment, and
+please [report anything it gets wrong](https://github.com/NFH26/pqscan/issues).
 
 ```console
 $ pqc www.ato.gov.au
@@ -102,11 +102,17 @@ pqc example.com --details              # scores, bands and every finding
 pqc example.com --discover             # also check the host's mail, SSH and VPN
 pqc --input hosts.csv -y               # many hosts, no question (for scripts and CI)
 pqc --input hosts.csv -y -o reports/   # every report format: HTML, CSV, JSON, CBOM, SARIF, Markdown
+pqc --input hosts.csv -y --fail-on-breach   # the CI gate: exit 1 if any endpoint breaches the standard
 ```
 
 Each run writes one HTML report to `./reports` unless you pass `-o`. `pqc scan ...` still works
-exactly as before. Options for CI gates, scope files and rate limits are in
-[Scanning](docs/scanning.md).
+exactly as before.
+
+**In CI, gate on `--fail-on-breach`.** It fails an endpoint that carries a finding the standard
+does not allow today, such as an obsolete protocol, an algorithm the profile does not accept or
+a key below the minimum, and one whose certificate fails validation. An endpoint that could
+not be measured is named, never passed. The other gates are in
+[CI and automation](docs/ci.md); scope files and rate limits are in [Scanning](docs/scanning.md).
 
 **Only scan what you are authorised to scan.** `-y` (or `--confirm-authorised`) answers the
 permission question for you, so use it only when that is true for every target.

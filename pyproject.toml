@@ -7,7 +7,7 @@ name = "pqscan"
 # The version comes from the git tag (v0.5.1 -> 0.5.1). Tagging is the whole release step:
 # a version written here by hand disagreed with its tag twice and stopped both releases.
 dynamic = ["version"]
-description = "Post-quantum readiness scanner for TLS, SSH, IPsec and email, scored against the Australian ASD ISM"
+description = "Post-quantum readiness scanner for TLS, SSH, IPsec and email, scored against the ASD ISM or the NCA NCS-2:2026"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]

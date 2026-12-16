@@ -246,6 +246,7 @@ def _ask_permission(targets: list[Target], input_file: str | None) -> bool:
 def doctor():
     """Report what this installation can do."""
     console.print("[bold]pqscan preflight[/bold]")
+    console.print(f"  PQScan                 {TOOL_VERSION}")
     console.print(f"  Python                 {sys.version.split()[0]}  [green]ok[/green]")
     try:
         engine = RuleEngine()

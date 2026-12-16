@@ -152,6 +152,21 @@ def unreleased_notes(changelog: str) -> str:
     return re.split(r"^## \[", body, maxsplit=1, flags=re.MULTILINE)[0].strip()
 
 
+def version_notes(changelog: str, version: str) -> str:
+    """The notes under ## [version], up to the next version's heading: the body of the
+    version's GitHub release. A "v" in front is allowed, so a tag name can be passed. A
+    version with no heading, or with nothing under it, stops here: a release never goes out
+    with an empty or a guessed body."""
+    version = version.removeprefix("v")
+    heading = re.search(rf"^## \[{re.escape(version)}\][^\n]*\n", changelog, flags=re.MULTILINE)
+    if heading is None:
+        raise Stop(f"CHANGELOG.md has no '## [{version}]' heading, so there are no notes for its release.")
+    body = re.split(r"^## \[", changelog[heading.end():], maxsplit=1, flags=re.MULTILINE)[0].strip()
+    if not body:
+        raise Stop(f"CHANGELOG.md has nothing under '## [{version}]', so there are no notes for its release.")
+    return body
+
+
 def stamp_changelog(changelog: str, version: str, date: str) -> str:
     """Move the [Unreleased] notes under a heading for `version`, and leave an empty
     [Unreleased] on top for the next round."""
@@ -344,7 +359,7 @@ def release(bump: str | None, assume_yes: bool, skip_checks: bool, wait: bool, d
     print(f"\nRelease {package} {version}  (last release: {previous or 'none'})\n")
     print("Commits since then:")
     print("\n".join(f"  {line}" for line in commits.splitlines()) or "  none")
-    print("\nRelease notes (from CHANGELOG.md):")
+    print("\nRelease notes (from CHANGELOG.md, and the body of the GitHub release):")
     print("\n".join(f"  {line}" for line in notes.splitlines()))
     print()
     if caution:
@@ -381,7 +396,11 @@ def release(bump: str | None, assume_yes: bool, skip_checks: bool, wait: bool, d
             return 1
 
     today = datetime.datetime.now(tz=datetime.UTC).astimezone().date().isoformat()
-    CHANGELOG.write_text(stamp_changelog(changelog, version, today), encoding="utf-8")
+    stamped = stamp_changelog(changelog, version, today)
+    if version_notes(stamped, version) != notes:
+        raise Stop("The changelog stamped for this version would not give the notes shown above "
+                   "as the GitHub release body. Nothing was changed.")
+    CHANGELOG.write_text(stamped, encoding="utf-8")
     git("add", "CHANGELOG.md")
     git("commit", "--quiet", "-m", f"PQScan {version}")
     git("tag", "-a", tag, "-m", f"PQScan {version}")
@@ -438,12 +457,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--skip-live", action="store_true",
                         help="skip the live self-test, for when there is no network. The run says it was skipped")
     parser.add_argument("--no-wait", action="store_true", help="do not wait for PyPI after pushing")
+    parser.add_argument("--notes-for", metavar="VERSION",
+                        help="print the CHANGELOG notes of VERSION (or a tag such as v0.7.3) and stop. "
+                             "The release workflow uses them as the body of the GitHub release")
     return parser
 
 
 def main() -> int:
     args = build_parser().parse_args()
     try:
+        if args.notes_for:
+            print(version_notes(CHANGELOG.read_text(encoding="utf-8"), args.notes_for))
+            return 0
         return release(args.version, args.yes, args.skip_checks, not args.no_wait, args.dry_run, args.skip_live)
     except Stop as stop:
         print(f"\n{stop}", file=sys.stderr)

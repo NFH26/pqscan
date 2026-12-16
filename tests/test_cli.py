@@ -368,6 +368,12 @@ def test_hints_name_the_command_the_user_actually_has(monkeypatch, argv0, launch
     assert cli._command_name() == expected
 
 
+def test_doctor_prints_the_version_a_bug_report_asks_for(capsys):
+    cli.doctor()
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[1].split(None, 1) == ["PQScan", cli.TOOL_VERSION]
+
+
 def _scan_host_file(tmp_path, monkeypatch, content: str, profile: str | None = "asd_ism", level: str | None = None):
     """Run `scan` on a host file far enough to load the profile and check every target."""
     from pqc_scan import cli

@@ -50,9 +50,15 @@ jobs:
           fetch-depth: 0   # the version is read from git tags
       - uses: actions/download-artifact@v8
         with: {name: dist, path: dist}
+      - name: Take this version's notes from CHANGELOG.md
+        # The tag is on the commit ./pqc release made, which moved the notes under the version's
+        # heading. A tag with no notes stops here, rather than publishing an empty body.
+        run: |
+          python3 tools/release.py --notes-for "$GITHUB_REF_NAME" > notes.md
+          printf '\n\nEvery version: [CHANGELOG.md](https://github.com/%s/blob/%s/CHANGELOG.md)\n' \
+            "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> notes.md
       - uses: softprops/action-gh-release@v3
         with:
           files: dist/*
           generate_release_notes: true
-          body: |
-            See [CHANGELOG.md](https://github.com/NFH26/pqscan/blob/main/CHANGELOG.md).
+          body_path: notes.md
