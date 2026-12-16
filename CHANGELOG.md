@@ -8,6 +8,11 @@ without any code changing.
 
 ## [Unreleased]
 
+### Dependencies
+
+- **For development, ruff 0.17.7 or newer** (was 0.16.9), and `uv.lock` moves ruff to 0.17.7.
+  The project selects its lint rules by name, so the new version asks for no change to the code.
+
 ## [0.7.5] - 2026-12-16
 
 ### Dependencies
