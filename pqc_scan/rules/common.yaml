@@ -206,8 +206,29 @@ key_type_aliases:
 # a second upload from the same tool with the same category replaces the first. The profiles
 # listed here carry no category. Their uploads had none before there was a second profile,
 # and giving them one now would start a new set of alerts and leave the old set behind.
+#
+# The level of a SARIF result comes from its finding, never from the endpoint's score. A
+# breach is an error wherever it is found, also on an endpoint with no score; a line that
+# says what the scan did not see is a note, because unknown is neither good nor bad.
+#   breach        a finding --fail-on-breach fails on: a disqualifier, a finding the sound
+#                 band's blocked_by_findings names, a verdict of certificate validation, and
+#                 the findings under also_breach
+#   finding       any other finding: one that is not a breach today, such as a parameter set
+#                 that is not approved beyond 2030, and the email and web settings of a domain
+#   note          a note the profile marks informational
+#   not_observed  a line that says what the scan did not see
+# Each is error, warning, note or none.
+# also_breach: breaches that no band rule names, because the band reads the same fact another
+# way. A transform of a class the profile does not accept (the band reads the transform), and a
+# suite with no encryption (the band reads the disqualifier null_or_export_cipher).
 sarif:
   no_category: ["asd_ism"]
+  also_breach: ["ipsec_transform_not_accepted", "no_encryption"]
+  levels:
+    "breach": "error"
+    "finding": "warning"
+    "note": "note"
+    "not_observed": "note"
 
 # What a self-test case is excused from on a row whose key exchange probe got no answer: the
 # handshake answered, and the probe that reads the group heard nothing back. Only what the

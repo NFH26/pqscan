@@ -563,6 +563,25 @@ def sarif_category(name: str) -> str | None:
     return f"pqscan/{name}/"
 
 
+SARIF_LEVELS = ("error", "warning", "note", "none")
+
+
+def sarif_also_breach() -> list[str]:
+    """Breaches no band rule names, because the band reads the same fact another way."""
+    return [str(key) for key in common()["sarif"]["also_breach"]]
+
+
+def sarif_level(kind: str) -> str:
+    """The SARIF level of a finding of this kind: breach, finding, note or not_observed,
+    from common.yaml. A level SARIF does not have stops here, not on a dashboard."""
+    level = str(common()["sarif"]["levels"][kind])
+    if level not in SARIF_LEVELS:
+        raise ProfileError(
+            f"common.yaml sarif.levels.{kind}: {level!r} is not a SARIF level ({', '.join(SARIF_LEVELS)})"
+        )
+    return level
+
+
 def key_exchange_unseen_excuses() -> tuple[tuple[str, ...], tuple[str, ...]]:
     """What a self-test case is excused from on a row whose key exchange probe got no answer:
     the `expect` keys and the finding patterns, from common.yaml. A key that is not an

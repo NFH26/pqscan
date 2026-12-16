@@ -28,6 +28,13 @@ without any code changing.
   handshake read is judged as always, so a wrong TLS version, cipher or certificate verdict
   on such a row is still wrong. In CI on 0.7.1 the probe for `self-signed.badssl.com` timed
   out twice, and the case was reported as wrong.
+- **The level of a SARIF result comes from its finding**, not from the endpoint's
+  confidentiality score. A breach (what `--fail-on-breach` fails on) is `error`, any other
+  finding `warning`, and a note or a "not observed" line `note`. Until now a breach on an
+  endpoint with no score was a `note`, and a note on an endpoint with a high score an
+  `error`. On GitHub code scanning existing alerts change severity: in this project's own
+  sample set 32 of 127 results move, and none appears or disappears. The table is
+  `sarif.levels` in `common.yaml`.
 - CI runs on pushes to `core/**` branches as well as `main`.
 - **`./pqc release` runs the live self-test of every installed profile** before it asks to
   publish. An endpoint that cannot be reached is allowed; any wrong case stops the release,

@@ -1,5 +1,6 @@
 """Export formats: one registry, one writer each."""
 import json
+import re
 
 import pytest
 
@@ -103,7 +104,7 @@ def test_every_registered_format_is_documented():
         assert callable(fmt.writer), name
 
 
-def test_a_not_observed_line_is_a_sarif_note_whatever_the_score(tmp_path):
+def test_a_not_observed_line_is_a_sarif_note_beside_a_breach(tmp_path):
     import json
 
     from pqc_scan.exporters import write_sarif
@@ -181,3 +182,86 @@ def test_every_other_profile_has_its_own_sarif_category(name, tmp_path):
     other: GitHub keeps one upload per tool and category."""
     assert _sarif_run(name, tmp_path)["automationDetails"] == {"id": f"pqscan/{name}/"}
 
+
+# --------------------------------------------------------------------------------------
+# The level of a SARIF result comes from its finding
+# --------------------------------------------------------------------------------------
+
+def _levels(tmp_path, *findings, engine=None):
+    from pqc_scan.exporters import write_sarif
+
+    path = tmp_path / "out.sarif"
+    write_sarif(path, list(findings), {}, engine if engine is not None else RuleEngine("asd_ism"), {})
+    return [(item["ruleId"], item["level"]) for item in json.loads(path.read_text())["runs"][0]["results"]]
+
+
+def _row(score, *labels, service="tls", **extra):
+    from pqc_scan.models import HostFinding, Target
+
+    return HostFinding(target=Target(hostname="x.example"), service=service, confidentiality_score=score,
+                       rule_findings=list(labels), **extra)
+
+
+@pytest.mark.parametrize("score", [None, 0, 39, 40, 74, 75, 100])
+def test_a_breach_is_an_error_whatever_the_score(tmp_path, score):
+    """It used to take the endpoint's level: a TLS 1.2 finding on a row with no score was a note."""
+    assert _levels(tmp_path, _row(score, "tls_version_not_approved (ISM-1139)", "expired")) == [
+        ("tls_version_not_approved", "error"), ("expired", "error"),
+    ]
+
+
+@pytest.mark.parametrize("score", [None, 0, 100])
+def test_what_is_not_a_breach_is_a_warning_whatever_the_score(tmp_path, score):
+    labels = ["capability_exceeds_default_negotiation", "symmetric_not_approved_after_2030", "spf_absent (ISM-0574)"]
+    assert [level for _, level in _levels(tmp_path, _row(score, *labels))] == ["warning"] * 3
+
+
+@pytest.mark.parametrize("score", [None, 100])
+def test_a_note_and_a_line_that_says_what_was_not_seen_are_notes_whatever_the_score(tmp_path, score):
+    labels = [
+        "key_exchange_transitional (ISM-1995, informational)", "key_size_below_preferred (informational)",
+        "ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128",
+        "certificate_validation (not observed: the connection that checks the certificate failed)",
+    ]
+    assert [level for _, level in _levels(tmp_path, _row(score, *labels))] == ["note"] * 4
+
+
+def test_breaches_no_band_rule_names_are_errors_from_common_yaml(tmp_path):
+    labels = ["ipsec_transform_not_accepted (ISM-0471): AUTH_HMAC_SHA1_96", "no_encryption"]
+    assert _levels(tmp_path, _row(0, *labels)) == [("ipsec_transform_not_accepted", "error"), ("no_encryption", "error")]
+
+
+@pytest.mark.parametrize("name", profile.available_profiles())
+def test_every_finding_on_the_sound_bands_list_is_an_error_under_its_own_profile(tmp_path, name):
+    from pqc_scan.scoring import Scorer
+
+    engine = RuleEngine(name)
+    blockers = Scorer(engine)._sound_band_blockers()
+    assert blockers
+    assert {level for _, level in _levels(tmp_path, _row(None, *blockers), engine=engine)} == {"error"}
+
+
+def test_the_levels_are_read_from_common_yaml(tmp_path, monkeypatch):
+    import shutil
+
+    target = tmp_path / "rules"
+    shutil.copytree(profile.RULES_DIR, target, ignore=shutil.ignore_patterns("__pycache__"))
+    monkeypatch.setattr(profile, "RULES_DIR", target)
+    profile.common.cache_clear()
+    try:
+        text = (target / "common.yaml").read_text(encoding="utf-8")
+        (target / "common.yaml").write_text(
+            text.replace('    "finding": "warning"\n', '    "finding": "note"\n')
+            .replace('  also_breach: ["ipsec_transform_not_accepted", "no_encryption"]\n', '  also_breach: ["ipsec_transform_not_accepted"]\n'),
+            encoding="utf-8",
+        )
+        profile.common.cache_clear()
+        assert _levels(tmp_path, _row(100, "capability_exceeds_default_negotiation", "no_encryption")) == [
+            ("capability_exceeds_default_negotiation", "note"), ("no_encryption", "note"),
+        ]
+        (target / "common.yaml").write_text(text.replace('    "breach": "error"\n', '    "breach": "critical"\n'), encoding="utf-8")
+        profile.common.cache_clear()
+        with pytest.raises(profile.ProfileError, match=re.escape("sarif.levels.breach: 'critical' is not a SARIF level")):
+            _levels(tmp_path, _row(100, "expired"))
+    finally:
+        profile.common.cache_clear()

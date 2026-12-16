@@ -6315,7 +6315,7 @@
        "ruleId": "capability_exceeds_default_negotiation"
       },
       {
-       "level": "warning",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -6340,7 +6340,7 @@
        "ruleId": "key_exchange_transitional"
       },
       {
-       "level": "warning",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -6365,7 +6365,7 @@
        "ruleId": "curve_below_preferred"
       },
       {
-       "level": "error",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -6440,7 +6440,7 @@
        "ruleId": "symmetric_not_approved"
       },
       {
-       "level": "error",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -6490,7 +6490,7 @@
        "ruleId": "key_exchange_not_approved"
       },
       {
-       "level": "error",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -6565,7 +6565,7 @@
        "ruleId": "cipher_not_aes_gcm"
       },
       {
-       "level": "error",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -6590,7 +6590,7 @@
        "ruleId": "symmetric_not_approved_after_2030"
       },
       {
-       "level": "error",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -6690,7 +6690,7 @@
        "ruleId": "key_exchange_not_approved"
       },
       {
-       "level": "error",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -6790,7 +6790,7 @@
        "ruleId": "key_exchange_not_approved"
       },
       {
-       "level": "error",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -7315,7 +7315,7 @@
        "ruleId": "no_tls_offered"
       },
       {
-       "level": "error",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -7440,7 +7440,7 @@
        "ruleId": "certificate_validation"
       },
       {
-       "level": "note",
+       "level": "error",
        "locations": [
         {
          "physicalLocation": {
@@ -7615,7 +7615,7 @@
        "ruleId": "signature_not_approved"
       },
       {
-       "level": "error",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -7665,7 +7665,7 @@
        "ruleId": "classification_curve_violation"
       },
       {
-       "level": "error",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -7790,7 +7790,7 @@
        "ruleId": "signature_not_approved"
       },
       {
-       "level": "error",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -7840,7 +7840,7 @@
        "ruleId": "key_exchange_not_approved"
       },
       {
-       "level": "warning",
+       "level": "error",
        "locations": [
         {
          "physicalLocation": {
@@ -7865,7 +7865,7 @@
        "ruleId": "unapproved_algorithm_offered"
       },
       {
-       "level": "warning",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -7890,7 +7890,7 @@
        "ruleId": "key_exchange_transitional"
       },
       {
-       "level": "warning",
+       "level": "error",
        "locations": [
         {
          "physicalLocation": {
@@ -7990,7 +7990,7 @@
        "ruleId": "ssh_version_not_approved"
       },
       {
-       "level": "warning",
+       "level": "error",
        "locations": [
         {
          "physicalLocation": {
@@ -8215,7 +8215,7 @@
        "ruleId": "ike_peer_authentication"
       },
       {
-       "level": "error",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -8590,7 +8590,7 @@
        "ruleId": "ike_peer_authentication"
       },
       {
-       "level": "error",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -8815,7 +8815,7 @@
        "ruleId": "ike_peer_authentication"
       },
       {
-       "level": "note",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -8840,7 +8840,7 @@
        "ruleId": "spf_absent"
       },
       {
-       "level": "note",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -8865,7 +8865,7 @@
        "ruleId": "dmarc_absent"
       },
       {
-       "level": "note",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -8890,7 +8890,7 @@
        "ruleId": "mta_sts_absent"
       },
       {
-       "level": "note",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -8915,7 +8915,7 @@
        "ruleId": "hsts_absent"
       },
       {
-       "level": "note",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -8940,7 +8940,7 @@
        "ruleId": "dkim_not_found_with_common_selectors"
       },
       {
-       "level": "note",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -8965,7 +8965,7 @@
        "ruleId": "spf_not_hard_fail"
       },
       {
-       "level": "note",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -8990,7 +8990,7 @@
        "ruleId": "dmarc_policy_not_reject"
       },
       {
-       "level": "note",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -9015,7 +9015,7 @@
        "ruleId": "mta_sts_not_enforcing"
       },
       {
-       "level": "note",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -9090,7 +9090,7 @@
        "ruleId": "hsts"
       },
       {
-       "level": "note",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -9115,7 +9115,7 @@
        "ruleId": "dmarc_absent"
       },
       {
-       "level": "note",
+       "level": "warning",
        "locations": [
         {
          "physicalLocation": {
@@ -9265,7 +9265,7 @@
        "ruleId": "signature_not_approved"
       },
       {
-       "level": "error",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {

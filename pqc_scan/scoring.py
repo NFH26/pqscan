@@ -12,6 +12,7 @@ from pqc_scan.profile import (
     canonical_group,
     canonical_key_type,
     is_post_quantum,
+    sarif_also_breach,
     suite_iana_name,
     suite_uses_cbc,
 )
@@ -715,16 +716,46 @@ class Scorer:
         says so instead.
         """
         model = self.weights.get("readiness_band", {})
-        levels = model.get("levels", {})
         carried = [tag for tag in model.get("disqualifiers", []) if tag in finding.validation_failures]
         if model.get("disqualify_obsolete_protocol") and finding.obsolete_tls_only:
             carried.append(f"obsolete_tls ({finding.max_supported_tls})")
-        sound = next((level for level in sorted(levels) if (levels[level] or {}).get("blocked_by_findings")), None)
-        if sound is not None:
+        blockers = self._sound_band_blockers()
+        if blockers:
             engine = self.engine.at(self.engine.resolve_level(finding.target.classification))
-            carried += self._unapproved_today(finding, levels[sound]["blocked_by_findings"], engine)
+            carried += self._unapproved_today(finding, blockers, engine)
         carried += [item for item in finding.validation_failures if self._tag(item) in VALIDATION_FINDINGS]
         return list(dict.fromkeys(carried))
+
+    def _sound_band_blockers(self) -> list[str]:
+        """The sound band's blocked_by_findings: the lowest band that has the list."""
+        levels = self.weights.get("readiness_band", {}).get("levels", {})
+        sound = next((level for level in sorted(levels) if (levels[level] or {}).get("blocked_by_findings")), None)
+        return [str(tag) for tag in levels[sound]["blocked_by_findings"]] if sound is not None else []
+
+    def breach_keys(self) -> set[str]:
+        """The finding keys that are breaches by name: what --fail-on-breach fails on, read
+        one finding at a time. A disqualifier, a finding the sound band's blocked_by_findings
+        names, a verdict of certificate validation, an obsolete protocol where the profile
+        disqualifies it, and the breaches common.yaml lists that no band rule names."""
+        model = self.weights.get("readiness_band", {})
+        keys = {str(tag) for tag in model.get("disqualifiers", [])}
+        keys |= set(self._sound_band_blockers()) | set(VALIDATION_FINDINGS) | set(sarif_also_breach())
+        if model.get("disqualify_obsolete_protocol"):
+            keys.add("obsolete_tls")
+        return keys
+
+    def finding_kind(self, label: str) -> str:
+        """What a finding is, for its SARIF level: not_observed, note, breach or finding.
+
+        A "not observed" line says what the scan did not see, and a note is marked
+        informational by the profile. Neither is good or bad. A breach is one by its key,
+        whatever the endpoint's score. Everything else is a finding.
+        """
+        if "(not observed" in label:
+            return "not_observed"
+        if "informational)" in label:
+            return "note"
+        return "breach" if self._tag(label) in self.breach_keys() else "finding"
 
     def certificate_not_judged(self, finding: HostFinding) -> bool:
         """Whether this endpoint says its certificate was not read, or not validated. Then

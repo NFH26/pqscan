@@ -411,7 +411,11 @@ COMMON = Struct({
     "tls_suite_names": Map(STR),
     "tls13_suites": Seq(STR),
     # How reports name a domain row, from the domain checks a profile runs.
-    "sarif": Struct({"no_category": Seq(STR)}),
+    "sarif": Struct({
+        "no_category": Seq(STR),
+        "also_breach": Seq(STR),
+        "levels": Struct({"breach": STR, "finding": STR, "note": STR, "not_observed": STR}),
+    }),
     "selftest": Struct({"key_exchange_not_observed": Struct({"expectations": Seq(STR), "findings": Seq(STR)})}),
     "simple_view": Struct({"key_exchange_note": STR}),
     "domain_rows": Struct({

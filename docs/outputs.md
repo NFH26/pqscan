@@ -94,8 +94,17 @@ profile's full name, such as `asd_ism`, `pqscan:profile-title` is the name of th
 ## SARIF
 
 [SARIF 2.1.0](https://sarifweb.azurewebsites.net/), so findings appear natively in CI and code-scanning dashboards. Each distinct finding becomes a SARIF rule carrying its ISM control
-number, and severity maps from the confidentiality score: `error` at 75 and above, `warning` at
-40, otherwise `note`.
+number. The level of a result comes from its finding, never from the endpoint's score:
+
+| Finding | Level |
+|---|---|
+| A breach: what `--fail-on-breach` fails on, such as a protocol, cipher or algorithm the profile does not accept, a key below the minimum, an expired or untrusted certificate | `error` |
+| Any other finding: not a breach today, such as AES-128 (not approved beyond 2030), a stronger group the server could use, and the email and web settings of a domain | `warning` |
+| A note the profile marks `informational` | `note` |
+| A line that says what the scan did not see, `(not observed: ...)` | `note` |
+
+So a breach on an endpoint with no score is still an `error`, and a note on an endpoint with
+a high score is still a `note`. The table is `sarif.levels` in `pqc_scan/rules/common.yaml`.
 
 The run says which standard judged it, in `runs[0].properties`: `profile` (the full name, such
 as `asd_ism`, whichever short name chose it), `profile_title` and `rules_version`. A run with no

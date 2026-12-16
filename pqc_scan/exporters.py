@@ -20,6 +20,7 @@ from pqc_scan import profile as rule_files
 from pqc_scan.cbom import build_cbom, write_cbom
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.remediation import consolidate
+from pqc_scan.scoring import Scorer
 
 Writer = Callable[..., None]
 
@@ -118,6 +119,14 @@ def write_sarif(path: Path, findings, certificates, engine, metadata, reporter=N
     results: list[dict[str, Any]] = []
     # The tag a dashboard filters on to see one standard's findings.
     profile_tag = [engine.rules["text"]["sarif_tag"]] if engine is not None else []
+    # What makes a finding a breach is the profile's band rules. With no profile, only what
+    # the label itself says is known.
+    scorer = Scorer(engine) if engine is not None else None
+
+    def kind(label: str) -> str:
+        if scorer is not None:
+            return scorer.finding_kind(label)
+        return "not_observed" if "(not observed" in label else "note" if "informational)" in label else "finding"
     for finding in findings:
         endpoint = f"{finding.target.hostname}:{finding.target.port}"
         for tag in finding.rule_findings:
@@ -129,13 +138,11 @@ def write_sarif(path: Path, findings, certificates, engine, metadata, reporter=N
                     "fullDescription": {"text": tag},
                     "properties": {"tags": ["cryptography", "post-quantum", *profile_tag]},
                 }
-            score = finding.confidentiality_score or 0
-            # A line that says what the scan did not see is neither good nor bad, so it is a
-            # note whatever the endpoint's score. Everything else takes the endpoint's level.
-            not_observed = "(not observed" in tag
+            # The level comes from the finding, never from the endpoint's score: a breach on an
+            # endpoint with no score was a note, and a note on one with a high score an error.
             results.append({
                 "ruleId": rule_id,
-                "level": "note" if not_observed else "error" if score >= 75 else "warning" if score >= 40 else "note",
+                "level": rule_files.sarif_level(kind(tag)),
                 "message": {"text": f"{endpoint} ({finding.service}): {tag}"},
                 "locations": [{
                     "physicalLocation": {
