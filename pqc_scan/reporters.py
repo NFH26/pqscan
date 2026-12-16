@@ -289,7 +289,7 @@ class Reporter:
         return head if head.endswith(".") else head + "."
 
     def _next_step(self, finding: HostFinding) -> str:
-        """The single most useful thing to do for this endpoint."""
+        """The most useful thing to do for this endpoint. One step, or two on a band 4 row."""
         if finding.pq_readiness != "not_applicable" and finding.readiness_band is None:
             reason = self.NOT_MEASURED_REASONS.get(finding.not_testable_reason or "")
             if reason:
@@ -309,6 +309,24 @@ class Reporter:
             preferred = [a for a in actions if a.trigger.startswith("capability_exceeds")]
             if preferred:
                 return self._first_sentence(preferred[0].action)
+        # Band 4 has post-quantum in use and is one step from the top band. One line was not
+        # enough there. The most urgent action is often about the certificate, and a reader who
+        # did it still saw the same verdict, for a reason the line never named. So the row
+        # shows two steps. First the key exchange step that answers the verdict: reordering,
+        # where the server can already do better, and the readiness state's own advice
+        # otherwise. It carries a note, because a stronger key exchange is only used with
+        # clients that offer it. Then the most urgent other step.
+        if finding.readiness_band == 4:
+            answer = next(
+                (a for a in actions if a.trigger.startswith("capability_exceeds")),
+                next((a for a in actions if a.trigger == finding.pq_readiness), None),
+            )
+            if answer is not None:
+                first = self._first_sentence(answer.action)[:-1] + f" ({rule_files.key_exchange_note()})."
+                others = [a for a in actions if a is not answer]
+                if not others:
+                    return first
+                return f"1. {first}\n2. {self._first_sentence(others[0].action)}"
         # Bands 0 and 1 are weak today. Fixing that (old TLS, broken ciphers) comes before
         # adding post-quantum, and TLS 1.2 cannot carry a post-quantum key exchange anyway.
         if finding.readiness_band in (0, 1):

@@ -10,6 +10,11 @@ without any code changing.
 
 ### Changed
 
+- **An "Almost ready" row in the simple view shows two steps.** First the key exchange step
+  that answers the result, with the note "depends on client support". Then the most urgent
+  other step, which is often the certificate. The row used to show the most urgent step
+  alone, so a reader could do it and still see "Almost ready", for a reason the line never
+  named. No score, band or finding changes.
 - `./pqc release` never guesses the version. With none given it asks, and with nobody to ask
   it stops. `patch` is refused when the notes have an Added section, a new profile, a rule
   profile change or results that change. An exact number is released as typed. The old

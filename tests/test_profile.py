@@ -2889,3 +2889,24 @@ def test_the_offline_checks_sample_uses_names_the_profile_knows(name, caplog):
     assert "Unrecognised" not in caplog.text
     for certificate in certificates.values():
         assert engine.classify_public_key(certificate.pub_key_algo) != engine.unknown_class
+
+
+def test_the_note_on_the_key_exchange_step_is_a_word_in_common_yaml(rules_copy, monkeypatch, capsys):
+    """The words beside the key exchange step of a band 4 row are data, like every label."""
+    from pqc_scan.models import HostFinding
+    from pqc_scan.reporters import Reporter
+
+    assert profile.key_exchange_note() == "depends on client support"
+    _rewrite(rules_copy / "common.yaml", 'key_exchange_note: "depends on client support"', 'key_exchange_note: "made-up note"')
+    profile.common.cache_clear()
+    monkeypatch.setenv("COLUMNS", "200")
+    finding = HostFinding(
+        target=Target(hostname="pq.example", port=443), service="tls", tls_version="TLSv1.3",
+        negotiated_group="X25519MLKEM768", confidentiality_score=20, authentication_score=40,
+        readiness_band=4, readiness_band_name="PQ in use",
+    )
+    finding.pq_readiness = "hybrid_transitional"
+    Reporter([finding], {}, "asd_ism", engine=RuleEngine("asd_ism"), simple=True).write_terminal()
+    text = " ".join(capsys.readouterr().out.split())
+    assert "(made-up note)." in text and "depends on client support" not in text
+

@@ -66,8 +66,10 @@ A domain row (`example.com (email/web)`) shows the SPF, DMARC, MTA-STS and HSTS 
 because those controls say nothing about post-quantum. Under a profile that checks HSTS only,
 the row is named `(HSTS)`.
 
-**What to do** is the single most useful change for that endpoint. The HTML report has every
-recommendation, the ISM control behind it, and each endpoint's measurements.
+**What to do** is the single most useful change for that endpoint. An "Almost ready" row shows
+two: first the key exchange step that answers the result, which depends on client support, then
+the most urgent other step. The HTML report has every recommendation, the ISM control behind
+it, and each endpoint's measurements.
 
 ## The detailed view
 

@@ -555,6 +555,11 @@ def canonical_key_type(name: str | None) -> str | None:
     return str(common()["key_type_aliases"].get(name.strip().lower(), name))
 
 
+def key_exchange_note() -> str:
+    """What the simple view says beside the key exchange step of a band 4 row."""
+    return str(common()["simple_view"]["key_exchange_note"])
+
+
 def default_client_groups() -> list[str]:
     """The groups a real client offers, in its order."""
     return [str(name) for name in common()["default_client_groups"]]

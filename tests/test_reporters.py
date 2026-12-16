@@ -343,3 +343,83 @@ def test_the_golden_file_holds_the_status_key_and_its_counts_match_its_rows():
     assert in_key == {band: count for band, count in shown.items() if isinstance(band, int)}
     assert f"UNKNOWN = not measured ({shown['unknown']})" in key
     assert key.strip().endswith(f"({shown['domain']})")
+
+
+# --------------------------------------------------------------------------------------
+# The simple view: two steps on a band 4 row
+# --------------------------------------------------------------------------------------
+
+def _first_sentence(text: str) -> str:
+    head = text.split(". ")[0].strip()
+    return head if head.endswith(".") else head + "."
+
+
+def _simple_row(name: str, band: int, readiness: str, rule_findings: list[str], monkeypatch, capsys):
+    """One endpoint through the simple view. Returns the text and the endpoint's actions."""
+    from pqc_scan.remediation import actions_for
+
+    monkeypatch.setenv("COLUMNS", "200")
+    engine = RuleEngine(name)
+    finding = HostFinding(
+        target=Target(hostname="pq.example", port=443), service="tls", tls_version="TLSv1.3",
+        negotiated_group="X25519MLKEM768", confidentiality_score=20, authentication_score=40,
+        readiness_band=band, readiness_band_name="Band name", rule_findings=rule_findings,
+    )
+    finding.pq_readiness = readiness
+    Reporter([finding], {}, name, engine=engine, simple=True).write_terminal()
+    return " ".join(capsys.readouterr().out.split()), {a.trigger: a for a in actions_for(finding, engine)}
+
+
+def _noted(action) -> str:
+    return _first_sentence(action.action)[:-1] + f" ({profile.key_exchange_note()})."
+
+
+def test_a_band_4_row_shows_the_key_exchange_step_then_the_next_most_urgent(monkeypatch, capsys):
+    """The defect: the row showed the most urgent step alone, often the certificate. A reader
+    who did it still saw "Almost ready", for a reason the line never named."""
+    text, actions = _simple_row(
+        "asd_ism", 4, "hybrid_transitional", ["key_size_below_preferred (informational)"], monkeypatch, capsys,
+    )
+    answer, other = actions["hybrid_transitional"], actions["key_size_below_preferred (informational)"]
+    assert f"1. {_noted(answer)} 2. {_first_sentence(other.action)}" in text
+    assert "(depends on client support)" in text
+
+
+def test_the_key_exchange_step_comes_first_even_when_the_other_is_more_urgent(monkeypatch, capsys):
+    """cloudflare.com under NCS-2, 16 Dec 2026: the certificate step is priority 1 and the key
+    exchange step priority 3. The verdict is about the key exchange, so that step leads."""
+    if "nca_ncs2" not in profile.available_profiles():
+        pytest.skip("the NCS-2 profile is not installed")
+    curve = "classification_curve_violation (NCS2-5-1-5-1)"
+    text, actions = _simple_row("nca_ncs2", 4, "pq_not_paired", [curve], monkeypatch, capsys)
+    answer, other = actions["pq_not_paired"], actions[curve]
+    assert other.priority < answer.priority
+    assert f"1. {_noted(answer)} 2. {_first_sentence(other.action)}" in text
+
+
+def test_a_band_4_row_with_one_action_shows_it_alone_with_the_note(monkeypatch, capsys):
+    text, actions = _simple_row("asd_ism", 4, "hybrid_transitional", [], monkeypatch, capsys)
+    assert list(actions) == ["hybrid_transitional"]
+    assert _noted(actions["hybrid_transitional"]) in text
+    assert "1. " not in text and "2. " not in text
+
+
+def test_where_the_server_can_already_do_better_reordering_is_the_key_exchange_step(monkeypatch, capsys):
+    text, actions = _simple_row(
+        "asd_ism", 4, "hybrid_transitional", ["capability_exceeds_default_negotiation"], monkeypatch, capsys,
+    )
+    reorder, state = actions["capability_exceeds_default_negotiation"], actions["hybrid_transitional"]
+    assert f"1. {_noted(reorder)} 2. {_first_sentence(state.action)}" in text
+
+
+@pytest.mark.parametrize(("band", "readiness"), [(2, "classical_only"), (1, "classical_only"), (5, "pure_pq_approved")])
+def test_rows_in_other_bands_keep_one_step_and_no_note(band, readiness, monkeypatch, capsys):
+    text, actions = _simple_row(
+        "asd_ism", band, readiness, ["key_size_below_preferred (informational)"], monkeypatch, capsys,
+    )
+    assert profile.key_exchange_note() not in text
+    assert "1. " not in text and "2. " not in text
+    # One step: the row holds the first sentence of exactly one of the endpoint's actions.
+    assert len(actions) == 2
+    assert sum(_first_sentence(action.action) in text for action in actions.values()) == 1
+

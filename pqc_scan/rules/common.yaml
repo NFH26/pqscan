@@ -201,6 +201,12 @@ key_type_aliases:
   "id-ecpublickey": "ECDSA"
   "dsaencryption": "DSA"
 
+# The simple view gives one step per row, and two on a row in band 4: first the key exchange
+# step that answers the verdict, then the most urgent other step. The first carries this note,
+# because a stronger key exchange is only used with clients that offer it.
+simple_view:
+  key_exchange_note: "depends on client support"
+
 # How reports name a domain row: after what was checked, so "ok" never claims more than that.
 # Which domain checks run is the profile's business (its `checks`). The names here are the
 # names of the mechanisms, the same under every profile.
