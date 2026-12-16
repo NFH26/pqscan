@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-16
+
 ### Rule profile
 
 - **The ISM profile is read against the December 2026 ISM** (first published 3 December 2026).
