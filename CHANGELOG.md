@@ -8,6 +8,16 @@ without any code changing.
 
 ## [Unreleased]
 
+### Changed
+
+- **The NCS-2 profile has a golden file**, `tests/golden/nca_ncs2.json`, built from the same
+  canned observations as the ISM's, so an NCS-2 result that moves fails the tests too. Its
+  baseline is the profile as released in 0.7.5. A sample set at a level the profile does not
+  have (the ISM's S and TS) is left out under NCS-2, and the file lists each one with the
+  reason. Three samples are added to both files, the cases the NCS-2 profile asked for that
+  none covered: P-384 on TLS 1.2, P-384 with a hybrid also accepted, and an SSH server on P-384
+  with AES-GCM and HMAC-SHA2. No existing ISM result changes.
+
 ### Dependencies
 
 - **For development, ruff 0.17.7 or newer** (was 0.16.9), and `uv.lock` moves ruff to 0.17.7.

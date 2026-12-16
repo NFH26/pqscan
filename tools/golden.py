@@ -281,6 +281,19 @@ def _tls_samples() -> list[dict[str, Any]]:
              errors=["gaierror: [Errno -2] Name or service not known"])},
         {"id": "tls-connect-timeout", "target": {},
          "observation": HostObservation(errors=["timed out after 10.0s during TCP connect"])},
+        # Cases the NCS-2 profile asked for (R16) that no sample above covers. They run under
+        # every profile.
+        # P-384 on TLS 1.2 with an AES-GCM suite, nothing else of note.
+        {"id": "tls12-p384-gcm", "target": {},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.2",
+             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1")},
+        # P-384 negotiated by default, a hybrid with P-384 also accepted.
+        {"id": "tls13-p384-pq-capable", "target": {},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1", "SecP384r1MLKEM1024"])},
     ]
 
 
@@ -360,6 +373,13 @@ def _ssh_samples() -> list[dict[str, Any]]:
              kex_algorithms=["ecdh-sha2-nistp256"],
              host_key_algorithms=["rsa-sha2-512"],
              ciphers=["aes256-gcm@openssh.com"], macs=["hmac-sha2-512-etm@openssh.com"])},
+        # R16: an SSH server on P-384 with AES-GCM and HMAC-SHA2, nothing post-quantum.
+        {"id": "ssh-p384-gcm", "target": {},
+         "observation": SSHObservation(
+             banner="SSH-2.0-golden", protocol_version="2.0", software="golden",
+             kex_algorithms=["ecdh-sha2-nistp384"],
+             host_key_algorithms=["ecdsa-sha2-nistp384"],
+             ciphers=["aes256-gcm@openssh.com"], macs=["hmac-sha2-512"])},
     ]
 
 
@@ -532,6 +552,29 @@ def _replaced(owner: Any, name: str, value: Any) -> Iterator[None]:
         setattr(owner, name, original)
 
 
+def _left_out(target: dict[str, Any], engine: RuleEngine) -> str | None:
+    """Why a sample is left out under this profile, or None when it runs.
+
+    A sample set at a level the profile does not have (the ISM's S and TS under NCS-2) is
+    left out. It is not run at another level instead: that would be a different sample under
+    the same name. The payload lists what was left out and why, so nothing goes quietly.
+    """
+    level = target.get("classification")
+    levels = engine.rules.get("profile", {}).get("levels") or []
+    if level is not None and level not in levels:
+        return f"level {level} is not a level of {engine.profile_name}"
+    return None
+
+
+def _sample_groups() -> tuple[tuple[str, int, list[dict[str, Any]]], ...]:
+    return (
+        ("tls", 443, _tls_samples()),
+        ("ssh", 22, _ssh_samples()),
+        ("ipsec", 500, _ipsec_samples()),
+        ("domain", 0, _domain_samples()),
+    )
+
+
 def _target(sample: dict[str, Any], protocol: str, port: int) -> Target:
     fields = {"hostname": f"{sample['id']}.golden.example", "port": port, "protocol": protocol}
     fields.update(sample["target"])
@@ -568,12 +611,7 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
     async def observe_domain(hostname: str, *args: Any, **kwargs: Any) -> DomainObservation:
         return by_host[hostname]["observation"]
 
-    groups = (
-        ("tls", 443, _tls_samples()),
-        ("ssh", 22, _ssh_samples()),
-        ("ipsec", 500, _ipsec_samples()),
-        ("domain", 0, _domain_samples()),
-    )
+    groups = _sample_groups()
     async def encrypt_then_mac(self: Any, target: Target, cipher_suite: str | None) -> bool | None:
         return by_host[target.hostname].get("encrypt_then_mac")
 
@@ -587,6 +625,8 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
     ):
         for protocol, port, samples in groups:
             for sample in samples:
+                if _left_out(sample["target"], engine):
+                    continue
                 target = _target(sample, protocol, port)
                 by_host[target.hostname] = sample
                 context = probes.ProbeContext(
@@ -700,6 +740,7 @@ def build(profile: str = PROFILE) -> tuple[dict[str, Any], str]:
         "independent_scores": {
             name: list(independent_scores(actual, target, profile))
             for name, (actual, target) in verify_cases.items()
+            if not _left_out(target, engine)
         },
         "outputs": {
             "csv": csv_rows,
@@ -712,6 +753,18 @@ def build(profile: str = PROFILE) -> tuple[dict[str, Any], str]:
             "terminal_details": terminal(wide=True),
         },
     }
+    left_out = [
+        {"id": sample["id"], "why": why}
+        for _, _, samples in _sample_groups() for sample in samples
+        if (why := _left_out(sample["target"], engine))
+    ] + [
+        {"id": f"independent score: {name}", "why": why}
+        for name, (_, target) in verify_cases.items() if (why := _left_out(target, engine))
+    ]
+    if left_out:
+        # Only when there is something to say, so a profile that runs every sample keeps
+        # the file it had.
+        payload["left_out"] = left_out
     return payload, html
 
 

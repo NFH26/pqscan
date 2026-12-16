@@ -1,14 +1,16 @@
-"""ISM results for a fixed set of observations must not move.
+"""Results for a fixed set of observations must not move, under either profile.
 
-The stored file is tests/golden/asd_ism.json, with the HTML report beside it. Both are built
-by tools/golden.py from canned observations, so this needs no network and gives the same
-answer on every machine. If this test fails, a result changed: either fix the change, or, if
-the new result is the agreed one, run `python tools/golden.py --write` and commit the diff so
-the change is visible in review.
+The stored files are tests/golden/<profile>.json, each with its HTML report beside it. Both
+are built by tools/golden.py from canned observations, so this needs no network and gives the
+same answer on every machine. If this test fails, a result changed: either fix the change,
+or, if the new result is the agreed one, run `python tools/golden.py --write --profile
+<profile>` and commit the diff so the change is visible in review.
 """
 import importlib.util
 import sys
 from pathlib import Path
+
+import pytest
 
 _PATH = Path(__file__).resolve().parent.parent / "tools" / "golden.py"
 _spec = importlib.util.spec_from_file_location("golden", _PATH)
@@ -22,9 +24,29 @@ def test_ism_results_match_the_golden_file():
     assert not diff, "ISM results changed:\n" + "\n".join(diff[:120])
 
 
-def test_the_golden_file_covers_every_service_and_every_band():
+def test_ncs2_results_match_the_golden_file():
+    diff = golden.differences("nca_ncs2")
+    assert not diff, "NCS-2 results changed:\n" + "\n".join(diff[:120])
+
+
+def test_a_sample_is_left_out_only_for_a_level_the_profile_lacks():
+    """Under NCS-2 the ISM's S and TS samples are left out, by name and with the reason.
+    Under the ISM nothing is, and its file has no such list."""
+    ism, _ = golden.build("asd_ism")
+    assert "left_out" not in ism
+    ncs2, _ = golden.build("nca_ncs2")
+    reasons = {item["why"] for item in ncs2["left_out"]}
+    assert reasons <= {"level S is not a level of nca_ncs2", "level TS is not a level of nca_ncs2"}
+    ran = {sample["id"] for sample in ncs2["samples"]}
+    assert not ran & {item["id"] for item in ncs2["left_out"]}
+    assert len(ran) + sum(1 for item in ncs2["left_out"] if not item["id"].startswith("independent")) \
+        == len(ism["samples"])
+
+
+@pytest.mark.parametrize("profile", ["asd_ism", "nca_ncs2"])
+def test_the_golden_file_covers_every_service_and_every_band(profile):
     """A golden file that lost its hard cases would pass while proving nothing."""
-    payload, _ = golden.build("asd_ism")
+    payload, _ = golden.build(profile)
     findings = [sample["finding"] for sample in payload["samples"]]
     assert {item["service"] for item in findings} == {"tls", "ssh", "ipsec", "domain"}
     assert {item["readiness_band"] for item in findings} == {0, 1, 2, 3, 4, 5, None}
