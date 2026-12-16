@@ -1,7 +1,7 @@
 # ASD ISM rule profile for pqc-scan
 #
-# Source of truth: ASD ISM, Guidelines for cryptography (September 2026). See profile.source_url.
-# (ASD Information Security Manual, Guidelines for cryptography, published September 2026).
+# Source of truth: ASD ISM, Guidelines for cryptography (December 2026). See profile.source_url.
+# (ASD Information Security Manual, Guidelines for cryptography, first published 3 December 2026).
 # Every classification below cites the control or the section that sets it.
 # Do not change a classification without quoting the ISM text that supports it.
 #
@@ -22,13 +22,17 @@ profile:
   # exchange on ML-KEM-768 is noted. All of it is read from the same ISM as before, so
   # source_document and last_reviewed below did not change.
   # 2026.12.2, with PQScan 0.7.1: an IKE integrity transform the ISM approves only until 2030
-  # is noted, and leaf_key_type cites ISM-0471. Read from the same ISM. The profile has not yet
-  # been read against a later ISM.
+  # is noted, and leaf_key_type cites ISM-0471. Read from the same ISM.
+  # Read against the December 2026 ISM on 16 Dec 2026, for PQScan 0.7.3: every control PQScan
+  # cites has the same revision, date, applicability and wording as in September 2026 (one
+  # comma aside, in ISM-1321, with no new revision), and none is in ASD's list of December 2026
+  # changes. No rule changed, so rules_version did not move; source_document,
+  # source_published and last_reviewed did.
   rules_version: "2026.12.2"
-  source_document: "ASD ISM, Guidelines for cryptography (September 2026)"
+  source_document: "ASD ISM, Guidelines for cryptography (December 2026)"
   source_url: "https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/ism/cyber-security-guidelines/guidelines-for-cryptography"
-  source_published: "September 2026"
-  last_reviewed: "2026-09-20"
+  source_published: "December 2026"
+  last_reviewed: "2026-12-16"
   # The data classifications a target may carry, lowest first. A target that names none is
   # treated as OFFICIAL: Sensitive. What changes at a level is in the `levels` block.
   levels: ["NC", "OS", "P", "S", "TS"]
@@ -40,7 +44,9 @@ profile:
     selftest: "selftest.yaml"
     coverage: "ism-coverage.md"
   # Every ISM control number written anywhere in this profile's files must be in the list.
-  # The list is ASD's own catalog; refresh it with tools/refresh_ism_controls.py.
+  # The list is ASD's own catalog; refresh it with tools/refresh_ism_controls.py. It stays on
+  # ASD's OSCAL catalog 2026.09.4 (the September 2026 ISM) until ASD publishes the December
+  # 2026 ISM in OSCAL. No control this profile cites was added or rescinded in December.
   references:
     file: "ism_controls.txt"
     pattern: "ISM-\\d{4}"

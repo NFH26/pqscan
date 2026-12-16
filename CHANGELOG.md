@@ -8,6 +8,19 @@ without any code changing.
 
 ## [Unreleased]
 
+### Rule profile
+
+- **The ISM profile is read against the December 2026 ISM** (first published 3 December 2026).
+  Every one of the 65 ISM controls PQScan cites has the same revision, date, applicability and
+  wording as in the September 2026 ISM (ISM-1321 has a comma where ASD's September catalog has
+  a semicolon, with no new revision), and none is in ASD's list of December 2026 changes,
+  which has no section on the cryptography guidelines. So no rule and no result changes, and
+  the rules version stays `2026.12.2`; the profile's source and review date now say December
+  2026. The cryptography guidelines changed only in wording: "The use of ML-KEM-768 and
+  ML-KEM-1024 is approved" (was "are approved"), the same for ML-DSA-65 and ML-DSA-87, and
+  ISM-1802, which PQScan does not cite. `ism_controls.txt` stays on ASD's OSCAL catalog, which
+  is still at the September 2026 ISM.
+
 ### Changed
 
 - **`./pqc release` stops when too few live self-test cases were reached.** Unreachable

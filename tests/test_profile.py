@@ -149,7 +149,7 @@ def test_a_bare_null_in_an_algorithm_list_stops_the_load(rules_copy):
     ('- "2.0"                             # ISM-1506', "- 2.0", "found a decimal number"),
     ('approved_versions: ["TLSv1.3"]', "approved_versions: [no]", "found a true or false"),
     # A date written bare is not text any more.
-    ('last_reviewed: "2026-09-20"', "last_reviewed: 2026-09-20", "found a date"),
+    ('last_reviewed: "2026-12-16"', "last_reviewed: 2026-12-16", "found a date"),
     # A number written as text where a number belongs.
     ("minimum_bits: 2048                  # ISM-0476 (NC, OS, P)", 'minimum_bits: "2048"', "expected a whole number"),
 ])
