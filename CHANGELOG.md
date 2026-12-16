@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-16
+
 PQScan now checks against two standards. The second is NCS-2:2026, the National Cryptographic
 Standards of the Saudi National Cybersecurity Authority (NCA), as the profile `nca_ncs2`. It was
 added as data, with no NCS-2 value in the code. To make that possible the engine learned to
