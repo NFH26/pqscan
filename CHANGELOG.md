@@ -8,6 +8,15 @@ without any code changing.
 
 ## [Unreleased]
 
+### Changed
+
+- **`./pqc release` stops when too few live self-test cases were reached.** Unreachable
+  endpoints are still allowed, but when fewer than 75% of a profile's cases reach their
+  endpoint, the release stops with "Not enough endpoints answered; try again later", the
+  profile and the count. The ISM live self-test of the 0.7.2 release passed with 11 correct
+  and 12 unreachable, which shows too little to publish on. The share is
+  `release.live_selftest_min_reached` in `common.yaml`. A wrong case is still named first.
+
 ### Fixed
 
 - **No more "Task was destroyed but it is pending!" after a TLS handshake that timed out or

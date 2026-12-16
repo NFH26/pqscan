@@ -600,6 +600,19 @@ def selftest_excuses() -> dict[str, tuple[tuple[str, ...], tuple[str, ...]]]:
     return excuses
 
 
+def live_selftest_min_reached() -> float:
+    """The share of a profile's live self-test cases that must reach their endpoint before a
+    release goes ahead, from common.yaml, as a decimal (0.75 is 75%). A value that is not
+    above 0 and at most 1 stops here."""
+    value = float(common()["release"]["live_selftest_min_reached"])
+    if not 0 < value <= 1:
+        raise ProfileError(
+            f"common.yaml release.live_selftest_min_reached: {value:g} is not above 0 and at most 1 "
+            "(0.75 is 75%)"
+        )
+    return value
+
+
 def simple_view_text(key: str) -> str:
     """A phrase of the simple view, from common.yaml."""
     return str(common()["simple_view"][key])

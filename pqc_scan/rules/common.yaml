@@ -431,3 +431,12 @@ tls13_suites:
   - "TLS_CHACHA20_POLY1305_SHA256"
   - "TLS_AES_128_CCM_SHA256"
   - "TLS_AES_128_CCM_8_SHA256"
+
+# The release (tools/release.py, run by ./pqc release).
+#   live_selftest_min_reached  the share of each profile's live self-test cases that must reach
+#                              their endpoint, as a decimal (0.75 is 75%). Below it the release
+#                              stops: "not enough endpoints answered; try again later". A case
+#                              that is not reached is allowed, but a run where most were not
+#                              proves too little to publish on.
+release:
+  live_selftest_min_reached: 0.75

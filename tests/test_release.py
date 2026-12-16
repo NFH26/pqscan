@@ -200,6 +200,8 @@ def _live(by_profile):
 
 
 CLEAN = [("TLS hybrid post-quantum", "cloudflare.com:443", "PASS", ""),
+         ("TLS classical", "google.com:443", "PASS", ""),
+         ("SSH hybrid", "github.com:22", "PASS", ""),
          ("RC4-only host is measured", "rc4.badssl.com:443", "UNREACHABLE", "not reachable from here (connection_reset)")]
 WRONG = ("Self-signed certificate is detected", "self-signed.badssl.com:443", "FAIL",
          "not measured (no confidentiality score)")
@@ -208,7 +210,7 @@ WRONG = ("Self-signed certificate is detected", "self-signed.badssl.com:443", "F
 def test_unreachable_cases_are_allowed(capsys):
     release.run_live_selftest(["asd_ism", "nca_ncs2"], _live({"asd_ism": CLEAN, "nca_ncs2": CLEAN}))
     out = capsys.readouterr().out
-    assert out.count("ok (1 correct, 1 unreachable)") == 2
+    assert out.count("ok (3 correct, 1 unreachable)") == 2
     assert "live self-test, asd_ism" in out and "live self-test, nca_ncs2" in out
 
 
@@ -221,6 +223,77 @@ def test_any_wrong_case_stops_the_release_with_the_case_named(failing):
     assert f"The live self-test for {failing} has 1 wrong case(s), so nothing was released" in message
     assert "Self-signed certificate is detected (self-signed.badssl.com:443): not measured (no confidentiality score)" in message
     assert f"./pqc selftest --profile {failing}" in message
+
+
+def _cases(reached: int, unreachable: int) -> list[tuple[str, str, str, str]]:
+    return ([(f"case {n}", f"host{n}.example:443", "PASS", "") for n in range(reached)]
+            + [(f"case {n}", f"gone{n}.example:443", "UNREACHABLE", "not reachable from here (timeout)")
+               for n in range(unreachable)])
+
+
+def test_the_floor_is_75_percent_and_lives_in_common_yaml():
+    from pqc_scan import profile
+
+    assert profile.common()["release"]["live_selftest_min_reached"] == 0.75
+    assert release.live_floor() == 0.75
+
+
+def test_the_release_run_that_answered_too_little_stops_the_release(capsys):
+    # The 0.7.2 release: the ISM live self-test passed with 11 correct and 12 unreachable.
+    with pytest.raises(release.Stop) as stop:
+        release.run_live_selftest(["asd_ism", "nca_ncs2"], _live({"asd_ism": _cases(11, 12), "nca_ncs2": CLEAN}))
+    assert str(stop.value) == (
+        "Not enough endpoints answered; try again later.\n"
+        "  The live self-test for asd_ism reached 11 of 23 cases (47.8%), and a release needs 75% "
+        "(release.live_selftest_min_reached in common.yaml). Nothing was released."
+    )
+    assert "live self-test, nca_ncs2" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("reached", "unreachable", "stops"), [
+    (3, 1, False),    # 75%: at the floor goes ahead
+    (18, 5, False),   # 78.3%
+    (17, 6, True),    # 73.9%
+    (15, 5, False),   # 20 cases, 75%
+    (14, 6, True),    # 70%
+    (0, 4, True),
+])
+def test_the_floor_counts_the_cases_reached(reached, unreachable, stops):
+    run = _live({"nca_ncs2": _cases(reached, unreachable)})
+    if stops:
+        with pytest.raises(release.Stop, match="Not enough endpoints answered; try again later"):
+            release.run_live_selftest(["nca_ncs2"], run)
+    else:
+        release.run_live_selftest(["nca_ncs2"], run)
+
+
+def test_the_floor_is_read_from_the_value_given():
+    run = _live({"asd_ism": _cases(1, 1)})
+    release.run_live_selftest(["asd_ism"], run, floor=0.5)
+    with pytest.raises(release.Stop):
+        release.run_live_selftest(["asd_ism"], run, floor=0.51)
+
+
+def test_a_profile_with_no_live_case_reaches_none():
+    with pytest.raises(release.Stop, match="reached 0 of 0 cases"):
+        release.run_live_selftest(["asd_ism"], _live({"asd_ism": []}))
+
+
+def test_a_wrong_case_is_named_even_when_few_answered():
+    with pytest.raises(release.Stop) as stop:
+        release.run_live_selftest(["asd_ism"], _live({"asd_ism": [*_cases(1, 12), WRONG]}))
+    assert "has 1 wrong case(s)" in str(stop.value)
+
+
+@pytest.mark.parametrize("value", ["0", "1.5", "-0.75"])
+def test_a_floor_outside_0_to_1_is_refused(value, monkeypatch):
+    from pqc_scan import profile
+
+    common = dict(profile.common())
+    common["release"] = {"live_selftest_min_reached": float(value)}
+    monkeypatch.setattr(profile, "common", lambda: common)
+    with pytest.raises(profile.ProfileError, match="live_selftest_min_reached"):
+        profile.live_selftest_min_reached()
 
 
 def test_a_live_self_test_that_cannot_run_stops_the_release():

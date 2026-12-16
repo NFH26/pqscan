@@ -65,7 +65,9 @@ It checks that you are on main with nothing uncommitted and not behind GitHub, t
 changelog says what changed, and that the tests, lint and offline self-test pass. Then it
 runs the live self-test of every installed profile (`asd_ism` and `nca_ncs2` today). An
 endpoint that cannot be reached is allowed; any wrong case stops the release, with the case
-named. Then it shows the commits and notes and asks once. On yes it moves the `[Unreleased]` notes under the
+named. So does a run where fewer than 75% of a profile's cases were reached: "not enough
+endpoints answered; try again later". The share is `release.live_selftest_min_reached` in
+`pqc_scan/rules/common.yaml`. Then it shows the commits and notes and asks once. On yes it moves the `[Unreleased]` notes under the
 new version, commits, tags, and pushes main and the tag together. Pushing the tag is what
 publishes: the release workflow builds the package, uploads it to PyPI and creates the GitHub
 release. The command waits until PyPI serves the new version and prints the links, so when it

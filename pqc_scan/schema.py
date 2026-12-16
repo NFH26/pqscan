@@ -417,6 +417,7 @@ COMMON = Struct({
         "levels": Struct({"breach": STR, "finding": STR, "note": STR, "not_observed": STR}),
     }),
     "selftest": Map(Struct({"expectations": Seq(STR), "findings": Seq(STR)})),
+    "release": Struct({"live_selftest_min_reached": NUM}),
     "simple_view": Struct({
         "key_exchange_note": STR,
         "post_quantum_support_not_observed": STR,
