@@ -5,7 +5,7 @@ from typing import Any, ClassVar
 import yaml
 
 from pqc_scan import schema
-from pqc_scan.collectors import VALIDATION_FINDINGS
+from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, VALIDATION_FINDINGS
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name
 from pqc_scan.profile import (
@@ -288,6 +288,9 @@ class Scorer:
         "timed_out": "the key exchange probe timed out",
         "no_answer": "the key exchange probe got no answer",
     }
+
+    # A TLS row whose server closed the connection during the handshake, twice.
+    CLOSED_DURING_HANDSHAKE = "the server closed the connection during the handshake"
 
     # What a TLS row says when the handshake was measured and no certificate was read.
     CERTIFICATE_NOT_READ_NOTE = "not observed: no certificate was read"
@@ -795,9 +798,42 @@ class Scorer:
         findings only then drops the note, and not a breach or a "not observed" line.
         """
         self._score(finding, certs_map, engine)
+        if finding.service == "tls":
+            self._note_probes_not_heard(finding, engine.for_target(finding.target))
         notes = [item for item in finding.rule_findings if engine.is_class_note(self._tag(item))]
         if notes:
             finding.rule_findings = [item for item in finding.rule_findings if item not in notes] + notes
+
+    @staticmethod
+    def _names(names: list[str]) -> tuple[str, str]:
+        """('the probe for A', 'A') or ('the probes for A, B', 'A, B')."""
+        joined = ", ".join(names)
+        return (f"the probe for {joined}" if len(names) == 1 else f"the probes for {joined}"), joined
+
+    def _note_probes_not_heard(self, finding: HostFinding, engine: RuleEngine) -> None:
+        """Say so on a TLS row when a probe that decides part of the result got no answer.
+
+        The post-quantum group probes: the group in use is classical and no probe found a
+        post-quantum one, but one or more of those probes got no answer, so whether the
+        server could use one is not known. The band stays where the groups that answered put
+        it. And --deep: a single-suite offer with no answer is not a refusal. No points.
+        """
+        unheard = finding.observations.get("post_quantum_support_not_observed") or []
+        if unheard:
+            probes, _ = self._names([str(group) for group in unheard])
+            note = f"{engine.cite('post_quantum_support')} (not observed: {probes} got no answer)"
+            if note not in finding.rule_findings:
+                finding.rule_findings.append(note)
+        suites = finding.observations.get("accepted_suites_not_observed") or []
+        if suites:
+            if finding.observations.get("accepted_suites_none_answered"):
+                why = "no single-suite probe got an answer"
+            else:
+                probes, _ = self._names([str(name) for name in suites])
+                why = f"the single-suite {probes.removeprefix('the ')} got no answer"
+            note = f"{engine.cite('accepted_suites')} (not observed: {why})"
+            if note not in finding.rule_findings:
+                finding.rule_findings.append(note)
 
     def _score(self, finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine) -> None:
         # From here on `engine` is the rules at this target's level, and the target carries
@@ -965,6 +1001,8 @@ class Scorer:
             finding.confidentiality_score = None
             finding.pq_readiness = "unknown"
             finding.confidentiality_explanation = "Not measured (undetermined group or connection failed)."
+            if finding.not_testable_reason == CLOSED_DURING_HANDSHAKE:
+                finding.confidentiality_explanation = f"Not measured ({self.CLOSED_DURING_HANDSHAKE})."
             why = finding.observations.get("key_exchange_not_observed")
             if why and finding.negotiated_group == "unknown":
                 # The handshake answered and the probe that reads the group did not. The

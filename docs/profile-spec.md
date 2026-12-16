@@ -428,6 +428,23 @@ moves no band, and each takes a reference from `controls` if the profile gives i
   `weak_dh_parameters`, `capability_exceeds_default_negotiation`). A case that expects any
   of it is tried once more, then counts as not reached. What the handshake read is judged as
   always: the TLS version, the cipher, the certificate verdicts. A wrong one is still wrong.
+- `post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer)`: a TLS 1.3
+  endpoint on a classical group where no probe found a post-quantum group supported and one
+  or more of those probes got no answer. The band is what the probes that answered say, so
+  band 3 is not ruled out. On a band 2 row the simple view says "Post-quantum support could
+  not be checked", with the step "Check whether the server supports a post-quantum key
+  exchange; if it does not, enable one." (`common.yaml`, `simple_view`). A lower band keeps
+  its own result and step, so a known problem is not hidden behind an unknown one; the line
+  is still listed. `pqc selftest` excuses only the band and the capability
+  finding on such a row (`common.yaml`, `selftest.post_quantum_support_not_observed`).
+- `accepted_suites (not observed: the single-suite probe for <suite> got no answer)`, or
+  `... no single-suite probe got an answer`: `--deep` offers one suite per connection. A
+  timeout is no answer: the suite is named here, and is neither accepted nor refused. A reset
+  or a close right after the hello is how some servers refuse, so it is asked once more and
+  then counts as refused. When no offer got an answer, the whole check is not observed.
+- A server that closes the connection during the strict handshake is asked once more. If it
+  closes it again, the row is not measured and says why: "the server closed the connection
+  during the handshake" (`closed_during_handshake`). A reset is not a close.
 
 **What the profile has no position on is not judged**, under every profile. Unknown is neither
 good nor bad.

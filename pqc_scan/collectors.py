@@ -69,6 +69,20 @@ class HostObservation:
     # "timed_out" or "no_answer". Then the group is unknown because nothing came back, not
     # because the server named something the scan cannot read.
     key_exchange_not_observed: str | None = None
+    # The groups whose capability probe got no answer (TLS 1.3). Not "unsupported": unknown.
+    groups_not_observed: list[str] = field(default_factory=list)
+
+
+# How the collector writes that the server closed the connection during the strict handshake,
+# twice. probes._not_testable reads it back as the row's reason.
+CLOSED_DURING_HANDSHAKE = "closed_during_handshake"
+
+
+def _closed_by_server(error: BaseException) -> bool:
+    """Did the server close the connection, as opposed to resetting it? asyncio reports a
+    close during the TLS handshake as a ConnectionResetError with no errno; a real reset
+    carries ECONNRESET. Some platforms raise SSLEOFError instead."""
+    return isinstance(error, ssl.SSLEOFError) or (isinstance(error, ConnectionResetError) and error.errno is None)
 
 
 def _no_answer(reason: str | None) -> str | None:
@@ -319,6 +333,7 @@ class NativeTLSCollector:
         verify_ciphers: str | None = None
         validation_not_observed: str | None = None
         key_exchange_not_observed: str | None = None
+        groups_not_observed: list[str] = []
         phase_name = "TLS connection"
 
         def observation() -> HostObservation:
@@ -329,6 +344,7 @@ class NativeTLSCollector:
                 max_supported_tls=max_supported_tls, supported_groups=supported_groups,
                 validation_not_observed=validation_not_observed,
                 key_exchange_not_observed=key_exchange_not_observed,
+                groups_not_observed=groups_not_observed,
             )
 
         if target.protocol and target.protocol.startswith("starttls:") and target.protocol not in SUPPORTED_STARTTLS:
@@ -346,34 +362,51 @@ class NativeTLSCollector:
         # find, so a scan of a legacy estate ran out of file descriptors.
         writer: asyncio.StreamWriter | None = None
         try:
-            # Each phase below has its own timeout; there is intentionally no shared budget.
-            phase_name = "TCP connect"
-            phase_started = time.perf_counter()
-            try:
-                reader, writer = await asyncio.wait_for(
-                    asyncio.open_connection(target.hostname, target.port), self.timeout
-                )
-            except TimeoutError:
-                errors.append(f"timed out after {self.timeout}s during TCP connect")
-                return observation()
-            self._debug_phase("tcp_connect", phase_started)
-            if writer is None:  # open_connection returns a writer or raises; this is belt and braces.
-                errors.append("tcp connect returned no connection")
-                return observation()
-            if target.protocol and target.protocol.startswith("starttls:"):
-                phase_name = "STARTTLS negotiation"
+            # A server that closes the connection during the handshake is asked once more. If
+            # it closes it again, that is the row's reason: written, not guessed. A reset is
+            # not a close: it goes on to the handling below, as before.
+            for attempt in (1, 2):
+                # Each phase below has its own timeout; there is intentionally no shared budget.
+                phase_name = "TCP connect"
                 phase_started = time.perf_counter()
                 try:
-                    await asyncio.wait_for(self._perform_starttls(reader, writer, target.protocol), self.timeout)
+                    reader, writer = await asyncio.wait_for(
+                        asyncio.open_connection(target.hostname, target.port), self.timeout
+                    )
                 except TimeoutError:
-                    errors.append(f"timed out after {self.timeout}s during STARTTLS negotiation")
+                    errors.append(f"timed out after {self.timeout}s during TCP connect")
                     return observation()
-                phase_name = "TLS handshake"
-                phase_started = time.perf_counter()
-            try:
-                await asyncio.wait_for(writer.start_tls(ctx, server_hostname=target.hostname), self.timeout)
-            except TimeoutError:
-                errors.append(f"timed out after {self.timeout}s during TLS handshake")
+                self._debug_phase("tcp_connect", phase_started)
+                if writer is None:  # open_connection returns a writer or raises; this is belt and braces.
+                    errors.append("tcp connect returned no connection")
+                    return observation()
+                if target.protocol and target.protocol.startswith("starttls:"):
+                    phase_name = "STARTTLS negotiation"
+                    phase_started = time.perf_counter()
+                    try:
+                        await asyncio.wait_for(self._perform_starttls(reader, writer, target.protocol), self.timeout)
+                    except TimeoutError:
+                        errors.append(f"timed out after {self.timeout}s during STARTTLS negotiation")
+                        return observation()
+                    phase_name = "TLS handshake"
+                    phase_started = time.perf_counter()
+                try:
+                    await asyncio.wait_for(writer.start_tls(ctx, server_hostname=target.hostname), self.timeout)
+                except TimeoutError:
+                    errors.append(f"timed out after {self.timeout}s during TLS handshake")
+                    return observation()
+                except (ConnectionResetError, ssl.SSLEOFError) as closed:
+                    if not _closed_by_server(closed):
+                        raise
+                    await close_quietly(writer)
+                    writer = None
+                    if attempt == 1:
+                        continue
+                    errors.append(f"{CLOSED_DURING_HANDSHAKE}: the server closed the connection during the handshake")
+                    return observation()
+                break
+            if writer is None:
+                errors.append("tcp connect returned no connection")
                 return observation()
             self._debug_phase("tls_handshake", phase_started)
 
@@ -404,6 +437,10 @@ class NativeTLSCollector:
             supported_groups = [
                 result.group for result in capability_results
                 if result.status == "supported" and result.group
+            ]
+            groups_not_observed = [
+                result.group for result in capability_results
+                if result.status == "not_testable" and result.group and _no_answer(result.reason)
             ]
 
             phase_name = "native group probe"
@@ -512,20 +549,33 @@ class NativeTLSCollector:
                 except TimeoutError:
                     errors.append(f"timed out after {self.timeout}s during legacy TLS fallback")
                 except Exception as fb_e:
-                    # OpenSSL 3.5 has no 3DES, RC4, NULL or EXPORT suites left in its TLS
-                    # cipher list, so a host that only speaks those cannot be reached through
-                    # ssl.SSLContext at all. Build the ClientHello ourselves and read the
-                    # server's choice out of the ServerHello instead of giving up.
-                    raw = await probe_legacy_cipher(
-                        target.hostname, target.port, timeout=self.timeout,
-                        protocol=target.protocol, starttls_prelude=self._perform_starttls,
-                    )
-                    if raw.status == "supported" and raw.cipher_suite:
-                        max_supported_tls = raw.version
-                        obsolete_tls_only = True
-                        cipher_suite = cipher_suite or raw.cipher_suite
+                    if isinstance(fb_e, OSError) and not isinstance(fb_e, ssl.SSLError) and not _closed_by_server(fb_e):
+                        # A reset or a refused connection: the permissive handshake got no
+                        # answer, and nothing was learned. The weak-suite probe below used to
+                        # be asked then, and its narrower answer became the verdict.
+                        errors.append(f"ConnectionResetError: the permissive handshake got no answer ({fb_e})")
                     else:
-                        errors.append(f"Obsolete TLS probe failed: {fb_e}")
+                        # Refused: an alert, or a close right after the hello, which is how
+                        # some servers refuse. OpenSSL 3.5 has no 3DES, RC4, NULL or EXPORT
+                        # suites left in its TLS cipher list, so a host that only speaks those
+                        # cannot be reached through ssl.SSLContext at all. Build the
+                        # ClientHello ourselves and read the server's choice out of the
+                        # ServerHello instead of giving up.
+                        raw = await probe_legacy_cipher(
+                            target.hostname, target.port, timeout=self.timeout,
+                            protocol=target.protocol, starttls_prelude=self._perform_starttls,
+                        )
+                        silence = _no_answer(raw.reason) if raw.status == "not_testable" else None
+                        if raw.status == "supported" and raw.cipher_suite:
+                            max_supported_tls = raw.version
+                            obsolete_tls_only = True
+                            cipher_suite = cipher_suite or raw.cipher_suite
+                        elif silence == "timed_out":
+                            errors.append(f"timed out after {self.timeout}s during the weak-suite probe")
+                        elif silence:
+                            errors.append(f"ConnectionResetError: the weak-suite probe got no answer ({raw.reason})")
+                        else:
+                            errors.append(f"Obsolete TLS probe failed: {fb_e}")
                 finally:
                     await close_quietly(fallback_writer)
 

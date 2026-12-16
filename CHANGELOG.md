@@ -18,6 +18,20 @@ without any code changing.
   `key_exchange (not observed: the key exchange probe timed out)` (or `... got no answer`),
   and the simple view gives that reason. What the handshake showed, such as the TLS version
   and the certificate, is judged as before.
+- **A TLS 1.3 row whose post-quantum group probe got no answer says so.** The group in use is
+  classical and no probe found a post-quantum group supported, but the probe for one got no
+  answer. It counted as "not supported". The row keeps its band, lists
+  `post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer)`, and the
+  simple view of a band 2 row says "Post-quantum support could not be checked" where it said
+  "Not ready", with the step "Check whether the server supports a post-quantum key exchange;
+  if it does not, enable one." A row in a lower band keeps its result and step: the problem
+  it already has comes first. The line is listed either way.
+- **`--deep`: a suite whose single-suite offer timed out is not observed, not refused.** It
+  is named on the row: `accepted_suites (not observed: the single-suite probe for <suite>
+  got no answer)`. When no offer got an answer, the line says the whole check was not
+  observed. A reset or a close right after the hello is still a refusal, after one more try,
+  since some servers refuse that way. Until now any of these counted as a refusal, which fed
+  the ISM-0471 finding with silence.
 
 ### Fixed
 
@@ -28,9 +42,20 @@ without any code changing.
   or key exchange finding and no certificate read. Seen on `static-rsa.badssl.com` in the live
   self-test. A hello with no answer learned nothing, so the row is now not reached, and the
   permissive handshake is not asked. In 0.7.0 and 0.7.1 too.
+- **The rest of the TLS fallback ladder follows the same rule: a step with no answer learned
+  nothing.** A reset of the permissive handshake no longer hands the verdict to the probe
+  that offers only weak suites, which then named a weak suite as the row's cipher; the row
+  is not reached. When that weak-suite probe itself gets no answer, the row says so (a
+  timeout or a reset) and is not reached, where it was "not measured" with no reason.
+- **A server that closes the connection during the strict handshake is asked once more.**
+  If it closes it again, the row is not measured and says why: "the server closed the
+  connection during the handshake". It used to read as a connection reset.
 
 ### Changed
 
+- **On a row whose post-quantum group probe got no answer, `pqc selftest` excuses only the
+  band and the capability finding** (`selftest.post_quantum_support_not_observed` in
+  `common.yaml`). The case is tried once more, then counts as not reached.
 - **On such a row `pqc selftest` excuses only what the key exchange group decides**: the
   post-quantum state, the group, the band, the confidentiality score, and the key exchange
   findings. The list is in `common.yaml` under `selftest.key_exchange_not_observed`. A case

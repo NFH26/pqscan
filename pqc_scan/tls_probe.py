@@ -14,6 +14,7 @@ with an error list.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import os
 import struct
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -505,7 +506,10 @@ async def enumerate_groups(
 
     async def bounded_probe(group: str) -> ProbeResult:
         async with semaphore:
-            return await probe_group(host, port, group, timeout, protocol, starttls_prelude)
+            result = await probe_group(host, port, group, timeout, protocol, starttls_prelude)
+        # A probe that failed names no group of its own. Which group was asked is known here,
+        # and the caller needs it to say which probes got no answer.
+        return result if result.group else dataclasses.replace(result, group=group)
 
     wanted = list(tls_groups()) if groups is None else list(groups)
     return list(await asyncio.gather(*(bounded_probe(group) for group in wanted)))
@@ -702,7 +706,7 @@ async def probe_legacy_cipher(
     except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
         return LegacyResult(None, None, "not_testable", type(error).__name__)
     except OSError as error:
-        return LegacyResult(None, None, "not_testable", getattr(error, "strerror", None) or "connection_error")
+        return LegacyResult(None, None, "not_testable", f"connection:{getattr(error, 'strerror', None) or error}")
 
 
 async def enumerate_cipher_suites(
@@ -712,8 +716,12 @@ async def enumerate_cipher_suites(
     protocol: str | None = None,
     starttls_prelude: Prelude | None = None,
     suites: dict[int, str] | None = None,
-) -> tuple[list[str], list[str]]:
-    """Return (accepted, rejected) suite names by offering each one on its own.
+) -> tuple[list[str], list[str], list[str]]:
+    """Return (accepted, rejected, unanswered) suite names by offering each one on its own.
+
+    A timeout is no answer: the suite is unanswered, neither accepted nor refused. A reset or
+    a close right after the hello is how some servers refuse, so it is asked once more, and
+    counts as a refusal if it happens again.
 
     Reading the server's pick from one ClientHello only tells you its FAVOURITE suite. A
     server that prefers AES-GCM but still accepts 3DES looks clean under that test, and the
@@ -726,8 +734,9 @@ async def enumerate_cipher_suites(
     catalogue = suites or LEGACY_CIPHER_SUITES
     accepted: list[str] = []
     rejected: list[str] = []
+    unanswered: list[str] = []
 
-    async def offer(code: int, name: str) -> None:
+    async def offer(code: int) -> str:
         try:
             async with asyncio.timeout(timeout):
                 reader, writer = await asyncio.open_connection(host, port)
@@ -738,22 +747,30 @@ async def enumerate_cipher_suites(
                     await writer.drain()
                     record_type, payload = await _read_record(reader)
                     if record_type != 0x16:
-                        rejected.append(name)
-                        return
+                        return "rejected"
                     _, chosen = _server_hello_choice(payload)
-                    (accepted if chosen == code else rejected).append(name)
+                    return "accepted" if chosen == code else "rejected"
                 finally:
                     await close_quietly(writer)
-        except (TimeoutError, OSError, asyncio.IncompleteReadError, asyncio.LimitOverrunError, ValueError, struct.error):
-            # Silence is a refusal here. A server that will not answer a single-suite offer
-            # is not accepting that suite, which is the question we asked. Deliberately NOT a
-            # bare except: this feeds the ISM-0471 finding, so a TypeError from a future edit
-            # would be swallowed and produce a clean report, which is the worst failure mode
-            # a compliance tool has.
-            rejected.append(name)
+        # Silence is not a refusal. It used to be counted as one, and this feeds the ISM-0471
+        # finding, so a suite the server accepts but whose probe was lost read as refused: a
+        # clean result from no answer. Deliberately NOT a bare except: a TypeError from a
+        # future edit must not be swallowed into a clean report either.
+        except TimeoutError:
+            return "unanswered"
+        except (OSError, asyncio.IncompleteReadError):
+            return "cut"
+        except (asyncio.LimitOverrunError, ValueError, struct.error):
+            # An answer that could not be read is still an answer, and not an acceptance.
+            return "rejected"
 
     # Serially, not concurrently: a burst of connections to one host reads as an attack and
     # provokes rate limiting, which would show up as false "rejected" results.
     for code, name in catalogue.items():
-        await offer(code, name)
-    return accepted, rejected
+        outcome = await offer(code)
+        if outcome == "cut":
+            outcome = await offer(code)
+            if outcome == "cut":
+                outcome = "rejected"
+        {"accepted": accepted, "rejected": rejected, "unanswered": unanswered}[outcome].append(name)
+    return accepted, rejected, unanswered

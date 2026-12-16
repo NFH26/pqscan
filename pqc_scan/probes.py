@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 from pqc_scan import profile as rule_files
-from pqc_scan.collectors import NativeTLSCollector
+from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, NativeTLSCollector
 from pqc_scan.domain_probe import DOMAIN_CHECKS, probe_domain
 from pqc_scan.ike_probe import probe_ike
 from pqc_scan.models import CertificateData, HostFinding, Target
@@ -131,14 +131,24 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         fingerprints.append(certificate.fingerprint_sha256)
 
     accepted_suites: list[str] = []
+    unanswered_suites: list[str] = []
+    none_answered = False
     if context.enumerate_ciphers and observation.tls_version != "TLSv1.3":
         # TLS 1.3 has five suites, all approved, and negotiates them separately from the
         # legacy list, so enumerating there tells you nothing. Below 1.3 it tells you
         # everything: which weak suites survive in the config behind a strong default.
-        accepted_suites, _ = await enumerate_cipher_suites(
+        accepted_suites, refused, unanswered_suites = await enumerate_cipher_suites(
             target.hostname, target.port, timeout=context.timeout,
             protocol=target.protocol, starttls_prelude=collector._perform_starttls,
         )
+        none_answered = bool(unanswered_suites) and not accepted_suites and not refused
+
+    # The post-quantum groups whose capability probe got no answer, where that leaves the
+    # question open: the group in use is not post-quantum and no probe found one supported.
+    pq_unheard = (
+        [group for group in observation.groups_not_observed if group in collector.pq_groups]
+        if pq_status == "not_supported" else []
+    )
 
     return HostFinding(
         target=target,
@@ -163,6 +173,12 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             **(
                 {"key_exchange_not_observed": observation.key_exchange_not_observed}
                 if observation.key_exchange_not_observed and negotiated_group in (None, "", "unknown") else {}
+            ),
+            **({"post_quantum_support_not_observed": pq_unheard} if pq_unheard else {}),
+            # --deep: the suites whose single-suite offer got no answer, and whether none did.
+            **(
+                {"accepted_suites_not_observed": unanswered_suites, "accepted_suites_none_answered": none_answered}
+                if unanswered_suites else {}
             ),
         },
         not_testable_reason=_not_testable(errors, context.no_pq_probe),
@@ -419,6 +435,9 @@ def _not_testable(errors: list[str], no_pq_probe: bool) -> str | None:
         return "tcp_connect_timeout"
     if any(error.startswith("timed out") for error in errors):
         return "timeout"
+    # Written by the collector after a second close: the reason itself, not a guess.
+    if any(error.startswith(f"{CLOSED_DURING_HANDSHAKE}:") for error in errors):
+        return CLOSED_DURING_HANDSHAKE
     # The far end, or something in between, cut the connection. Nothing about the endpoint
     # was learned, so this is a reason it could not be tested and not a result. Public test
     # servers do it under load, and so do rate limiters.

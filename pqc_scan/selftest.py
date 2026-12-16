@@ -33,6 +33,9 @@ NETWORK_REASONS = {
     "ike_probe_failed", "unsupported_protocol", "spi_mismatch",
     # A public test server that rate-limits us is declining to serve, not failing a check.
     "service_unavailable",
+    # The server closed the connection during the handshake, twice. Before 0.7.2 a close was
+    # read as a reset, which was already counted here.
+    "closed_during_handshake",
     # The connection was cut before anything was measured. 3des.badssl.com does this on
     # some runs and answers on the next; that is the server's load, not a wrong answer.
     "connection_reset",
@@ -105,13 +108,13 @@ def _is_verdict(needle: str) -> bool:
     return any(name in needle or needle in name for name in (*VALIDATION_FINDINGS, "strict_verify_error"))
 
 
-def _without_what_the_group_decides(expect: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
-    """This case's expectations without what the key exchange group decides, and what was
-    taken out. Which those are is common.yaml's list (selftest.key_exchange_not_observed):
-    the post-quantum state, the group, the band, the confidentiality score, and the key
-    exchange findings. What the handshake read is kept: the version, the cipher, the
-    certificate verdicts."""
-    keys, patterns = rule_files.key_exchange_unseen_excuses()
+def _without_what_was_not_observed(expect: dict[str, Any], keys: tuple[str, ...],
+                                   patterns: tuple[str, ...]) -> tuple[dict[str, Any], list[str]]:
+    """This case's expectations without what a probe that got no answer decides, and what
+    was taken out. Which those are is common.yaml's list for that probe (`selftest`): for the
+    key exchange group, the post-quantum state, the group, the band, the confidentiality
+    score and the key exchange findings; for a post-quantum group probe, the band and the
+    capability finding. What the scan did read is kept and judged."""
 
     def decided_by_the_group(needle: Any) -> bool:
         return any(fnmatch.fnmatchcase(str(needle), pattern) for pattern in patterns)
@@ -155,8 +158,10 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
     # once more. What the handshake did read is judged as always, so a wrong TLS version or a
     # wrong certificate verdict on such a row is still wrong.
     unseen: list[str] = []
-    if finding.observations.get("key_exchange_not_observed"):
-        expect, unseen = _without_what_the_group_decides(expect)
+    for observation, (keys, patterns) in rule_files.selftest_excuses().items():
+        if finding.observations.get(observation):
+            expect, excused = _without_what_was_not_observed(expect, keys, patterns)
+            unseen += excused
 
     if "service" in expect and finding.service != expect["service"]:
         problems.append(f"service {finding.service!r}, expected {expect['service']!r}")
@@ -199,9 +204,10 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
     if problems:
         return CaseResult(case["name"], endpoint, FAIL, "; ".join(problems))
     if unseen:
+        what = "key exchange" if finding.observations.get("key_exchange_not_observed") else "post-quantum support"
         return CaseResult(
             case["name"], endpoint, UNREACHABLE,
-            "not reachable from here (key exchange not observed)", try_again=True,
+            f"not reachable from here ({what} not observed)", try_again=True,
         )
     return CaseResult(case["name"], endpoint, PASS)
 

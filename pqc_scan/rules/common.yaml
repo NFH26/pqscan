@@ -239,16 +239,32 @@ sarif:
 #                 the group itself, the band, and the confidentiality score ("measured" is
 #                 "has a confidentiality score")
 #   findings      expected findings the group decides, by name or name* pattern
+#
+# One block per kind of row, named after what the row says it did not observe.
+#   key_exchange_not_observed          the probe that reads the key exchange group
+#   post_quantum_support_not_observed  a post-quantum group probe (TLS 1.3 capability): only
+#                                      the band and the capability finding depend on it
 selftest:
-  key_exchange_not_observed:
+  "key_exchange_not_observed":
     expectations: ["readiness", "group_contains", "min_band", "max_band", "min_confidentiality", "measured"]
     findings: ["key_exchange_*", "weak_dh_parameters", "capability_exceeds_default_negotiation"]
+  "post_quantum_support_not_observed":
+    expectations: ["min_band", "max_band"]
+    findings: ["capability_exceeds_default_negotiation"]
 
 # The simple view gives one step per row, and two on a row in band 4: first the key exchange
 # step that answers the verdict, then the most urgent other step. The first carries this note,
 # because a stronger key exchange is only used with clients that offer it.
+#
+# A band 2 row whose post-quantum group probes got no answer keeps its band, and the simple view
+# gives it this result and step instead of the band's: whether the server could use
+# post-quantum is not known. On a lower band the band's result and step stay, so a known
+# problem is not hidden behind an unknown one; the row still lists the probe as not observed.
 simple_view:
   key_exchange_note: "depends on client support"
+  post_quantum_support_not_observed: "Post-quantum support could not be checked"
+  post_quantum_support_not_observed_meaning: "a post-quantum group probe got no answer, so whether the server could use one is not known"
+  post_quantum_support_not_observed_step: "Check whether the server supports a post-quantum key exchange; if it does not, enable one."
 
 # How reports name a domain row: after what was checked, so "ok" never claims more than that.
 # Which domain checks run is the profile's business (its `checks`). The names here are the

@@ -416,8 +416,13 @@ COMMON = Struct({
         "also_breach": Seq(STR),
         "levels": Struct({"breach": STR, "finding": STR, "note": STR, "not_observed": STR}),
     }),
-    "selftest": Struct({"key_exchange_not_observed": Struct({"expectations": Seq(STR), "findings": Seq(STR)})}),
-    "simple_view": Struct({"key_exchange_note": STR}),
+    "selftest": Map(Struct({"expectations": Seq(STR), "findings": Seq(STR)})),
+    "simple_view": Struct({
+        "key_exchange_note": STR,
+        "post_quantum_support_not_observed": STR,
+        "post_quantum_support_not_observed_meaning": STR,
+        "post_quantum_support_not_observed_step": STR,
+    }),
     "domain_rows": Struct({
         "groups": Map(Seq(STR)),
         "names": Map(STR),

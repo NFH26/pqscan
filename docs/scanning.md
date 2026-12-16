@@ -191,7 +191,7 @@ and `pqc ...` are the same command.
 
 | Flag | Effect |
 |---|---|
-| `--deep` | Also test which cipher suites each host *accepts*, not just the one it prefers. One connection per suite — slower, and the only way to find a server that leads with AES-GCM and still accepts 3DES |
+| `--deep` | Also test which cipher suites each host *accepts*, not just the one it prefers. A suite whose offer gets no answer is named on the row as not observed, never counted as refused. One connection per suite — slower, and the only way to find a server that leads with AES-GCM and still accepts 3DES |
 | `--no-pq-probe` | Skip the capability probe. Faster, but you lose band 3 |
 | `--timeout SECONDS` | Per operation, default 10 |
 | `--concurrency N` | Hosts in parallel, default 20 |

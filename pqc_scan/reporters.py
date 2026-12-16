@@ -159,7 +159,12 @@ class Reporter:
                 self.verdict_meaning[name] = levels[band]["verdict_meaning"]
         # The verdict of the top band is the one result that needs no explaining.
         self.top_verdict = levels[max(levels)]["verdict"] if levels else None
-        self.verdict_order = (*verdict_order, self.domain.label, "Not measured")
+        # A row whose post-quantum group probes got no answer keeps its band, and says that
+        # whether the server could use post-quantum is not known, instead of the band's word.
+        self.pq_unchecked = rule_files.simple_view_text("post_quantum_support_not_observed")
+        self.verdict_meaning[self.pq_unchecked] = rule_files.simple_view_text("post_quantum_support_not_observed_meaning")
+        self.pq_unchecked_step = rule_files.simple_view_text("post_quantum_support_not_observed_step")
+        self.verdict_order = (*verdict_order, self.pq_unchecked, self.domain.label, "Not measured")
         # The default terminal view: one plain verdict and one fix per endpoint. The scores,
         # bands and findings table are still there behind --details and in every file report.
         self.simple = simple
@@ -259,6 +264,7 @@ class Reporter:
         "dns_failure": "Could not find this host (DNS).",
         "site_unreachable": "Could not reach the site.",
         "timeout": "No answer before the timeout.",
+        "closed_during_handshake": "The server closed the connection during the handshake.",
     }
 
     def _site_cell(self, finding: HostFinding) -> str:
@@ -280,8 +286,18 @@ class Reporter:
             return name, label, "green" if not failures else "yellow"
         if finding.readiness_band is None:
             return "Not measured", "Not measured", "dim"
+        if self._post_quantum_unchecked(finding):
+            return self.pq_unchecked, self.pq_unchecked, "yellow"
         label, style = self.verdicts[finding.readiness_band]
         return label, label, style
+
+    @staticmethod
+    def _post_quantum_unchecked(finding: HostFinding) -> bool:
+        """A band 2 row whose post-quantum group probe got no answer. Its band is what the
+        groups that answered say, and band 3 is not ruled out, so the row says it could not be
+        checked. A lower band is a problem already known: it keeps its own result and step,
+        so the known problem is not hidden behind the unknown one."""
+        return finding.readiness_band == 2 and bool(finding.observations.get("post_quantum_support_not_observed"))
 
     @staticmethod
     def _first_sentence(text: str) -> str:
@@ -311,6 +327,8 @@ class Reporter:
             if why:
                 return why[:1].upper() + why[1:] + "."
             return "Could not measure this endpoint."
+        if self._post_quantum_unchecked(finding):
+            return self.pq_unchecked_step
         if self.engine is None:
             return ""
         actions = actions_for(finding, self.engine)

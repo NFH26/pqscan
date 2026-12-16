@@ -8,6 +8,7 @@ import asyncio
 import contextlib
 import socket
 import ssl
+import struct
 import threading
 
 
@@ -44,5 +45,86 @@ def against(context: ssl.SSLContext, action):
     server = LocalServer(context)
     try:
         return asyncio.run(asyncio.wait_for(action(server.port), 60))
+    finally:
+        server.close()
+
+
+def server_hello(suite: int) -> bytes:
+    """A TLS 1.2 ServerHello record choosing `suite`: version, random, no session id, no
+    compression, no extensions."""
+    body = b"\x03\x03" + bytes(32) + b"\x00" + suite.to_bytes(2, "big") + b"\x00"
+    handshake = b"\x02" + len(body).to_bytes(3, "big") + body
+    return b"\x16\x03\x03" + len(handshake).to_bytes(2, "big") + handshake
+
+
+class ScriptedServer:
+    """A TCP server on 127.0.0.1 that misbehaves on cue, one step per connection, in order.
+    The last step repeats.
+
+        "alert"   read the hello, answer with a fatal handshake_failure alert
+        "reset"   read the hello, then reset the connection
+        "close"   read the hello, then close the connection cleanly
+        "silent"  read the hello and say nothing until the client gives up
+        "half"    read the hello, start a handshake record, then close the connection
+        "suite:000a"  read the hello, answer with a TLS 1.2 ServerHello choosing that suite
+        "tls"     a real TLS server with the given context
+
+    For the fallback ladder: every step of it can be shown what a real network does to it.
+    """
+
+    ALERT = bytes([0x15, 0x03, 0x03, 0x00, 0x02, 0x02, 0x28])
+
+    def __init__(self, steps: list[str], context: ssl.SSLContext | None = None) -> None:
+        self.steps = list(steps)
+        self.context = context
+        self.seen: list[str] = []
+        self.listener = socket.create_server(("127.0.0.1", 0))
+        self.port = self.listener.getsockname()[1]
+        threading.Thread(target=self._accept, daemon=True).start()
+
+    def _accept(self) -> None:
+        while True:
+            try:
+                connection, _ = self.listener.accept()
+            except OSError:
+                return
+            step = self.steps[min(len(self.seen), len(self.steps) - 1)]
+            self.seen.append(step)
+            threading.Thread(target=self._serve, args=(connection, step), daemon=True).start()
+
+    def _serve(self, connection: socket.socket, step: str) -> None:
+        connection.settimeout(30)
+        if step == "tls":
+            assert self.context is not None
+            with (
+                contextlib.suppress(ssl.SSLError, OSError),
+                connection,
+                self.context.wrap_socket(connection, server_side=True) as tls,
+            ):
+                tls.recv(1)
+            return
+        with contextlib.suppress(OSError):
+            connection.recv(4096)
+            if step == "alert":
+                connection.sendall(self.ALERT)
+            elif step == "reset":
+                connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            elif step == "silent":
+                connection.recv(4096)
+            elif step == "half":
+                connection.sendall(bytes([0x16, 0x03, 0x03, 0x00, 0x40, 0x02, 0x00, 0x00]))
+            elif step.startswith("suite:"):
+                connection.sendall(server_hello(int(step.removeprefix("suite:"), 16)))
+        connection.close()
+
+    def close(self) -> None:
+        self.listener.close()
+
+
+def scripted(steps: list[str], action, context: ssl.SSLContext | None = None):
+    """Run `action(port)` against a ScriptedServer, and return (what it returns, the steps used)."""
+    server = ScriptedServer(steps, context)
+    try:
+        return asyncio.run(asyncio.wait_for(action(server.port), 60)), server.seen
     finally:
         server.close()

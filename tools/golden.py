@@ -141,6 +141,23 @@ def _tls_samples() -> list[dict[str, Any]]:
          "observation": HostObservation(
              pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.2",
              cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1")},
+        # --deep with one single-suite offer unanswered (a timeout): named, not called refused.
+        {"id": "tls12-deep-one-suite-not-answered", "target": {}, "deep": True,
+         "accepted": ["TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"],
+         "refused": ["TLS_RSA_WITH_AES_128_CBC_SHA", "TLS_RSA_WITH_RC4_128_SHA"],
+         "unanswered": ["TLS_RSA_WITH_3DES_EDE_CBC_SHA"],
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.2",
+             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1")},
+        # --deep with no single-suite offer answered: the whole check is not observed.
+        {"id": "tls12-deep-no-suite-answered", "target": {}, "deep": True,
+         "unanswered": [
+             "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_RSA_WITH_AES_128_CBC_SHA",
+             "TLS_RSA_WITH_3DES_EDE_CBC_SHA", "TLS_RSA_WITH_RC4_128_SHA",
+         ],
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.2",
+             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1")},
         {"id": "tls10-only-3des", "target": {},
          "observation": HostObservation(
              cipher_suite="TLS_RSA_WITH_3DES_EDE_CBC_SHA", obsolete_tls_only=True,
@@ -186,6 +203,28 @@ def _tls_samples() -> list[dict[str, Any]]:
              pems=_pems("rsa2048-chain"), tls_version="TLSv1.2",
              cipher_suite="ECDHE-RSA-AES256-GCM-SHA384", negotiated_group="unknown",
              errors=["native_group_probe:timeout"], key_exchange_not_observed="timed_out")},
+        # The group in use is classical, and the probe for the post-quantum group got no
+        # answer: band 2 stays, the row names the probe, and the simple view says post-quantum
+        # support could not be checked.
+        {"id": "tls13-post-quantum-probe-not-answered", "target": {},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["x25519", "secp256r1", "secp384r1"],
+             groups_not_observed=["X25519MLKEM768"])},
+        # The same unanswered probe on a band 1 row (ChaCha20): the row keeps its band 1 result
+        # and step, and lists the probe only as not observed.
+        {"id": "tls13-band-1-post-quantum-probe-not-answered",
+         "target": {"criticality": "low", "data_lifetime_years": 15},
+         "observation": HostObservation(
+             pems=_pems("rsa3072-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_CHACHA20_POLY1305_SHA256", negotiated_group="x25519",
+             supported_groups=["x25519", "secp256r1", "secp384r1"],
+             groups_not_observed=["X25519MLKEM768"])},
+        # The server closed the connection during the handshake, and again when asked once more.
+        {"id": "tls-closed-during-handshake", "target": {},
+         "observation": HostObservation(
+             errors=["closed_during_handshake: the server closed the connection during the handshake"])},
         {"id": "tls13-self-signed-ed25519", "target": {},
          "observation": HostObservation(
              pems=_pems("ed25519-selfsigned"), tls_version="TLSv1.3",
@@ -516,8 +555,9 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
     async def collect_tls(self: Any, target: Target) -> HostObservation:
         return by_host[target.hostname]["observation"]
 
-    async def enumerate_suites(hostname: str, *args: Any, **kwargs: Any) -> tuple[list[str], list[str]]:
-        return list(by_host[hostname].get("accepted", [])), []
+    async def enumerate_suites(hostname: str, *args: Any, **kwargs: Any) -> tuple[list[str], list[str], list[str]]:
+        sample = by_host[hostname]
+        return list(sample.get("accepted", [])), list(sample.get("refused", [])), list(sample.get("unanswered", []))
 
     async def observe_ssh(hostname: str, *args: Any, **kwargs: Any) -> SSHObservation:
         return by_host[hostname]["observation"]

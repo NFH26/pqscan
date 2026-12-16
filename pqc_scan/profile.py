@@ -582,19 +582,27 @@ def sarif_level(kind: str) -> str:
     return level
 
 
-def key_exchange_unseen_excuses() -> tuple[tuple[str, ...], tuple[str, ...]]:
-    """What a self-test case is excused from on a row whose key exchange probe got no answer:
-    the `expect` keys and the finding patterns, from common.yaml. A key that is not an
-    expectation a case can have stops here, so a typo never excuses nothing in silence."""
-    block = common()["selftest"]["key_exchange_not_observed"]
-    keys = tuple(str(key) for key in block["expectations"])
-    unknown = sorted(set(keys) - set(schema.SELFTEST_EXPECT))
-    if unknown:
-        raise ProfileError(
-            f"common.yaml selftest.key_exchange_not_observed.expectations: {', '.join(unknown)} "
-            "is not an expectation a self-test case can have"
-        )
-    return keys, tuple(str(pattern) for pattern in block["findings"])
+def selftest_excuses() -> dict[str, tuple[tuple[str, ...], tuple[str, ...]]]:
+    """What a self-test case is excused from on a row that says it did not observe something:
+    for each such observation, the `expect` keys and the finding patterns, from common.yaml.
+    A key that is not an expectation a case can have stops here, so a typo never excuses
+    nothing in silence."""
+    excuses = {}
+    for name, block in common()["selftest"].items():
+        keys = tuple(str(key) for key in block["expectations"])
+        unknown = sorted(set(keys) - set(schema.SELFTEST_EXPECT))
+        if unknown:
+            raise ProfileError(
+                f"common.yaml selftest.{name}.expectations: {', '.join(unknown)} "
+                "is not an expectation a self-test case can have"
+            )
+        excuses[str(name)] = (keys, tuple(str(pattern) for pattern in block["findings"]))
+    return excuses
+
+
+def simple_view_text(key: str) -> str:
+    """A phrase of the simple view, from common.yaml."""
+    return str(common()["simple_view"][key])
 
 
 def key_exchange_note() -> str:
