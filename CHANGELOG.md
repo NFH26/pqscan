@@ -8,6 +8,16 @@ without any code changing.
 
 ## [Unreleased]
 
+### Dependencies
+
+- **PyYAML 6.0.3 or newer is required** (was 6.0.1). It is the library that reads the rule
+  files. A new install already gets the newest PyYAML, and `uv.lock` already had 6.0.3, so
+  only an environment that still has an older PyYAML changes: it is moved up when PQScan is
+  upgraded. This is Dependabot's PR #14, applied by hand: it was closed while CI was broken,
+  and Dependabot does not reopen it.
+- **For development, ruff 0.16.9 or newer** (was 0.16.8), and `uv.lock` moves ruff to 0.16.9.
+  This is Dependabot's PR #12, applied by hand for the same reason.
+
 ## [0.7.4] - 2026-12-16
 
 ### Changed
