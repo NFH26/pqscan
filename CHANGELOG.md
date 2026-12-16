@@ -28,6 +28,10 @@ without any code changing.
   judged, so a wrong certificate verdict is still wrong. In CI on 0.7.1 the probe for
   `self-signed.badssl.com` timed out twice, and the case was reported as wrong.
 - CI runs on pushes to `core/**` branches as well as `main`.
+- **`./pqc release` runs the live self-test of every installed profile** before it asks to
+  publish. An endpoint that cannot be reached is allowed; any wrong case stops the release,
+  with the case named. `--skip-live` skips it when there is no network, and the run says it
+  was skipped. A scoring change can break a live case with no connection code changed.
 
 ## [0.7.1] - 2026-12-16
 

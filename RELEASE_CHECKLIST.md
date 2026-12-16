@@ -55,6 +55,7 @@ ready to publish:
 | `./pqc release patch` | 0.7.0 becomes 0.7.1. Refused when the notes have an Added section, a new profile, a rule profile change or results that change |
 | `./pqc release` | Asks which version it is. With nobody to ask, it stops |
 | `./pqc release 0.7.1 --dry-run` | Runs the checks and shows the plan. Changes nothing |
+| `./pqc release 0.7.1 --skip-live` | For when there is no network: skips the live self-test, and says so before asking |
 
 The version is never guessed. It used to default to the next patch number, and 0.7.0 went out
 as 0.6.1 that way. The commands are in a table on purpose: a comment after a command is not a
@@ -62,7 +63,9 @@ comment when the line is pasted into zsh.
 
 It checks that you are on main with nothing uncommitted and not behind GitHub, that the
 changelog says what changed, and that the tests, lint and offline self-test pass. Then it
-shows the commits and notes and asks once. On yes it moves the `[Unreleased]` notes under the
+runs the live self-test of every installed profile (`asd_ism` and `nca_ncs2` today). An
+endpoint that cannot be reached is allowed; any wrong case stops the release, with the case
+named. Then it shows the commits and notes and asks once. On yes it moves the `[Unreleased]` notes under the
 new version, commits, tags, and pushes main and the tag together. Pushing the tag is what
 publishes: the release workflow builds the package, uploads it to PyPI and creates the GitHub
 release. The command waits until PyPI serves the new version and prints the links, so when it

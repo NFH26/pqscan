@@ -188,3 +188,111 @@ def test_a_given_version_is_taken_as_typed():
     with pytest.raises(release.Stop, match="not newer"):
         release.choose_version("0.7.0", "0.7.0", FIXES_ONLY)
 
+
+# --------------------------------------------------------------------------------------
+# The live self-test before publishing
+# --------------------------------------------------------------------------------------
+
+def _live(by_profile):
+    def run(profile):
+        return by_profile[profile]
+    return run
+
+
+CLEAN = [("TLS hybrid post-quantum", "cloudflare.com:443", "PASS", ""),
+         ("RC4-only host is measured", "rc4.badssl.com:443", "UNREACHABLE", "not reachable from here (connection_reset)")]
+WRONG = ("Self-signed certificate is detected", "self-signed.badssl.com:443", "FAIL",
+         "not measured (no confidentiality score)")
+
+
+def test_unreachable_cases_are_allowed(capsys):
+    release.run_live_selftest(["asd_ism", "nca_ncs2"], _live({"asd_ism": CLEAN, "nca_ncs2": CLEAN}))
+    out = capsys.readouterr().out
+    assert out.count("ok (1 correct, 1 unreachable)") == 2
+    assert "live self-test, asd_ism" in out and "live self-test, nca_ncs2" in out
+
+
+@pytest.mark.parametrize("failing", ["asd_ism", "nca_ncs2"])
+def test_any_wrong_case_stops_the_release_with_the_case_named(failing):
+    runs = {"asd_ism": CLEAN, "nca_ncs2": CLEAN, failing: [*CLEAN, WRONG]}
+    with pytest.raises(release.Stop) as stop:
+        release.run_live_selftest(["asd_ism", "nca_ncs2"], _live(runs))
+    message = str(stop.value)
+    assert f"The live self-test for {failing} has 1 wrong case(s), so nothing was released" in message
+    assert "Self-signed certificate is detected (self-signed.badssl.com:443): not measured (no confidentiality score)" in message
+    assert f"./pqc selftest --profile {failing}" in message
+
+
+def test_a_live_self_test_that_cannot_run_stops_the_release():
+    def broken(profile):
+        raise OSError("no route to host")
+
+    with pytest.raises(release.Stop) as stop:
+        release.run_live_selftest(["asd_ism"], broken)
+    assert str(stop.value) == (
+        "The live self-test for asd_ism could not run, so nothing was released:\n  OSError: no route to host"
+    )
+
+
+def test_every_installed_profile_is_run():
+    assert release.installed_profiles() == ["asd_ism", "nca_ncs2"]
+
+
+def test_the_parser_has_skip_live_and_it_is_off_by_default():
+    assert release.build_parser().parse_args(["0.7.2"]).skip_live is False
+    assert release.build_parser().parse_args(["0.7.2", "--skip-live"]).skip_live is True
+
+
+@pytest.fixture
+def ready_to_release(monkeypatch, tmp_path):
+    """main, clean, not behind, notes under [Unreleased]: everything the release asks for
+    before its checks, with git and the changelog stubbed."""
+    answers = {
+        ("remote", "get-url", "origin"): "git@github.com:NFH26/pqscan.git",
+        ("rev-parse", "--abbrev-ref", "HEAD"): "main",
+        ("status", "--porcelain", "--untracked-files=no"): "",
+        ("rev-list", "--count", "HEAD..origin/main"): "0",
+    }
+
+    def git(*args):
+        if args[:1] in (("fetch",), ("ls-remote",)):
+            return ""
+        if args[:1] == ("log",):
+            return "abc1234 a change"
+        return answers[args]
+
+    changelog = tmp_path / "CHANGELOG.md"
+    changelog.write_text("# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n- A fix.\n\n## [9.9.8] - 2026-01-01\n")
+    monkeypatch.setattr(release, "git", git)
+    monkeypatch.setattr(release, "CHANGELOG", changelog)
+    monkeypatch.setattr(release, "last_release_tag", lambda: "v9.9.8")
+    monkeypatch.setattr(release, "installed_profiles", lambda: ["asd_ism", "nca_ncs2"])
+
+
+def test_the_release_runs_the_live_self_test_before_the_plan_ends(ready_to_release, capsys):
+    ran = []
+    code = release.release("9.9.9", assume_yes=True, skip_checks=True, wait=False, dry_run=True,
+                           live=lambda profiles: ran.append(list(profiles)))
+    assert code == 0 and ran == [["asd_ism", "nca_ncs2"]]
+    out = capsys.readouterr().out
+    assert out.index("Live self-test, every profile") < out.index("Dry run:")
+    assert "skipped" not in out
+
+
+def test_a_wrong_case_stops_the_release_before_anything_changes(ready_to_release, capsys):
+    def wrong(profiles):
+        raise release.Stop("The live self-test for asd_ism has 1 wrong case(s), so nothing was released")
+
+    with pytest.raises(release.Stop, match="1 wrong case"):
+        release.release("9.9.9", assume_yes=True, skip_checks=True, wait=False, dry_run=False, live=wrong)
+    assert "Dry run:" not in capsys.readouterr().out
+
+
+def test_skip_live_says_it_was_skipped_and_runs_nothing(ready_to_release, capsys):
+    def must_not_run(profiles):
+        raise AssertionError("the live self-test ran with --skip-live")
+
+    code = release.release("9.9.9", assume_yes=True, skip_checks=True, wait=False, dry_run=True,
+                           skip_live=True, live=must_not_run)
+    assert code == 0
+    assert "The live self-test was skipped (--skip-live)" in capsys.readouterr().out

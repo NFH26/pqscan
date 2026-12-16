@@ -7,6 +7,7 @@
                                    change a result
     ./pqc release                  asks which version it is
     ./pqc release 0.7.1 --dry-run  show what would happen, change nothing
+    ./pqc release 0.7.1 --skip-live  no network: skip the live self-test, and say so
 
 The version is never guessed. With none given the script asks, and with nobody to ask it
 stops. It used to take the next patch number by default, and the 0.7.0 code was published as
@@ -21,6 +22,10 @@ steps in order and refuses to start when something is off.
 
 Before anything changes it checks: on main, nothing uncommitted, not behind GitHub, the tag
 is new, the changelog says what changed, and the tests, lint and offline self-test pass.
+Then it runs the live self-test of every installed profile: an endpoint that cannot be
+reached is allowed, and any wrong case stops the release, named. A scoring change can break
+a live case with no connection code changed, and 0.7.1 was published before CI's live job
+had run.
 Then it moves the [Unreleased] notes under the new version, commits, tags, and pushes main
 and the tag together (atomic: both or neither). Finally it waits until PyPI serves the new
 version, so "done" means installable, not just pushed.
@@ -201,9 +206,72 @@ def run_checks() -> None:
         print("ok")
 
 
+# --- the live self-test --------------------------------------------------------------------
+
+# One case of a live self-test: its name, the endpoint, PASS, FAIL or UNREACHABLE, and the detail.
+LiveCase = tuple[str, str, str, str]
+
+
+def _pqc_scan_importable() -> None:
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+
+def installed_profiles() -> list[str]:
+    """Every profile this release ships. Each one's live cases are run."""
+    _pqc_scan_importable()
+    from pqc_scan.profile import available_profiles
+    return available_profiles()
+
+
+def live_cases(profile: str) -> list[LiveCase]:
+    """Run one profile's live self-test here, the way `pqc selftest --profile <name>` does,
+    and hand back every case with its full name. The terminal table cuts long names."""
+    import asyncio
+    import logging
+    _pqc_scan_importable()
+    from pqc_scan.parsers import RuleEngine
+    from pqc_scan.selftest import load_cases, run_cases_with_findings
+    logging.disable(logging.WARNING)
+    try:
+        results, _, _ = asyncio.run(run_cases_with_findings(load_cases(profile), engine=RuleEngine(profile)))
+    finally:
+        logging.disable(logging.NOTSET)
+    return [(item.name, item.endpoint, item.status, item.detail) for item in results]
+
+
+def run_live_selftest(profiles: list[str], run: Callable[[str], list[LiveCase]] = live_cases) -> None:
+    """The live self-test of every profile, before anything is published.
+
+    An endpoint that could not be reached is allowed: a public test server that is down, or
+    that rate-limits us, is not a defect of the scanner. A wrong case is: the scanner
+    disagreed with a known answer. Any one stops the release, with the case named.
+    """
+    for profile in profiles:
+        print(f"  live self-test, {profile} ...", end=" ", flush=True)
+        try:
+            results = run(profile)
+        except Exception as error:
+            print("FAILED")
+            raise Stop(f"The live self-test for {profile} could not run, so nothing was released:\n"
+                       f"  {type(error).__name__}: {error}") from error
+        wrong = [case for case in results if case[2] == "FAIL"]
+        unreachable = sum(case[2] == "UNREACHABLE" for case in results)
+        if wrong:
+            print("FAILED")
+            named = "\n".join(f"  {name} ({endpoint}): {detail}" for name, endpoint, _, detail in wrong)
+            raise Stop(
+                f"The live self-test for {profile} has {len(wrong)} wrong case(s), so nothing was released:\n"
+                f"{named}\n\nThe whole run: ./pqc selftest --profile {profile}"
+            )
+        print(f"ok ({len(results) - unreachable} correct, {unreachable} unreachable)")
+
+
 # --- the release ------------------------------------------------------------------------------
 
-def release(bump: str | None, assume_yes: bool, skip_checks: bool, wait: bool, dry_run: bool) -> int:
+def release(bump: str | None, assume_yes: bool, skip_checks: bool, wait: bool, dry_run: bool,
+            skip_live: bool = False,
+            live: Callable[[list[str]], None] = run_live_selftest) -> int:
     package = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["name"]
     slug = github_slug(git("remote", "get-url", "origin")) or "NFH26/pqscan"
 
@@ -261,6 +329,14 @@ def release(bump: str | None, assume_yes: bool, skip_checks: bool, wait: bool, d
         run_checks()
         print()
 
+    skipped = "The live self-test was skipped (--skip-live): no case was checked against a real endpoint."
+    if skip_live:
+        print(skipped + "\n")
+    else:
+        print("Live self-test, every profile, against endpoints with a known answer:")
+        live(installed_profiles())
+        print()
+
     if dry_run:
         print(f"Dry run: would commit the changelog, tag {tag}, push main and {tag}, "
               f"then wait for {package} {version} on PyPI. Nothing was changed.")
@@ -271,6 +347,8 @@ def release(bump: str | None, assume_yes: bool, skip_checks: bool, wait: bool, d
             raise Stop("No terminal to confirm on. Add --yes to release without asking.")
         if caution:
             print(caution)
+        if skip_live:
+            print(skipped)
         answer = input(f"Publish {package} {version} to GitHub and PyPI? [y/N] ").strip().lower()
         if answer not in ("y", "yes"):
             print("Nothing was changed.")
@@ -330,7 +408,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "are asked: the number is never guessed")
     parser.add_argument("-y", "--yes", action="store_true", help="do not ask before publishing")
     parser.add_argument("--dry-run", action="store_true", help="run the checks and show the plan only")
-    parser.add_argument("--skip-checks", action="store_true", help="skip tests, lint and the self-test")
+    parser.add_argument("--skip-checks", action="store_true", help="skip tests, lint and the offline self-test")
+    parser.add_argument("--skip-live", action="store_true",
+                        help="skip the live self-test, for when there is no network. The run says it was skipped")
     parser.add_argument("--no-wait", action="store_true", help="do not wait for PyPI after pushing")
     return parser
 
@@ -338,7 +418,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = build_parser().parse_args()
     try:
-        return release(args.version, args.yes, args.skip_checks, not args.no_wait, args.dry_run)
+        return release(args.version, args.yes, args.skip_checks, not args.no_wait, args.dry_run, args.skip_live)
     except Stop as stop:
         print(f"\n{stop}", file=sys.stderr)
         return 1
