@@ -20,6 +20,13 @@ without any code changing.
   `pqscan:profile` and `pqscan:profile-title` beside `pqscan:ruleset` in
   `metadata.properties`. Until now a SARIF file named the standard only in the tags of its
   rules, so a clean run named none, and the CBOM carried a version number with no name.
+- **A SARIF run under any profile but `asd_ism` carries a category.** GitHub code scanning
+  replaces an earlier upload from the same tool with the same category, so an ISM run and an
+  NCS-2 run of one commit overwrote each other. The NCS-2 run now has
+  `automationDetails.id` set to `pqscan/nca_ncs2/`, and any later profile gets
+  `pqscan/<profile>/`. An `asd_ism` run is unchanged and carries none, so no existing upload
+  changes category. NCS-2 results uploaded with 0.7.0 had no category: after this release
+  they appear as a new set of alerts, and the old set can be deleted on GitHub.
 - `./pqc release` never guesses the version. With none given it asks, and with nobody to ask
   it stops. `patch` is refused when the notes have an Added section, a new profile, a rule
   profile change or results that change. An exact number is released as typed. The old

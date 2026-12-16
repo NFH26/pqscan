@@ -158,3 +158,26 @@ def test_a_sarif_file_with_no_finding_still_names_the_profile(tmp_path):
     assert run["properties"]["profile"] == "asd_ism"
     assert run["properties"]["profile_title"] == engine.rules["profile"]["title"]
 
+
+def _sarif_run(name: str, tmp_path) -> dict:
+    engine = RuleEngine(name)
+    findings, certificates = _sample(name)
+    metadata = {**METADATA, "profile": name}
+    reporter = Reporter(findings, certificates, engine.profile_name, engine=engine, metadata=metadata)
+    export(str(tmp_path), "sarif", findings, certificates, engine, metadata, reporter)
+    return json.loads((tmp_path / "findings.sarif").read_text())["runs"][0]
+
+
+def test_an_ism_sarif_run_carries_no_category(tmp_path):
+    """Nayef, 16 Dec 2026: asd_ism's SARIF stays as it was, so no existing upload changes
+    category on GitHub code scanning and leaves its old alerts behind."""
+    assert profile.sarif_category("asd_ism") is None
+    assert "automationDetails" not in _sarif_run("asd_ism", tmp_path)
+
+
+@pytest.mark.parametrize("name", [name for name in profile.available_profiles() if name != "asd_ism"])
+def test_every_other_profile_has_its_own_sarif_category(name, tmp_path):
+    """So an ISM run and a run under another standard of the same commit do not replace each
+    other: GitHub keeps one upload per tool and category."""
+    assert _sarif_run(name, tmp_path)["automationDetails"] == {"id": f"pqscan/{name}/"}
+

@@ -2910,3 +2910,15 @@ def test_the_note_on_the_key_exchange_step_is_a_word_in_common_yaml(rules_copy, 
     text = " ".join(capsys.readouterr().out.split())
     assert "(made-up note)." in text and "depends on client support" not in text
 
+
+def test_a_new_profile_gets_a_sarif_category_with_no_code_change(rules_copy):
+    """The category is the profile's own name. The profiles that carry none are a list in
+    common.yaml, and a profile comes off it by an edit there."""
+    text = (rules_copy / "asd_ism.yaml").read_text(encoding="utf-8")
+    (rules_copy / "second.yaml").write_text(text.replace('name: "asd_ism"', 'name: "second"'), encoding="utf-8")
+    assert profile.sarif_category("second") == "pqscan/second/"
+    assert profile.sarif_category("asd_ism") is None
+    _rewrite(rules_copy / "common.yaml", 'no_category: ["asd_ism"]', "no_category: []")
+    profile.common.cache_clear()
+    assert profile.sarif_category("asd_ism") == "pqscan/asd_ism/"
+

@@ -101,6 +101,12 @@ The run says which standard judged it, in `runs[0].properties`: `profile` (the f
 as `asd_ism`, whichever short name chose it), `profile_title` and `rules_version`. A run with no
 finding carries them too.
 
+GitHub code scanning replaces an earlier upload from the same tool with the same category. So
+that a commit can be scanned under two standards, the run of every profile except `asd_ism`
+carries its own category in `runs[0].automationDetails.id`: `pqscan/nca_ncs2/` for NCS-2. An
+`asd_ism` run carries none, as before, so existing uploads keep their category and their
+alerts. If you set `category` on the upload step yourself, give each profile's upload its own.
+
 ```yaml
 - name: Upload to code scanning
   uses: github/codeql-action/upload-sarif@v3

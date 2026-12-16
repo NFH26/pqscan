@@ -201,6 +201,14 @@ key_type_aliases:
   "id-ecpublickey": "ECDSA"
   "dsaencryption": "DSA"
 
+# SARIF: a profile's run carries the category "pqscan/<profile>/" (automationDetails.id), so a
+# code scanning dashboard keeps the runs of one commit under two standards apart. On GitHub,
+# a second upload from the same tool with the same category replaces the first. The profiles
+# listed here carry no category. Their uploads had none before there was a second profile,
+# and giving them one now would start a new set of alerts and leave the old set behind.
+sarif:
+  no_category: ["asd_ism"]
+
 # The simple view gives one step per row, and two on a row in band 4: first the key exchange
 # step that answers the verdict, then the most urgent other step. The first carries this note,
 # because a stronger key exchange is only used with clients that offer it.

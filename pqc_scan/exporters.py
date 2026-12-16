@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from pqc_scan import profile as rule_files
 from pqc_scan.cbom import build_cbom, write_cbom
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.remediation import consolidate
@@ -167,6 +168,11 @@ def write_sarif(path: Path, findings, certificates, engine, metadata, reporter=N
             "profile_title": str(block.get("title") or ""),
             "rules_version": str(block.get("rules_version") or ""),
         }
+        # One category per standard, so two runs of the same commit do not replace each
+        # other on a dashboard. Which profiles carry none, and why, is in common.yaml.
+        category = rule_files.sarif_category(engine.profile_name)
+        if category:
+            run["automationDetails"] = {"id": category}
     document = {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",

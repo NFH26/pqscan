@@ -555,6 +555,14 @@ def canonical_key_type(name: str | None) -> str | None:
     return str(common()["key_type_aliases"].get(name.strip().lower(), name))
 
 
+def sarif_category(name: str) -> str | None:
+    """The category one profile's SARIF run carries on a code scanning dashboard, or None for
+    a profile common.yaml lists under sarif.no_category."""
+    if name in common()["sarif"]["no_category"]:
+        return None
+    return f"pqscan/{name}/"
+
+
 def key_exchange_note() -> str:
     """What the simple view says beside the key exchange step of a band 4 row."""
     return str(common()["simple_view"]["key_exchange_note"])
