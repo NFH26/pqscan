@@ -5202,7 +5202,7 @@
      },
      {
       "name": "pqscan:ruleset",
-      "value": "2026.12.1"
+      "value": "2026.12.2"
      },
      {
       "name": "pqscan:ism-controls",
@@ -5992,7 +5992,7 @@
   "markdown": [
    "# Post-quantum readiness: golden",
    "",
-   "Profile `asd_ism`, rules `2026.12.1`, scanned 2026-12-14T00:00:00+00:00 by golden.",
+   "Profile `asd_ism`, rules `2026.12.2`, scanned 2026-12-14T00:00:00+00:00 by golden.",
    "",
    "| Endpoint | Service | Key exchange | Readiness | Band | Conf | Auth | Findings |",
    "|---|---|---|---|---:|---:|---:|---|",
@@ -6125,7 +6125,7 @@
      "properties": {
       "profile": "asd_ism",
       "profile_title": "ASD ISM",
-      "rules_version": "2026.12.1"
+      "rules_version": "2026.12.2"
      },
      "results": [
       {
@@ -10035,7 +10035,7 @@
    "│     Auth ready   7.3%                                     Auth spread   0-25 5  26-50 8  51-75 15  76-100 13                                                 │",
    "│  Avg conf/auth   84.2 / 64.9                          Classical certs   22 of 26                                                                             │",
    "│   Not measured   8 of 62                                                                                                                                     │",
-   "│        Profile   asd_ism 2026.12.1                            OpenSSL   golden                                                                               │",
+   "│        Profile   asd_ism 2026.12.2                            OpenSSL   golden                                                                               │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
    "",
@@ -10257,7 +10257,7 @@
  },
  "profile": {
   "name": "asd_ism",
-  "rules_version": "2026.12.1"
+  "rules_version": "2026.12.2"
  },
  "samples": [
   {

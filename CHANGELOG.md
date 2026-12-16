@@ -104,6 +104,7 @@ One note is new, under the ISM.
 
 ### Rule profile
 
+- `asd_ism` is now rules version `2026.12.2`: a rule changes a result.
 - `asd_ism`: the IKE integrity transform `AUTH_HMAC_SHA2_256_128` raises the note
   `ipsec_integrity_not_approved_after_2030` (`class_findings`, `class_finding_notes`), and
   `leaf_key_type` cites ISM-0471. Both are read from the same September 2026 ISM as before.

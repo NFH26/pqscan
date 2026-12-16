@@ -20,9 +20,11 @@ profile:
   # 2026.12.1, with PQScan 0.7.0: key exchange and certificate hashes are judged by level at S
   # and TS, IKE ML_KEM_512 is not approved, the type of the leaf key is judged, and a key
   # exchange on ML-KEM-768 is noted. All of it is read from the same ISM as before, so
-  # source_document and last_reviewed below did not change. The profile has not yet been read
-  # against a later ISM.
-  rules_version: "2026.12.1"
+  # source_document and last_reviewed below did not change.
+  # 2026.12.2, with PQScan 0.7.1: an IKE integrity transform the ISM approves only until 2030
+  # is noted, and leaf_key_type cites ISM-0471. Read from the same ISM. The profile has not yet
+  # been read against a later ISM.
+  rules_version: "2026.12.2"
   source_document: "ASD ISM, Guidelines for cryptography (September 2026)"
   source_url: "https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/ism/cyber-security-guidelines/guidelines-for-cryptography"
   source_published: "September 2026"
