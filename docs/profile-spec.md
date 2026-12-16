@@ -520,7 +520,10 @@ Same three blocks as `scoring.yaml` today: `confidentiality`, `authentication`,
   it fails an endpoint that carries a finding on that list, an algorithm of a class with
   the role `not_accepted`, a `disqualifiers` entry, or nothing but an obsolete protocol
   where `disqualify_obsolete_protocol` is on. So that list is also what a CI gate treats
-  as a breach of the standard. A note and a "not observed" line are never on it.
+  as a breach of the standard. A note and a "not observed" line are never on it. The gate
+  fails on a verdict of certificate validation as well (expired, issued for another host,
+  not trusted and the like). Those verdicts are the engine's, the same under every profile,
+  and a profile does not list them. Domain rows are not read by this gate.
 - `authentication.certificate_outlives` has one entry per milestone in the profile, each
   with `points` and the `label` shown in the explanation. A milestone without an entry, or
   an entry without a milestone, stops the load.

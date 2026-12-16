@@ -194,6 +194,59 @@ def test_fail_on_breach_names_a_gateway_it_could_not_judge(monkeypatch, tmp_path
     assert "Policy gate failed" not in output
 
 
+def test_fail_on_breach_names_an_endpoint_whose_certificate_was_not_read(monkeypatch, tmp_path, capsys):
+    """Unknown is never a breach, and it must not read as a valid certificate either."""
+
+    async def measured_without_a_certificate(target, context):
+        return HostFinding(
+            target=target, service="tls", tls_version="TLSv1.3", cipher_suite="TLS_AES_256_GCM_SHA384",
+            negotiated_group="secp384r1", pq_status="not_supported",
+        )
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli, "run_probe", measured_without_a_certificate)
+    monkeypatch.setattr(cli.Reporter, "write_terminal", lambda self: None)
+    cli.scan(
+        target="web.example", input_file=None, protocol=None, discover_services=False,
+        operator="t", engagement="t", profile="asd_ism", rate_limit=100.0,
+        verbose=False, explain=False, wide=False, deep=False, fail_on_score=None,
+        fail_on_class=None, require_hybrid_kex=False, fail_on_breach=True,
+        cache_dir=str(tmp_path / "cache"), scope_file=None, confirm_authorised=True,
+        report_dir=None, json_out=None, cbom_out=None, out_dir=None, formats=None, flat=False,
+    )
+
+    output = " ".join(capsys.readouterr().out.split())
+    assert "Policy gate failed" not in output and "no band" not in output
+    assert "--fail-on-breach: certificate not read or not validated, so not judged on it: web.example:443" in output
+
+
+def test_fail_on_breach_stops_a_scan_on_an_expired_certificate(monkeypatch, tmp_path, capsys):
+    # The same endpoint with a verdict from validation. The band is 2, so the band gate
+    # would pass it.
+    async def expired(target, context):
+        return HostFinding(
+            target=target, service="tls", tls_version="TLSv1.3", cipher_suite="TLS_AES_256_GCM_SHA384",
+            negotiated_group="secp384r1", pq_status="not_supported", validation_failures=["expired"],
+        )
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli, "run_probe", expired)
+    monkeypatch.setattr(cli.Reporter, "write_terminal", lambda self: None)
+    with pytest.raises(SystemExit) as stop:
+        cli.scan(
+            target="web.example", input_file=None, protocol=None, discover_services=False,
+            operator="t", engagement="t", profile="asd_ism", rate_limit=100.0,
+            verbose=False, explain=False, wide=False, deep=False, fail_on_score=None,
+            fail_on_class=None, require_hybrid_kex=False, fail_on_band=2, fail_on_breach=True,
+            cache_dir=str(tmp_path / "cache"), scope_file=None, confirm_authorised=True,
+            report_dir=None, json_out=None, cbom_out=None, out_dir=None, formats=None, flat=False,
+        )
+
+    assert stop.value.code == 1
+    output = " ".join(capsys.readouterr().out.split())
+    assert "web.example:443: breach: expired" in output and "is below 2" not in output
+
+
 def test_policy_class_and_hybrid_gates():
     findings = [
         HostFinding(

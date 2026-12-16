@@ -3027,3 +3027,144 @@ def test_a_key_type_the_profile_does_not_list_is_not_judged_and_says_so(name):
     # A key type the profile lists is scored as always.
     assert listed.authentication_score is not None
 
+
+# --------------------------------------------------------------------------------------
+# The breach gate and the certificate (--fail-on-breach)
+# --------------------------------------------------------------------------------------
+
+from pqc_scan.collectors import VALIDATION_FINDINGS  # noqa: E402
+
+# Each verdict as the collector or the scorer writes it. `verify_error` carries OpenSSL's text.
+VERDICTS = [
+    name if name != "verify_error" else "verify_error:unable to get local issuer certificate"
+    for name in VALIDATION_FINDINGS
+]
+
+
+def _validated(verdicts: list[str], *certificates, version: str = "TLSv1.3"):
+    """A TLS endpoint with a chain that was read, and what validation said about it. The
+    scorer that judged it comes back with it, for the gate."""
+    from pqc_scan.models import HostFinding
+    from pqc_scan.scoring import Scorer
+
+    engine = RuleEngine("asd_ism")
+    by_print = {certificate.fingerprint_sha256: certificate for certificate in certificates or _full_chain()}
+    finding = HostFinding(
+        target=Target(hostname="x.example"), service="tls", tls_version=version,
+        cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1", pq_status="not_supported",
+        certificate_fingerprints=list(by_print), validation_failures=list(verdicts),
+    )
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, by_print, engine)
+    scorer.assign_readiness_band(finding)
+    scorer.list_validation_failures(finding)
+    return finding, scorer
+
+
+def test_a_valid_chain_passes_the_breach_gate_and_is_not_named():
+    from pqc_scan import cli
+
+    finding, scorer = _validated([])
+    assert finding.readiness_band == 2
+    assert scorer.breaches(finding) == []
+    assert cli._policy_failures([finding], None, None, False, None, scorer.breaches) == []
+    assert cli._certificate_not_judged([finding], scorer) == []
+
+
+@pytest.mark.parametrize("verdict", VERDICTS)
+def test_every_verdict_of_certificate_validation_is_a_breach(verdict):
+    """Expired, issued for another host, not trusted, self-signed and the rest. No band rule
+    names them, so the band stays where it was, and the gate fails the endpoint."""
+    from pqc_scan import cli
+
+    valid, _ = _validated([])
+    finding, scorer = _validated([verdict])
+    assert finding.readiness_band == valid.readiness_band == 2
+    assert scorer.breaches(finding) == [verdict]
+    assert cli._policy_failures([finding], None, None, False, None, scorer.breaches) == [
+        f"x.example:443: breach: {verdict}"
+    ]
+    # The band gate cannot see it.
+    assert cli._policy_failures([finding], None, None, False, 2) == []
+
+
+def test_the_verdicts_tested_are_the_ones_validation_can_give():
+    assert len(VERDICTS) == len(VALIDATION_FINDINGS) == 8
+    assert {"expired", "not_yet_valid", "hostname_mismatch", "untrusted_root", "self_signed",
+            "incomplete_chain_or_unknown_issuer", "incomplete_chain"} <= set(VERDICTS)
+
+
+def test_two_verdicts_are_both_named():
+    finding, scorer = _validated(["expired", "hostname_mismatch"])
+    assert scorer.breaches(finding) == ["expired", "hostname_mismatch"]
+
+
+@pytest.mark.parametrize(("signs_itself", "verdict"), [(True, "self_signed"), (False, "incomplete_chain")])
+def test_a_lone_certificate_is_a_breach_under_the_name_the_scorer_gives_it(signs_itself, verdict):
+    # No verdict from the validating connection here: the scorer reads it off the chain.
+    finding, scorer = _validated([], _cert("leaf", root=signs_itself))
+    assert verdict in finding.validation_failures
+    assert verdict in scorer.breaches(finding)
+
+
+@pytest.mark.parametrize("why", ["timed_out", "failed"])
+def test_a_certificate_that_was_not_validated_is_not_a_breach_and_is_named(why):
+    """Unknown is never a breach. It is not a valid certificate either, so the run says the
+    gate did not judge it."""
+    from pqc_scan import cli
+    from pqc_scan.scoring import Scorer
+
+    engine = RuleEngine("asd_ism")
+    finding = _chain_not_validated(engine, why)
+    scorer = Scorer(engine)
+    assert any(item.startswith("certificate_validation") and "(not observed" in item for item in finding.rule_findings)
+    assert scorer.breaches(finding) == []
+    assert cli._policy_failures([finding], None, None, False, None, scorer.breaches) == []
+    assert cli._certificate_not_judged([finding], scorer) == ["x.example:443"]
+
+
+def _no_certificate_read(version: str):
+    from pqc_scan.models import HostFinding
+    from pqc_scan.scoring import Scorer
+
+    engine = RuleEngine("asd_ism")
+    finding = HostFinding(
+        target=Target(hostname="x.example"), service="tls", tls_version=version,
+        cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1", pq_status="not_supported",
+    )
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, {}, engine)
+    scorer.assign_readiness_band(finding)
+    scorer.list_validation_failures(finding)
+    return finding, scorer
+
+
+def test_a_certificate_that_was_not_read_is_not_a_breach_and_is_named():
+    from pqc_scan import cli
+
+    finding, scorer = _no_certificate_read("TLSv1.3")
+    assert "certificate (not observed: no certificate was read)" in finding.rule_findings
+    assert finding.readiness_band == 2
+    assert scorer.breaches(finding) == []
+    assert cli._certificate_not_judged([finding], scorer) == ["x.example:443"]
+
+
+def test_an_endpoint_that_fails_the_gate_for_another_reason_is_not_also_named():
+    from pqc_scan import cli
+
+    # TLS 1.2 is a breach under the ISM. The run stops on it, so the line would add nothing.
+    finding, scorer = _no_certificate_read("TLSv1.2")
+    assert "certificate (not observed: no certificate was read)" in finding.rule_findings
+    assert scorer.breaches(finding) and scorer.certificate_not_judged(finding)
+    assert cli._certificate_not_judged([finding], scorer) == []
+
+
+def test_only_a_certificate_line_counts_as_a_certificate_not_judged(monkeypatch):
+    # Every IKE row says peer authentication was not observed. That is not a certificate
+    # the gate could have judged, so the row is not named for it.
+    from pqc_scan.scoring import Scorer
+
+    engine = RuleEngine("asd_ism")
+    finding = _probed(monkeypatch, engine, "ipsec", _ike_choosing("ECP_384"))
+    assert any("(not observed" in item for item in finding.rule_findings)
+    assert not Scorer(engine).certificate_not_judged(finding)

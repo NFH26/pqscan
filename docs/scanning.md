@@ -216,7 +216,7 @@ See [CI and automation](ci.md).
 
 | Flag | Effect |
 |---|---|
-| `--fail-on-breach` | Exit 1 if any endpoint carries a finding the profile's band rules count against the sound band, at any band and with no band. The main CI gate. An endpoint with no band and no such finding does not fail, and is named |
+| `--fail-on-breach` | Exit 1 if any endpoint carries a finding the profile's band rules count against the sound band, or a certificate that validation rejects, at any band and with no band. The main CI gate. Domain rows are not read. An endpoint it could not judge does not fail, and is named |
 | `--fail-on-band N` | Exit 1 if any endpoint's band is below N (1 to 5): is the key exchange good enough. An endpoint with no band does not fail, and is named |
 | `--fail-on-score N` | Exit 1 if any score exceeds N |
 | `--fail-on-class CLASS` | Exit 1 if any certificate chain has this classification |

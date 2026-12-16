@@ -167,6 +167,21 @@ def _not_gated_by_band(
     ]
 
 
+def _certificate_not_judged(findings: list[HostFinding], scorer: Scorer) -> list[str]:
+    """The endpoints the breach gate let through without a verdict on the certificate.
+
+    The gate fails a certificate that validation rejects. Where the certificate was not
+    read, or was read and not validated, there is no verdict, and unknown is never a breach.
+    It must not read as a valid certificate either, so the run names the endpoint. One that
+    failed the gate for another reason is not named: the run already stops on it.
+    """
+    return [
+        f"{finding.target.hostname}:{finding.target.port}"
+        for finding in findings
+        if scorer.certificate_not_judged(finding) and not scorer.breaches(finding)
+    ]
+
+
 def _command_name() -> str:
     """How the user started this tool, so the hints we print are ones they can paste.
 
@@ -724,6 +739,11 @@ def scan(
         console.print(
             "[yellow]--fail-on-breach: no band, so not judged by this gate: "
             f"{', '.join(_not_gated_by_band(findings, breaches))}[/yellow]"
+        )
+    if breaches is not None and _certificate_not_judged(findings, scorer):
+        console.print(
+            "[yellow]--fail-on-breach: certificate not read or not validated, so not judged on it: "
+            f"{', '.join(_certificate_not_judged(findings, scorer))}[/yellow]"
         )
     if policy_failures:
         console.print("[bold red]Policy gate failed:[/bold red]")

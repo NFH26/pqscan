@@ -21,12 +21,17 @@ pqc scan --input hosts.csv -y --fail-on-breach
 
 It fails every endpoint that carries a finding the profile's band rules count against the
 sound band: an obsolete protocol, a cipher or an algorithm the profile does not accept, a key
-below the minimum, and the rest of that list. It reads the findings and not the band, so:
+below the minimum, and the rest of that list. It also fails an endpoint whose certificate
+validation rejects: expired, not yet valid, issued for another host, self-signed, not
+trusted, sent without its chain, or any other verdict against it. It reads the findings and
+not the band, so:
 
 - An endpoint that negotiates post-quantum and still offers a rejected algorithm fails. Its
   band is 4 or 5, because above the sound band a band is decided by the key exchange alone.
 - An endpoint with no band fails too, when it carries such a finding.
-- A note (`informational`) and a "not observed" line are not breaches.
+- A certificate that validation rejects fails at any band. No band rule names it.
+- A note (`informational`) and a "not observed" line are not breaches. Unknown is never a
+  breach.
 
 The failure line says what was found:
 
@@ -41,7 +46,7 @@ The other gates answer narrower questions:
 |---|---|
 | `--fail-on-breach` | Does any endpoint breach the standard today? The main gate |
 | `--fail-on-band N` | Is the key exchange good enough? `4` asks for post-quantum in use, `5` for the profile's top band |
-| `--fail-on-score N` | Is any risk number above N? This is the gate that sees an expired or wrong-host certificate, and the email and web settings of a domain row |
+| `--fail-on-score N` | Is any risk number above N? This is the gate that sees the email and web settings of a domain row |
 | `--fail-on-class CLASS` | Does any certificate chain have this classification? |
 | `--require-hybrid-kex` | Does every measurable endpoint negotiate post-quantum? |
 
@@ -61,9 +66,9 @@ pqc scan --input hosts.csv -y --require-hybrid-kex
 
 What each gate does not see:
 
-- **`--fail-on-breach`** reads the band rules only. A certificate that is expired, issued
-  for another host or not trusted is a validation finding, not a band rule, and a domain row
-  has no band rules at all. Add `--fail-on-score` for those.
+- **`--fail-on-breach`** does not read domain rows. The email and web settings of a domain
+  (SPF, DMARC, MTA-STS, HSTS) are not band rules and not certificate verdicts. Add
+  `--fail-on-score` for those.
 - **`--fail-on-band N`** reads the band and not the findings. `--fail-on-band 2` stops every
   endpoint that is "Dated" or "Unprotected", and passes an endpoint at band 3 or above
   whatever else it carries. Use it for the key exchange, beside `--fail-on-breach`. The
@@ -86,6 +91,14 @@ reached, or one whose key exchange could not be judged. The run names it:
 The breach gate names it only when nothing was found against it. With no band and a breach,
 it fails. No gate fails an endpoint that was not reached: it has no score either. A run in
 which no endpoint at all could be measured exits `1`.
+
+The breach gate also names an endpoint that passed it with no verdict on its certificate:
+the certificate was not read, or the connection that validates it gave no answer. Unknown is
+never a breach, and it is not a valid certificate either.
+
+```
+--fail-on-breach: certificate not read or not validated, so not judged on it: www.example.com:443
+```
 
 ## GitHub Actions
 

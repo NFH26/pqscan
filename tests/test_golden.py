@@ -87,6 +87,21 @@ def test_the_breach_gate_on_the_golden_rows():
     for name in ("ssh-approved-only", "ike-mlkem768", "ike-mlkem1024", "tls13-hybrid-rsa-chain", "tls13-pure-mlkem1024-mldsa87"):
         assert rows[name].readiness_band in (4, 5) and name not in failed, name
 
+    # A certificate that validation rejects fails, at a band the band gate passes.
+    rejected = rows["tls13-expired-wrong-host"]
+    assert rejected.readiness_band == 2
+    assert scorer.breaches(rejected) == ["expired", "hostname_mismatch"]
+    # Unknown is never a breach: not read and not validated both pass, and both are named.
+    unknown = ["tls13-certificate-not-read", "tls13-validation-not-observed"]
+    assert not failed.intersection(unknown)
+    named = cli._certificate_not_judged(list(rows.values()), scorer)
+    assert named == [f"{name}.golden.example:443" for name in unknown]
+    # Domain rows stay out of this gate, whatever they carry, and are not named.
+    domains = {name for name, finding in rows.items() if finding.service == "domain"}
+    assert len(domains) == 5 and not failed.intersection(domains)
+    assert any(finding.rule_findings for name, finding in rows.items() if name in domains)
+    assert cli._not_gated_by_band([rows[name] for name in domains], scorer.breaches) == []
+
     # Everything the band gate stops at the sound band, the breach gate stops too.
     below_sound = {name for name, finding in rows.items() if finding.readiness_band is not None and finding.readiness_band < 2}
     assert below_sound and below_sound <= failed

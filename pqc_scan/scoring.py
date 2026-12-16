@@ -5,6 +5,7 @@ from typing import Any, ClassVar
 import yaml
 
 from pqc_scan import schema
+from pqc_scan.collectors import VALIDATION_FINDINGS
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name
 from pqc_scan.profile import (
@@ -276,6 +277,10 @@ class Scorer:
     IKE_GROUP_NOT_LISTED = "this profile does not list IKE group {group}, so its strength is not known"
     KEY_PARAMETER_SET_NOT_READ = "its parameter set was not read"
     KEY_TYPE_NOT_LISTED = "this profile does not list that key type"
+    # The finding keys of the two lines that say a certificate has no verdict: it was not
+    # read, or it was read and the connection that validates it gave no answer.
+    CERTIFICATE_NOT_JUDGED: ClassVar[tuple[str, ...]] = ("certificate", "certificate_validation")
+
     # What a TLS row says when the handshake was measured and no certificate was read.
     CERTIFICATE_NOT_READ_NOTE = "not observed: no certificate was read"
     # What a TLS row says when the certificate was read and the connection that validates it
@@ -300,7 +305,7 @@ class Scorer:
         if not why:
             return
         reason = cls.VALIDATION_NOT_OBSERVED.get(str(why), cls.VALIDATION_NOT_OBSERVED["failed"])
-        note = f"{engine.cite('certificate_validation')} (not observed: {reason})"
+        note = f"{engine.cite(cls.CERTIFICATE_NOT_JUDGED[1])} (not observed: {reason})"
         if note not in finding.rule_findings:
             finding.rule_findings.append(note)
         explanation.append(f"certificate validation not observed ({reason}): this score leaves validation out")
@@ -317,7 +322,7 @@ class Scorer:
         """
         if any(certs_map.get(fingerprint) for fingerprint in finding.certificate_fingerprints):
             return
-        note = f"{engine.cite('certificate')} ({cls.CERTIFICATE_NOT_READ_NOTE})"
+        note = f"{engine.cite(cls.CERTIFICATE_NOT_JUDGED[0])} ({cls.CERTIFICATE_NOT_READ_NOTE})"
         if note not in finding.rule_findings:
             finding.rule_findings.append(note)
 
@@ -695,6 +700,12 @@ class Scorer:
         endpoint that negotiates post-quantum keeps its band with a rejected cipher beside
         it. This asks the question the band no longer asks there. What takes an endpoint to
         the bottom band counts too: a disqualifier, or nothing but an obsolete protocol.
+
+        So does a verdict of certificate validation: expired, issued for another host, not
+        trusted, and the rest of VALIDATION_FINDINGS. No band rule names those, and each is
+        a failure today. Only a verdict counts. A certificate that was not read, or was read
+        and not validated, is unknown, and unknown is never a breach: certificate_not_judged
+        says so instead.
         """
         model = self.weights.get("readiness_band", {})
         levels = model.get("levels", {})
@@ -705,7 +716,17 @@ class Scorer:
         if sound is not None:
             engine = self.engine.at(self.engine.resolve_level(finding.target.classification))
             carried += self._unapproved_today(finding, levels[sound]["blocked_by_findings"], engine)
+        carried += [item for item in finding.validation_failures if self._tag(item) in VALIDATION_FINDINGS]
         return list(dict.fromkeys(carried))
+
+    def certificate_not_judged(self, finding: HostFinding) -> bool:
+        """Whether this endpoint says its certificate was not read, or not validated. Then
+        validation gave no verdict either way, and a gate that reads verdicts has not
+        judged the certificate."""
+        return any(
+            self._tag(item) in self.CERTIFICATE_NOT_JUDGED and "(not observed" in item
+            for item in finding.rule_findings
+        )
 
     @staticmethod
     def _offers_post_quantum(finding: HostFinding, engine: RuleEngine) -> bool:

@@ -58,17 +58,20 @@ Unknown is neither good nor bad. Three cases read as good until now.
   finding the profile's band rules count against the sound band: an obsolete protocol, a
   cipher or an algorithm the profile does not accept, a key below the minimum, and the rest
   of that list. It reads the findings and not the band, so it also stops an endpoint that
-  negotiates post-quantum beside a rejected algorithm, and an endpoint with no band. IKE
-  rows no longer fail `--fail-on-score` through the authentication risk; use
-  `--fail-on-breach` to gate on breaches. It does not read certificate validation (expired,
-  wrong host, not trusted) or the email and web settings of a domain row: `--fail-on-score`
-  is the gate for those.
+  negotiates post-quantum beside a rejected algorithm, and an endpoint with no band. It
+  also fails a certificate that validation rejects, at any band: expired, not yet valid,
+  issued for another host, self-signed, not trusted, sent without its chain, or any other
+  verdict against it. IKE rows no longer fail `--fail-on-score` through the authentication
+  risk; use `--fail-on-breach` to gate on breaches. It does not read the email and web
+  settings of a domain row: `--fail-on-score` is the gate for those.
 - **`--fail-on-band N`** exits 1 when any endpoint's band is below N. Use it to ask whether
   the key exchange is good enough: `4` asks for post-quantum in use. N runs from 1 to 5. It
   reads the band and not the findings, so it belongs beside `--fail-on-breach`, not in its
   place.
 - With either gate, an endpoint that could not be judged does not fail and is named on a
   line of its own: one with no band, and for `--fail-on-breach` nothing found against it.
+  `--fail-on-breach` also names an endpoint whose certificate was not read or not
+  validated. Unknown is never a breach, and it does not read as a valid certificate.
 - **A profile can mark a class finding as a note** with `class_finding_notes`: named in the
   report and marked informational, with no points and no band change. A note that is given
   points, or that a band rule names, stops the load. `docs/profile-spec.md`, section 4.2.
