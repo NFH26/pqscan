@@ -60,5 +60,6 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           files: dist/*
-          generate_release_notes: true
+          # Only our notes: GitHub's own list of merged pull requests is not added.
+          generate_release_notes: false
           body_path: notes.md

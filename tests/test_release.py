@@ -450,5 +450,7 @@ def test_the_release_workflow_uses_the_versions_notes_as_the_body():
     publish = next(step for step in steps if str(step.get("uses", "")).startswith("softprops/action-gh-release"))
     assert publish["with"]["body_path"] == "notes.md"
     assert "body" not in publish["with"]
+    # Only our notes: GitHub's list of merged pull requests is not appended.
+    assert publish["with"]["generate_release_notes"] is False
     # The notes are written before the release is made.
     assert steps.index(publish) > max(i for i, step in enumerate(steps) if "notes.md" in step.get("run", ""))

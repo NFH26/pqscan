@@ -7,6 +7,7 @@ import re
 import tomllib
 from pathlib import Path
 
+import pytest
 import yaml
 
 from pqc_scan.parsers import RuleEngine
@@ -48,11 +49,38 @@ def test_the_readme_names_the_ci_gate():
     assert "beta" not in README.lower()
 
 
+FORMS = ROOT / ".github" / "ISSUE_TEMPLATE"
+
+
+def _fields(form: str) -> dict:
+    return {block.get("id"): block for block in yaml.safe_load((FORMS / form).read_text(encoding="utf-8"))["body"]}
+
+
 def test_the_bug_report_asks_for_version_profile_command_and_output():
-    form = yaml.safe_load((ROOT / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml").read_text(encoding="utf-8"))
-    fields = {block.get("id"): block for block in form["body"]}
+    fields = _fields("bug_report.yml")
     for field in ("version", "profile", "command", "output"):
         assert fields[field]["validations"]["required"] is True, field
-    options = fields["profile"]["attributes"]["options"]
-    for name, title in _titles().items():
-        assert f"{name} ({title})" in options
+
+
+@pytest.mark.parametrize("form", ["bug_report.yml", "rule_correction.yml", "feature_request.yml"])
+def test_every_issue_form_has_the_same_profile_dropdown_with_every_profile(form):
+    profile = _fields(form)["profile"]
+    assert profile["type"] == "dropdown"
+    assert profile["validations"]["required"] is True
+    options = profile["attributes"]["options"]
+    assert options == _fields("bug_report.yml")["profile"]["attributes"]["options"]
+    assert options == [f"{name} ({title})" for name, title in _titles().items()] + ["Not sure"]
+
+
+@pytest.mark.parametrize("form", ["rule_correction.yml", "feature_request.yml"])
+def test_the_rule_and_feature_forms_name_every_standard(form):
+    text = (FORMS / form).read_text(encoding="utf-8")
+    for title in _titles().values():
+        assert title in text, title
+
+
+def test_the_question_link_names_every_standard():
+    config = yaml.safe_load((FORMS / "config.yml").read_text(encoding="utf-8"))
+    question = next(link for link in config["contact_links"] if link["name"] == "Question")
+    for title in _titles().values():
+        assert title in question["about"], title

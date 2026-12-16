@@ -1,31 +1,42 @@
-name: Rule or ISM mapping correction
-description: A control is cited wrongly, an algorithm is classified wrongly, or the ISM changed
-labels: [rules]
+name: "Rule or mapping correction"
+description: "A control or section is cited wrongly, an algorithm is classified wrongly, or the standard changed"
+labels: ["rules"]
 body:
-  - type: markdown
+  - type: "markdown"
     attributes:
       value: |
-        The rule profile is a reading of the ISM, and readings can be wrong. Corrections with a
-        citation are the most valuable contributions this project can receive.
-  - type: input
-    id: control
+        Each rule profile is a reading of a published standard, the ASD ISM or the NCA
+        NCS-2:2026, and readings can be wrong. Corrections with a citation are the most
+        valuable contributions this project can receive.
+  - type: "dropdown"
+    id: "profile"
     attributes:
-      label: ISM control
-      placeholder: ISM-1995
-  - type: textarea
-    id: current
-    attributes:
-      label: What the tool does now
-      description: Quote the relevant line from `pqc_scan/rules/asd_ism.yaml` if you can.
+      label: "Profile"
+      description: "The standard the scan used. The first line of every scan says which: `Profile: ..., set with ...`."
+      options:
+        - "asd_ism (ASD ISM)"
+        - "nca_ncs2 (NCA NCS-2:2026)"
+        - "Not sure"
     validations: {required: true}
-  - type: textarea
-    id: correct
+  - type: "input"
+    id: "control"
     attributes:
-      label: What it should do, and why
-      description: Please quote the ISM wording you are relying on.
+      label: "Control or section"
+      placeholder: "ISM-1995, or NCS2-2-5-4-2"
+  - type: "textarea"
+    id: "current"
+    attributes:
+      label: "What the tool does now"
+      description: "Quote the relevant line from the profile's rule file (`pqc_scan/rules/asd_ism.yaml` or `pqc_scan/rules/nca_ncs2.yaml`) if you can."
     validations: {required: true}
-  - type: input
-    id: ism
+  - type: "textarea"
+    id: "correct"
     attributes:
-      label: ISM version
-      placeholder: September 2026 / OSCAL 2026.09.4
+      label: "What it should do, and why"
+      description: "Please quote the wording of the standard you are relying on."
+    validations: {required: true}
+  - type: "input"
+    id: "edition"
+    attributes:
+      label: "Edition of the standard"
+      placeholder: "ISM December 2026, or NCS-2:2026"

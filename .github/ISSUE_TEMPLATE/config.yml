@@ -5,4 +5,4 @@ contact_links:
     about: Please report privately rather than opening an issue. See SECURITY.md.
   - name: Question
     url: https://github.com/NFH26/pqscan/discussions
-    about: Ask about usage, ISM interpretation, or readiness assessment generally.
+    about: Ask about usage, how the ASD ISM or the NCA NCS-2:2026 is read, or readiness assessment generally.

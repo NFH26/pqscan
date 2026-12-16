@@ -1,19 +1,30 @@
-name: Feature request
-description: A protocol, control, output format or workflow that is missing
-labels: [enhancement]
+name: "Feature request"
+description: "A protocol, control, output format or workflow that is missing"
+labels: ["enhancement"]
 body:
-  - type: textarea
-    id: problem
+  - type: "textarea"
+    id: "problem"
     attributes:
-      label: What are you trying to do
-      description: The problem, not the solution — it often has a cheaper answer.
+      label: "What are you trying to do"
+      description: "The problem, not the solution — it often has a cheaper answer."
     validations: {required: true}
-  - type: textarea
-    id: proposal
+  - type: "textarea"
+    id: "proposal"
     attributes:
-      label: What you have in mind
-  - type: input
-    id: control
+      label: "What you have in mind"
+  - type: "dropdown"
+    id: "profile"
     attributes:
-      label: Related ISM control, if any
-      description: A proposal tied to a control is much easier to accept.
+      label: "Profile"
+      description: "The standard it is for. Choose Not sure if it is for any standard."
+      options:
+        - "asd_ism (ASD ISM)"
+        - "nca_ncs2 (NCA NCS-2:2026)"
+        - "Not sure"
+    validations: {required: true}
+  - type: "input"
+    id: "control"
+    attributes:
+      label: "Related control or section, if any"
+      description: "A proposal tied to a control of the ASD ISM or a section of the NCA NCS-2:2026 is much easier to accept."
+      placeholder: "ISM-2231, or NCS2-2-5-4-2"

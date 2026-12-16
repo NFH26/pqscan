@@ -12,15 +12,20 @@ without any code changing.
 
 - **A version's GitHub release carries its own notes.** The release workflow takes the
   version's section of `CHANGELOG.md` as the body of the GitHub release, where it said only
-  "See CHANGELOG.md" (`python3 tools/release.py --notes-for <tag>`). A tag with no notes
-  stops the job rather than publishing an empty body, and `./pqc release` checks, before it
-  tags, that the changelog it is about to commit gives the notes it showed.
+  "See CHANGELOG.md" (`python3 tools/release.py --notes-for <tag>`), and nothing else:
+  GitHub's own list of merged pull requests is no longer added. A tag with no notes stops the
+  job rather than publishing an empty body, and `./pqc release` checks, before it tags, that
+  the changelog it is about to commit gives the notes it showed.
 - **The README and the PyPI summary name both standards**, the ASD ISM and the NCA
   NCS-2:2026. The README no longer calls PQScan a beta and names `--fail-on-breach` as the CI
   gate. Its count of 44 ISM controls is the coverage page's, and a test now keeps the two
   equal.
-- **The bug report form asks for the version, the profile, the command and the output**,
-  each in its own field. `pqc doctor` now prints the PQScan version, which the form asks for.
+- **The issue forms name both standards and ask which profile.** The bug report asks for the
+  version, the profile, the command and the output, each in its own field. The rule
+  correction and feature request forms take a control of the ASD ISM or a section of the NCA
+  NCS-2:2026, and the Question link names both. All three forms have the same profile list,
+  and a test keeps it to the installed profiles. `pqc doctor` now prints the PQScan version,
+  which the bug report asks for.
 
 ## [0.7.3] - 2026-12-16
 
