@@ -46,3 +46,50 @@ def test_building_the_golden_file_leaves_the_probes_as_they_were():
     after = (probes.probe_ssh, probes.probe_ike, probes.probe_domain,
              probes.enumerate_cipher_suites, collectors.NativeTLSCollector.collect_tls)
     assert before == after
+
+
+def _scored_ism_rows():
+    """Every golden sample as the scan loop leaves it, with the scorer that judged it."""
+    import asyncio
+
+    from pqc_scan.parsers import RuleEngine
+    from pqc_scan.scoring import Scorer
+
+    engine = RuleEngine("asd_ism")
+    scorer = Scorer(engine)
+    produced, certificates = asyncio.run(golden._probe_all(engine))
+    for sample in golden._direct_samples(engine):
+        for certificate in sample["certificates"]:
+            certificates[certificate.fingerprint_sha256] = certificate
+        produced.append((sample["id"], sample["finding"]))
+    return {name: golden._finish(finding, certificates, scorer, engine) for name, finding in produced}, scorer
+
+
+def test_the_breach_gate_on_the_golden_rows():
+    """--fail-on-breach against every stored ISM row. The band gate reads the band, and above
+    the sound band that is the key exchange alone. The breach gate reads the findings."""
+    from pqc_scan import cli
+
+    rows, scorer = _scored_ism_rows()
+    failed = {name for name, finding in rows.items() if scorer.breaches(finding)}
+
+    # The row that showed the gap: a hybrid key exchange beside algorithms ISM-0471 rejects.
+    hybrid = rows["ssh-openssh-hybrid"]
+    assert hybrid.readiness_band == 4
+    assert any(item.startswith("unapproved_algorithm_offered") for item in hybrid.rule_findings)
+    assert cli._policy_failures([hybrid], None, None, False, 2) == []
+    assert "ssh-openssh-hybrid" in failed
+    assert cli._policy_failures([hybrid], None, None, False, None, scorer.breaches) == [
+        f"ssh-openssh-hybrid.golden.example:22: breach: {', '.join(scorer.breaches(hybrid))}"
+    ]
+
+    # Clean rows at band 4 and 5 pass.
+    for name in ("ssh-approved-only", "ike-mlkem768", "ike-mlkem1024", "tls13-hybrid-rsa-chain", "tls13-pure-mlkem1024-mldsa87"):
+        assert rows[name].readiness_band in (4, 5) and name not in failed, name
+
+    # Everything the band gate stops at the sound band, the breach gate stops too.
+    below_sound = {name for name, finding in rows.items() if finding.readiness_band is not None and finding.readiness_band < 2}
+    assert below_sound and below_sound <= failed
+    # And it never fails a row for a note or for something it did not observe.
+    for name in failed:
+        assert not any("informational" in item or "not observed" in item for item in scorer.breaches(rows[name]))

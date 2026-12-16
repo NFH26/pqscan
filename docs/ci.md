@@ -13,7 +13,42 @@
 
 Gates turn a scan into a build step. Each one exits `1` and names the endpoint that failed.
 
+**Start with `--fail-on-breach`. It is the gate to put in CI.**
+
 ```bash
+pqc scan --input hosts.csv -y --fail-on-breach
+```
+
+It fails every endpoint that carries a finding the profile's band rules count against the
+sound band: an obsolete protocol, a cipher or an algorithm the profile does not accept, a key
+below the minimum, and the rest of that list. It reads the findings and not the band, so:
+
+- An endpoint that negotiates post-quantum and still offers a rejected algorithm fails. Its
+  band is 4 or 5, because above the sound band a band is decided by the key exchange alone.
+- An endpoint with no band fails too, when it carries such a finding.
+- A note (`informational`) and a "not observed" line are not breaches.
+
+The failure line says what was found:
+
+```
+Policy gate failed:
+  gw.example.com:500: breach: mac AUTH_HMAC_SHA1_96
+```
+
+The other gates answer narrower questions:
+
+| Gate | The question it answers |
+|---|---|
+| `--fail-on-breach` | Does any endpoint breach the standard today? The main gate |
+| `--fail-on-band N` | Is the key exchange good enough? `4` asks for post-quantum in use, `5` for the profile's top band |
+| `--fail-on-score N` | Is any risk number above N? This is the gate that sees an expired or wrong-host certificate, and the email and web settings of a domain row |
+| `--fail-on-class CLASS` | Does any certificate chain have this classification? |
+| `--require-hybrid-kex` | Does every measurable endpoint negotiate post-quantum? |
+
+```bash
+# is the key exchange good enough? fail if any endpoint is below band 4
+pqc scan --input hosts.csv -y --fail-on-breach --fail-on-band 4
+
 # fail if anything scores worse than 50
 pqc scan --input hosts.csv -y --fail-on-score 50
 
@@ -22,29 +57,35 @@ pqc scan --input hosts.csv -y --fail-on-class NOT_APPROVED
 
 # fail unless every measurable endpoint negotiates post-quantum
 pqc scan --input hosts.csv -y --require-hybrid-kex
-
-# fail if any endpoint is below band 2: behind on protocol version or algorithms, or worse
-pqc scan --input hosts.csv -y --fail-on-band 2
 ```
 
-Despite the name, `--require-hybrid-kex` gates on a post-quantum key exchange of any kind,
-hybrid or pure. It exempts `domain` rows, which have no key exchange to judge, and endpoints
-that could not be measured — an unreachable host must not pass a gate, and must not fail one
-either. Use `--fail-on-score` if you want unreachable hosts to be loud.
+What each gate does not see:
 
-`--fail-on-band N` fails every endpoint whose band is below N. The bands run from 0 to 5, so
-N runs from 1 to 5, and any other number is a usage error (exit `2`). `--fail-on-band 2`
-stops every endpoint that is "Dated" or "Unprotected". Use it for IKE gateways: an IKE row
-has no authentication risk, because the scan does not see who the gateway is, so
-`--fail-on-score` judges it on its confidentiality risk alone.
+- **`--fail-on-breach`** reads the band rules only. A certificate that is expired, issued
+  for another host or not trusted is a validation finding, not a band rule, and a domain row
+  has no band rules at all. Add `--fail-on-score` for those.
+- **`--fail-on-band N`** reads the band and not the findings. `--fail-on-band 2` stops every
+  endpoint that is "Dated" or "Unprotected", and passes an endpoint at band 3 or above
+  whatever else it carries. Use it for the key exchange, beside `--fail-on-breach`. The
+  bands run from 0 to 5, so N runs from 1 to 5, and any other number is a usage error (exit
+  `2`).
+- **`--fail-on-score N`** judges an IKE gateway on its confidentiality risk alone. An IKE
+  row has no authentication risk, because the scan does not see who the gateway is.
+- **`--require-hybrid-kex`**, despite the name, accepts a post-quantum key exchange of any
+  kind, hybrid or pure. It exempts `domain` rows, which have no key exchange to judge.
 
-Two things this gate does not do:
+An endpoint that could not be judged does not fail a gate, and it did not pass one either.
+For the breach gate and the band gate that is an endpoint with no band: one that was not
+reached, or one whose key exchange could not be judged. The run names it:
 
-- An endpoint with no band does not fail it. That is an endpoint that was not reached, or
-  one whose key exchange could not be judged. It did not pass either, so the run names it:
-  `--fail-on-band 2: no band, so not judged by this gate: gw.example.com:500`.
-- It reads the band, not the findings. Bands 3 to 5 are decided by the key exchange, so an
-  endpoint that negotiates post-quantum passes this gate whatever else it carries.
+```
+--fail-on-breach: no band, so not judged by this gate: gw.example.com:500
+--fail-on-band 4: no band, so not judged by this gate: gw.example.com:500
+```
+
+The breach gate names it only when nothing was found against it. With no band and a breach,
+it fails. No gate fails an endpoint that was not reached: it has no score either. A run in
+which no endpoint at all could be measured exits `1`.
 
 ## GitHub Actions
 
@@ -73,7 +114,7 @@ jobs:
             --engagement "${{ github.run_id }}" \
             --confirm-authorised \
             --out reports/ --flat \
-            --fail-on-score 75
+            --fail-on-breach
       - uses: github/codeql-action/upload-sarif@v3
         if: always()
         with:

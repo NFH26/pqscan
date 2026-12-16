@@ -514,6 +514,13 @@ Same three blocks as `scoring.yaml` today: `confidentiality`, `authentication`,
   `(informational)`. `confidentiality.informational_note_cap` is the most one such note
   may add.
 - Bands come from evidence, never from the weighted score.
+- **The sound band** is the lowest band with a `blocked_by_findings` list: the lowest band a
+  finding can keep an endpoint out of. Above it a band is decided by the key exchange. The
+  gate `--fail-on-breach` asks, at every band and with no band, what the sound band asks:
+  it fails an endpoint that carries a finding on that list, an algorithm of a class with
+  the role `not_accepted`, a `disqualifiers` entry, or nothing but an obsolete protocol
+  where `disqualify_obsolete_protocol` is on. So that list is also what a CI gate treats
+  as a breach of the standard. A note and a "not observed" line are never on it.
 - `authentication.certificate_outlives` has one entry per milestone in the profile, each
   with `points` and the `label` shown in the explanation. A milestone without an entry, or
   an entry without a milestone, stops the load.

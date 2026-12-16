@@ -686,6 +686,27 @@ class Scorer:
         ]
         return found
 
+    def breaches(self, finding: HostFinding) -> list[str]:
+        """What this endpoint carries that the profile's band rules count against the sound
+        band, whatever band it is in, and also when it has none.
+
+        The sound band is the lowest band a finding can keep an endpoint out of: the lowest
+        one with `blocked_by_findings`. Above it a band is decided by the key exchange, so an
+        endpoint that negotiates post-quantum keeps its band with a rejected cipher beside
+        it. This asks the question the band no longer asks there. What takes an endpoint to
+        the bottom band counts too: a disqualifier, or nothing but an obsolete protocol.
+        """
+        model = self.weights.get("readiness_band", {})
+        levels = model.get("levels", {})
+        carried = [tag for tag in model.get("disqualifiers", []) if tag in finding.validation_failures]
+        if model.get("disqualify_obsolete_protocol") and finding.obsolete_tls_only:
+            carried.append(f"obsolete_tls ({finding.max_supported_tls})")
+        sound = next((level for level in sorted(levels) if (levels[level] or {}).get("blocked_by_findings")), None)
+        if sound is not None:
+            engine = self.engine.at(self.engine.resolve_level(finding.target.classification))
+            carried += self._unapproved_today(finding, levels[sound]["blocked_by_findings"], engine)
+        return list(dict.fromkeys(carried))
+
     @staticmethod
     def _offers_post_quantum(finding: HostFinding, engine: RuleEngine) -> bool:
         """Does this endpoint accept a post-quantum key exchange the profile would count,

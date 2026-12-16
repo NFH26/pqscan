@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any, cast
 
@@ -111,10 +112,16 @@ def _policy_failures(
     fail_on_class: str | None,
     require_hybrid_kex: bool,
     fail_on_band: int | None = None,
+    breaches: Callable[[HostFinding], list[str]] | None = None,
 ) -> list[str]:
     failures = []
     for finding in findings:
         target_name = f"{finding.target.hostname}:{finding.target.port}"
+        # The breach gate reads what the endpoint carries, not its band: above the sound
+        # band a band is decided by the key exchange alone, and a row can have no band.
+        carried = breaches(finding) if breaches is not None else []
+        if carried:
+            failures.append(f"{target_name}: breach: {', '.join(carried)}")
         # The band gate judges the band a row has. A row with no band is not below N, so it
         # does not fail here. It did not pass either: _not_gated_by_band names it.
         band = finding.readiness_band
@@ -138,18 +145,25 @@ def _policy_failures(
             failures.append(f"{target_name}: hybrid KEX is not supported")
     return failures
 
-def _not_gated_by_band(findings: list[HostFinding]) -> list[str]:
-    """The endpoints a band gate could not judge: a band applies to them and they have none.
+def _not_gated_by_band(
+    findings: list[HostFinding], breaches: Callable[[HostFinding], list[str]] | None = None,
+) -> list[str]:
+    """The endpoints a band gate or the breach gate could not judge: a band applies to them
+    and they have none.
 
     Unknown must not read as good. A row that could not be reached, or whose key exchange
-    could not be judged, has no band. It is not below N, so it does not fail the gate, and
-    it did not pass it either, so the run names it. A domain row has no key exchange, no
+    could not be judged, has no band. It is not below N, so it does not fail the band gate,
+    and it did not pass it either, so the run names it. A domain row has no key exchange, no
     band applies to it, and it is not listed.
+
+    For the breach gate, pass `breaches`: a row with no band that carries a breach was
+    judged, and failed, so only the rows with no band and nothing found are named.
     """
     return [
         f"{finding.target.hostname}:{finding.target.port}"
         for finding in findings
         if finding.service != "domain" and finding.readiness_band is None
+        and not (breaches is not None and breaches(finding))
     ]
 
 
@@ -282,6 +296,7 @@ def scan(
     fail_on_class: str | None = typer.Option(None, "--fail-on-class", hidden=True, help="Exit 1 when a chain has this class"),
     require_hybrid_kex: bool = typer.Option(False, "--require-hybrid-kex", hidden=True, help="Exit 1 when hybrid KEX is not supported"),
     fail_on_band: int | None = typer.Option(None, "--fail-on-band", hidden=True, help="Exit 1 when any endpoint's band is below N"),
+    fail_on_breach: bool = typer.Option(False, "--fail-on-breach", hidden=True, help="Exit 1 when any endpoint carries a finding the profile's band rules count against the sound band"),
     cache_dir: str = typer.Option(".pqc_cache", "--cache-dir", hidden=True, help="Directory for scan cache"),
     scope_file: str | None = typer.Option(None, "--scope-file", hidden=True, help="Allowed hostnames or domain suffixes"),
     confirm_authorised: bool = typer.Option(
@@ -334,6 +349,8 @@ def scan(
         require_hybrid_kex = False
     if not isinstance(fail_on_band, int):
         fail_on_band = None
+    if not isinstance(fail_on_breach, bool):
+        fail_on_breach = False
     if not isinstance(scope_file, str):
         scope_file = None
     scan_time = datetime.datetime.now(datetime.UTC).isoformat()
@@ -694,11 +711,19 @@ def scan(
         1 for f in findings
         if f.confidentiality_score is not None or f.authentication_score is not None
     )
-    policy_failures = _policy_failures(findings, fail_on_score, fail_on_class, require_hybrid_kex, fail_on_band)
+    breaches = scorer.breaches if fail_on_breach else None
+    policy_failures = _policy_failures(
+        findings, fail_on_score, fail_on_class, require_hybrid_kex, fail_on_band, breaches,
+    )
     if fail_on_band is not None and _not_gated_by_band(findings):
         console.print(
             f"[yellow]--fail-on-band {fail_on_band}: no band, so not judged by this gate: "
             f"{', '.join(_not_gated_by_band(findings))}[/yellow]"
+        )
+    if breaches is not None and _not_gated_by_band(findings, breaches):
+        console.print(
+            "[yellow]--fail-on-breach: no band, so not judged by this gate: "
+            f"{', '.join(_not_gated_by_band(findings, breaches))}[/yellow]"
         )
     if policy_failures:
         console.print("[bold red]Policy gate failed:[/bold red]")

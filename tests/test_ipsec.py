@@ -516,3 +516,68 @@ def test_a_gateway_that_could_not_be_judged_does_not_fail_the_band_gate_and_is_n
     assert finding.readiness_band is None
     assert cli._policy_failures([finding], None, None, False, 2) == []
     assert cli._not_gated_by_band([finding]) == ["gw.example:500"]
+
+
+# --------------------------------------------------------------------------------------
+# The breach gate (--fail-on-breach)
+# --------------------------------------------------------------------------------------
+
+def _breach_gate(finding):
+    """The breach gate on one row: what it carries, the gate's failures, and whether the run
+    names it as not judged."""
+    scorer = Scorer(RuleEngine("asd_ism"))
+    return (
+        scorer.breaches(finding),
+        cli._policy_failures([finding], None, None, False, None, scorer.breaches),
+        cli._not_gated_by_band([finding], scorer.breaches),
+    )
+
+
+@pytest.mark.parametrize(("dh_group", "encryption", "band"), [
+    ("ECP_384", "ENCR_AES_GCM_16", 1),
+    ("ML_KEM_768", "ENCR_AES_GCM_16", 4),
+    ("ML_KEM_1024", "ENCR_AES_GCM_16", 5),
+    ("ML_KEM_1024", "ENCR_3DES", 5),
+    ("GROUP_1040", "ENCR_AES_GCM_16", None),
+])
+def test_a_gateway_on_hmac_sha1_fails_the_breach_gate_at_any_band_and_with_none(dh_group, encryption, band, monkeypatch):
+    """A rejected integrity transform breaches ISM-0471. Above the sound band the band is the
+    key exchange alone, and an unlisted group has no band, so the band gate lets three of
+    these five through. The breach gate reads what the row carries."""
+    finding = _scored_gateway(monkeypatch, "asd_ism", dh_group, encryption=encryption, integrity="AUTH_HMAC_SHA1_96")
+    assert finding.readiness_band == band
+    carried, failures, not_judged = _breach_gate(finding)
+    assert "mac AUTH_HMAC_SHA1_96" in carried
+    assert ("cipher ENCR_3DES" in carried) == (encryption == "ENCR_3DES")
+    assert failures == [f"gw.example:500: breach: {', '.join(carried)}"]
+    # It was judged, and failed. So it is not named as not judged, band or no band.
+    assert not_judged == []
+    if band is None or band >= 2:
+        assert cli._policy_failures([finding], None, None, False, 2) == []
+
+
+@pytest.mark.parametrize(("dh_group", "integrity", "band"), [
+    ("ML_KEM_768", "NONE", 4),
+    ("ML_KEM_1024", "NONE", 5),
+    ("ECP_384", "NONE", 2),
+    # Approved today, and the note says so. A note is not a breach.
+    ("ECP_384", "AUTH_HMAC_SHA2_256_128", 2),
+    ("ML_KEM_768", "AUTH_HMAC_SHA2_256_128", 4),
+])
+def test_a_clean_gateway_passes_the_breach_gate(dh_group, integrity, band, monkeypatch):
+    finding = _scored_gateway(monkeypatch, "asd_ism", dh_group, integrity=integrity)
+    assert finding.readiness_band == band
+    assert _breach_gate(finding) == ([], [], [])
+
+
+def test_a_gateway_with_no_band_and_no_breach_is_named_as_not_judged(monkeypatch):
+    finding = _scored_gateway(monkeypatch, "asd_ism", "GROUP_1040")
+    assert finding.readiness_band is None
+    assert _breach_gate(finding) == ([], [], ["gw.example:500"])
+
+
+def test_a_disqualifier_is_a_breach(monkeypatch):
+    # AES-CBC with no integrity transform takes the gateway to the bottom band.
+    finding = _scored_gateway(monkeypatch, "asd_ism", "ECP_384", encryption="ENCR_AES_CBC", integrity="NONE")
+    assert finding.readiness_band == 0
+    assert "ipsec_no_integrity_without_aead" in _breach_gate(finding)[0]

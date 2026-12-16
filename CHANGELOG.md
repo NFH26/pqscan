@@ -20,8 +20,9 @@ Unknown is neither good nor bad. Three cases read as good until now.
   in neither score. One the profile does not accept is still named by
   `ipsec_transform_not_accepted` and still keeps the gateway out of the sound band. No band
   changes. What follows from it: `--fail-on-score` gates an IKE row on its confidentiality
-  risk alone, and "Auth ready", "Auth spread" and the average authentication risk in the
-  summary no longer count IKE rows.
+  risk alone (gate on breaches with the new `--fail-on-breach`, under Added), and "Auth
+  ready", "Auth spread" and the average authentication risk in the summary no longer count
+  IKE rows.
 
   Expect "Auth ready" to fall and the average authentication risk to rise on an estate with
   IKE gateways, with no endpoint changed. Both figures are taken over the rows that have an
@@ -53,12 +54,21 @@ Unknown is neither good nor bad. Three cases read as good until now.
 
 ### Added
 
-- **`--fail-on-band N`** exits 1 when any endpoint's band is below N. IKE rows no longer
-  fail `--fail-on-score` through the authentication risk; use `--fail-on-band 2` to gate on
-  breaches. N runs from 1 to 5. An endpoint with no band, one that was not reached or could
-  not be judged, does not fail the gate and is named on a line of its own. The gate reads
-  the band and not the findings: an endpoint at band 3 or above passes it whatever else it
-  carries.
+- **`--fail-on-breach` is the gate to put in CI.** It exits 1 when any endpoint carries a
+  finding the profile's band rules count against the sound band: an obsolete protocol, a
+  cipher or an algorithm the profile does not accept, a key below the minimum, and the rest
+  of that list. It reads the findings and not the band, so it also stops an endpoint that
+  negotiates post-quantum beside a rejected algorithm, and an endpoint with no band. IKE
+  rows no longer fail `--fail-on-score` through the authentication risk; use
+  `--fail-on-breach` to gate on breaches. It does not read certificate validation (expired,
+  wrong host, not trusted) or the email and web settings of a domain row: `--fail-on-score`
+  is the gate for those.
+- **`--fail-on-band N`** exits 1 when any endpoint's band is below N. Use it to ask whether
+  the key exchange is good enough: `4` asks for post-quantum in use. N runs from 1 to 5. It
+  reads the band and not the findings, so it belongs beside `--fail-on-breach`, not in its
+  place.
+- With either gate, an endpoint that could not be judged does not fail and is named on a
+  line of its own: one with no band, and for `--fail-on-breach` nothing found against it.
 - **A profile can mark a class finding as a note** with `class_finding_notes`: named in the
   report and marked informational, with no points and no band change. A note that is given
   points, or that a band rule names, stops the load. `docs/profile-spec.md`, section 4.2.

@@ -85,13 +85,14 @@ def test_a_row_with_no_band_does_not_fail_the_band_gate_and_is_named():
     assert cli._not_gated_by_band(findings) == ["down.example:443"]
 
 
-def _scan_one_gateway(monkeypatch, tmp_path, integrity: str, fail_on_band: int):
+def _scan_one_gateway(monkeypatch, tmp_path, integrity: str, fail_on_band: int | None = None,
+                      fail_on_breach: bool = False, dh_group: str = "ECP_384"):
     from pqc_scan.ike_probe import IKEObservation
 
     async def fake(host, port, timeout, *args, **kwargs):
         return IKEObservation(
             responded=True, version_major=2, encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
-            prf="PRF_HMAC_SHA2_512", integrity=integrity, dh_group="ECP_384",
+            prf="PRF_HMAC_SHA2_512", integrity=integrity, dh_group=dh_group,
         )
 
     monkeypatch.chdir(tmp_path)
@@ -102,6 +103,7 @@ def _scan_one_gateway(monkeypatch, tmp_path, integrity: str, fail_on_band: int):
         operator="t", engagement="t", profile="asd_ism", rate_limit=100.0,
         verbose=False, explain=False, wide=False, deep=False, fail_on_score=None,
         fail_on_class=None, require_hybrid_kex=False, fail_on_band=fail_on_band,
+        fail_on_breach=fail_on_breach,
         cache_dir=str(tmp_path / "cache"), scope_file=None, confirm_authorised=True,
         report_dir=None, json_out=None, cbom_out=None, out_dir=None, formats=None, flat=False,
     )
@@ -130,6 +132,66 @@ def test_fail_on_band_refuses_a_band_that_could_never_fail_or_does_not_exist(ban
     assert stop.value.code == 2
     output = " ".join(capsys.readouterr().out.split())
     assert f"--fail-on-band: {band} is not a band this gate can use. Give a band from 1 to 5." in output
+
+
+def test_policy_breach_gate_fails_a_row_that_carries_a_breach_whatever_its_band():
+    findings = [
+        HostFinding(target=Target(hostname="hybrid.example"), readiness_band=4),
+        HostFinding(target=Target(hostname="clean.example"), readiness_band=4),
+        HostFinding(target=Target(hostname="unjudged.example")),
+        HostFinding(target=Target(hostname="down.example"), not_testable_reason="dns_failure"),
+        HostFinding(target=Target(hostname="example.com", port=0, protocol="domain"), service="domain"),
+    ]
+    carried = {"hybrid.example": ["cipher made-up"], "unjudged.example": ["made_up_finding", "mac made-up"]}
+
+    def breaches(finding):
+        return carried.get(finding.target.hostname, [])
+
+    assert cli._policy_failures(findings, None, None, False, None, breaches) == [
+        "hybrid.example:443: breach: cipher made-up",
+        "unjudged.example:443: breach: made_up_finding, mac made-up",
+    ]
+    # Without the gate nothing fails, and the band gate alone cannot see either row.
+    assert cli._policy_failures(findings, None, None, False) == []
+    assert cli._policy_failures(findings, None, None, False, 2) == []
+    # No band and nothing found: named. No band and a breach: judged, so not named.
+    assert cli._not_gated_by_band(findings, breaches) == ["down.example:443"]
+    assert cli._not_gated_by_band(findings) == ["unjudged.example:443", "down.example:443"]
+
+
+def test_fail_on_breach_stops_a_post_quantum_gateway_on_a_rejected_transform(monkeypatch, tmp_path, capsys):
+    # Band 4, so --fail-on-band 2 lets it through. See the next test.
+    with pytest.raises(SystemExit) as stop:
+        _scan_one_gateway(monkeypatch, tmp_path, "AUTH_HMAC_SHA1_96", fail_on_breach=True, dh_group="ML_KEM_768")
+
+    assert stop.value.code == 1
+    output = " ".join(capsys.readouterr().out.split())
+    assert "Policy gate failed" in output and "gw.example:500: breach: mac AUTH_HMAC_SHA1_96" in output
+
+
+def test_fail_on_band_alone_lets_that_gateway_through(monkeypatch, tmp_path, capsys):
+    _scan_one_gateway(monkeypatch, tmp_path, "AUTH_HMAC_SHA1_96", fail_on_band=2, dh_group="ML_KEM_768")
+
+    assert "Policy gate failed" not in capsys.readouterr().out
+
+
+def test_fail_on_breach_lets_a_clean_post_quantum_gateway_through(monkeypatch, tmp_path, capsys):
+    _scan_one_gateway(monkeypatch, tmp_path, "NONE", fail_on_breach=True, dh_group="ML_KEM_768")
+
+    output = capsys.readouterr().out
+    assert "Policy gate failed" not in output and "not judged" not in output
+
+
+def test_fail_on_breach_names_a_gateway_it_could_not_judge(monkeypatch, tmp_path, capsys):
+    # An unlisted group: no band, and nothing found against it. Not a pass: the run names it,
+    # and since nothing was measured the run does not end in success either.
+    with pytest.raises(SystemExit) as stop:
+        _scan_one_gateway(monkeypatch, tmp_path, "NONE", fail_on_breach=True, dh_group="GROUP_1040")
+
+    assert stop.value.code == 1
+    output = " ".join(capsys.readouterr().out.split())
+    assert "--fail-on-breach: no band, so not judged by this gate: gw.example:500" in output
+    assert "Policy gate failed" not in output
 
 
 def test_policy_class_and_hybrid_gates():
