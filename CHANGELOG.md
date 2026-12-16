@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-16
+
 ### Changed
 
 - **A version's GitHub release carries its own notes.** The release workflow takes the
