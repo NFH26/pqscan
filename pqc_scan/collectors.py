@@ -65,6 +65,20 @@ class HostObservation:
     # answer: "timed_out" or "failed". Then validation_failures says nothing either way, and
     # an empty list must not be read as a valid certificate.
     validation_not_observed: str | None = None
+    # Set when the handshake answered and the probe that reads the key exchange did not:
+    # "timed_out" or "no_answer". Then the group is unknown because nothing came back, not
+    # because the server named something the scan cannot read.
+    key_exchange_not_observed: str | None = None
+
+
+def _no_answer(reason: str | None) -> str | None:
+    """'timed_out' or 'no_answer' when a probe's reason says the server never answered it.
+    None for every other reason: a server that answered, even with an alert, was heard."""
+    if reason == "timeout":
+        return "timed_out"
+    if reason and reason.startswith("connection:"):
+        return "no_answer"
+    return None
 
 
 
@@ -304,6 +318,7 @@ class NativeTLSCollector:
         # certificate check has to offer to get the same answer from the server.
         verify_ciphers: str | None = None
         validation_not_observed: str | None = None
+        key_exchange_not_observed: str | None = None
         phase_name = "TLS connection"
 
         def observation() -> HostObservation:
@@ -313,6 +328,7 @@ class NativeTLSCollector:
                 errors=errors, obsolete_tls_only=obsolete_tls_only,
                 max_supported_tls=max_supported_tls, supported_groups=supported_groups,
                 validation_not_observed=validation_not_observed,
+                key_exchange_not_observed=key_exchange_not_observed,
             )
 
         if target.protocol and target.protocol.startswith("starttls:") and target.protocol not in SUPPORTED_STARTTLS:
@@ -398,6 +414,8 @@ class NativeTLSCollector:
             negotiated_group = probe.group or "unknown"
             if probe.status == "not_testable":
                 errors.append(f"native_group_probe:{probe.reason or 'not_testable'}")
+            if negotiated_group == "unknown":
+                key_exchange_not_observed = _no_answer(probe.reason)
             self._debug_phase("native_group_probe", phase_started)
 
             # Below TLS 1.3 a server on finite-field DHE names no group: it sends its own
@@ -412,10 +430,14 @@ class NativeTLSCollector:
                 modulus = await probe_dhe_modulus(
                     target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls
                 )
+                # On a DHE server the probe above was bound to learn nothing. This one
+                # decides whether the key exchange was heard.
                 if modulus.group:
                     negotiated_group = modulus.group
+                    key_exchange_not_observed = None
                 else:
                     errors.append(f"native_dhe_modulus_probe:{modulus.reason or modulus.status}")
+                    key_exchange_not_observed = _no_answer(modulus.reason)
                 self._debug_phase("native_dhe_modulus_probe", phase_started)
 
         except ServiceUnavailable as e:

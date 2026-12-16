@@ -136,3 +136,20 @@ def test_scan_writes_one_html_report_by_default(monkeypatch, tmp_path):
     reports = list((tmp_path / "reports").glob("good.example-*.html"))
     assert len(reports) == 1
     assert "good.example" in reports[0].read_text()
+
+
+
+def test_a_row_whose_key_exchange_was_not_heard_says_so_and_not_could_not_connect(capsys):
+    out = _simple_output([
+        _finding("quiet.example", None, readiness="unknown",
+                 confidentiality_explanation="Not measured (the key exchange probe timed out).",
+                 handshake_errors=["native_group_probe:timeout"],
+                 observations={"key_exchange_not_observed": "timed_out"}),
+        _finding("down.example", None, readiness="unknown",
+                 confidentiality_explanation="Not measured (undetermined group or connection failed).",
+                 handshake_errors=["ConnectionResetError: [Errno 104] Connection reset by peer"]),
+    ], capsys)
+    assert "The key exchange probe timed out." in out
+    assert "Could not connect: native_group_probe" not in out
+    # A row that really did not connect keeps its words.
+    assert "Could not connect: ConnectionResetError" in out

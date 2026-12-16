@@ -128,7 +128,7 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 
 <h2>Summary</h2>
 <div class="tiles">
-  <div class="tile"><div class="label">Endpoints</div><div class="value">62</div><div class="note">50 scored for confidentiality, 41 for authentication</div></div>
+  <div class="tile"><div class="label">Endpoints</div><div class="value">63</div><div class="note">50 scored for confidentiality, 42 for authentication</div></div>
   <div class="tile"><div class="label">Post-quantum today</div><div class="value" style="color:var(--good)">2</div><div class="note">negotiating a pure approved group</div></div>
   <div class="tile"><div class="label">Hybrid, transitional</div><div class="value" style="color:var(--warning)">7</div><div class="note">approved now, not beyond 2030</div></div>
   <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">41</div><div class="note">no post-quantum key exchange</div></div>
@@ -157,6 +157,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num">2</td>
       <td><span class="tag">config</span></td>
       <td>
+        <b style="color:#d03b3b">Enable TLS 1.3 and disable TLS 1.2 and earlier.</b>
+        <div class="sub" style="margin-top:3px">ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-key-exchange-not-observed-golden-example-443-tls">tls12-key-exchange-not-observed.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">3</td>
+      <td><span class="tag">config</span></td>
+      <td>
         <b style="color:#d03b3b">Use ephemeral ECDHE key exchange.</b>
         <div class="sub" style="margin-top:3px">ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy.</div>
       </td>
@@ -164,23 +174,13 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">3</td>
+      <td class="num">4</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#d03b3b">Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms, HostKeyAlgorithms, Ciphers and MACs explicitly rather than relying on defaults.</b>
         <div class="sub" style="margin-top:3px">ISM-0471: only approved algorithms are used. A server that offers one will use it when a client asks.</div>
       </td>
       <td><a class="tag mono" href="#ep-ssh-legacy-golden-example-22-ssh">ssh-legacy.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-openssh-hybrid-golden-example-22-ssh">ssh-openssh-hybrid.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-classical-golden-example-22-ssh">ssh-secret-classical.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-top-secret-p256-golden-example-22-ssh">ssh-top-secret-p256.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-unknown-names-golden-example-22-ssh">ssh-unknown-names.golden.example:22 (ssh)</a></td>
-    </tr>
-  
-    <tr>
-      <td class="num">4</td>
-      <td><span class="tag">config</span></td>
-      <td>
-        <b style="color:#d03b3b">Enable TLS 1.3 and disable TLS 1.2 and earlier.</b>
-        <div class="sub" style="margin-top:3px">ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.</div>
-      </td>
-      <td><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
@@ -300,7 +300,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
         <b style="color:#898781">At next renewal, move RSA keys to 3072 bits.</b>
         <div class="sub" style="margin-top:3px">ISM-0476 prefers 3072 bits. This is a preference, not a breach.</div>
       </td>
-      <td><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a></td>
+      <td><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-key-exchange-not-observed-golden-example-443-tls">tls12-key-exchange-not-observed.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
@@ -331,12 +331,12 @@ it applies to, with the service each one runs; select an endpoint to jump to its
 <h2>Readiness mix</h2>
 <div class="card">
   <div class="stack">
-    <div class="seg" style="width:3%;background:#0ca30c" title="Post-quantum: 2 of 58"></div><div class="seg" style="width:12%;background:#fab219" title="Hybrid (transitional): 7 of 58"></div><div class="seg" style="width:71%;background:#d03b3b" title="Classical only: 41 of 58"></div><div class="seg" style="width:14%;background:#898781" title="Not determined: 8 of 58"></div>
+    <div class="seg" style="width:3%;background:#0ca30c" title="Post-quantum: 2 of 59"></div><div class="seg" style="width:12%;background:#fab219" title="Hybrid (transitional): 7 of 59"></div><div class="seg" style="width:69%;background:#d03b3b" title="Classical only: 41 of 59"></div><div class="seg" style="width:15%;background:#898781" title="Not determined: 9 of 59"></div>
   </div>
   <div class="legend">
-    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (3%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 7 (12%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 41 (71%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 8 (14%)</div>
+    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (3%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 7 (12%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 41 (69%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 9 (15%)</div>
   </div>
-  <p class="sub" style="margin-top:10px">Percentages are of the 58 endpoints with a key exchange. 4 domain row(s) checked only email and web controls and are not counted.</p>
+  <p class="sub" style="margin-top:10px">Percentages are of the 59 endpoints with a key exchange. 4 domain row(s) checked only email and web controls and are not counted.</p>
 </div>
 
 <h2>Score distribution</h2>
@@ -372,23 +372,23 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:33%;background:#0ca30c"></div></div>
+      <div class="track"><div class="fill" style="width:31%;background:#0ca30c"></div></div>
       <div class="num">5</div>
       
       <div>26-50</div>
-      <div class="track"><div class="fill" style="width:53%;background:#fab219"></div></div>
+      <div class="track"><div class="fill" style="width:50%;background:#fab219"></div></div>
       <div class="num">8</div>
       
       <div>51-75</div>
       <div class="track"><div class="fill" style="width:100%;background:#ec835a"></div></div>
-      <div class="num">15</div>
+      <div class="num">16</div>
       
       <div>76-100</div>
-      <div class="track"><div class="fill" style="width:87%;background:#d03b3b"></div></div>
+      <div class="track"><div class="fill" style="width:81%;background:#d03b3b"></div></div>
       <div class="num">13</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 64.9 across 41 measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average 64.9 across 42 measured endpoints.</p>
   </div>
   
 </div>
@@ -916,6 +916,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
+    <tr data-readiness="unknown" id="ep-tls12-key-exchange-not-observed-golden-example-443-tls">
+      <td class="host">tls12-key-exchange-not-observed.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.2</td>
+      <td class="mono">unknown</td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">65</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">key_exchange (not observed: the key exchange probe timed out)</span><span class="tag">key_size_below_preferred (informational)</span></td>
+    </tr>
+  
     <tr data-readiness="unknown" id="ep-tls-connection-reset-golden-example-443-tls">
       <td class="host">tls-connection-reset.golden.example:443<br><span class="sub">tls</span></td>
       <td class="mono">n/a</td>
@@ -1046,7 +1056,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
   <table>
     <thead><tr><th>Host</th><th>Detail</th></tr></thead>
     <tbody>
-    <tr><td class="host">starttls-refused.golden.example:21</td><td class="mono">the server does not offer AUTH TLS</td></tr><tr><td class="host">tls13-certificate-not-read.golden.example:443</td><td class="mono">the certificate chain could not be read</td></tr><tr><td class="host">tls13-validation-not-observed.golden.example:443</td><td class="mono">strict_verify_error:connection lost</td></tr><tr><td class="host">tls-connection-reset.golden.example:443</td><td class="mono">ConnectionResetError: TLS connection failed</td></tr><tr><td class="host">tls-dns-failure.golden.example:443</td><td class="mono">gaierror: [Errno -2] Name or service not known</td></tr><tr><td class="host">tls-connect-timeout.golden.example:443</td><td class="mono">timed out after 10.0s during TCP connect</td></tr><tr><td class="host">ssh-no-kexinit.golden.example:22</td><td class="mono">timed out after 10.0s during SSH key exchange init</td></tr><tr><td class="host">ike-no-response.golden.example:500</td><td class="mono">no IKE response from ike-no-response.golden.example:500 after 10.0s (no responder, or UDP filtered in between)</td></tr><tr><td class="host">domain-partly-observed.golden.example:0</td><td class="mono">DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError: ; could not fetch https://domain-partly-observed.golden.example/ to read security headers</td></tr><tr><td class="host">domain-lookups-failed.golden.example:0</td><td class="mono">DNS domain-lookups-failed.golden.example: TimeoutError: </td></tr>
+    <tr><td class="host">starttls-refused.golden.example:21</td><td class="mono">the server does not offer AUTH TLS</td></tr><tr><td class="host">tls13-certificate-not-read.golden.example:443</td><td class="mono">the certificate chain could not be read</td></tr><tr><td class="host">tls13-validation-not-observed.golden.example:443</td><td class="mono">strict_verify_error:connection lost</td></tr><tr><td class="host">tls12-key-exchange-not-observed.golden.example:443</td><td class="mono">native_group_probe:timeout</td></tr><tr><td class="host">tls-connection-reset.golden.example:443</td><td class="mono">ConnectionResetError: TLS connection failed</td></tr><tr><td class="host">tls-dns-failure.golden.example:443</td><td class="mono">gaierror: [Errno -2] Name or service not known</td></tr><tr><td class="host">tls-connect-timeout.golden.example:443</td><td class="mono">timed out after 10.0s during TCP connect</td></tr><tr><td class="host">ssh-no-kexinit.golden.example:22</td><td class="mono">timed out after 10.0s during SSH key exchange init</td></tr><tr><td class="host">ike-no-response.golden.example:500</td><td class="mono">no IKE response from ike-no-response.golden.example:500 after 10.0s (no responder, or UDP filtered in between)</td></tr><tr><td class="host">domain-partly-observed.golden.example:0</td><td class="mono">DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError: ; could not fetch https://domain-partly-observed.golden.example/ to read security headers</td></tr><tr><td class="host">domain-lookups-failed.golden.example:0</td><td class="mono">DNS domain-lookups-failed.golden.example: TimeoutError: </td></tr>
     </tbody>
   </table>
 </div>
@@ -2032,6 +2042,24 @@ Not measured (peer authentication is settled in IKE_AUTH, which needs credential
   </details>
 
   <details>
+    <summary>tls12-key-exchange-not-observed.golden.example:443 &mdash; confidentiality risk n/a, authentication risk 65</summary>
+    <pre>Confidentiality:
+Not measured (the key exchange probe timed out).
+
+Authentication:
+weakest signature in chain: sha256WithRSAEncryption on www.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)
+    key_size_below_preferred (informational) (+5)
+    subtotal 65 x criticality medium 1.0 = 65 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable TLS 1.3 and disable TLS 1.2 and earlier.</b> <span class="tag">config</span><br>ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.</li><li><b>At next renewal, move RSA keys to 3072 bits.</b> <span class="tag">certificate</span><br>ISM-0476 prefers 3072 bits. This is a preference, not a breach.</li>
+    </ul>
+    
+  </details>
+
+  <details>
     <summary>tls-connection-reset.golden.example:443 &mdash; confidentiality risk n/a, authentication risk n/a</summary>
     <pre>Confidentiality:
 Not measured (undetermined group or connection failed).
@@ -2271,7 +2299,7 @@ dmarc_absent (ISM-1540) (+20)
       <td class="mono">RSA 2048</td>
       <td class="mono">sha256WithRSAEncryption</td>
       <td class="mono">2030-06-01 00:00:00+00:00</td>
-      <td><span class="tag mono">tls13-hybrid-rsa-chain.golden.example:443 (tls)</span><span class="tag mono">tls13-mlkem512.golden.example:443 (tls)</span><span class="tag mono">tls12-ecdhe-cbc.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</span><span class="tag mono">tls13-expired-wrong-host.golden.example:443 (tls)</span></td>
+      <td><span class="tag mono">tls13-hybrid-rsa-chain.golden.example:443 (tls)</span><span class="tag mono">tls13-mlkem512.golden.example:443 (tls)</span><span class="tag mono">tls12-ecdhe-cbc.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</span><span class="tag mono">tls13-expired-wrong-host.golden.example:443 (tls)</span><span class="tag mono">tls12-key-exchange-not-observed.golden.example:443 (tls)</span></td>
     </tr>
   
     <tr>
@@ -2289,7 +2317,7 @@ dmarc_absent (ISM-1540) (+20)
       <td class="mono">RSA 4096</td>
       <td class="mono">sha384WithRSAEncryption</td>
       <td class="mono">2045-06-01 00:00:00+00:00</td>
-      <td><span class="tag mono">tls13-hybrid-rsa-chain.golden.example:443 (tls)</span><span class="tag mono">tls13-mlkem512.golden.example:443 (tls)</span><span class="tag mono">tls12-ecdhe-cbc.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</span><span class="tag mono">tls13-expired-wrong-host.golden.example:443 (tls)</span></td>
+      <td><span class="tag mono">tls13-hybrid-rsa-chain.golden.example:443 (tls)</span><span class="tag mono">tls13-mlkem512.golden.example:443 (tls)</span><span class="tag mono">tls12-ecdhe-cbc.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</span><span class="tag mono">tls13-expired-wrong-host.golden.example:443 (tls)</span><span class="tag mono">tls12-key-exchange-not-observed.golden.example:443 (tls)</span></td>
     </tr>
   
     <tr>
@@ -2388,7 +2416,7 @@ dmarc_absent (ISM-1540) (+20)
       <td class="mono">RSA 2048</td>
       <td class="mono">sha256WithRSAEncryption</td>
       <td class="mono">2027-06-01 00:00:00+00:00</td>
-      <td><span class="tag mono">tls13-hybrid-rsa-chain.golden.example:443 (tls)</span><span class="tag mono">tls13-mlkem512.golden.example:443 (tls)</span><span class="tag mono">tls12-ecdhe-cbc.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</span><span class="tag mono">tls13-expired-wrong-host.golden.example:443 (tls)</span></td>
+      <td><span class="tag mono">tls13-hybrid-rsa-chain.golden.example:443 (tls)</span><span class="tag mono">tls13-mlkem512.golden.example:443 (tls)</span><span class="tag mono">tls12-ecdhe-cbc.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa.golden.example:443 (tls)</span><span class="tag mono">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</span><span class="tag mono">tls13-expired-wrong-host.golden.example:443 (tls)</span><span class="tag mono">tls12-key-exchange-not-observed.golden.example:443 (tls)</span></td>
     </tr>
   
   </tbody>

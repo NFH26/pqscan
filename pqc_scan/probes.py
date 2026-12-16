@@ -158,6 +158,12 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
                 {"certificate_validation_not_observed": observation.validation_not_observed}
                 if observation.validation_not_observed else {}
             ),
+            # Only where the key exchange is still unknown: a suite that names it (RSA key
+            # transport) settles it whatever the probe heard.
+            **(
+                {"key_exchange_not_observed": observation.key_exchange_not_observed}
+                if observation.key_exchange_not_observed and negotiated_group in (None, "", "unknown") else {}
+            ),
         },
         not_testable_reason=_not_testable(errors, context.no_pq_probe),
         negotiated_group=negotiated_group,

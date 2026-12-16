@@ -8,6 +8,27 @@ without any code changing.
 
 ## [Unreleased]
 
+### Results that change
+
+- **A TLS row whose key exchange probe got no answer says so.** The handshake answered and
+  the probe that reads the key exchange group timed out or was reset. The row had no
+  confidentiality score and no band, as it still has, and said only "Not measured
+  (undetermined group or connection failed)". The simple view said "Could not connect",
+  which was not true. The row now lists
+  `key_exchange (not observed: the key exchange probe timed out)` (or `... got no answer`),
+  and the simple view gives that reason. What the handshake showed, such as the TLS version
+  and the certificate, is judged as before.
+
+### Changed
+
+- **`pqc selftest` counts such a row as not reached, not wrong**, for a case that needs the
+  key exchange: the group, the readiness state, the band, the confidentiality score, or
+  "measured". It tries the case once more first, as it does when certificate validation was
+  not observed. On that row the service and the verdicts of certificate validation are still
+  judged, so a wrong certificate verdict is still wrong. In CI on 0.7.1 the probe for
+  `self-signed.badssl.com` timed out twice, and the case was reported as wrong.
+- CI runs on pushes to `core/**` branches as well as `main`.
+
 ## [0.7.1] - 2026-12-16
 
 ### Results that change

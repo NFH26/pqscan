@@ -281,6 +281,13 @@ class Scorer:
     # read, or it was read and the connection that validates it gave no answer.
     CERTIFICATE_NOT_JUDGED: ClassVar[tuple[str, ...]] = ("certificate", "certificate_validation")
 
+    # What a TLS row says when the handshake answered and the probe that reads the key
+    # exchange did not, by the collector's word for it.
+    KEY_EXCHANGE_NOT_OBSERVED: ClassVar[dict[str, str]] = {
+        "timed_out": "the key exchange probe timed out",
+        "no_answer": "the key exchange probe got no answer",
+    }
+
     # What a TLS row says when the handshake was measured and no certificate was read.
     CERTIFICATE_NOT_READ_NOTE = "not observed: no certificate was read"
     # What a TLS row says when the certificate was read and the connection that validates it
@@ -927,6 +934,15 @@ class Scorer:
             finding.confidentiality_score = None
             finding.pq_readiness = "unknown"
             finding.confidentiality_explanation = "Not measured (undetermined group or connection failed)."
+            why = finding.observations.get("key_exchange_not_observed")
+            if why and finding.negotiated_group == "unknown":
+                # The handshake answered and the probe that reads the group did not. The
+                # row says so: unknown, and why, and the reason is the network, not the server.
+                reason = self.KEY_EXCHANGE_NOT_OBSERVED.get(str(why), self.KEY_EXCHANGE_NOT_OBSERVED["no_answer"])
+                note = f"{engine.cite('key_exchange')} (not observed: {reason})"
+                if note not in finding.rule_findings:
+                    finding.rule_findings.append(note)
+                finding.confidentiality_explanation = f"Not measured ({reason})."
         else:
             cls = engine.classify_key_exchange(finding.negotiated_group)
             if engine.is_not_accepted(cls) and not any(

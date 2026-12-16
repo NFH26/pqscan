@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from local_tls import against
 
-from pqc_scan import profile, tls_probe
+from pqc_scan import collectors, profile, tls_probe
 from pqc_scan.models import Target
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.probes import ProbeContext, run_probe
@@ -456,3 +456,71 @@ def test_a_dh_prime_the_tls_library_refuses_is_still_measured(server_identity):
     assert "weak_dh_parameters" in finding.validation_failures
     assert finding.negotiated_group == "dhe-1024"
     assert finding.readiness_band == 0 and finding.confidentiality_score == 100
+
+
+# --------------------------------------------------------------------------------------
+# The handshake answered and the probe that reads the key exchange did not
+# --------------------------------------------------------------------------------------
+
+def _silent(reason: str):
+    async def probe(*args, **kwargs):
+        return tls_probe.ProbeResult(None, "not_testable", reason)
+    return probe
+
+
+@pytest.mark.parametrize(("reason", "words"), [
+    ("timeout", "the key exchange probe timed out"),
+    ("connection:[Errno 104] Connection reset by peer", "the key exchange probe got no answer"),
+])
+def test_a_group_probe_with_no_answer_is_said_on_the_row(server_identity, monkeypatch, reason, words):
+    monkeypatch.setattr(collectors, "probe_negotiated", _silent(reason))
+    finding = against(_server_context(server_identity, "ECDHE-RSA-AES256-GCM-SHA384"), _scan)
+    # The handshake answered: version and cipher were read.
+    assert (finding.tls_version, finding.cipher_suite) == ("TLSv1.2", "ECDHE-RSA-AES256-GCM-SHA384")
+    assert finding.negotiated_group == "unknown" and finding.not_testable_reason is None
+    assert (finding.confidentiality_score, finding.readiness_band, finding.pq_readiness) == (None, None, "unknown")
+    assert f"key_exchange (not observed: {words})" in finding.rule_findings
+    assert finding.confidentiality_explanation == f"Not measured ({words})."
+    assert finding.observations["key_exchange_not_observed"] in ("timed_out", "no_answer")
+
+
+def test_the_same_server_with_the_probe_answering_has_no_such_line(server_identity, monkeypatch):
+    async def answered(*args, **kwargs):
+        return tls_probe.ProbeResult("secp256r1", "supported", "server_hello")
+
+    monkeypatch.setattr(collectors, "probe_negotiated", answered)
+    finding = against(_server_context(server_identity, "ECDHE-RSA-AES256-GCM-SHA384"), _scan)
+    assert finding.negotiated_group != "unknown" and finding.confidentiality_score is not None
+    assert "key_exchange_not_observed" not in finding.observations
+    assert not any(item.startswith("key_exchange (not observed") for item in finding.rule_findings)
+
+
+def test_on_a_dhe_server_the_modulus_probe_decides(server_identity, monkeypatch):
+    monkeypatch.setattr(collectors, "probe_dhe_modulus", _silent("timeout"))
+    finding = against(_server_context(server_identity, "DHE-RSA-AES256-GCM-SHA384", "dh2048.pem"), _scan)
+    assert finding.negotiated_group == "unknown"
+    assert "key_exchange (not observed: the key exchange probe timed out)" in finding.rule_findings
+
+
+def test_a_suite_that_names_the_key_exchange_settles_it_whatever_the_probe_heard(server_identity, monkeypatch):
+    monkeypatch.setattr(collectors, "probe_negotiated", _silent("timeout"))
+    finding = against(_server_context(server_identity, "AES256-GCM-SHA384"), _scan)
+    assert finding.negotiated_group == "rsa_kx" and finding.confidentiality_score is not None
+    assert "key_exchange_not_observed" not in finding.observations
+
+
+def test_a_probe_that_was_answered_without_a_group_is_not_a_probe_with_no_answer(server_identity, monkeypatch):
+    # The server said something the probe could not read. That is the scanner's gap, not the
+    # network's, and must not be excused as not reached.
+    monkeypatch.setattr(collectors, "probe_negotiated", _silent("unexpected_record"))
+    finding = against(_server_context(server_identity, "ECDHE-RSA-AES256-GCM-SHA384"), _scan)
+    assert finding.negotiated_group == "unknown" and finding.confidentiality_score is None
+    assert "key_exchange_not_observed" not in finding.observations
+
+
+@pytest.mark.parametrize(("reason", "expected"), [
+    ("timeout", "timed_out"), ("connection:refused", "no_answer"), ("unexpected_record", None),
+    ("tls12_alert", None), (None, None), ("", None),
+])
+def test_only_a_probe_that_heard_nothing_counts_as_no_answer(reason, expected):
+    assert collectors._no_answer(reason) == expected

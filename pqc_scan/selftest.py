@@ -91,9 +91,36 @@ def _depends_on_validation(expect: dict[str, Any]) -> bool:
     score today. One that does belongs here too, because that score counts validation
     failures.
     """
-    names = (*VALIDATION_FINDINGS, "strict_verify_error")
-    needles = [str(item) for key in ("findings", "absent") for item in expect.get(key, []) or []]
-    return any(name in needle or needle in name for needle in needles for name in names)
+    return any(_is_verdict(needle) for needle in _needles(expect))
+
+
+def _needles(expect: dict[str, Any]) -> list[str]:
+    return [str(item) for key in ("findings", "absent") for item in expect.get(key, []) or []]
+
+
+def _is_verdict(needle: str) -> bool:
+    """Is this expected finding a verdict of certificate validation: `expired`,
+    `self_signed`, `hostname_mismatch` and the like?"""
+    return any(name in needle or needle in name for name in (*VALIDATION_FINDINGS, "strict_verify_error"))
+
+
+# What a case can expect that comes from the key exchange: the group, the state and band it
+# gives, and the confidentiality score it is the largest part of.
+KEY_EXCHANGE_EXPECTATIONS = ("readiness", "measured", "group_contains", "min_confidentiality", "min_band", "max_band")
+
+
+def _depends_on_key_exchange(expect: dict[str, Any]) -> bool:
+    """Does this case need the probe that reads the key exchange to have answered?
+
+    It does when it expects anything the key exchange decides: the group, the readiness
+    state, the band, the confidentiality score, or that the endpoint was measured at all.
+    An expected finding counts too, unless it is a verdict of certificate validation: which
+    findings a key exchange raises is the profile's business, so the self-test does not
+    guess, and judges only the verdicts it knows come from elsewhere.
+    """
+    return any(key in expect for key in KEY_EXCHANGE_EXPECTATIONS) or any(
+        not _is_verdict(needle) for needle in _needles(expect)
+    )
 
 
 def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
@@ -119,6 +146,19 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
             case["name"], endpoint, UNREACHABLE,
             "not reachable from here (certificate validation not observed)", try_again=True,
         )
+
+    # The handshake answered and the probe that reads the key exchange did not. Nothing the
+    # key exchange decides can be judged, so a case that needs it was not reached, and it is
+    # tried once more. What came from elsewhere is still judged, so a certificate verdict
+    # that is wrong on such a row is still wrong.
+    unseen = bool(finding.observations.get("key_exchange_not_observed")) and _depends_on_key_exchange(expect)
+    if unseen:
+        expect = {
+            key: value for key, value in expect.items() if key not in KEY_EXCHANGE_EXPECTATIONS
+        } | {
+            key: [item for item in expect.get(key) or [] if _is_verdict(str(item))]
+            for key in ("findings", "absent") if key in expect
+        }
 
     if "service" in expect and finding.service != expect["service"]:
         problems.append(f"service {finding.service!r}, expected {expect['service']!r}")
@@ -160,6 +200,11 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
 
     if problems:
         return CaseResult(case["name"], endpoint, FAIL, "; ".join(problems))
+    if unseen:
+        return CaseResult(
+            case["name"], endpoint, UNREACHABLE,
+            "not reachable from here (key exchange not observed)", try_again=True,
+        )
     return CaseResult(case["name"], endpoint, PASS)
 
 

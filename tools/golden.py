@@ -178,6 +178,14 @@ def _tls_samples() -> list[dict[str, Any]]:
              cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
              supported_groups=["x25519", "secp256r1", "secp384r1"],
              errors=["strict_verify_error:connection lost"], validation_not_observed="failed")},
+        # The handshake answered and the probe that reads the key exchange timed out, as on
+        # self-signed.badssl.com in CI on 0.7.1. No score and no band; the row says why, and
+        # what the handshake showed (version, cipher, certificate) is judged as always.
+        {"id": "tls12-key-exchange-not-observed", "target": {},
+         "observation": HostObservation(
+             pems=_pems("rsa2048-chain"), tls_version="TLSv1.2",
+             cipher_suite="ECDHE-RSA-AES256-GCM-SHA384", negotiated_group="unknown",
+             errors=["native_group_probe:timeout"], key_exchange_not_observed="timed_out")},
         {"id": "tls13-self-signed-ed25519", "target": {},
          "observation": HostObservation(
              pems=_pems("ed25519-selfsigned"), tls_version="TLSv1.3",

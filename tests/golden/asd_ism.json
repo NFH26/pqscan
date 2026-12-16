@@ -419,7 +419,8 @@
     "tls12-ecdhe-cbc.golden.example:443 (tls)",
     "tls12-static-rsa.golden.example:443 (tls)",
     "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
-    "tls13-expired-wrong-host.golden.example:443 (tls)"
+    "tls13-expired-wrong-host.golden.example:443 (tls)",
+    "tls12-key-exchange-not-observed.golden.example:443 (tls)"
    ]
   },
   "d40cc8f4ec93c02625815ec551743efba2e679ea361425d071e33ba1ecb09f26": {
@@ -444,7 +445,8 @@
     "tls12-ecdhe-cbc.golden.example:443 (tls)",
     "tls12-static-rsa.golden.example:443 (tls)",
     "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
-    "tls13-expired-wrong-host.golden.example:443 (tls)"
+    "tls13-expired-wrong-host.golden.example:443 (tls)",
+    "tls12-key-exchange-not-observed.golden.example:443 (tls)"
    ]
   },
   "dfa88dda9e3db7534c4ae1781a69658720eff5fee4971b9206f312df0dd40f6e": {
@@ -489,7 +491,8 @@
     "tls12-ecdhe-cbc.golden.example:443 (tls)",
     "tls12-static-rsa.golden.example:443 (tls)",
     "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
-    "tls13-expired-wrong-host.golden.example:443 (tls)"
+    "tls13-expired-wrong-host.golden.example:443 (tls)",
+    "tls12-key-exchange-not-observed.golden.example:443 (tls)"
    ]
   },
   "f62223c5ded09b17e41c378f201178528557aacdfde8fcdba2e7abb646323167": {
@@ -565,6 +568,20 @@
    "why": "No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists."
   },
   {
+   "action": "Enable TLS 1.3 and disable TLS 1.2 and earlier.",
+   "effort": "config",
+   "hosts": [
+    "tls12-ecdhe-cbc.golden.example:443 (tls)",
+    "tls12-key-exchange-not-observed.golden.example:443 (tls)",
+    "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
+    "tls12-static-rsa.golden.example:443 (tls)",
+    "tls12-weak-suites-accepted.golden.example:443 (tls)"
+   ],
+   "priority": 1,
+   "trigger": "tls_version_not_approved (ISM-1139)",
+   "why": "ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange."
+  },
+  {
    "action": "Use ephemeral ECDHE key exchange.",
    "effort": "config",
    "hosts": [
@@ -591,19 +608,6 @@
    "priority": 1,
    "trigger": "unapproved_algorithm_offered (ISM-0471): chacha20-poly1305@openssh.com",
    "why": "ISM-0471: only approved algorithms are used. A server that offers one will use it when a client asks."
-  },
-  {
-   "action": "Enable TLS 1.3 and disable TLS 1.2 and earlier.",
-   "effort": "config",
-   "hosts": [
-    "tls12-ecdhe-cbc.golden.example:443 (tls)",
-    "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
-    "tls12-static-rsa.golden.example:443 (tls)",
-    "tls12-weak-suites-accepted.golden.example:443 (tls)"
-   ],
-   "priority": 1,
-   "trigger": "tls_version_not_approved (ISM-1139)",
-   "why": "ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange."
   },
   {
    "action": "Disable SSH version 1 (Protocol 2 in sshd_config).",
@@ -738,6 +742,7 @@
    "hosts": [
     "direct-sha1-intermediate.golden.example:443 (tls)",
     "tls12-ecdhe-cbc.golden.example:443 (tls)",
+    "tls12-key-exchange-not-observed.golden.example:443 (tls)",
     "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
     "tls12-static-rsa.golden.example:443 (tls)",
     "tls13-expired-wrong-host.golden.example:443 (tls)",
@@ -1651,6 +1656,62 @@
       {
        "name": "pqscan:classification",
        "value": "OS"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/tls12-key-exchange-not-observed.golden.example/443/TLSv1.2",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "tls",
+       "version": "TLSv1.2"
+      }
+     },
+     "name": "TLSv1.2 on tls12-key-exchange-not-observed.golden.example:443",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "tls12-key-exchange-not-observed.golden.example:443"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "unknown"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "OS"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/algorithm/cipher/ECDHE-RSA-AES256-GCM-SHA384",
+     "cryptoProperties": {
+      "algorithmProperties": {
+       "cryptoFunctions": [
+        "encrypt"
+       ],
+       "executionEnvironment": "unknown",
+       "implementationPlatform": "unknown",
+       "primitive": "ae"
+      },
+      "assetType": "algorithm"
+     },
+     "name": "ECDHE-RSA-AES256-GCM-SHA384",
+     "properties": [
+      {
+       "name": "pqscan:ism-classification",
+       "value": "REVIEW"
+      },
+      {
+       "name": "pqscan:observed",
+       "value": "negotiated"
       }
      ],
      "type": "cryptographic-asset"
@@ -4296,6 +4357,10 @@
       {
        "name": "pqscan:used-by",
        "value": "tls13-expired-wrong-host.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls12-key-exchange-not-observed.golden.example:443 (tls)"
       }
      ],
      "type": "cryptographic-asset"
@@ -4351,6 +4416,10 @@
       {
        "name": "pqscan:used-by",
        "value": "tls13-expired-wrong-host.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls12-key-exchange-not-observed.golden.example:443 (tls)"
       }
      ],
      "type": "cryptographic-asset"
@@ -4406,6 +4475,10 @@
       {
        "name": "pqscan:used-by",
        "value": "tls13-expired-wrong-host.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls12-key-exchange-not-observed.golden.example:443 (tls)"
       }
      ],
      "type": "cryptographic-asset"
@@ -5461,6 +5534,18 @@
     "strict_verify_error:connection lost"
    ],
    [
+    "tls12-key-exchange-not-observed.golden.example:443",
+    "tls",
+    "TLSv1.2",
+    "unknown",
+    "not_supported",
+    "tls_version_not_approved (ISM-1139), key_exchange (not observed: the key exchange probe timed out), key_size_below_preferred (informational)",
+    "",
+    "65",
+    "NOT_APPROVED_AFTER_2030 (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
+    "native_group_probe:timeout"
+   ],
+   [
     "tls13-self-signed-ed25519.golden.example:443",
     "tls",
     "TLSv1.3",
@@ -6045,6 +6130,7 @@
    "| `ike-mlkem768.golden.example:500` | ipsec | ML_KEM_768 | hybrid_transitional | 4 PQ in use | 25 | n/a | key_exchange_transitional (ISM-1995, informational), ike_peer_authentication (not observed: it needs credentials) |",
    "| `tls13-secp384r1mlkem1024-mldsa65.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_transitional | 4 PQ in use | 20 | 20 | none |",
    "| `tls13-pure-mlkem1024-mldsa87.golden.example:443` | tls | MLKEM1024 | pure_pq_approved | 5 PQ approved | 0 | 0 | none |",
+   "| `tls12-key-exchange-not-observed.golden.example:443` | tls | unknown | unknown | n/a | n/a | 65 | tls_version_not_approved (ISM-1139), key_exchange (not observed: the key exchange probe timed out), key_size_below_preferred (informational) |",
    "| `tls-connection-reset.golden.example:443` | tls | unknown | unknown | n/a | n/a | n/a | none |",
    "| `tls-dns-failure.golden.example:443` | tls | unknown | unknown | n/a | n/a | n/a | none |",
    "| `tls-connect-timeout.golden.example:443` | tls | unknown | unknown | n/a | n/a | n/a | none |",
@@ -6066,15 +6152,15 @@
    "1. **Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.** (config)",
    "   - Why: No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.",
    "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-ecp384-gcm.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-secret-curve25519.golden.example:500 (ipsec)`, `ike-secret-modp2048.golden.example:500 (ipsec)`, `ike-top-secret-ecp256.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`, `ssh-legacy.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`, `starttls-refused.golden.example:21 (starttls:ftp)`, `tls10-only-3des.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-certificate-not-read.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-secret-ffdhe2048.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`, `tls13-secret-sha256.golden.example:443 (tls)`, `tls13-secret-x25519.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`, `tls13-top-secret-p256-group.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`, `tls13-top-secret-sha256.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
-   "2. **Use ephemeral ECDHE key exchange.** (config)",
+   "2. **Enable TLS 1.3 and disable TLS 1.2 and earlier.** (config)",
+   "   - Why: ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.",
+   "   - Applies to: `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`",
+   "3. **Use ephemeral ECDHE key exchange.** (config)",
    "   - Why: ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy.",
    "   - Applies to: `tls10-only-3des.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`",
-   "3. **Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms, HostKeyAlgorithms, Ciphers and MACs explicitly rather than relying on defaults.** (config)",
+   "4. **Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms, HostKeyAlgorithms, Ciphers and MACs explicitly rather than relying on defaults.** (config)",
    "   - Why: ISM-0471: only approved algorithms are used. A server that offers one will use it when a client asks.",
    "   - Applies to: `ssh-legacy.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`",
-   "4. **Enable TLS 1.3 and disable TLS 1.2 and earlier.** (config)",
-   "   - Why: ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.",
-   "   - Applies to: `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`",
    "5. **Disable SSH version 1 (Protocol 2 in sshd_config).** (config)",
    "   - Why: ISM-1506 requires SSH version 1 to be disabled.",
    "   - Applies to: `ssh-version-1.golden.example:22 (ssh)`",
@@ -6110,7 +6196,7 @@
    "   - Applies to: `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`",
    "16. **At next renewal, move RSA keys to 3072 bits.** (certificate)",
    "   - Why: ISM-0476 prefers 3072 bits. This is a preference, not a breach.",
-   "   - Applies to: `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
+   "   - Applies to: `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
    "17. **At next renewal, move to the P-384 curve.** (certificate)",
    "   - Why: ISM-0474 and ISM-0475 prefer P-384. This is a preference, not a breach.",
    "   - Applies to: `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`",
@@ -7352,6 +7438,81 @@
         "readiness_band": 2
        },
        "ruleId": "certificate_validation"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-key-exchange-not-observed.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-key-exchange-not-observed.golden.example:443 (tls): tls_version_not_approved (ISM-1139)"
+       },
+       "properties": {
+        "authentication_score": 65,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "tls_version_not_approved"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-key-exchange-not-observed.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-key-exchange-not-observed.golden.example:443 (tls): key_exchange (not observed: the key exchange probe timed out)"
+       },
+       "properties": {
+        "authentication_score": 65,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "key_exchange"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-key-exchange-not-observed.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-key-exchange-not-observed.golden.example:443 (tls): key_size_below_preferred (informational)"
+       },
+       "properties": {
+        "authentication_score": 65,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "key_size_below_preferred"
       },
       {
        "level": "error",
@@ -9572,6 +9733,22 @@
         },
         {
          "fullDescription": {
+          "text": "key_exchange (not observed: the key exchange probe timed out)"
+         },
+         "id": "key_exchange",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "key exchange"
+         }
+        },
+        {
+         "fullDescription": {
           "text": "signature_not_approved (ISM-0471)"
          },
          "id": "signature_not_approved",
@@ -10029,12 +10206,12 @@
   "terminal_details": [
    "╭─────────────────────────────────────────────────────────────── PQC Readiness  profile asd_ism ───────────────────────────────────────────────────────────────╮",
    "│                                                                                                                                                              │",
-   "│      Endpoints   62 on 62 host(s)                        PQ readiness   CLASSICAL 41  HYBRID 7  PQ 2  UNKNOWN 8                                              │",
-   "│       Services   domain 5  ipsec 13  ssh 10  tls 34                                                                                                          │",
+   "│      Endpoints   63 on 63 host(s)                        PQ readiness   CLASSICAL 41  HYBRID 7  PQ 2  UNKNOWN 9                                              │",
+   "│       Services   domain 5  ipsec 13  ssh 10  tls 35                                                                                                          │",
    "│     Conf ready   4.0%                                     Conf spread   0-25 6  26-50 3  51-75 2  76-100 39                                                  │",
-   "│     Auth ready   7.3%                                     Auth spread   0-25 5  26-50 8  51-75 15  76-100 13                                                 │",
-   "│  Avg conf/auth   84.2 / 64.9                          Classical certs   22 of 26                                                                             │",
-   "│   Not measured   8 of 62                                                                                                                                     │",
+   "│     Auth ready   7.1%                                     Auth spread   0-25 5  26-50 8  51-75 16  76-100 13                                                 │",
+   "│  Avg conf/auth   84.2 / 64.9                          Classical certs   23 of 27                                                                             │",
+   "│   Not measured   9 of 63                                                                                                                                     │",
    "│        Profile   asd_ism 2026.12.2                            OpenSSL   golden                                                                               │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
@@ -10094,6 +10271,7 @@
    " tls13-pure-mlkem1024-mldsa87.gol…   TLSv1.3   MLKEM1024                           5 PQ approved               0           0   APPROVED                 native",
    " ike-mlkem1024.golden.example:500…   IKEv2     ML_KEM_1024                         5 PQ approved               0         n/a   none                     native",
    "",
+   " tls12-key-exchange-not-observed.…   TLSv1.2   unknown                             UNKNOWN                   n/a          65   NOT_APPROVED_AFTER_20…   native",
    " tls-connection-reset.golden.exam…   n/a       unknown                             UNKNOWN                   n/a         n/a   none                     native",
    " tls-dns-failure.golden.example:4…   n/a       unknown                             UNKNOWN                   n/a         n/a   none                     native",
    " tls-connect-timeout.golden.examp…   n/a       unknown                             UNKNOWN                   n/a         n/a   none                     native",
@@ -10109,7 +10287,7 @@
    " domain-partly-observed.golden.ex…   domain    n/a                                 email/web 1 issue         n/a          20   none                     native",
    "",
    "Status key, endpoints in brackets: 5 = pure post-quantum, ASD-approved beyond 2030 (2)  4 = post-quantum in use (7)  3 = supports it but does not use it (1)",
-   "2 = sound classical (8)  1 = dated (26)  0 = unprotected (6)  UNKNOWN = not measured (8)  email/web = domain row, DNS and HSTS controls only, no PQ verdict (4)",
+   "2 = sound classical (8)  1 = dated (26)  0 = unprotected (6)  UNKNOWN = not measured (9)  email/web = domain row, DNS and HSTS controls only, no PQ verdict (4)",
    "Risk 0 = already meets the profile, 100 = worst. Lower is better.",
    "IKE rows: no Auth risk. Peer authentication is not observed, it needs credentials.",
    "",
@@ -10136,23 +10314,25 @@
    "                                                                                                                  (ipsec),",
    "                                                                                                                  ike-top-secret-ecp256.golden.example:500",
    "                                                                                                                  (ipsec) +29 more in the report",
-   "  2   config        Use ephemeral ECDHE key exchange.                                                             tls10-only-3des.golden.example:443 (tls),",
-   "                                                                                                                  tls12-null-cipher.golden.example:443 (tls),",
-   "                                                                                                                  tls12-rc4.golden.example:443 (tls),",
-   "                                                                                                                  tls12-static-rsa-no-named-curve.golden.exampl",
+   "  2   config        Enable TLS 1.3 and disable TLS 1.2 and earlier.                                               tls12-ecdhe-cbc.golden.example:443 (tls),",
+   "                                                                                                                  tls12-key-exchange-not-observed.golden.exampl",
    "                                                                                                                  e:443 (tls),",
-   "                                                                                                                  tls12-static-rsa.golden.example:443 (tls)",
-   "  3   config        Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms,…   ssh-legacy.golden.example:22 (ssh),",
-   "                                                                                                                  ssh-openssh-hybrid.golden.example:22 (ssh),",
-   "                                                                                                                  ssh-secret-classical.golden.example:22 (ssh),",
-   "                                                                                                                  ssh-top-secret-p256.golden.example:22 (ssh),",
-   "                                                                                                                  ssh-unknown-names.golden.example:22 (ssh)",
-   "  4   config        Enable TLS 1.3 and disable TLS 1.2 and earlier.                                               tls12-ecdhe-cbc.golden.example:443 (tls),",
    "                                                                                                                  tls12-static-rsa-no-named-curve.golden.exampl",
    "                                                                                                                  e:443 (tls),",
    "                                                                                                                  tls12-static-rsa.golden.example:443 (tls),",
    "                                                                                                                  tls12-weak-suites-accepted.golden.example:443",
    "                                                                                                                  (tls)",
+   "  3   config        Use ephemeral ECDHE key exchange.                                                             tls10-only-3des.golden.example:443 (tls),",
+   "                                                                                                                  tls12-null-cipher.golden.example:443 (tls),",
+   "                                                                                                                  tls12-rc4.golden.example:443 (tls),",
+   "                                                                                                                  tls12-static-rsa-no-named-curve.golden.exampl",
+   "                                                                                                                  e:443 (tls),",
+   "                                                                                                                  tls12-static-rsa.golden.example:443 (tls)",
+   "  4   config        Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms,…   ssh-legacy.golden.example:22 (ssh),",
+   "                                                                                                                  ssh-openssh-hybrid.golden.example:22 (ssh),",
+   "                                                                                                                  ssh-secret-classical.golden.example:22 (ssh),",
+   "                                                                                                                  ssh-top-secret-p256.golden.example:22 (ssh),",
+   "                                                                                                                  ssh-unknown-names.golden.example:22 (ssh)",
    "  5   config        Disable SSH version 1 (Protocol 2 in sshd_config).                                            ssh-version-1.golden.example:22 (ssh)",
    "",
    "Every affected endpoint, per recommendation, is in the HTML report (-o DIR).",
@@ -10164,6 +10344,7 @@
    "  starttls-refused.golden.example:21   the server does not offer AUTH TLS",
    "  tls13-certificate-not-read.golden…   the certificate chain could not be read",
    "  tls13-validation-not-observed.gol…   strict_verify_error:connection lost",
+   "  tls12-key-exchange-not-observed.g…   native_group_probe:timeout",
    "  tls-connection-reset.golden.examp…   ConnectionResetError: TLS connection failed",
    "  tls-dns-failure.golden.example:443   gaierror: [Errno -2] Name or service not known",
    "  tls-connect-timeout.golden.exampl…   timed out after 10.0s during TCP connect",
@@ -10245,8 +10426,9 @@
    " tls-connect-timeout.golden.example         Not measured          Could not connect: timed out after 10.0s during TCP connect",
    " tls-connection-reset.golden.example        Not measured          Could not connect: ConnectionResetError: TLS connection failed",
    " tls-dns-failure.golden.example             Not measured          Could not find this host (DNS).",
+   " tls12-key-exchange-not-observed.golden.…   Not measured          The key exchange probe timed out.",
    "",
-   "62 endpoints checked: 6 unsafe today, 34 not ready, 1 quick fix, 7 almost ready, 2 ready, 4 email/web, 8 not measured",
+   "63 endpoints checked: 6 unsafe today, 34 not ready, 1 quick fix, 7 almost ready, 2 ready, 4 email/web, 9 not measured",
    "Unsafe today = weak or no encryption now, before any quantum computer",
    "Not ready = classical crypto only",
    "Quick fix = supports post-quantum but does not use it, usually one setting",
@@ -11966,6 +12148,96 @@
     "version": "TLSv1.3"
    },
    "id": "tls13-validation-not-observed"
+  },
+  {
+   "actions": [
+    {
+     "action": "Enable TLS 1.3 and disable TLS 1.2 and earlier.",
+     "effort": "config",
+     "hosts": [
+      "tls12-key-exchange-not-observed.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "tls_version_not_approved (ISM-1139)",
+     "why": "ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange."
+    },
+    {
+     "action": "At next renewal, move RSA keys to 3072 bits.",
+     "effort": "certificate",
+     "hosts": [
+      "tls12-key-exchange-not-observed.golden.example:443 (tls)"
+     ],
+     "priority": 4,
+     "trigger": "key_size_below_preferred (informational)",
+     "why": "ISM-0476 prefers 3072 bits. This is a preference, not a breach."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "weakest signature in chain: sha256WithRSAEncryption on www.golden.example -> NOT_APPROVED_AFTER_2030 (+50)\n    worst hash in chain: NOT_APPROVED_AFTER_2030 (+10)\n    key_size_below_preferred (informational) (+5)\n    subtotal 65 x criticality medium 1.0 = 65 (capped at 100)",
+    "authentication_score": 65,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [
+     "d3a831812aabcd79eadfaa366cc759873e167e445ab2e4e563a5ee3a44aa442b",
+     "d40cc8f4ec93c02625815ec551743efba2e679ea361425d071e33ba1ecb09f26",
+     "ef2865f79ed79325fd56c34086e8bcb6aa170307529a901d9076cbadfe075fde"
+    ],
+    "chain_classification": "NOT_APPROVED_AFTER_2030",
+    "chain_classification_reason": "sha256WithRSAEncryption intermediate: Golden RSA Issuing CA",
+    "cipher_suite": "ECDHE-RSA-AES256-GCM-SHA384",
+    "confidentiality_explanation": "Not measured (the key exchange probe timed out).",
+    "confidentiality_score": null,
+    "groups_supported": [],
+    "handshake_errors": [
+     "native_group_probe:timeout"
+    ],
+    "max_supported_tls": null,
+    "negotiated_group": "unknown",
+    "not_testable_reason": null,
+    "observations": {
+     "cipher_suite": "ECDHE-RSA-AES256-GCM-SHA384",
+     "key_exchange_not_observed": "timed_out",
+     "negotiated_group": "unknown",
+     "tls_version": "TLSv1.2"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "SecP256r1MLKEM768",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_groups_supported": [],
+    "pq_readiness": "unknown",
+    "pq_status": "not_supported",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [
+     "tls_version_not_approved (ISM-1139)",
+     "key_exchange (not observed: the key exchange probe timed out)",
+     "key_size_below_preferred (informational)"
+    ],
+    "service": "tls",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "tls12-key-exchange-not-observed.golden.example",
+     "owner": "Unknown",
+     "port": 443,
+     "protocol": "tls",
+     "system_name": "Unknown"
+    },
+    "tls_version": "TLSv1.2",
+    "validation_failures": [],
+    "version": "TLSv1.2"
+   },
+   "id": "tls12-key-exchange-not-observed"
   },
   {
    "actions": [

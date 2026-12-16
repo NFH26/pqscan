@@ -358,3 +358,92 @@ def test_the_cases_that_depend_on_validation_are_the_ones_that_name_a_validation
     assert _depends_on_validation(by_name["Expired certificate is detected"])
     assert not _depends_on_validation(by_name["TLS hybrid post-quantum"])
     assert not _depends_on_validation(by_name["TLS capability exceeds negotiation"])
+
+
+# --------------------------------------------------------------------------------------
+# The probe that reads the key exchange got no answer
+# --------------------------------------------------------------------------------------
+
+KEY_EXCHANGE_UNSEEN = {"key_exchange_not_observed": "timed_out"}
+# The row CI saw for self-signed.badssl.com on 0.7.1: the handshake answered, the
+# certificate verdict was read, and the group probe timed out.
+UNSEEN_ROW = {
+    "service": "tls", "tls_version": "TLSv1.2", "negotiated_group": "unknown", "pq_readiness": "unknown",
+    "confidentiality_score": None, "readiness_band": None, "observations": dict(KEY_EXCHANGE_UNSEEN),
+}
+
+
+def test_the_self_signed_case_of_ci_on_0_7_1_is_not_reached_and_not_wrong():
+    the_case = next(c for c in load_cases("asd_ism") if c["name"] == "Self-signed certificate is detected")
+    result = check(the_case, finding(**UNSEEN_ROW, validation_failures=["self_signed"]))
+    assert result.status == UNREACHABLE and result.try_again
+    assert result.detail == "not reachable from here (key exchange not observed)"
+    # Without the reason it is wrong, as it was.
+    plain = {key: value for key, value in UNSEEN_ROW.items() if key != "observations"}
+    assert check(the_case, finding(**plain, validation_failures=["self_signed"])).status == FAIL
+
+
+def test_a_certificate_verdict_on_that_row_is_still_judged():
+    # The verdict does not come from the key exchange. A wrong one is still wrong.
+    missing = check(case(measured=True, findings=["self_signed"]), finding(**UNSEEN_ROW))
+    assert missing.status == FAIL and missing.detail == "missing finding 'self_signed'"
+    extra = check(case(measured=True, absent=["expired"]), finding(**UNSEEN_ROW, validation_failures=["expired"]))
+    assert extra.status == FAIL and extra.detail == "unexpected finding 'expired'"
+    # A case about the verdict alone is judged as always, and passes.
+    assert check(case(findings=["self_signed"]), finding(**UNSEEN_ROW, validation_failures=["self_signed"])).status == PASS
+
+
+@pytest.mark.parametrize("expect", [
+    {"measured": True}, {"readiness": "classical_only"}, {"group_contains": "secp"},
+    {"min_band": 2}, {"max_band": 1}, {"min_confidentiality": 50},
+    # Which findings a key exchange raises is the profile's business, so any finding that is
+    # not a certificate verdict counts as one that needs the key exchange.
+    {"findings": ["capability_exceeds_default_negotiation"]}, {"absent": ["weak_dh_parameters"]},
+    {"findings": ["tls_version_not_approved"]},
+])
+def test_every_case_that_needs_the_key_exchange_is_not_reached(expect):
+    result = check(case(**expect), finding(**UNSEEN_ROW))
+    assert result.status == UNREACHABLE and result.try_again
+
+
+def test_a_row_with_the_key_exchange_read_is_judged_as_always():
+    row = {**UNSEEN_ROW, "observations": {}}
+    assert check(case(measured=True), finding(**row)).status == FAIL
+    assert check(case(readiness="classical_only"), finding(**row)).status == FAIL
+
+
+def test_a_case_whose_key_exchange_was_not_heard_is_tried_once_more(monkeypatch):
+    import asyncio
+
+    from pqc_scan import selftest
+    from pqc_scan.parsers import RuleEngine
+
+    async def no_sleep(seconds):
+        return None
+
+    def rows(*heard):
+        seen = iter(heard)
+
+        async def probe(target, context):
+            group = next(seen)
+            return HostFinding(
+                target=target, service="tls", tls_version="TLSv1.2", negotiated_group=group or "unknown",
+                cipher_suite="ECDHE-RSA-AES128-GCM-SHA256", pq_status="not_supported",
+                validation_failures=["self_signed"],
+                observations={} if group else dict(KEY_EXCHANGE_UNSEEN),
+            )
+        return probe
+
+    one_case = [c for c in selftest.load_cases("asd_ism") if c["name"] == "Self-signed certificate is detected"]
+    monkeypatch.setattr(selftest.asyncio, "sleep", no_sleep)
+
+    # Not heard, then heard: judged on the second try.
+    monkeypatch.setattr(selftest, "run_probe", rows(None, "secp256r1"))
+    results, _, _ = asyncio.run(selftest.run_cases_with_findings(one_case, engine=RuleEngine("asd_ism")))
+    assert results[0].status == PASS and "passed on retry" in results[0].detail
+
+    # Not heard both times: not reached, and never wrong.
+    monkeypatch.setattr(selftest, "run_probe", rows(None, None))
+    results, _, _ = asyncio.run(selftest.run_cases_with_findings(one_case, engine=RuleEngine("asd_ism")))
+    assert results[0].status == UNREACHABLE
+    assert results[0].detail == "not reachable from here (key exchange not observed)"

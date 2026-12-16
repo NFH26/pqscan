@@ -294,14 +294,21 @@ class Reporter:
             reason = self.NOT_MEASURED_REASONS.get(finding.not_testable_reason or "")
             if reason:
                 return reason
+            # The endpoint answered, and what decides its result could not be judged: a key
+            # exchange whose strength is not known, or a probe that read the key exchange and
+            # got no answer. The scorer says which, and so does the row.
+            explained = finding.confidentiality_explanation or ""
+            why = (
+                explained[len("Not measured ("):-2]
+                if explained.startswith("Not measured (") and explained.endswith(").") else None
+            )
+            # It did connect, so "Could not connect" would be wrong here.
+            if why and finding.observations.get("key_exchange_not_observed"):
+                return why[:1].upper() + why[1:] + "."
             if finding.handshake_errors:
                 detail = finding.handshake_errors[0]
                 return "Could not connect: " + (detail if len(detail) <= 70 else detail[:67] + "...")
-            # The endpoint answered, and what decides its result could not be judged: a key
-            # exchange whose strength is not known. The scorer says which, and so does the row.
-            explained = finding.confidentiality_explanation or ""
-            if explained.startswith("Not measured (") and explained.endswith(")."):
-                why = explained[len("Not measured ("):-2]
+            if why:
                 return why[:1].upper() + why[1:] + "."
             return "Could not measure this endpoint."
         if self.engine is None:

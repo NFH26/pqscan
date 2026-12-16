@@ -416,6 +416,15 @@ moves no band, and each takes a reference from `controls` if the profile gives i
   expired certificate) is its finding as always, never "not observed". `pqc selftest` counts
   a case that depends on validation as not reached on such a row, after one more try. A case
   about the first connection (key exchange, version, cipher, band) is still judged.
+- `key_exchange (not observed: the key exchange probe timed out)`, or `... got no answer`: a
+  TLS endpoint whose handshake answered and whose key exchange group could not be read,
+  because the probe that reads it heard nothing back (a timeout, a reset). The row has no
+  confidentiality score and no band, and the simple view gives the reason. A probe that was
+  answered with something it could not read is not this case, and neither is a suite that
+  names the key exchange itself (RSA key transport). `pqc selftest` counts a case that
+  needs the key exchange (the group, the readiness state, the band, the confidentiality
+  score, or "measured") as not reached on such a row, after one more try. On that row the
+  service and the verdicts of certificate validation are still judged.
 
 **What the profile has no position on is not judged**, under every profile. Unknown is neither
 good nor bad.
