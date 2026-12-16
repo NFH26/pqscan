@@ -8,6 +8,13 @@ without any code changing.
 
 ## [Unreleased]
 
+### Changed
+
+- `./pqc release` never guesses the version. With none given it asks, and with nobody to ask
+  it stops. `patch` is refused when the notes have an Added section, a new profile, a rule
+  profile change or results that change. An exact number is released as typed. The old
+  default, the next patch number, is how 0.7.0 was first published as 0.6.1.
+
 ## [0.7.0] - 2026-12-16
 
 0.7.0 is the same code as 0.6.1, which was published under the wrong version number. Use 0.7.0.

@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
 """Release PQScan in one step: checks, changelog, commit, tag, push, then wait for PyPI.
 
-    ./pqc release            # next patch version, e.g. 0.5.1 -> 0.5.2
-    ./pqc release minor      # 0.5.1 -> 0.6.0
-    ./pqc release 0.6.0      # an exact version
-    ./pqc release --dry-run  # show what would happen, change nothing
+    ./pqc release 0.7.1            an exact version
+    ./pqc release minor            0.7.0 -> 0.8.0
+    ./pqc release patch            0.7.0 -> 0.7.1, refused when the notes add something or
+                                   change a result
+    ./pqc release                  asks which version it is
+    ./pqc release 0.7.1 --dry-run  show what would happen, change nothing
+
+The version is never guessed. With none given the script asks, and with nobody to ask it
+stops. It used to take the next patch number by default, and the 0.7.0 code was published as
+0.6.1 that way: the notes had an Added section and results that changed, and nothing
+compared them with the number.
 
 Pushing a v* tag is what publishes: the release workflow builds the package, uploads it to
 PyPI and creates the GitHub release. The version comes from that tag, so there is no version
@@ -30,6 +37,7 @@ import time
 import tomllib
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,6 +73,70 @@ def next_version(current: str | None, bump: str) -> str:
 def _key(version: str) -> tuple[int, int, int]:
     major, minor, patch = (int(part) for part in version.split("."))
     return major, minor, patch
+
+
+# Headings in the notes that say a release is more than a patch: it adds something, or a
+# result changes. Headings only, in the words this changelog uses: "Added", "New profile",
+# "Rule profile" (a new rules version can change a score), "Results that change".
+_MORE_THAN_A_PATCH = re.compile(
+    r"^#{3,4} +(?:added\b|new profile\b|rule profile\b|rules\b|.*\bresults? (?:that )?changes?\b).*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def more_than_a_patch(notes: str) -> list[str]:
+    """The headings in the notes that say something was added or a result changes."""
+    return [found.group(0).lstrip("#").strip() for found in _MORE_THAN_A_PATCH.finditer(notes)]
+
+
+def patch_sized(current: str | None, version: str) -> bool:
+    """True when `version` differs from the last release in its last number only."""
+    return current is not None and _key(version)[:2] == _key(current)[:2]
+
+
+def _choices(current: str | None) -> str:
+    if current is None:
+        return "There is no earlier release. Give the first version, e.g. 0.1.0."
+    return (
+        f"The last release is {current}.\n"
+        f"  patch   {next_version(current, 'patch')}   fixes only\n"
+        f"  minor   {next_version(current, 'minor')}   something was added, or a result changes\n"
+        f"  major   {next_version(current, 'major')}"
+    )
+
+
+def choose_version(given: str | None, current: str | None, notes: str,
+                   ask: Callable[[str], str] | None = None) -> str:
+    """The version to release, from what was typed. Never a guess.
+
+    With no version given, `ask` is asked, and with nobody to ask the release stops. The word
+    `patch` is refused when the notes say the release is more than a patch. An exact number is
+    taken as typed: typing it is a decision, and the caller says so where it looks like a
+    patch number on notes that are more than one.
+    """
+    more = more_than_a_patch(notes)
+    said = "The notes have: " + ", ".join(more) + ". That is more than a patch.\n" if more else ""
+    example = next_version(current, "patch") if current else "0.1.0"
+    if given is None:
+        if ask is None:
+            raise Stop(
+                f"Say which version this is: the number is never guessed.\n{_choices(current)}\n{said}"
+                f"Run it again with one of those words or an exact number, e.g. ./pqc release {example}"
+            )
+        given = ask(
+            f"Which version is this? {_choices(current)}\n{said}"
+            f"Type patch, minor, major or a number like {example}: "
+        ).strip()
+        if not given:
+            raise Stop("No version given, so nothing was released.")
+    if given == "patch" and more:
+        would_be = f"{next_version(current, 'patch')}" if current else "a patch"
+        raise Stop(
+            f"`patch` would publish this as {would_be}, and the notes say it is more than a patch:\n"
+            + "\n".join(f"  {heading}" for heading in more)
+            + "\nGive the version yourself: `minor`, or the exact number you mean."
+        )
+    return next_version(current, given)
 
 
 def unreleased_notes(changelog: str) -> str:
@@ -131,7 +203,7 @@ def run_checks() -> None:
 
 # --- the release ------------------------------------------------------------------------------
 
-def release(bump: str, assume_yes: bool, skip_checks: bool, wait: bool, dry_run: bool) -> int:
+def release(bump: str | None, assume_yes: bool, skip_checks: bool, wait: bool, dry_run: bool) -> int:
     package = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["name"]
     slug = github_slug(git("remote", "get-url", "origin")) or "NFH26/pqscan"
 
@@ -145,15 +217,6 @@ def release(bump: str, assume_yes: bool, skip_checks: bool, wait: bool, dry_run:
     if behind:
         raise Stop(f"main is {behind} commit(s) behind GitHub. Run git pull first.")
 
-    previous = last_release_tag()
-    version = next_version(previous.removeprefix("v") if previous else None, bump)
-    tag = f"v{version}"
-    if subprocess.run(["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}"],
-                      cwd=ROOT, capture_output=True).returncode == 0:
-        raise Stop(f"The tag {tag} already exists here. Pick another version.")
-    if git("ls-remote", "--tags", "origin", tag):
-        raise Stop(f"The tag {tag} already exists on GitHub. Pick another version.")
-
     changelog = CHANGELOG.read_text(encoding="utf-8")
     notes = unreleased_notes(changelog)
     if not notes:
@@ -161,7 +224,28 @@ def release(bump: str, assume_yes: bool, skip_checks: bool, wait: bool, dry_run:
             "CHANGELOG.md has nothing under '## [Unreleased]'. Write what changed there first:\n"
             "that text becomes the release notes."
         )
+
+    previous = last_release_tag()
+    current = previous.removeprefix("v") if previous else None
+    # Asked only where a person can answer. --yes means nobody is asked anything, so the
+    # version has to be on the command line.
+    can_ask = sys.stdin.isatty() and not assume_yes
+    version = choose_version(bump, current, notes, ask=input if can_ask else None)
+    tag = f"v{version}"
+    if subprocess.run(["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}"],
+                      cwd=ROOT, capture_output=True).returncode == 0:
+        raise Stop(f"The tag {tag} already exists here. Pick another version.")
+    if git("ls-remote", "--tags", "origin", tag):
+        raise Stop(f"The tag {tag} already exists on GitHub. Pick another version.")
+
     commits = git("log", "--oneline", f"{previous}..HEAD") if previous else git("log", "--oneline", "-10")
+    # An exact number is taken as typed. Where it is a patch number and the notes say more,
+    # that is said before anything is published, so it is a decision and not an accident.
+    more = more_than_a_patch(notes)
+    caution = (
+        f"Note: {version} is a patch number, and the notes have: {', '.join(more)}."
+        if more and patch_sized(current, version) else ""
+    )
 
     print(f"\nRelease {package} {version}  (last release: {previous or 'none'})\n")
     print("Commits since then:")
@@ -169,6 +253,8 @@ def release(bump: str, assume_yes: bool, skip_checks: bool, wait: bool, dry_run:
     print("\nRelease notes (from CHANGELOG.md):")
     print("\n".join(f"  {line}" for line in notes.splitlines()))
     print()
+    if caution:
+        print(caution + "\n")
 
     if not skip_checks:
         print("Checking before anything changes:")
@@ -183,6 +269,8 @@ def release(bump: str, assume_yes: bool, skip_checks: bool, wait: bool, dry_run:
     if not assume_yes:
         if not sys.stdin.isatty():
             raise Stop("No terminal to confirm on. Add --yes to release without asking.")
+        if caution:
+            print(caution)
         answer = input(f"Publish {package} {version} to GitHub and PyPI? [y/N] ").strip().lower()
         if answer not in ("y", "yes"):
             print("Nothing was changed.")
@@ -231,18 +319,24 @@ def release(bump: str, assume_yes: bool, skip_checks: bool, wait: bool, dry_run:
     return 1
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="./pqc release",
         description="Check, tag and publish a new PQScan release to GitHub and PyPI.",
     )
-    parser.add_argument("version", nargs="?", default="patch",
-                        help="patch (default), minor, major, or an exact version like 0.6.0")
+    # No default. A default that guessed the number published 0.7.0 as 0.6.1.
+    parser.add_argument("version", nargs="?", default=None,
+                        help="an exact version like 0.7.1, or patch, minor, major. With none you "
+                             "are asked: the number is never guessed")
     parser.add_argument("-y", "--yes", action="store_true", help="do not ask before publishing")
     parser.add_argument("--dry-run", action="store_true", help="run the checks and show the plan only")
     parser.add_argument("--skip-checks", action="store_true", help="skip tests, lint and the self-test")
     parser.add_argument("--no-wait", action="store_true", help="do not wait for PyPI after pushing")
-    args = parser.parse_args()
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
     try:
         return release(args.version, args.yes, args.skip_checks, not args.no_wait, args.dry_run)
     except Stop as stop:

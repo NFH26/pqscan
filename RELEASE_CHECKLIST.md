@@ -48,12 +48,17 @@ git log --format='%an <%ae>' | sort -u
 While you work, write what changed under `## [Unreleased]` in `CHANGELOG.md`. When you are
 ready to publish:
 
-```bash
-./pqc release            # next patch version, e.g. 0.5.1 -> 0.5.2
-./pqc release minor      # 0.5.1 -> 0.6.0
-./pqc release 0.6.0      # an exact version
-./pqc release --dry-run  # run the checks and show the plan, change nothing
-```
+| Command | What it does |
+|---|---|
+| `./pqc release 0.7.1` | Releases that exact version |
+| `./pqc release minor` | 0.7.0 becomes 0.8.0 |
+| `./pqc release patch` | 0.7.0 becomes 0.7.1. Refused when the notes have an Added section, a new profile, a rule profile change or results that change |
+| `./pqc release` | Asks which version it is. With nobody to ask, it stops |
+| `./pqc release 0.7.1 --dry-run` | Runs the checks and shows the plan. Changes nothing |
+
+The version is never guessed. It used to default to the next patch number, and 0.7.0 went out
+as 0.6.1 that way. The commands are in a table on purpose: a comment after a command is not a
+comment when the line is pasted into zsh.
 
 It checks that you are on main with nothing uncommitted and not behind GitHub, that the
 changelog says what changed, and that the tests, lint and offline self-test pass. Then it
