@@ -22,12 +22,29 @@ pqc scan --input hosts.csv -y --fail-on-class NOT_APPROVED
 
 # fail unless every measurable endpoint negotiates post-quantum
 pqc scan --input hosts.csv -y --require-hybrid-kex
+
+# fail if any endpoint is below band 2: behind on protocol version or algorithms, or worse
+pqc scan --input hosts.csv -y --fail-on-band 2
 ```
 
 Despite the name, `--require-hybrid-kex` gates on a post-quantum key exchange of any kind,
 hybrid or pure. It exempts `domain` rows, which have no key exchange to judge, and endpoints
 that could not be measured — an unreachable host must not pass a gate, and must not fail one
 either. Use `--fail-on-score` if you want unreachable hosts to be loud.
+
+`--fail-on-band N` fails every endpoint whose band is below N. The bands run from 0 to 5, so
+N runs from 1 to 5, and any other number is a usage error (exit `2`). `--fail-on-band 2`
+stops every endpoint that is "Dated" or "Unprotected". Use it for IKE gateways: an IKE row
+has no authentication risk, because the scan does not see who the gateway is, so
+`--fail-on-score` judges it on its confidentiality risk alone.
+
+Two things this gate does not do:
+
+- An endpoint with no band does not fail it. That is an endpoint that was not reached, or
+  one whose key exchange could not be judged. It did not pass either, so the run names it:
+  `--fail-on-band 2: no band, so not judged by this gate: gw.example.com:500`.
+- It reads the band, not the findings. Bands 3 to 5 are decided by the key exchange, so an
+  endpoint that negotiates post-quantum passes this gate whatever else it carries.
 
 ## GitHub Actions
 

@@ -641,6 +641,22 @@ def _class_finding_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> l
     for side in ("confidentiality", "authentication"):
         for key in sorted(set((scoring.get(side) or {}).get("class_findings") or {}) - raised):
             problems.append(f"scoring {side}.class_findings.{key}: no class_findings entry raises this finding")
+    # A note is something the standard accepts. So it may not cost points and may not move a
+    # band, and a profile that says both "note" and "penalty" for one finding stops here.
+    band = scoring.get("readiness_band") or {}
+    moves_a_band = {str(key) for key in band.get("disqualifiers") or []}
+    for level in (band.get("levels") or {}).values():
+        moves_a_band |= {str(key) for key in (level or {}).get("blocked_by_findings") or []}
+    for key in rules.get("class_finding_notes") or []:
+        if key not in raised:
+            problems.append(f"class_finding_notes.{key}: no class_findings entry raises this finding")
+        for side in ("confidentiality", "authentication"):
+            if key in ((scoring.get(side) or {}).get("class_findings") or {}):
+                problems.append(
+                    f"class_finding_notes.{key}: a note has no points, and scoring {side}.class_findings gives it some"
+                )
+        if key in moves_a_band:
+            problems.append(f"class_finding_notes.{key}: a note moves no band, and readiness_band names it")
     return problems
 
 

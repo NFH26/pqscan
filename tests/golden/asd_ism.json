@@ -5742,7 +5742,7 @@
     "IKEv2",
     "MODP_2048",
     "not_supported",
-    "ipsec_encryption_not_aes_gcm (ISM-1771), ike_peer_authentication (not observed: it needs credentials)",
+    "ipsec_encryption_not_aes_gcm (ISM-1771), ike_peer_authentication (not observed: it needs credentials), ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128",
     "100",
     "",
     "None",
@@ -5814,7 +5814,7 @@
     "IKEv1",
     "MODP_2048",
     "not_supported",
-    "ike_version_not_approved (ISM-1233), ipsec_encryption_not_aes_gcm (ISM-1771), ike_peer_authentication (not observed: it needs credentials)",
+    "ike_version_not_approved (ISM-1233), ipsec_encryption_not_aes_gcm (ISM-1771), ike_peer_authentication (not observed: it needs credentials), ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128",
     "100",
     "",
     "None",
@@ -6022,7 +6022,7 @@
    "| `ssh-secret-classical.golden.example:22` | ssh | ecdh-sha2-nistp384 | classical_only | 1 Dated | 100 | 50 | unapproved_algorithm_offered (ISM-0471): curve25519-sha256, diffie-hellman-group14-sha256, ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs) |",
    "| `ssh-secret-group-exchange.golden.example:22` | ssh | ecdh-sha2-nistp384 | classical_only | 2 Sound classical | 100 | 50 | ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs) |",
    "| `ssh-top-secret-p256.golden.example:22` | ssh | ecdh-sha2-nistp256 | classical_only | 1 Dated | 100 | 50 | unapproved_algorithm_offered (ISM-0471): ecdh-sha2-nistp256 |",
-   "| `ike-modp2048-cbc.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | n/a | ipsec_encryption_not_aes_gcm (ISM-1771), ike_peer_authentication (not observed: it needs credentials) |",
+   "| `ike-modp2048-cbc.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | n/a | ipsec_encryption_not_aes_gcm (ISM-1771), ike_peer_authentication (not observed: it needs credentials), ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128 |",
    "| `ike-modp1024-3des.golden.example:500` | ipsec | MODP_1024 | classical_only | 1 Dated | 100 | n/a | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96, ike_peer_authentication (not observed: it needs credentials) |",
    "| `ike-mlkem512.golden.example:500` | ipsec | ML_KEM_512 | classical_only | 1 Dated | 100 | n/a | ipsec_transform_not_accepted (ISM-0471): ML_KEM_512, ike_peer_authentication (not observed: it needs credentials) |",
    "| `ike-cbc-without-integrity.golden.example:500` | ipsec | ECP_256 | classical_only | 0 Unprotected | 100 | n/a | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_no_integrity_without_aead (ISM-0998), ike_peer_authentication (not observed: it needs credentials) |",
@@ -8059,6 +8059,31 @@
         {
          "physicalLocation": {
           "artifactLocation": {
+           "uri": "ipsec://ike-modp2048-cbc.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-modp2048-cbc.golden.example:500 (ipsec): ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ipsec_integrity_not_approved_after_2030"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
            "uri": "ipsec://ike-modp1024-3des.golden.example:500"
           },
           "region": {
@@ -8402,6 +8427,31 @@
         "readiness_band": 0
        },
        "ruleId": "ike_peer_authentication"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-version-1.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-version-1.golden.example:500 (ipsec): ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 0
+       },
+       "ruleId": "ipsec_integrity_not_approved_after_2030"
       },
       {
        "level": "error",
@@ -9662,6 +9712,22 @@
          },
          "shortDescription": {
           "text": "ipsec encryption not aes gcm"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128"
+         },
+         "id": "ipsec_integrity_not_approved_after_2030",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "ipsec integrity not approved after 2030"
          }
         },
         {
@@ -14173,7 +14239,8 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "ipsec_encryption_not_aes_gcm (ISM-1771)",
-     "ike_peer_authentication (not observed: it needs credentials)"
+     "ike_peer_authentication (not observed: it needs credentials)",
+     "ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128"
     ],
     "service": "ipsec",
     "target": {
@@ -14807,7 +14874,8 @@
     "rule_findings": [
      "ike_version_not_approved (ISM-1233)",
      "ipsec_encryption_not_aes_gcm (ISM-1771)",
-     "ike_peer_authentication (not observed: it needs credentials)"
+     "ike_peer_authentication (not observed: it needs credentials)",
+     "ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128"
     ],
     "service": "ipsec",
     "target": {

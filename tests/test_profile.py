@@ -2295,8 +2295,7 @@ def test_a_role_may_bar_key_types_of_its_own(key_rules):
 # A classification can raise a finding (class_findings)
 # --------------------------------------------------------------------------------------
 
-CLASS_FINDINGS = '''
-class_findings:
+CLASS_FINDINGS = '''\
   "key_exchange_groups":
     "TRANSITIONAL": ["made_up_kex"]
   "ipsec.dh_groups":
@@ -2318,7 +2317,8 @@ class_findings:
 def by_class(rules_copy):
     """The ISM with made-up findings attached to classifications, and a weight for one."""
     path = rules_copy / "asd_ism.yaml"
-    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n" + CLASS_FINDINGS, encoding="utf-8")
+    # The ISM has a class_findings block of its own, so the made-up entries join it.
+    _rewrite(path, "\nclass_findings:\n", "\nclass_findings:\n" + CLASS_FINDINGS)
     _rewrite(path, '  "tls_version_not_approved": "ISM-1139"\n',
              '  "tls_version_not_approved": "ISM-1139"\n  "made_up_mac": "ISM-0471"\n')
     _rewrite(rules_copy / "scoring.yaml", "  no_pq_group_offered: 20\n",
@@ -2424,6 +2424,56 @@ def test_a_class_findings_block_that_cannot_work_stops_the_load(by_class, rules_
     _rewrite(rules_copy / name, old, new)
     with pytest.raises(profile.ProfileError, match=re.escape(expected)):
         RuleEngine("asd_ism")
+
+
+# --------------------------------------------------------------------------------------
+# A class finding can be a note (class_finding_notes)
+# --------------------------------------------------------------------------------------
+
+@pytest.fixture
+def with_a_note(by_class, rules_copy):
+    """The made-up finding of an IKE encryption class, listed as a note."""
+    _rewrite(rules_copy / "asd_ism.yaml", "\nclass_finding_notes:\n", '\nclass_finding_notes:\n  - "made_up_tag"\n')
+    return RuleEngine("asd_ism")
+
+
+def test_a_class_finding_listed_as_a_note_is_marked_and_changes_no_number_and_no_band(by_class, with_a_note, monkeypatch):
+    from pqc_scan.ike_probe import IKEObservation
+
+    chosen = IKEObservation(responded=True, version_major=2, encryption="ENCR_AES_GCM_12", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ECP_384")
+    plain = _probed(monkeypatch, by_class, "ipsec", chosen)
+    noted = _probed(monkeypatch, with_a_note, "ipsec", chosen)
+    assert _named(plain, "made_up_tag") == ["made_up_tag: ENCR_AES_GCM_12"]
+    assert _named(noted, "made_up_tag") == ["made_up_tag (informational): ENCR_AES_GCM_12"]
+    assert (noted.confidentiality_score, noted.authentication_score, noted.readiness_band) == (
+        plain.confidentiality_score, plain.authentication_score, plain.readiness_band,
+    )
+    assert "made_up_tag" not in noted.confidentiality_explanation
+
+
+@pytest.mark.parametrize(("name", "old", "new", "expected"), [
+    ("asd_ism.yaml", '  - "made_up_tag"\n', '  - "made_up_nothing"\n',
+     "class_finding_notes.made_up_nothing: no class_findings entry raises this finding"),
+    ("scoring.yaml", '    "made_up_mac": 5\n', '    "made_up_mac": 5\n    "made_up_tag": 3\n',
+     "class_finding_notes.made_up_tag: a note has no points, and scoring confidentiality.class_findings gives it some"),
+    ("scoring.yaml", '    - "weak_dh_parameters"\n', '    - "weak_dh_parameters"\n    - "made_up_tag"\n',
+     "class_finding_notes.made_up_tag: a note moves no band, and readiness_band names it"),
+    ("scoring.yaml", '        - "ipsec_encryption_not_aes_gcm"', '        - "made_up_tag"\n        - "ipsec_encryption_not_aes_gcm"',
+     "class_finding_notes.made_up_tag: a note moves no band, and readiness_band names it"),
+])
+def test_a_note_that_costs_points_or_moves_a_band_stops_the_load(with_a_note, rules_copy, name, old, new, expected):
+    _rewrite(rules_copy / name, old, new)
+    with pytest.raises(profile.ProfileError, match=re.escape(expected)):
+        RuleEngine("asd_ism")
+
+
+def test_the_isms_own_note_has_no_weight_and_is_named_by_no_band_rule():
+    engine = RuleEngine("asd_ism")
+    notes = engine.rules["class_finding_notes"]
+    assert notes == ["ipsec_integrity_not_approved_after_2030"]
+    assert engine.class_findings("ipsec.integrity", "NOT_APPROVED_AFTER_2030") == notes
+    assert all(engine.is_class_note(key) for key in notes) and not engine.is_class_note("ipsec_transform_not_accepted")
 
 
 # --------------------------------------------------------------------------------------

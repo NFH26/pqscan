@@ -23,6 +23,19 @@ Unknown is neither good nor bad. Three cases read as good until now.
   risk alone, and "Auth ready", "Auth spread" and the average authentication risk in the
   summary no longer count IKE rows.
 
+  Expect "Auth ready" to fall and the average authentication risk to rise on an estate with
+  IKE gateways, with no endpoint changed. Both figures are taken over the rows that have an
+  authentication risk. Most IKE rows had a 0 there, the best value there is, on no
+  evidence: each one counted as ready and pulled the average down. With those rows out,
+  the two figures describe the endpoints whose authentication was measured. In this
+  project's own sample set, 7 of the 10 rows at 0 were IKE gateways: "Auth ready" goes from
+  19.2% to 7.3% and the average authentication risk from 55.8 to 64.9.
+- **An IKE integrity transform the ISM approves only until 2030 is noted.**
+  `AUTH_HMAC_SHA2_256_128` meets ISM-0998 today, and the ISM says HMAC-SHA256 will not be
+  approved beyond 2030. A gateway that chose it now lists
+  `ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128`.
+  It is a note, the same way as the ML-KEM-768 one: no points and no band change.
+
 - **An IKE gateway on a group the profile does not list.** It was charged the weight of the
   unknown classification and called classical, so it sat in band 2, "Sound classical", on no
   evidence. It now has no confidentiality score and no band, and the row lists
@@ -37,6 +50,18 @@ Unknown is neither good nor bad. Three cases read as good until now.
   The band is kept, as for a certificate that was not read.
 - In the simple view, a row that answered and could not be judged says why, where it said
   "Could not measure this endpoint."
+
+### Added
+
+- **`--fail-on-band N`** exits 1 when any endpoint's band is below N. IKE rows no longer
+  fail `--fail-on-score` through the authentication risk; use `--fail-on-band 2` to gate on
+  breaches. N runs from 1 to 5. An endpoint with no band, one that was not reached or could
+  not be judged, does not fail the gate and is named on a line of its own. The gate reads
+  the band and not the findings: an endpoint at band 3 or above passes it whatever else it
+  carries.
+- **A profile can mark a class finding as a note** with `class_finding_notes`: named in the
+  report and marked informational, with no points and no band change. A note that is given
+  points, or that a band rule names, stops the load. `docs/profile-spec.md`, section 4.2.
 
 ### Changed
 

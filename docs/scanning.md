@@ -218,6 +218,7 @@ See [CI and automation](ci.md).
 |---|---|
 | `--fail-on-score N` | Exit 1 if any score exceeds N |
 | `--fail-on-class CLASS` | Exit 1 if any certificate chain has this classification |
+| `--fail-on-band N` | Exit 1 if any endpoint's band is below N (1 to 5). An endpoint with no band does not fail, and is named |
 | `--require-hybrid-kex` | Exit 1 unless every measurable endpoint negotiates post-quantum. The name is historical; the gate accepts hybrid or pure |
 
 ## Scanning responsibly

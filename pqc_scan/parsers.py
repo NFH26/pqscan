@@ -375,6 +375,13 @@ class RuleEngine:
         """The findings this profile attaches to a classification in one table."""
         return [str(key) for key in ((self.rules.get("class_findings") or {}).get(table) or {}).get(classification or "") or []]
 
+    def is_class_note(self, key: str) -> bool:
+        """Whether the profile lists this class finding as a note: something the standard
+        accepts today and that is still worth saying. It is named in the report and marked
+        informational. It has no points and moves no band, and the profile check holds it
+        to that."""
+        return key in (self.rules.get("class_finding_notes") or [])
+
     def ssh_not_measured(self, method: str | None) -> str | None:
         """Why the scan cannot tell how strong this SSH key exchange method is, or None when
         it can. From ssh.not_measured, at this level."""

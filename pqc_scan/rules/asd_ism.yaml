@@ -809,6 +809,7 @@ controls:
   "ipsec_encryption_not_aes_gcm": "ISM-1771"
   "ipsec_no_integrity_without_aead": "ISM-0998"
   "ipsec_integrity_none_not_allowed": "ISM-0998"
+  "ipsec_integrity_not_approved_after_2030": "ISM-0998"
   # Names the IKEv2 transform that is not approved. ISM-0471, as for an SSH algorithm that is
   # not approved; the control of each transform type is on its line in the score.
   "ipsec_transform_not_accepted": "ISM-0471"
@@ -827,6 +828,21 @@ controls:
   "dmarc": "ISM-1540"
   "mta_sts": "ISM-1589"
   "hsts": "ISM-1424"
+
+# ---------------------------------------------------------------------------
+# Findings raised by a classification
+# ---------------------------------------------------------------------------
+# ISM-0998 approves AUTH_HMAC_SHA2_256_128, and the text above the control says "HMAC-SHA256
+# will not be approved beyond 2030". Approved today, so this is a note: named in the report
+# and marked informational, with no points and no band change. The same treatment as
+# ML-KEM-768 (key_exchange_transitional), without the token weight.
+class_findings:
+  "ipsec.integrity":
+    "NOT_APPROVED_AFTER_2030": ["ipsec_integrity_not_approved_after_2030"]
+# Class findings that are notes. A note may have no weight in the scoring file and may not be
+# named by a band rule there. The load stops if it does.
+class_finding_notes:
+  - "ipsec_integrity_not_approved_after_2030"
 
 # ---------------------------------------------------------------------------
 # Remediation

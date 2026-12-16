@@ -514,11 +514,13 @@ class Scorer:
     ) -> int:
         """List the findings raised by classification, once each, and return the points this
         side of the score gives them. A finding has points only where the scoring file gives
-        it some under `class_findings`; the class itself is charged where it always was."""
+        it some under `class_findings`; the class itself is charged where it always was.
+        A finding the profile lists as a note is marked informational, and has no points."""
         own = weights.get("class_findings") or {}
         total = 0
         for key, details in self._class_findings(finding, certs_map, engine).items():
-            label = f"{engine.cite(key)}: {', '.join(details)}"
+            marker = "informational" if engine.is_class_note(key) else None
+            label = f"{engine.cite(key, marker)}: {', '.join(details)}"
             if not any(self._tag(item) == key for item in finding.rule_findings):
                 finding.rule_findings.append(label)
             if key in own:
@@ -707,6 +709,17 @@ class Scorer:
         )
 
     def calculate_scores(self, finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine) -> None:
+        """Score one endpoint and list its findings, the notes last.
+
+        A note is the least urgent line a row carries. A report that has room for a few
+        findings only then drops the note, and not a breach or a "not observed" line.
+        """
+        self._score(finding, certs_map, engine)
+        notes = [item for item in finding.rule_findings if engine.is_class_note(self._tag(item))]
+        if notes:
+            finding.rule_findings = [item for item in finding.rule_findings if item not in notes] + notes
+
+    def _score(self, finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine) -> None:
         # From here on `engine` is the rules at this target's level, and the target carries
         # the level it was judged at.
         engine = engine.for_target(finding.target)

@@ -326,6 +326,9 @@ PROFILE = Struct(
         # Table (CLASS_FINDING_TABLES) -> classification -> the findings an algorithm of that
         # class raises wherever the scan sees it. docs/profile-spec.md, section 4.2.
         "class_findings": Map(Map(Seq(STR))),
+        # Class findings that are notes: named in the report and marked informational, with
+        # no points and no effect on the band. docs/profile-spec.md, section 4.2.
+        "class_finding_notes": Seq(STR),
     },
 )
 

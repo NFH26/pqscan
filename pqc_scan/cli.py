@@ -110,10 +110,16 @@ def _policy_failures(
     fail_on_score: int | None,
     fail_on_class: str | None,
     require_hybrid_kex: bool,
+    fail_on_band: int | None = None,
 ) -> list[str]:
     failures = []
     for finding in findings:
         target_name = f"{finding.target.hostname}:{finding.target.port}"
+        # The band gate judges the band a row has. A row with no band is not below N, so it
+        # does not fail here. It did not pass either: _not_gated_by_band names it.
+        band = finding.readiness_band
+        if fail_on_band is not None and band is not None and band < fail_on_band:
+            failures.append(f"{target_name}: band {band} is below {fail_on_band}")
         if fail_on_score is not None and any(
             score is not None and score > fail_on_score
             for score in (finding.confidentiality_score, finding.authentication_score)
@@ -131,6 +137,21 @@ def _policy_failures(
         ):
             failures.append(f"{target_name}: hybrid KEX is not supported")
     return failures
+
+def _not_gated_by_band(findings: list[HostFinding]) -> list[str]:
+    """The endpoints a band gate could not judge: a band applies to them and they have none.
+
+    Unknown must not read as good. A row that could not be reached, or whose key exchange
+    could not be judged, has no band. It is not below N, so it does not fail the gate, and
+    it did not pass it either, so the run names it. A domain row has no key exchange, no
+    band applies to it, and it is not listed.
+    """
+    return [
+        f"{finding.target.hostname}:{finding.target.port}"
+        for finding in findings
+        if finding.service != "domain" and finding.readiness_band is None
+    ]
+
 
 def _command_name() -> str:
     """How the user started this tool, so the hints we print are ones they can paste.
@@ -260,6 +281,7 @@ def scan(
     fail_on_score: int | None = typer.Option(None, "--fail-on-score", hidden=True, help="Exit 1 when either score exceeds N"),
     fail_on_class: str | None = typer.Option(None, "--fail-on-class", hidden=True, help="Exit 1 when a chain has this class"),
     require_hybrid_kex: bool = typer.Option(False, "--require-hybrid-kex", hidden=True, help="Exit 1 when hybrid KEX is not supported"),
+    fail_on_band: int | None = typer.Option(None, "--fail-on-band", hidden=True, help="Exit 1 when any endpoint's band is below N"),
     cache_dir: str = typer.Option(".pqc_cache", "--cache-dir", hidden=True, help="Directory for scan cache"),
     scope_file: str | None = typer.Option(None, "--scope-file", hidden=True, help="Allowed hostnames or domain suffixes"),
     confirm_authorised: bool = typer.Option(
@@ -310,6 +332,8 @@ def scan(
         fail_on_class = None
     if not isinstance(require_hybrid_kex, bool):
         require_hybrid_kex = False
+    if not isinstance(fail_on_band, int):
+        fail_on_band = None
     if not isinstance(scope_file, str):
         scope_file = None
     scan_time = datetime.datetime.now(datetime.UTC).isoformat()
@@ -478,6 +502,17 @@ def scan(
     # Always said, and with the reason: a reader of the results has to know which standard
     # they are for, and whether they chose it or the tool did.
     console.print(f"[dim]{choice.line()}[/dim]")
+
+    if fail_on_band is not None:
+        # The bands are the profile's. Nothing is below the lowest one, so a gate set there
+        # could never fail, and a gate that cannot fail reads as a pass.
+        bands = sorted(int(level) for level in scorer.weights["readiness_band"]["levels"])
+        if not bands[0] < fail_on_band <= bands[-1]:
+            console.print(
+                f"[bold red]--fail-on-band: {fail_on_band} is not a band this gate can use. "
+                f"Give a band from {bands[0] + 1} to {bands[-1]}.[/bold red]"
+            )
+            sys.exit(2)
 
     # Every target gets the level it will be judged at before anything is measured, so a
     # level the profile does not have stops the run instead of being judged by another's rules.
@@ -659,7 +694,12 @@ def scan(
         1 for f in findings
         if f.confidentiality_score is not None or f.authentication_score is not None
     )
-    policy_failures = _policy_failures(findings, fail_on_score, fail_on_class, require_hybrid_kex)
+    policy_failures = _policy_failures(findings, fail_on_score, fail_on_class, require_hybrid_kex, fail_on_band)
+    if fail_on_band is not None and _not_gated_by_band(findings):
+        console.print(
+            f"[yellow]--fail-on-band {fail_on_band}: no band, so not judged by this gate: "
+            f"{', '.join(_not_gated_by_band(findings))}[/yellow]"
+        )
     if policy_failures:
         console.print("[bold red]Policy gate failed:[/bold red]")
         for failure in policy_failures:

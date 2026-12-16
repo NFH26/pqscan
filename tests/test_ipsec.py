@@ -4,7 +4,7 @@ import struct
 
 import pytest
 
-from pqc_scan import profile
+from pqc_scan import cli, profile
 from pqc_scan.ike_probe import (
     DH_GROUP_NAMES,
     IKEObservation,
@@ -436,3 +436,83 @@ def test_a_rejected_integrity_transform_is_still_named_and_still_keeps_the_gatew
     assert len(named) == 1 and "AUTH_HMAC_SHA1_96" in named[0]
     assert sound.readiness_band == 2 and weak.readiness_band is not None and weak.readiness_band < 2
 
+
+# --------------------------------------------------------------------------------------
+# An integrity transform the ISM approves only until 2030 is a note
+# --------------------------------------------------------------------------------------
+
+INTEGRITY_NOTE = "ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128"
+
+
+def _integrity_notes(finding) -> list[str]:
+    return [item for item in finding.rule_findings if item.startswith("ipsec_integrity_not_approved_after_2030")]
+
+
+@pytest.mark.parametrize(("dh_group", "encryption"), [
+    ("ECP_384", "ENCR_AES_GCM_16"), ("ECP_384", "ENCR_AES_CBC"), ("ML_KEM_1024", "ENCR_AES_GCM_16"),
+])
+def test_hmac_sha256_integrity_is_noted_under_the_ism_and_changes_no_number_and_no_band(dh_group, encryption, monkeypatch):
+    """ISM-0998 approves AUTH_HMAC_SHA2_256_128, and the ISM says HMAC-SHA256 will not be
+    approved beyond 2030. Approved today, so a note, the same way as ML-KEM-768."""
+    noted = _scored_gateway(monkeypatch, "asd_ism", dh_group, encryption=encryption, integrity="AUTH_HMAC_SHA2_256_128")
+    other = _scored_gateway(monkeypatch, "asd_ism", dh_group, encryption=encryption, integrity="AUTH_HMAC_SHA2_512_256")
+    assert _integrity_notes(noted) == [INTEGRITY_NOTE] and _integrity_notes(other) == []
+    assert (noted.confidentiality_score, noted.authentication_score, noted.readiness_band) == (
+        other.confidentiality_score, None, other.readiness_band,
+    )
+    assert noted.confidentiality_explanation == other.confidentiality_explanation
+
+
+@pytest.mark.parametrize("integrity", ["NONE", "AUTH_HMAC_SHA2_384_192", "AUTH_HMAC_SHA2_512_256", "AUTH_HMAC_SHA1_96"])
+def test_no_other_integrity_transform_carries_that_note(integrity, monkeypatch):
+    assert _integrity_notes(_scored_gateway(monkeypatch, "asd_ism", "ECP_384", integrity=integrity)) == []
+
+
+def test_the_note_is_listed_last_so_a_short_list_never_drops_another_line_for_it(monkeypatch):
+    # The Markdown table shows three findings. A note ahead of the "not observed" line
+    # would push that line out on a gateway with two breaches.
+    finding = _scored_gateway(monkeypatch, "asd_ism", "MODP_1024", encryption="ENCR_3DES", integrity="AUTH_HMAC_SHA2_256_128")
+    assert len(finding.rule_findings) > 3 and finding.rule_findings[-1] == INTEGRITY_NOTE
+    assert finding.rule_findings[-2].startswith("ike_peer_authentication")
+
+
+def test_a_sound_gateway_with_the_note_stays_in_the_sound_band(monkeypatch):
+    finding = _scored_gateway(monkeypatch, "asd_ism", "ECP_384", integrity="AUTH_HMAC_SHA2_256_128")
+    assert finding.readiness_band == 2
+
+
+@pytest.mark.parametrize("name", profile.available_profiles())
+def test_the_note_comes_from_the_profile_and_not_from_the_code(name, monkeypatch):
+    engine = RuleEngine(name)
+    finding = _scored_gateway(monkeypatch, name, "ECP_384", integrity="AUTH_HMAC_SHA2_256_128")
+    declared = engine.class_findings("ipsec.integrity", finding.algorithms["mac"][0]["classification"])
+    assert bool(_integrity_notes(finding)) == ("ipsec_integrity_not_approved_after_2030" in declared)
+
+
+# --------------------------------------------------------------------------------------
+# The band gate (--fail-on-band)
+# --------------------------------------------------------------------------------------
+
+def test_a_gateway_on_hmac_sha1_fails_the_band_gate(monkeypatch):
+    """ECP_384 with AES-GCM and HMAC-SHA1 breaches ISM-0471. An IKE row has no authentication
+    risk, so --fail-on-score sees its confidentiality risk alone and lets it through. The
+    band gate is what stops it."""
+    finding = _scored_gateway(monkeypatch, "asd_ism", "ECP_384", encryption="ENCR_AES_GCM_16", integrity="AUTH_HMAC_SHA1_96")
+    assert any(item.startswith("ipsec_transform_not_accepted") for item in finding.rule_findings)
+    assert (finding.readiness_band, finding.authentication_score) == (1, None)
+    assert cli._policy_failures([finding], finding.confidentiality_score, None, False) == []
+    assert cli._policy_failures([finding], None, None, False, 2) == ["gw.example:500: band 1 is below 2"]
+
+
+def test_the_same_gateway_on_an_approved_integrity_transform_passes_it(monkeypatch):
+    finding = _scored_gateway(monkeypatch, "asd_ism", "ECP_384", encryption="ENCR_AES_GCM_16", integrity="AUTH_HMAC_SHA2_512_256")
+    assert finding.readiness_band == 2
+    assert cli._policy_failures([finding], None, None, False, 2) == []
+
+
+def test_a_gateway_that_could_not_be_judged_does_not_fail_the_band_gate_and_is_named(monkeypatch):
+    # Unknown is neither good nor bad: no band, so not below N, and the run says it was not judged.
+    finding = _scored_gateway(monkeypatch, "asd_ism", "GROUP_1040")
+    assert finding.readiness_band is None
+    assert cli._policy_failures([finding], None, None, False, 2) == []
+    assert cli._not_gated_by_band([finding]) == ["gw.example:500"]

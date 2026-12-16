@@ -197,6 +197,22 @@ pq_readiness:                 # best first
     raises stops the load.
   - It moves no band and no order of preference. A profile moves a band with it by naming
     the finding under `blocked_by_findings`.
+  - A class finding can be a **note**: something the standard accepts today and that is
+    still worth saying. List its key under the top-level `class_finding_notes`.
+
+    ```yaml
+    class_findings:
+      "ipsec.integrity":
+        "NOT_APPROVED_AFTER_2030": ["ipsec_integrity_not_approved_after_2030"]
+    class_finding_notes:
+      - "ipsec_integrity_not_approved_after_2030"
+    ```
+
+    The finding is then marked beside its reference:
+    `<key> (<reference>, informational): <what raised it>`. A note has no points and moves
+    no band, and it is listed after an endpoint's other findings. The load stops when a note has a weight under either `class_findings` in the
+    scoring file, when `disqualifiers` or a `blocked_by_findings` list names it, and when no
+    `class_findings` entry raises it.
   - Advice comes from `remediation.findings.<key>`. Advice with the same text as the
     readiness state's advice is shown once.
   - The `finding:` key on a readiness state (above) is for the endpoint's key exchange state

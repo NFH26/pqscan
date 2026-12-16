@@ -42,7 +42,7 @@ score.
 | ISM-1233 | IKE version 2 is used | The responder answered IKEv2 |
 | ISM-1771 | AES, preferably ENCR_AES_GCM_16 | Chosen ENCR transform and key length |
 | ISM-1772 | PRF_HMAC_SHA2_256/384/512, preferably 512 | Chosen PRF transform |
-| ISM-0998 | AUTH_HMAC_SHA2_*, preferably NONE with AES-GCM | Chosen INTEG transform, checked against the cipher — NONE without an AEAD cipher means no integrity at all |
+| ISM-0998 | AUTH_HMAC_SHA2_*, preferably NONE with AES-GCM | Chosen INTEG transform, checked against the cipher — NONE without an AEAD cipher means no integrity at all. AUTH_HMAC_SHA2_256_128 is approved and carries the note `ipsec_integrity_not_approved_after_2030`: the ISM says HMAC-SHA256 will not be approved beyond 2030. No points, no band change |
 | ISM-0999 | DH or ECDH, preferably 384-bit ECP or 3072/4096 MODP | Chosen D-H group |
 
 ### Email and web transport

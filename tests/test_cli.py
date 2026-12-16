@@ -57,6 +57,81 @@ def test_policy_score_gate_reports_only_measured_hosts():
     assert failures == ["bad.example:443: score exceeds 50"]
 
 
+def test_policy_band_gate_fails_every_row_below_the_band():
+    findings = [
+        HostFinding(target=Target(hostname="unsafe.example"), readiness_band=0),
+        HostFinding(target=Target(hostname="dated.example"), readiness_band=1),
+        HostFinding(target=Target(hostname="sound.example"), readiness_band=2),
+        HostFinding(target=Target(hostname="ready.example"), readiness_band=5),
+    ]
+
+    assert cli._policy_failures(findings, None, None, False) == []
+    assert cli._policy_failures(findings, None, None, False, 2) == [
+        "unsafe.example:443: band 0 is below 2",
+        "dated.example:443: band 1 is below 2",
+    ]
+    assert len(cli._policy_failures(findings, None, None, False, 5)) == 3
+
+
+def test_a_row_with_no_band_does_not_fail_the_band_gate_and_is_named():
+    findings = [
+        HostFinding(target=Target(hostname="down.example"), not_testable_reason="dns_failure"),
+        HostFinding(target=Target(hostname="example.com", port=0, protocol="domain"), service="domain"),
+        HostFinding(target=Target(hostname="sound.example"), readiness_band=2),
+    ]
+
+    assert cli._policy_failures(findings, None, None, False, 2) == []
+    # The unreachable host is named. The domain row is not: no band applies to it.
+    assert cli._not_gated_by_band(findings) == ["down.example:443"]
+
+
+def _scan_one_gateway(monkeypatch, tmp_path, integrity: str, fail_on_band: int):
+    from pqc_scan.ike_probe import IKEObservation
+
+    async def fake(host, port, timeout, *args, **kwargs):
+        return IKEObservation(
+            responded=True, version_major=2, encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+            prf="PRF_HMAC_SHA2_512", integrity=integrity, dh_group="ECP_384",
+        )
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(probes, "probe_ike", fake)
+    monkeypatch.setattr(cli.Reporter, "write_terminal", lambda self: None)
+    cli.scan(
+        target="gw.example:500", input_file=None, protocol="ipsec", discover_services=False,
+        operator="t", engagement="t", profile="asd_ism", rate_limit=100.0,
+        verbose=False, explain=False, wide=False, deep=False, fail_on_score=None,
+        fail_on_class=None, require_hybrid_kex=False, fail_on_band=fail_on_band,
+        cache_dir=str(tmp_path / "cache"), scope_file=None, confirm_authorised=True,
+        report_dir=None, json_out=None, cbom_out=None, out_dir=None, formats=None, flat=False,
+    )
+
+
+def test_fail_on_band_stops_a_scan_with_a_row_below_the_band(monkeypatch, tmp_path, capsys):
+    with pytest.raises(SystemExit) as stop:
+        _scan_one_gateway(monkeypatch, tmp_path, "AUTH_HMAC_SHA1_96", 2)
+
+    assert stop.value.code == 1
+    output = capsys.readouterr().out
+    assert "Policy gate failed" in output and "gw.example:500: band 1 is below 2" in output
+
+
+def test_fail_on_band_lets_a_scan_at_the_band_through(monkeypatch, tmp_path, capsys):
+    _scan_one_gateway(monkeypatch, tmp_path, "AUTH_HMAC_SHA2_512_256", 2)
+
+    assert "Policy gate failed" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("band", [0, 6, -1])
+def test_fail_on_band_refuses_a_band_that_could_never_fail_or_does_not_exist(band, monkeypatch, tmp_path, capsys):
+    with pytest.raises(SystemExit) as stop:
+        _scan_one_gateway(monkeypatch, tmp_path, "NONE", band)
+
+    assert stop.value.code == 2
+    output = " ".join(capsys.readouterr().out.split())
+    assert f"--fail-on-band: {band} is not a band this gate can use. Give a band from 1 to 5." in output
+
+
 def test_policy_class_and_hybrid_gates():
     findings = [
         HostFinding(
