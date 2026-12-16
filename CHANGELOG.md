@@ -53,16 +53,17 @@ without any code changing.
 
 ### Changed
 
+- **On a row whose key exchange probe got no answer, `pqc selftest` excuses only what the key
+  exchange group decides**: the post-quantum state, the group, the band, the confidentiality
+  score, and the key exchange findings. The list is in `common.yaml` under
+  `selftest.key_exchange_not_observed`. A case that expects any of it is tried once more,
+  then counts as not reached, not wrong. What the handshake read is judged as always, so a
+  wrong TLS version, cipher or certificate verdict on such a row is still wrong. In CI on
+  0.7.1 the probe for `self-signed.badssl.com` timed out twice, and the case was reported as
+  wrong.
 - **On a row whose post-quantum group probe got no answer, `pqc selftest` excuses only the
   band and the capability finding** (`selftest.post_quantum_support_not_observed` in
   `common.yaml`). The case is tried once more, then counts as not reached.
-- **On such a row `pqc selftest` excuses only what the key exchange group decides**: the
-  post-quantum state, the group, the band, the confidentiality score, and the key exchange
-  findings. The list is in `common.yaml` under `selftest.key_exchange_not_observed`. A case
-  that expects any of it is tried once more, then counts as not reached, not wrong. What the
-  handshake read is judged as always, so a wrong TLS version, cipher or certificate verdict
-  on such a row is still wrong. In CI on 0.7.1 the probe for `self-signed.badssl.com` timed
-  out twice, and the case was reported as wrong.
 - **The level of a SARIF result comes from its finding**, not from the endpoint's
   confidentiality score. A breach (what `--fail-on-breach` fails on) is `error`, any other
   finding `warning`, and a note or a "not observed" line `note`. Until now a breach on an
@@ -75,6 +76,15 @@ without any code changing.
   publish. An endpoint that cannot be reached is allowed; any wrong case stops the release,
   with the case named. `--skip-live` skips it when there is no network, and the run says it
   was skipped. A scoring change can break a live case with no connection code changed.
+
+### Known issues
+
+- **The ISM profile is still read from the September 2026 ISM.** Reading it against the
+  December 2026 ISM was planned for this release and moves to the next one. None of the ISM
+  controls PQScan cites is in ASD's list of December 2026 changes (new, amended, rescinded or
+  edited controls). The full comparison, control by control, waits for the December 2026
+  PDFs. `ism_controls.txt` also moves to the next release: ASD's OSCAL catalog is still at
+  the September 2026 ISM.
 
 ## [0.7.1] - 2026-12-16
 
