@@ -8,6 +8,15 @@ without any code changing.
 
 ## [Unreleased]
 
+### Fixed
+
+- **No more "Task was destroyed but it is pending!" after a TLS handshake that timed out or
+  was reset.** Closing that connection never finished, because TLS never came up on it, and
+  the wait for the close was left running after its 2 second limit, held by nothing, until
+  it was destroyed. Seen three times in the NCS-2 live self-test of the 0.7.2 release. A
+  close that does not finish in time is now cancelled and the connection aborted. Results do
+  not change.
+
 ## [0.7.2] - 2026-12-16
 
 ### Results that change

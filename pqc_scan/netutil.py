@@ -6,6 +6,7 @@ use it without importing the collector, which would be a cycle.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 
 
 async def close_quietly(writer: asyncio.StreamWriter | None, timeout: float = 2.0) -> None:
@@ -14,7 +15,14 @@ async def close_quietly(writer: asyncio.StreamWriter | None, timeout: float = 2.
     `wait_closed()` waits for the transport to finish, and against a peer that accepted the
     connection and then went silent mid-handshake it never finishes - so a tidy-up in a
     finally block becomes an unbounded hang, which is worse than the leak it was fixing. A
-    hostile server test found exactly that.
+    hostile server test found exactly that. It also never finishes after a TLS handshake
+    that timed out or was reset: the stream was handed to TLS, which never came up, so the
+    stream is never told the connection is gone.
+
+    A close that does not finish in time is cut: the wait is cancelled and the connection
+    aborted. The wait used to run behind `asyncio.shield`, which left it running as a task
+    that nothing held, until the garbage collector destroyed it while still pending ("Task
+    was destroyed but it is pending!").
 
     Teardown never changes what was measured, so every failure here is discarded, including
     cancellation: a close running during cancellation must not re-raise and mask the reason
@@ -22,8 +30,13 @@ async def close_quietly(writer: asyncio.StreamWriter | None, timeout: float = 2.
     """
     if writer is None:
         return
+    closed = False
     try:
         writer.close()
-        await asyncio.wait_for(asyncio.shield(writer.wait_closed()), timeout)
+        await asyncio.wait_for(writer.wait_closed(), timeout)
+        closed = True
     except (Exception, asyncio.CancelledError):
         pass
+    if not closed:
+        with contextlib.suppress(Exception):
+            writer.transport.abort()
