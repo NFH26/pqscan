@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-16
+
 ### Results that change
 
 - **A TLS row whose key exchange probe got no answer says so.** The handshake answered and
