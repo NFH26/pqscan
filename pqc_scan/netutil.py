@@ -9,26 +9,41 @@ import asyncio
 import contextlib
 
 
+def _tls_never_came_up(writer: asyncio.StreamWriter) -> bool:
+    """The stream was handed to TLS and TLS never came up. `start_tls` gives the connection
+    to a TLS layer and gives the stream the TLS transport only once the handshake is done;
+    when it fails, the stream keeps the bare connection, which no longer reports to it."""
+    try:
+        return not isinstance(writer.transport.get_protocol(), asyncio.StreamReaderProtocol)
+    except Exception:
+        return False
+
+
 async def close_quietly(writer: asyncio.StreamWriter | None, timeout: float = 2.0) -> None:
     """Close a stream without letting the close itself hang the scan.
 
     `wait_closed()` waits for the transport to finish, and against a peer that accepted the
     connection and then went silent mid-handshake it never finishes - so a tidy-up in a
     finally block becomes an unbounded hang, which is worse than the leak it was fixing. A
-    hostile server test found exactly that. It also never finishes after a TLS handshake
-    that timed out or was reset: the stream was handed to TLS, which never came up, so the
-    stream is never told the connection is gone.
+    hostile server test found exactly that. So a normal close has `timeout` seconds; one
+    that does not finish in time is cut: the wait is cancelled and the connection aborted.
+    The wait used to run behind `asyncio.shield`, which left it running as a task that
+    nothing held, until the garbage collector destroyed it while still pending ("Task was
+    destroyed but it is pending!").
 
-    A close that does not finish in time is cut: the wait is cancelled and the connection
-    aborted. The wait used to run behind `asyncio.shield`, which left it running as a task
-    that nothing held, until the garbage collector destroyed it while still pending ("Task
-    was destroyed but it is pending!").
+    A stream that was handed to TLS, where TLS never came up (the handshake timed out, was
+    reset or failed), is aborted at once: its close can never finish, because the stream is
+    never told the connection is gone, so waiting for it only cost `timeout` seconds.
 
     Teardown never changes what was measured, so every failure here is discarded, including
     cancellation: a close running during cancellation must not re-raise and mask the reason
     the task was cancelled in the first place.
     """
     if writer is None:
+        return
+    if _tls_never_came_up(writer):
+        with contextlib.suppress(Exception):
+            writer.transport.abort()
         return
     closed = False
     try:

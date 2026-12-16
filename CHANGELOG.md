@@ -25,6 +25,10 @@ without any code changing.
   it was destroyed. Seen three times in the NCS-2 live self-test of the 0.7.2 release. A
   close that does not finish in time is now cancelled and the connection aborted. Results do
   not change.
+- **A TLS handshake that timed out or was reset no longer costs 2 more seconds.** The close
+  after it waited its full 2 second limit, though it could never finish. A connection on
+  which TLS never came up is now aborted at once; a normal close keeps its limit. Results do
+  not change.
 
 ## [0.7.2] - 2026-12-16
 

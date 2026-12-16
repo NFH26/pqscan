@@ -5,16 +5,11 @@ not become the row's verdict. These are the five places where that went wrong (A
 16 Dec), each against a real socket on 127.0.0.1. Nothing leaves the machine.
 """
 import asyncio
-import datetime
 import logging
 import ssl
 
 import pytest
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
-from cryptography.x509.oid import NameOID
-from local_tls import scripted
+from local_tls import make_identity, scripted
 
 from pqc_scan import collectors, probes, tls_probe
 from pqc_scan import profile as rule_files
@@ -25,26 +20,19 @@ from pqc_scan.profile import is_post_quantum
 from pqc_scan.scoring import Scorer
 from pqc_scan.selftest import FAIL, PASS, UNREACHABLE, check
 
-logging.disable(logging.CRITICAL)
+
+@pytest.fixture(autouse=True)
+def _quiet():
+    # The misbehaving servers make asyncio log on purpose. Quiet for these tests only: a
+    # module-level logging.disable switched logging off for the whole test run.
+    logging.disable(logging.CRITICAL)
+    yield
+    logging.disable(logging.NOTSET)
 
 
 @pytest.fixture(scope="module")
 def identity(tmp_path_factory) -> tuple[str, str]:
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "127.0.0.1")])
-    now = datetime.datetime.now(datetime.UTC)
-    certificate = (
-        x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
-        .serial_number(x509.random_serial_number())
-        .not_valid_before(now - datetime.timedelta(days=1)).not_valid_after(now + datetime.timedelta(days=30))
-        .sign(key, hashes.SHA256())
-    )
-    folder = tmp_path_factory.mktemp("ladder")
-    (folder / "cert.pem").write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
-    (folder / "key.pem").write_bytes(key.private_bytes(
-        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
-    ))
-    return str(folder / "cert.pem"), str(folder / "key.pem")
+    return make_identity(tmp_path_factory.mktemp("ladder"))
 
 
 def _tls_server(identity, version: ssl.TLSVersion = ssl.TLSVersion.TLSv1_2) -> ssl.SSLContext:

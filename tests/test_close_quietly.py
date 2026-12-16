@@ -11,10 +11,13 @@ from __future__ import annotations
 import asyncio
 import gc
 import logging
+import ssl
+import time
 
 import pytest
-from local_tls import scripted
+from local_tls import make_identity, scripted
 
+from pqc_scan import collectors, netutil
 from pqc_scan.models import Target
 from pqc_scan.netutil import close_quietly
 from pqc_scan.parsers import RuleEngine
@@ -75,6 +78,14 @@ def test_a_close_that_never_finishes_is_cut_and_leaves_no_task(caplog):
     assert writer.transport.aborted
 
 
+def test_a_normal_close_that_hangs_still_gets_its_limit():
+    writer = _Writer(None)
+    started = time.perf_counter()
+    asyncio.run(close_quietly(writer, timeout=0.3))
+    assert time.perf_counter() - started >= 0.25
+    assert writer.transport.aborted
+
+
 def test_a_close_that_finishes_is_not_aborted(caplog):
     writer = _Writer(0.01)
     with caplog.at_level(logging.ERROR, logger="asyncio"):
@@ -103,10 +114,99 @@ def test_a_cancelled_close_does_not_raise_and_leaves_no_task(caplog):
     assert writer.transport.aborted
 
 
+@pytest.fixture(scope="module")
+def identity(tmp_path_factory) -> tuple[str, str]:
+    return make_identity(tmp_path_factory.mktemp("close"))
+
+
+def _client() -> ssl.SSLContext:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    return context
+
+
+async def _handed_to_tls(port: int) -> tuple[asyncio.StreamWriter, str]:
+    """A stream handed to TLS, and how the handshake ended."""
+    _, writer = await asyncio.open_connection("127.0.0.1", port)
+    try:
+        await asyncio.wait_for(writer.start_tls(_client(), server_hostname="127.0.0.1"), 0.5)
+    except TimeoutError:
+        return writer, "timed out"
+    except OSError as error:
+        return writer, type(error).__name__
+    return writer, "up"
+
+
+@pytest.mark.parametrize(("step", "ended"), [
+    ("silent", "timed out"), ("reset", "ConnectionResetError"), ("alert", "SSLError"),
+])
+def test_a_stream_whose_tls_never_came_up_is_aborted_at_once(step, ended, caplog):
+    # Its close can never finish: the stream is never told the connection is gone. It used to
+    # wait the whole limit (2 s by default) for nothing.
+    async def go(port: int):
+        before = asyncio.all_tasks()
+        writer, outcome = await _handed_to_tls(port)
+        never = netutil._tls_never_came_up(writer)
+        started = time.perf_counter()
+        await close_quietly(writer)
+        took = time.perf_counter() - started
+        return outcome, never, took, writer.transport.is_closing(), await _left_running(before)
+
+    with caplog.at_level(logging.ERROR, logger="asyncio"):
+        (outcome, never, took, closing, pending), _ = scripted([step], go)
+        gc.collect()
+    assert outcome == ended
+    assert never
+    assert took < 0.5
+    assert closing
+    assert pending == []
+    assert _left_behind(caplog) == []
+
+
+def test_a_stream_whose_tls_came_up_gets_the_normal_close(identity):
+    server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    server.load_cert_chain(*identity)
+
+    async def go(port: int):
+        writer, outcome = await _handed_to_tls(port)
+        never = netutil._tls_never_came_up(writer)
+        await close_quietly(writer, timeout=1.0)
+        return outcome, never
+
+    (outcome, never), _ = scripted(["tls"], go, server)
+    assert outcome == "up"
+    assert never is False
+
+
+def test_a_plain_stream_gets_the_normal_close():
+    async def go(port: int):
+        _, writer = await asyncio.open_connection("127.0.0.1", port)
+        never = netutil._tls_never_came_up(writer)
+        started = time.perf_counter()
+        await close_quietly(writer)
+        return never, time.perf_counter() - started
+
+    (never, took), _ = scripted(["silent"], go)
+    assert never is False
+    assert took < 0.5
+
+
 @pytest.mark.parametrize("step", ["silent", "reset"])
-def test_a_tls_handshake_that_got_no_answer_leaves_no_task(step, caplog):
+def test_a_tls_handshake_that_got_no_answer_returns_without_the_wait_and_leaves_no_task(step, caplog, monkeypatch):
     # The case from the live self-test: the strict handshake times out (or is reset), and the
-    # stream it was on is closed afterwards. That close never finishes by itself.
+    # stream it was on is closed afterwards. The result is the same as before; only the wait
+    # after it is gone.
+    took: list[float] = []
+
+    async def timed(writer, timeout=2.0):
+        started = time.perf_counter()
+        await close_quietly(writer, timeout)
+        if writer is not None:
+            took.append(time.perf_counter() - started)
+
+    monkeypatch.setattr(collectors, "close_quietly", timed)
+
     async def scan(port: int):
         # On 3.11 the harness's own wait_for runs this in a task of its own: only tasks
         # started by the scan count.
@@ -118,6 +218,7 @@ def test_a_tls_handshake_that_got_no_answer_leaves_no_task(step, caplog):
     with caplog.at_level(logging.ERROR, logger="asyncio"):
         (finding, pending), _ = scripted([step], scan)
         gc.collect()
-    assert finding.not_testable_reason in ("timeout", "connection_reset")
+    assert finding.not_testable_reason == {"silent": "timeout", "reset": "connection_reset"}[step]
+    assert took and max(took) < 0.5
     assert pending == []
     assert _left_behind(caplog) == []
