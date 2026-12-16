@@ -8,14 +8,17 @@ without any code changing.
 
 ## [Unreleased]
 
-## [0.6.1] - 2026-12-16
+0.7.0 is the same code as 0.6.1, which was published under the wrong version number. Use 0.7.0.
+What changed is listed under 0.6.1, below.
+
+## [0.6.1] - 2026-12-16 (replaced by 0.7.0)
 
 PQScan now checks against two standards. The second is NCS-2:2026, the National Cryptographic
 Standards of the Saudi National Cybersecurity Authority (NCA), as the profile `nca_ncs2`. It was
 added as data, with no NCS-2 value in the code. To make that possible the engine learned to
 judge more things by level and by name, and the ISM profile uses some of that: several ISM
 results change, most of them for targets at SECRET and TOP SECRET. Each change is listed
-below with its reason. The ISM golden file, now 59 observations, was compared after every
+below with its reason. The ISM golden file, now 60 observations, was compared after every
 step, and each change to it was agreed before it was written.
 
 ### What you will notice first
@@ -56,7 +59,7 @@ ISM-1761, ISM-1762, ISM-1767 and ISM-1768.
 
 Of the 44 observations in the 0.6.0 golden file, 28 give the same result. 5 change a score, by
 5 or 6 points, and none changes band. 11 gain a line only. The band changes described here are
-shown by the 15 observations added since.
+shown by the 16 observations added since.
 
 #### At every level
 
