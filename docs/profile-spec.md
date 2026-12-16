@@ -385,11 +385,12 @@ moves no band, and each takes a reference from `controls` if the profile gives i
   measured and from which the scan read no certificate. The band comes from the handshake
   and stays. The authentication score is not measured. A server that offers no TLS, and an
   endpoint that was not measured at all, do not get the line.
-- `ike_peer_authentication (not observed: it needs credentials; the authentication risk is
-  the integrity transform only)`: every IKE gateway that answered. The authentication score
-  of an IKE row is the integrity transform and nothing else. Who the gateway is, and how it
-  proves it, is settled in IKE_AUTH, which needs credentials. The explanation of the score
-  says the same.
+- `ike_peer_authentication (not observed: it needs credentials)`: every IKE gateway that
+  answered. An IKE row has no authentication score. Who the gateway is, and how it proves it,
+  is settled in IKE_AUTH, which needs credentials, so the scan does not see it. The integrity
+  transform is classed by `ipsec.integrity` and shown in the explanation, and it is scored on
+  neither side: one the profile rejects is named by `ipsec_transform_not_accepted` and keeps
+  the gateway out of the sound band.
 - `certificate_validation (not observed: the connection that checks the certificate failed)`,
   or `... timed out`: a TLS endpoint whose certificate was read and whose validity could not
   be checked. Validation runs on a second connection. When that connection fails for a reason
@@ -399,6 +400,23 @@ moves no band, and each takes a reference from `controls` if the profile gives i
   expired certificate) is its finding as always, never "not observed". `pqc selftest` counts
   a case that depends on validation as not reached on such a row, after one more try. A case
   about the first connection (key exchange, version, cipher, band) is still judged.
+
+**What the profile has no position on is not judged**, under every profile. Unknown is neither
+good nor bad.
+
+- `ipsec_dh_group (<reference>) (not observed: this profile does not list IKE group <name>,
+  so its strength is not known)`: an IKE gateway that chose a group in none of the profile's
+  `ipsec.dh_groups` lists, or in the list of its `unknown` classification. The row has no
+  confidentiality score, the readiness state `unknown` and no band, like an SSH server whose
+  key exchange could not be measured. The other transforms are judged as always.
+- `leaf_key_type (<reference>) (not observed: <type> key of <name>, its parameter set was not
+  read)`, or `... this profile does not list that key type`: a leaf key whose entry in
+  `public_key_algorithms` is the `unknown` classification. The first wording is for a family
+  name the profile lists parameter sets of (`ML-DSA` beside `ML-DSA-65`). The row has no
+  authentication score, since a number without the key in it would read as a verdict, and
+  the band is kept, as for a certificate that was not read. The other findings on the
+  certificate are listed as always. A profile that wants a bare family name judged gives it
+  a classification of its own.
 
 ### 4.6 `controls` and the reference list (E3, E4)
 

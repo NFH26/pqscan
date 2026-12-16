@@ -800,6 +800,7 @@ controls:
   "key_exchange_transitional": "ISM-1995"
   "signature_not_approved": "ISM-0471"
   "certificate_key_not_accepted": "ISM-0471"
+  "leaf_key_type": "ISM-0471"              # the same control, where the key type could not be judged
   "unapproved_algorithm_offered": "ISM-0471"
   "key_size_below_minimum": "ISM-0472/0474/0475/0476"
   "classification_curve_violation": "ISM-1761/1762/1763/1764"

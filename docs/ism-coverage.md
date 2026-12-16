@@ -32,7 +32,10 @@ a new ISM lands.
 
 ### Internet Protocol Security
 
-Answered from one unauthenticated, plaintext `IKE_SA_INIT` exchange.
+Answered from one unauthenticated, plaintext `IKE_SA_INIT` exchange. An IKE row has a
+confidentiality risk and no authentication risk: who the gateway is, is settled in `IKE_AUTH`,
+which needs credentials. The integrity transform is checked and named, and is in neither
+score.
 
 | Control | Requirement | How it is measured |
 |---|---|---|

@@ -8,6 +8,36 @@ without any code changing.
 
 ## [Unreleased]
 
+### Results that change
+
+Unknown is neither good nor bad. Three cases read as good until now.
+
+- **An IKE row has no authentication risk.** The number in that column was the weight of the
+  integrity transform. On most gateways it was 0, which read as "authentication meets the
+  profile", when who the gateway is was never seen: that is settled in `IKE_AUTH`, which
+  needs credentials. The column now shows `n/a` and the row lists
+  `ike_peer_authentication (not observed: it needs credentials)`. The integrity transform is
+  in neither score. One the profile does not accept is still named by
+  `ipsec_transform_not_accepted` and still keeps the gateway out of the sound band. No band
+  changes. What follows from it: `--fail-on-score` gates an IKE row on its confidentiality
+  risk alone, and "Auth ready", "Auth spread" and the average authentication risk in the
+  summary no longer count IKE rows.
+
+- **An IKE gateway on a group the profile does not list.** It was charged the weight of the
+  unknown classification and called classical, so it sat in band 2, "Sound classical", on no
+  evidence. It now has no confidentiality score and no band, and the row lists
+  `ipsec_dh_group (...) (not observed: this profile does not list IKE group <name>, so its
+  strength is not known)`. Its other transforms are judged as before.
+- **A leaf key the profile has no position on**: an ML-DSA key read without its parameter set,
+  or a key type the profile does not list. It was charged the weight of the unknown
+  classification where that was more than the chain's signatures cost, and said nothing
+  otherwise. The row now has no authentication risk, since a number without the key in it
+  would read as a verdict, and it lists
+  `leaf_key_type (...) (not observed: ML-DSA key of <name>, its parameter set was not read)`.
+  The band is kept, as for a certificate that was not read.
+- In the simple view, a row that answered and could not be judged says why, where it said
+  "Could not measure this endpoint."
+
 ### Changed
 
 - **An "Almost ready" row in the simple view shows two steps.** First the key exchange step

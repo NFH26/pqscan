@@ -95,7 +95,8 @@ numbers `--fail-on-score` gates on and the same ones the JSON export calls
 `confidentiality_score` and `authentication_score`. Both run 0–100, where **0 means the endpoint
 already meets the profile** and 100 is the worst case. Confidentiality is about the key exchange and cipher —
 what protects the data. Authentication is about the certificate chain or host key — what proves
-you are talking to the right server. They are separate because they usually fail separately and
+you are talking to the right server. A row shows `n/a` where the scan could not judge it: an
+IPsec gateway has no Auth risk, because it proves who it is only to a peer with credentials. They are separate because they usually fail separately and
 are fixed by different people.
 
 **Findings** are the specific rules that fired, shortened for the table. `--explain` prints the

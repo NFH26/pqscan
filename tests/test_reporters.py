@@ -250,17 +250,22 @@ def test_html_readiness_percentages_leave_out_domain_rows():
     assert domain["host"] == "d0.example"
 
 
-def test_the_terminal_says_what_the_ike_auth_risk_covers(capsys):
+def test_the_terminal_says_why_an_ike_row_has_no_auth_risk(capsys, monkeypatch):
     from pqc_scan.models import HostFinding, Target
 
+    monkeypatch.setenv("COLUMNS", "200")
     gateway = HostFinding(
         target=Target(hostname="vpn.example", port=500, protocol="ipsec"), service="ipsec",
         pq_readiness="classical_only", negotiated_group="ECP_384", confidentiality_score=40,
-        authentication_score=0, readiness_band=2, readiness_band_name="Sound classical",
+        readiness_band=2, readiness_band_name="Sound classical",
+        rule_findings=["ike_peer_authentication (not observed: it needs credentials)"],
     )
-    line = "IKE rows: Auth risk is the integrity transform only."
+    line = "IKE rows: no Auth risk. Peer authentication is not observed, it needs credentials."
     Reporter([gateway], {}, "asd_ism", wide=True).write_terminal()
-    assert line in " ".join(capsys.readouterr().out.split())
+    shown = " ".join(capsys.readouterr().out.split())
+    assert line in shown
+    # The row itself: a confidentiality risk and nothing in the next column.
+    assert "2 Sound classical 40 n/a" in shown
     Reporter([_tls_row("web.example", "hybrid_transitional")], {}, "asd_ism", wide=True).write_terminal()
     assert line not in " ".join(capsys.readouterr().out.split())
 
@@ -423,3 +428,19 @@ def test_rows_in_other_bands_keep_one_step_and_no_note(band, readiness, monkeypa
     assert len(actions) == 2
     assert sum(_first_sentence(action.action) in text for action in actions.values()) == 1
 
+
+def test_a_row_that_answered_and_could_not_be_judged_says_why(monkeypatch, capsys):
+    """The simple view said "Could not measure this endpoint." of a gateway that answered in
+    full and chose a group the profile does not list."""
+    monkeypatch.setenv("COLUMNS", "200")
+    why = "this profile does not list IKE group GROUP_1040, so its strength is not known"
+    finding = HostFinding(
+        target=Target(hostname="vpn.example", port=500, protocol="ipsec"), service="ipsec",
+        negotiated_group="GROUP_1040", authentication_score=0,
+        confidentiality_explanation=f"Not measured ({why}).",
+    )
+    finding.pq_readiness = "unknown"
+    Reporter([finding], {}, "asd_ism", engine=RuleEngine("asd_ism"), simple=True).write_terminal()
+    text = " ".join(capsys.readouterr().out.split())
+    assert "This profile does not list IKE group GROUP_1040, so its strength is not known." in text
+    assert "Could not measure this endpoint." not in text

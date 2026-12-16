@@ -361,6 +361,11 @@ def _ipsec_samples() -> list[dict[str, Any]]:
         {"id": "ike-top-secret-ecp256", "target": {"classification": "TS"},
          "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
                             prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ECP_256")},
+        # A group number the probe has no name for, so no profile lists it. Its strength is
+        # not known, and unknown must read as neither good nor bad.
+        {"id": "ike-unlisted-group", "target": {},
+         "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="GROUP_1040")},
     ]
 
 
@@ -451,6 +456,16 @@ def _direct_samples(engine: RuleEngine) -> list[dict[str, Any]]:
              certificate("6", subject_cn="Hash CA", issuer="CN=Hash CA", is_ca=True,
                          is_self_signed=True, pub_key_algo="SLH-DSA",
                          sig_algo="SLH-DSA-SHA2-128s"),
+         ]},
+        # An ML-DSA key read without its parameter set. ML-DSA-44, -65 and -87 are three
+        # different answers, so which one this is, is not known.
+        {"id": "direct-mldsa-parameter-set-not-read",
+         "finding": tls13("direct-mldsa-parameter-set-not-read.golden.example", ["7", "8"]),
+         "certificates": [
+             certificate("7", subject_cn="direct-mldsa-parameter-set-not-read.golden.example",
+                         issuer="CN=Lattice CA", pub_key_algo="ML-DSA", sig_algo="ML-DSA-87"),
+             certificate("8", subject_cn="Lattice CA", issuer="CN=Lattice CA", is_ca=True,
+                         is_self_signed=True, pub_key_algo="ML-DSA-87", sig_algo="ML-DSA-87"),
          ]},
     ]
 

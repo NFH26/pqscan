@@ -2635,18 +2635,22 @@ def test_the_certificate_line_adds_no_points_and_carries_the_profiles_reference(
     assert finding.authentication_explanation == "No certificates collected."
 
 
-IKE_NOTE = "ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)"
+IKE_NOTE = "ike_peer_authentication (not observed: it needs credentials)"
 
 
-def test_an_ike_row_says_what_its_authentication_score_is_and_is_not(monkeypatch):
+def test_an_ike_row_says_peer_authentication_was_not_observed_and_has_no_score_for_it(monkeypatch):
     engine = RuleEngine("asd_ism")
     finding = _probed(monkeypatch, engine, "ipsec", _ike())
     assert IKE_NOTE in finding.rule_findings
-    assert "peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only" in finding.authentication_explanation
-    # No score change: the score is still the weight of the integrity transform's class.
+    # No number: the integrity transform's weight used to stand here, and a 0 read as
+    # "authentication meets the profile".
+    assert finding.authentication_score is None
+    assert finding.authentication_explanation.startswith(
+        "Not measured (peer authentication is settled in IKE_AUTH, which needs credentials)."
+    )
     integrity_class = finding.algorithms["mac"][0]["classification"]
-    assert finding.authentication_score == engine.scoring["authentication"]["signature_algorithm"][integrity_class]
-    # A note moves no band: this gateway was band 2 before the note existed.
+    assert f"-> {integrity_class} (ISM-0998), not scored" in finding.authentication_explanation
+    # The band never read the number: this gateway is band 2 as before.
     assert finding.readiness_band == 2
 
 
@@ -2820,7 +2824,7 @@ def test_a_key_type_no_profile_knows_is_still_unknown_and_says_so(caplog):
     assert "Unrecognised public key algorithm: 'made-up-key'" in caplog.text
 
 
-def _scored_with_key(name: str, algorithm: str, bits: int):
+def _scored_with_key(name: str, algorithm: str, bits: int | None, signed_with: str = "sha384WithRSAEncryption"):
     from pqc_scan.models import CertificateData, HostFinding
     from pqc_scan.scoring import Scorer
 
@@ -2830,10 +2834,10 @@ def _scored_with_key(name: str, algorithm: str, bits: int):
         not_before=datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
         not_after=datetime.datetime(2026, 7, 1, tzinfo=datetime.UTC),
         pub_key_algo=algorithm, pub_key_size=bits, pub_key_curve=None,
-        sig_algo="sha384WithRSAEncryption", sig_hash="sha384", is_self_signed=False,
+        sig_algo=signed_with, sig_hash="sha384" if "sha384" in signed_with else None, is_self_signed=False,
         fingerprint_sha256="cd" * 32,
         pub_key_classification=engine.classify_public_key(algorithm),
-        sig_classification=engine.classify_signature("sha384WithRSAEncryption"),
+        sig_classification=engine.classify_signature(signed_with),
     )
     finding = HostFinding(
         target=Target(hostname="leaf.example"), service="tls",
@@ -2921,4 +2925,55 @@ def test_a_new_profile_gets_a_sarif_category_with_no_code_change(rules_copy):
     _rewrite(rules_copy / "common.yaml", 'no_category: ["asd_ism"]', "no_category: []")
     profile.common.cache_clear()
     assert profile.sarif_category("asd_ism") == "pqscan/asd_ism/"
+
+
+# --------------------------------------------------------------------------------------
+# A leaf key the profile has no position on
+# --------------------------------------------------------------------------------------
+
+def test_an_ml_dsa_key_read_without_its_parameter_set_is_not_judged():
+    """The defect: under the ISM the bare family name is the unknown class. Signed by an
+    approved CA, such a leaf was charged 30 points for "REVIEW" and listed no finding: bad by
+    the number, good by the findings, and neither was known. ML-DSA-44, -65 and -87 are three
+    different answers."""
+    engine, unread = _scored_with_key("asd_ism", "ML-DSA", None, signed_with="ML-DSA-87")
+    _, approved = _scored_with_key("asd_ism", "ML-DSA-87", None, signed_with="ML-DSA-87")
+    _, rejected = _scored_with_key("asd_ism", "ML-DSA-44", None, signed_with="ML-DSA-87")
+
+    assert sorted(engine.key_family_members("ML-DSA")) == ["ML-DSA-44", "ML-DSA-65", "ML-DSA-87"]
+    assert engine.key_family_members("RSA") == [] and engine.key_family_members(None) == []
+    note = "leaf_key_type (ISM-0471) (not observed: ML-DSA key of leaf.example, its parameter set was not read)"
+    assert unread.rule_findings.count(note) == 1
+    # No number at all. A score without the key in it would be the same as the approved
+    # set's, and a low number reads as "meets the profile".
+    assert approved.authentication_score is not None
+    assert unread.authentication_score is None
+    assert unread.authentication_explanation == (
+        "Not measured (leaf key type: ML-DSA key of leaf.example, its parameter set was not read)."
+    )
+    # The band is kept, as for a certificate that was not read.
+    assert unread.readiness_band == approved.readiness_band
+    assert unread.confidentiality_score == approved.confidentiality_score
+    # A parameter set that was read is judged as always.
+    assert any(item.startswith("certificate_key_not_accepted") for item in rejected.rule_findings)
+    assert rejected.authentication_score is not None and rejected.authentication_score > 0
+
+
+@pytest.mark.parametrize("name", profile.available_profiles())
+def test_a_key_type_the_profile_does_not_list_is_not_judged_and_says_so(name):
+    engine, finding = _scored_with_key(name, "made-up-key", None)
+    _, listed = _scored_with_key(name, "RSA", 4096)
+    assert engine.classify_public_key("made-up-key") == engine.unknown_class
+    notes = [item for item in finding.rule_findings if item.startswith("leaf_key_type")]
+    assert len(notes) == 1
+    assert notes[0].endswith("(not observed: made-up-key key of leaf.example, this profile does not list that key type)")
+    assert finding.authentication_score is None
+    assert finding.authentication_explanation == (
+        "Not measured (leaf key type: made-up-key key of leaf.example, this profile does not list that key type)."
+    )
+    # The handshake was measured, so the row keeps a confidentiality score and a band.
+    assert finding.confidentiality_score == listed.confidentiality_score
+    assert finding.readiness_band is not None
+    # A key type the profile lists is scored as always.
+    assert listed.authentication_score is not None
 

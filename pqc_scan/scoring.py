@@ -163,15 +163,13 @@ class Scorer:
 
         IKEv2 returns the single proposal the responder chose, not a menu, so there is no
         best/worst distinction to make: what came back IS what a peer gets. Confidentiality
-        is the D-H group (ISM-0999) plus the encryption transform (ISM-1771); authentication
-        is the integrity transform (ISM-0998), since that is what protects the exchange from
-        tampering.
+        is the D-H group plus the encryption transform. There is no authentication score:
+        who the gateway is, is settled in IKE_AUTH, which the scan does not see. The
+        integrity transform is classed and named, and scored on neither side.
         """
         conf_weights = self.weights["confidentiality"]
-        auth_weights = self.weights["authentication"]
         criticality = finding.target.criticality
         conf_multiplier = conf_weights["criticality_multiplier"][criticality]
-        auth_multiplier = auth_weights["criticality_multiplier"][criticality]
 
         def one(role: str) -> str | None:
             entries = finding.algorithms.get(role, [])
@@ -236,33 +234,48 @@ class Scorer:
         finding.confidentiality_explanation = "\n    ".join(conf_explanation) + (
             f"\n    subtotal {conf_score} x criticality {criticality} {conf_multiplier} = {finding.confidentiality_score}"
         )
+        if group == engine.unknown_class:
+            # Unknown is neither good nor bad. A group this profile does not list has no
+            # classification, so the strength of the key exchange is not known. It used to be
+            # charged the weight of the unknown class and called classical, which put the
+            # gateway in the sound band on no evidence. So: no confidentiality score and no
+            # readiness, hence no band, the same as an SSH server whose key exchange could
+            # not be measured. The other transforms were read and stay judged.
+            why = self.IKE_GROUP_NOT_LISTED.format(group=finding.negotiated_group)
+            note = f"{engine.cite('ipsec_dh_group')} (not observed: {why})"
+            if note not in finding.rule_findings:
+                finding.rule_findings.append(note)
+            finding.confidentiality_score = None
+            finding.confidentiality_explanation = f"Not measured ({why})."
+            finding.pq_readiness = "unknown"
+            finding.pq_status = "not_determinable"
 
+        # Unknown must not read as good. Who the gateway is, and how it proves it (a
+        # certificate, a shared key), is settled in IKE_AUTH, which needs credentials, so the
+        # scan does not see it. An IKE row therefore has no authentication score. It used to
+        # carry the weight of the integrity transform there, and on most gateways that was a
+        # 0, which read as "authentication meets the profile". The integrity transform is in
+        # neither score: integrity is not authentication and it is not confidentiality. One
+        # the profile rejects is named by ipsec_transform_not_accepted and keeps the gateway
+        # out of the sound band, and the explanation still says how the profile classes it.
         integrity = one("mac")
-        auth_score = auth_weights["signature_algorithm"][integrity or engine.worst_class]
-        auth_explanation = [f"integrity {finding.observations.get('integrity')} -> "
-                f"{integrity or 'none'}{engine.cited('ipsec_integrity')} (+{auth_score})"]
-        for failure in ("ike_version_not_approved", "ipsec_no_integrity_without_aead"):
-            if failure in finding.validation_failures:
-                points = auth_weights["validation_failure_penalty"]
-                auth_score += points
-                auth_explanation.append(f"{failure} (+{points})")
-        auth_score += self._class_points(finding, {}, engine, auth_weights, auth_explanation)
-        # Unknown must not read as good. This score is the integrity transform and nothing
-        # else. Who the gateway is, and how it proves it (a certificate, a shared key), is
-        # settled in IKE_AUTH, which needs credentials, so the scan does not see it. The
-        # score is unchanged; the row and the explanation say what it leaves out.
-        auth_explanation.append(self.IKE_PEER_AUTH_LINE)
         note = f"{engine.cite('ike_peer_authentication')} ({self.IKE_PEER_AUTH_NOTE})"
         if note not in finding.rule_findings:
             finding.rule_findings.append(note)
-        finding.authentication_score = min(auth_weights["cap"], int(auth_score * auth_multiplier))
-        finding.authentication_explanation = "\n    ".join(auth_explanation) + (
-            f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score}"
-        )
+        finding.authentication_score = None
+        finding.authentication_explanation = "\n    ".join([
+            self.IKE_AUTH_NOT_MEASURED,
+            f"integrity transform {finding.observations.get('integrity')} -> "
+            f"{integrity or 'none'}{engine.cited('ipsec_integrity')}, not scored",
+        ])
 
     # What a row and its explanation say of the part of IKE the scan cannot reach.
-    IKE_PEER_AUTH_NOTE = "not observed: it needs credentials; the authentication risk is the integrity transform only"
-    IKE_PEER_AUTH_LINE = "peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only"
+    IKE_PEER_AUTH_NOTE = "not observed: it needs credentials"
+    IKE_AUTH_NOT_MEASURED = "Not measured (peer authentication is settled in IKE_AUTH, which needs credentials)."
+    # A key exchange group, or a key type, that the profile has no position on.
+    IKE_GROUP_NOT_LISTED = "this profile does not list IKE group {group}, so its strength is not known"
+    KEY_PARAMETER_SET_NOT_READ = "its parameter set was not read"
+    KEY_TYPE_NOT_LISTED = "this profile does not list that key type"
     # What a TLS row says when the handshake was measured and no certificate was read.
     CERTIFICATE_NOT_READ_NOTE = "not observed: no certificate was read"
     # What a TLS row says when the certificate was read and the connection that validates it
@@ -972,13 +985,34 @@ class Scorer:
         # the signatures: the weaker of the two is what counts, so a key worse than every
         # signature adds the difference and a key no worse adds nothing.
         first = certs_map.get(finding.certificate_fingerprints[0]) if finding.certificate_fingerprints else None
+        key_not_judged: str | None = None
         if engine.check_on("certificate.key_type") and first is not None and first.pub_key_algo:
             key_class = engine.classify_public_key(first.pub_key_algo)
             if engine.is_not_accepted(key_class):
                 finding.rule_findings.append(f"{engine.cite('certificate_key_not_accepted')}: {first.pub_key_algo}")
             charged = auth_weights["signature_algorithm"][weakest_signature_class] if weakest_signature is not None else 0
             extra = auth_weights["signature_algorithm"][key_class] - charged
-            if extra > 0:
+            if key_class == engine.unknown_class:
+                # Unknown is neither good nor bad. The profile has no position on this key: a
+                # family read without its parameter set (ML-DSA, where -44, -65 and -87 are
+                # three different answers), or a type it does not list. It used to be charged
+                # the weight of the unknown class where that was more than the signatures
+                # cost, and said nothing otherwise. Now the row says the key type was not
+                # judged, and there is no authentication score: a number without the key in
+                # it, a 0 most of all, would read as "meets the profile". The band is kept,
+                # as for a certificate that was not read.
+                why = (
+                    self.KEY_PARAMETER_SET_NOT_READ if engine.key_family_members(first.pub_key_algo)
+                    else self.KEY_TYPE_NOT_LISTED
+                )
+                note = (
+                    f"{engine.cite('leaf_key_type')} (not observed: {first.pub_key_algo} key of "
+                    f"{first.subject_cn or 'Unknown'}, {why})"
+                )
+                if note not in finding.rule_findings:
+                    finding.rule_findings.append(note)
+                key_not_judged = f"{first.pub_key_algo} key of {first.subject_cn or 'Unknown'}, {why}"
+            elif extra > 0:
                 auth_score += extra
                 auth_explanation.append(f"leaf key {first.pub_key_algo} -> {key_class} (+{extra})")
 
@@ -1070,5 +1104,11 @@ class Scorer:
         auth_score += min(info_notes, auth_weights.get("informational_note_cap", 0))
         auth_score += self._class_points(finding, certs_map, engine, auth_weights, auth_explanation)
 
+        if key_not_judged:
+            # Everything else about the certificate was judged and its findings are listed.
+            # The number is withheld, because the key is part of what it would have to say.
+            finding.authentication_score = None
+            finding.authentication_explanation = f"Not measured (leaf key type: {key_not_judged})."
+            return
         finding.authentication_score = min(auth_weights["cap"], int(auth_score * auth_multiplier))
         finding.authentication_explanation = "\n    ".join(auth_explanation) + f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score} (capped at {auth_weights['cap']})"

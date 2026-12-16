@@ -4,6 +4,7 @@ import struct
 
 import pytest
 
+from pqc_scan import profile
 from pqc_scan.ike_probe import (
     DH_GROUP_NAMES,
     IKEObservation,
@@ -343,3 +344,95 @@ def test_the_finding_changes_no_score_and_no_band(monkeypatch):
     for field in ("confidentiality_score", "authentication_score", "readiness_band", "pq_readiness"):
         assert getattr(with_rule, field) == getattr(without_rule, field), field
     assert [item for item in with_rule.rule_findings if item != NONE_NOT_ALLOWED] == without_rule.rule_findings
+
+
+# --------------------------------------------------------------------------------------
+# A group the profile does not list
+# --------------------------------------------------------------------------------------
+
+GROUP_NOT_LISTED = "(not observed: this profile does not list IKE group GROUP_1040, so its strength is not known)"
+
+
+def _scored_gateway(monkeypatch, name: str, dh_group: str, encryption: str = "ENCR_AES_GCM_16", integrity: str = "NONE"):
+    async def fake(host, port, timeout, *a, **k):
+        return IKEObservation(
+            responded=True, version_major=2, encryption=encryption, encryption_key_bits=256,
+            prf="PRF_HMAC_SHA2_512", integrity=integrity, dh_group=dh_group,
+        )
+
+    monkeypatch.setattr("pqc_scan.probes.probe_ike", fake)
+    engine = RuleEngine(name)
+    finding = asyncio.run(probe_ipsec(Target(hostname="gw.example", port=500, protocol="ipsec"), ProbeContext(engine=engine)))
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, {}, engine)
+    scorer.assign_readiness_band(finding)
+    return finding
+
+
+@pytest.mark.parametrize("name", profile.available_profiles())
+def test_an_ike_group_the_profile_does_not_list_is_neither_good_nor_bad(name, monkeypatch):
+    """The defect: a gateway on a group number no table lists was charged the weight of the
+    unknown class and called classical. Under the ISM that read band 2, "Sound classical",
+    with a confidentiality risk of 70 and no finding, on no evidence at all."""
+    finding = _scored_gateway(monkeypatch, name, "GROUP_1040")
+    assert finding.negotiated_group == "GROUP_1040"
+    assert finding.confidentiality_score is None
+    assert finding.confidentiality_explanation == (
+        "Not measured (this profile does not list IKE group GROUP_1040, so its strength is not known)."
+    )
+    assert (finding.pq_readiness, finding.pq_status, finding.readiness_band) == ("unknown", "not_determinable", None)
+    notes = [item for item in finding.rule_findings if item.startswith("ipsec_dh_group")]
+    assert len(notes) == 1 and notes[0].endswith(GROUP_NOT_LISTED)
+
+
+def test_the_other_transforms_of_such_a_gateway_are_judged_as_always(monkeypatch):
+    unlisted = _scored_gateway(monkeypatch, "asd_ism", "GROUP_1040", encryption="ENCR_3DES", integrity="AUTH_HMAC_SHA1_96")
+    listed = _scored_gateway(monkeypatch, "asd_ism", "ECP_384", encryption="ENCR_3DES", integrity="AUTH_HMAC_SHA1_96")
+
+    def named(finding):
+        return [item for item in finding.rule_findings if item.startswith("ipsec_transform_not_accepted")]
+
+    # What was read beside the group is still judged, and named the same way.
+    assert named(unlisted) and named(unlisted) == named(listed)
+    assert unlisted.authentication_explanation == listed.authentication_explanation
+
+
+def test_a_listed_group_is_scored_and_banded_as_before(monkeypatch):
+    finding = _scored_gateway(monkeypatch, "asd_ism", "ECP_384")
+    assert finding.confidentiality_score is not None and finding.readiness_band == 2
+    assert not any("not observed: this profile does not list" in item for item in finding.rule_findings)
+
+
+# --------------------------------------------------------------------------------------
+# An IKE row has no authentication score
+# --------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", profile.available_profiles())
+@pytest.mark.parametrize("integrity", ["NONE", "AUTH_HMAC_SHA2_256_128", "AUTH_HMAC_SHA1_96"])
+def test_an_ike_row_has_no_authentication_score(name, integrity, monkeypatch):
+    """The defect: the Auth risk of an IKE row was the weight of the integrity transform. On
+    most gateways that is 0, and a 0 in that column reads as "authentication meets the
+    profile", when who the gateway is was never seen. Peer authentication is settled in
+    IKE_AUTH, which needs credentials."""
+    encryption = "ENCR_AES_GCM_16" if integrity == "NONE" else "ENCR_AES_CBC"
+    finding = _scored_gateway(monkeypatch, name, "ECP_384", encryption=encryption, integrity=integrity)
+    assert finding.authentication_score is None
+    lines = finding.authentication_explanation.split("\n    ")
+    assert lines[0] == "Not measured (peer authentication is settled in IKE_AUTH, which needs credentials)."
+    # The integrity transform is still classed and shown. It is in neither score.
+    assert lines[1].startswith(f"integrity transform {integrity} -> ") and lines[1].endswith(", not scored")
+    assert "(+" not in finding.authentication_explanation
+    assert "integrity" not in (finding.confidentiality_explanation or "")
+    notes = [item for item in finding.rule_findings if item.startswith("ike_peer_authentication")]
+    assert len(notes) == 1 and notes[0].endswith("(not observed: it needs credentials)")
+
+
+def test_a_rejected_integrity_transform_is_still_named_and_still_keeps_the_gateway_out_of_the_sound_band(monkeypatch):
+    # Without a score for it, the finding and the band are what say a weak integrity
+    # transform is weak. ECP_384 with AES-CBC would otherwise be a sound classical gateway.
+    weak = _scored_gateway(monkeypatch, "asd_ism", "ECP_384", encryption="ENCR_AES_CBC", integrity="AUTH_HMAC_SHA1_96")
+    sound = _scored_gateway(monkeypatch, "asd_ism", "ECP_384", encryption="ENCR_AES_GCM_16", integrity="NONE")
+    named = [item for item in weak.rule_findings if item.startswith("ipsec_transform_not_accepted")]
+    assert len(named) == 1 and "AUTH_HMAC_SHA1_96" in named[0]
+    assert sound.readiness_band == 2 and weak.readiness_band is not None and weak.readiness_band < 2
+

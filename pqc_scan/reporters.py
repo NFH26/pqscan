@@ -297,6 +297,12 @@ class Reporter:
             if finding.handshake_errors:
                 detail = finding.handshake_errors[0]
                 return "Could not connect: " + (detail if len(detail) <= 70 else detail[:67] + "...")
+            # The endpoint answered, and what decides its result could not be judged: a key
+            # exchange whose strength is not known. The scorer says which, and so does the row.
+            explained = finding.confidentiality_explanation or ""
+            if explained.startswith("Not measured (") and explained.endswith(")."):
+                why = explained[len("Not measured ("):-2]
+                return why[:1].upper() + why[1:] + "."
             return "Could not measure this endpoint."
         if self.engine is None:
             return ""
@@ -571,12 +577,14 @@ class Reporter:
             "\n".join(key_lines)
             + "\n[dim]Risk 0 = already meets the profile, 100 = worst. Lower is better.[/dim]"
         )
-        if any(f.service == "ipsec" and f.authentication_score is not None for f in self.findings):
-            # A 0 in that column must not read as "authentication is fine": the scan sees the
-            # integrity transform and not who the gateway is.
+        if any(
+            f.service == "ipsec" and any(item.startswith("ike_peer_authentication") for item in f.rule_findings)
+            for f in self.findings
+        ):
+            # Why that column is empty on an IKE row: the scan does not see who the gateway is.
             console.print(
-                "[dim]IKE rows: Auth risk is the integrity transform only. "
-                "Peer authentication is not observed.[/dim]"
+                "[dim]IKE rows: no Auth risk. Peer authentication is not observed, "
+                "it needs credentials.[/dim]"
             )
         if compact:
             console.print("[dim]Narrow terminal: columns hidden. Use --wide or a wider window.[/dim]")

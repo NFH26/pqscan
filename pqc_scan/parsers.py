@@ -353,6 +353,17 @@ class RuleEngine:
         named = self.rules.get("certificates") or {}
         return [role for role in schema.CERTIFICATE_ROLES if role == "leaf" or role in named]
 
+    def key_family_members(self, algorithm: str | None) -> list[str]:
+        """The key types this profile lists that are parameter sets of `algorithm`: ML-DSA-44,
+        ML-DSA-65 and ML-DSA-87 of ML-DSA. Empty for a name that is no such family."""
+        wanted = str(profile.canonical_key_type(algorithm) or "").strip().lower()
+        if not wanted:
+            return []
+        return [
+            str(name) for name in self.rules.get("public_key_algorithms", {})
+            if str(name).lower().startswith(wanted + "-")
+        ]
+
     def minimum_key_bits(self, algorithm: str | None, role: str) -> int:
         """The smallest key of this type a certificate in this role may have: the role's own
         minimum where the profile gives one, the general one otherwise, 0 where neither."""

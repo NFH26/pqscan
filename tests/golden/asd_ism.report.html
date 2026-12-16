@@ -128,10 +128,10 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 
 <h2>Summary</h2>
 <div class="tiles">
-  <div class="tile"><div class="label">Endpoints</div><div class="value">60</div><div class="note">49 scored for confidentiality, 52 for authentication</div></div>
+  <div class="tile"><div class="label">Endpoints</div><div class="value">62</div><div class="note">50 scored for confidentiality, 41 for authentication</div></div>
   <div class="tile"><div class="label">Post-quantum today</div><div class="value" style="color:var(--good)">2</div><div class="note">negotiating a pure approved group</div></div>
   <div class="tile"><div class="label">Hybrid, transitional</div><div class="value" style="color:var(--warning)">7</div><div class="note">approved now, not beyond 2030</div></div>
-  <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">40</div><div class="note">no post-quantum key exchange</div></div>
+  <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">41</div><div class="note">no post-quantum key exchange</div></div>
 </div>
 
 
@@ -150,7 +150,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
         <b style="color:#d03b3b">Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b>
         <div class="sub" style="margin-top:3px">No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</div>
       </td>
-      <td><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-slh-dsa-chain-golden-example-443-tls">direct-slh-dsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-ike-cbc-without-integrity-golden-example-500-ipsec">ike-cbc-without-integrity.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-ecp384-gcm-golden-example-500-ipsec">ike-ecp384-gcm.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-mlkem512-golden-example-500-ipsec">ike-mlkem512.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp1024-3des-golden-example-500-ipsec">ike-modp1024-3des.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp2048-cbc-golden-example-500-ipsec">ike-modp2048-cbc.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-secret-curve25519-golden-example-500-ipsec">ike-secret-curve25519.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-secret-modp2048-golden-example-500-ipsec">ike-secret-modp2048.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-top-secret-ecp256-golden-example-500-ipsec">ike-top-secret-ecp256.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-version-1-golden-example-500-ipsec">ike-version-1.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-legacy-golden-example-22-ssh">ssh-legacy.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-classical-golden-example-22-ssh">ssh-secret-classical.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-group-exchange-golden-example-22-ssh">ssh-secret-group-exchange.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-top-secret-p256-golden-example-22-ssh">ssh-top-secret-p256.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-unknown-names-golden-example-22-ssh">ssh-unknown-names.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-version-1-golden-example-22-ssh">ssh-version-1.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-starttls-refused-golden-example-21-tls">starttls-refused.golden.example:21 (starttls:ftp)</a><a class="tag mono" href="#ep-tls10-only-3des-golden-example-443-tls">tls10-only-3des.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-null-cipher-golden-example-443-tls">tls12-null-cipher.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-rc4-golden-example-443-tls">tls12-rc4.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-certificate-not-read-golden-example-443-tls">tls13-certificate-not-read.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-ffdhe2048-golden-example-443-tls">tls13-secret-ffdhe2048.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-p384-golden-example-443-tls">tls13-secret-p384.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-sha256-golden-example-443-tls">tls13-secret-sha256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-x25519-golden-example-443-tls">tls13-secret-x25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-self-signed-ed25519-golden-example-443-tls">tls13-self-signed-ed25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-group-golden-example-443-tls">tls13-top-secret-p256-group.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-golden-example-443-tls">tls13-top-secret-p256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-sha256-golden-example-443-tls">tls13-top-secret-sha256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-validation-not-observed-golden-example-443-tls">tls13-validation-not-observed.golden.example:443 (tls)</a></td>
+      <td><a class="tag mono" href="#ep-direct-mldsa-parameter-set-not-read-golden-example-443-tls">direct-mldsa-parameter-set-not-read.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-slh-dsa-chain-golden-example-443-tls">direct-slh-dsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-ike-cbc-without-integrity-golden-example-500-ipsec">ike-cbc-without-integrity.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-ecp384-gcm-golden-example-500-ipsec">ike-ecp384-gcm.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-mlkem512-golden-example-500-ipsec">ike-mlkem512.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp1024-3des-golden-example-500-ipsec">ike-modp1024-3des.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp2048-cbc-golden-example-500-ipsec">ike-modp2048-cbc.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-secret-curve25519-golden-example-500-ipsec">ike-secret-curve25519.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-secret-modp2048-golden-example-500-ipsec">ike-secret-modp2048.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-top-secret-ecp256-golden-example-500-ipsec">ike-top-secret-ecp256.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-version-1-golden-example-500-ipsec">ike-version-1.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-legacy-golden-example-22-ssh">ssh-legacy.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-classical-golden-example-22-ssh">ssh-secret-classical.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-group-exchange-golden-example-22-ssh">ssh-secret-group-exchange.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-top-secret-p256-golden-example-22-ssh">ssh-top-secret-p256.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-unknown-names-golden-example-22-ssh">ssh-unknown-names.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-version-1-golden-example-22-ssh">ssh-version-1.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-starttls-refused-golden-example-21-tls">starttls-refused.golden.example:21 (starttls:ftp)</a><a class="tag mono" href="#ep-tls10-only-3des-golden-example-443-tls">tls10-only-3des.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-null-cipher-golden-example-443-tls">tls12-null-cipher.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-rc4-golden-example-443-tls">tls12-rc4.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-certificate-not-read-golden-example-443-tls">tls13-certificate-not-read.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-ffdhe2048-golden-example-443-tls">tls13-secret-ffdhe2048.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-p384-golden-example-443-tls">tls13-secret-p384.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-sha256-golden-example-443-tls">tls13-secret-sha256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-x25519-golden-example-443-tls">tls13-secret-x25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-self-signed-ed25519-golden-example-443-tls">tls13-self-signed-ed25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-group-golden-example-443-tls">tls13-top-secret-p256-group.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-golden-example-443-tls">tls13-top-secret-p256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-sha256-golden-example-443-tls">tls13-top-secret-sha256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-validation-not-observed-golden-example-443-tls">tls13-validation-not-observed.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
@@ -331,12 +331,12 @@ it applies to, with the service each one runs; select an endpoint to jump to its
 <h2>Readiness mix</h2>
 <div class="card">
   <div class="stack">
-    <div class="seg" style="width:4%;background:#0ca30c" title="Post-quantum: 2 of 56"></div><div class="seg" style="width:12%;background:#fab219" title="Hybrid (transitional): 7 of 56"></div><div class="seg" style="width:71%;background:#d03b3b" title="Classical only: 40 of 56"></div><div class="seg" style="width:12%;background:#898781" title="Not determined: 7 of 56"></div>
+    <div class="seg" style="width:3%;background:#0ca30c" title="Post-quantum: 2 of 58"></div><div class="seg" style="width:12%;background:#fab219" title="Hybrid (transitional): 7 of 58"></div><div class="seg" style="width:71%;background:#d03b3b" title="Classical only: 41 of 58"></div><div class="seg" style="width:14%;background:#898781" title="Not determined: 8 of 58"></div>
   </div>
   <div class="legend">
-    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (4%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 7 (12%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 40 (71%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 7 (12%)</div>
+    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (3%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 7 (12%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 41 (71%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 8 (14%)</div>
   </div>
-  <p class="sub" style="margin-top:10px">Percentages are of the 56 endpoints with a key exchange. 4 domain row(s) checked only email and web controls and are not counted.</p>
+  <p class="sub" style="margin-top:10px">Percentages are of the 58 endpoints with a key exchange. 4 domain row(s) checked only email and web controls and are not counted.</p>
 </div>
 
 <h2>Score distribution</h2>
@@ -348,7 +348,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:16%;background:#0ca30c"></div></div>
+      <div class="track"><div class="fill" style="width:15%;background:#0ca30c"></div></div>
       <div class="num">6</div>
       
       <div>26-50</div>
@@ -361,10 +361,10 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       
       <div>76-100</div>
       <div class="track"><div class="fill" style="width:100%;background:#d03b3b"></div></div>
-      <div class="num">38</div>
+      <div class="num">39</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 83.9 across 49 measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average 84.2 across 50 measured endpoints.</p>
   </div>
   
   <div class="card">
@@ -372,23 +372,23 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:81%;background:#0ca30c"></div></div>
-      <div class="num">13</div>
+      <div class="track"><div class="fill" style="width:33%;background:#0ca30c"></div></div>
+      <div class="num">5</div>
       
       <div>26-50</div>
-      <div class="track"><div class="fill" style="width:56%;background:#fab219"></div></div>
-      <div class="num">9</div>
+      <div class="track"><div class="fill" style="width:53%;background:#fab219"></div></div>
+      <div class="num">8</div>
       
       <div>51-75</div>
       <div class="track"><div class="fill" style="width:100%;background:#ec835a"></div></div>
-      <div class="num">16</div>
+      <div class="num">15</div>
       
       <div>76-100</div>
-      <div class="track"><div class="fill" style="width:88%;background:#d03b3b"></div></div>
-      <div class="num">14</div>
+      <div class="track"><div class="fill" style="width:87%;background:#d03b3b"></div></div>
+      <div class="num">13</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 55.8 across 52 measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average 64.9 across 41 measured endpoints.</p>
   </div>
   
 </div>
@@ -682,8 +682,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">MODP_2048</td>
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td class="num"><span class="score" style="color:#fab219">50</span></td>
-      <td><span class="tag">ipsec_encryption_not_aes_gcm (ISM-1771)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ipsec_encryption_not_aes_gcm (ISM-1771)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ike-modp1024-3des-golden-example-500-ipsec">
@@ -692,8 +692,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">MODP_1024</td>
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td><span class="tag">ipsec_encryption_not_aes_gcm (ISM-1771)</span><span class="tag">ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96</span><span class="tag">ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ipsec_encryption_not_aes_gcm (ISM-1771)</span><span class="tag">ipsec_transform_not_accepted (ISM-0471): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ike-mlkem512-golden-example-500-ipsec">
@@ -702,8 +702,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">ML_KEM_512</td>
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
-      <td><span class="tag">ipsec_transform_not_accepted (ISM-0471): ML_KEM_512</span><span class="tag">ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ipsec_transform_not_accepted (ISM-0471): ML_KEM_512</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ike-cbc-without-integrity-golden-example-500-ipsec">
@@ -712,8 +712,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">ECP_256</td>
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
-      <td><span class="tag">ipsec_encryption_not_aes_gcm (ISM-1771)</span><span class="tag">ipsec_no_integrity_without_aead (ISM-0998)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ipsec_encryption_not_aes_gcm (ISM-1771)</span><span class="tag">ipsec_no_integrity_without_aead (ISM-0998)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ike-version-1-golden-example-500-ipsec">
@@ -722,8 +722,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">MODP_2048</td>
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
-      <td><span class="tag">ike_version_not_approved (ISM-1233)</span><span class="tag">ipsec_encryption_not_aes_gcm (ISM-1771)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ike_version_not_approved (ISM-1233)</span><span class="tag">ipsec_encryption_not_aes_gcm (ISM-1771)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ike-secret-modp2048-golden-example-500-ipsec">
@@ -732,8 +732,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">MODP_2048</td>
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
-      <td><span class="tag">ipsec_transform_not_accepted (ISM-0471): MODP_2048</span><span class="tag">ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ipsec_transform_not_accepted (ISM-0471): MODP_2048</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ike-secret-curve25519-golden-example-500-ipsec">
@@ -742,8 +742,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">CURVE25519</td>
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
-      <td><span class="tag">ipsec_transform_not_accepted (ISM-0471): CURVE25519</span><span class="tag">ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ipsec_transform_not_accepted (ISM-0471): CURVE25519</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ike-top-secret-ecp256-golden-example-500-ipsec">
@@ -752,8 +752,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">ECP_256</td>
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
-      <td><span class="tag">ipsec_transform_not_accepted (ISM-0471): ECP_256</span><span class="tag">ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ipsec_transform_not_accepted (ISM-0471): ECP_256</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-direct-sha1-intermediate-golden-example-443-tls">
@@ -786,6 +786,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="tag">signature_not_approved (ISM-0471)</span><span class="tag">certificate_key_not_accepted (ISM-0471): SLH-DSA</span></td>
     </tr>
   
+    <tr data-readiness="classical_only" id="ep-direct-mldsa-parameter-set-not-read-golden-example-443-tls">
+      <td class="host">direct-mldsa-parameter-set-not-read.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">x25519</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">leaf_key_type (ISM-0471) (not observed: ML-DSA key of direct-mldsa-parameter-set-not-read.golden.example, its parameter set was not read)</span></td>
+    </tr>
+  
     <tr data-readiness="classical_only" id="ep-tls13-classical-pq-capable-golden-example-443-tls">
       <td class="host">tls13-classical-pq-capable.golden.example:443<br><span class="sub">tls</span></td>
       <td class="mono">TLSv1.3</td>
@@ -812,8 +822,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">ECP_384</td>
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#fab219">40</span></td>
-      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
-      <td><span class="tag">ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="hybrid_transitional" id="ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">
@@ -872,8 +882,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">ML_KEM_768</td>
       <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">25</span></td>
-      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
-      <td><span class="tag">key_exchange_transitional (ISM-1995, informational)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">key_exchange_transitional (ISM-1995, informational)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="hybrid_transitional" id="ep-tls13-secp384r1mlkem1024-mldsa65-golden-example-443-tls">
@@ -902,8 +912,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">ML_KEM_1024</td>
       <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>Post-quantum</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
-      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
-      <td><span class="tag">ike_peer_authentication (not observed: it needs credentials; the authentication risk is the integrity transform only)</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="unknown" id="ep-tls-connection-reset-golden-example-443-tls">
@@ -964,6 +974,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="unknown" id="ep-ike-unlisted-group-golden-example-500-ipsec">
+      <td class="host">ike-unlisted-group.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv2</td>
+      <td class="mono">GROUP_1040</td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ipsec_dh_group (ISM-0999) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="unknown" id="ep-domain-lookups-failed-golden-example-0-domain">
@@ -1561,7 +1581,7 @@ weakest host key offered -&gt; NOT_APPROVED_AFTER_2030 (+50)
   </details>
 
   <details>
-    <summary>ike-modp2048-cbc.golden.example:500 &mdash; confidentiality risk 100, authentication risk 50</summary>
+    <summary>ike-modp2048-cbc.golden.example:500 &mdash; confidentiality risk 100, authentication risk n/a</summary>
     <pre>Confidentiality:
 IKE D-H group MODP_2048 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0999) (+80)
     encryption ENCR_AES_CBC -&gt; NOT_APPROVED_AFTER_2030 (ISM-1771) (+40)
@@ -1570,9 +1590,8 @@ IKE D-H group MODP_2048 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0999) (+80)
     subtotal 160 x criticality medium 1.0 = 100
 
 Authentication:
-integrity AUTH_HMAC_SHA2_256_128 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0998) (+50)
-    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only
-    subtotal 50 x criticality medium 1.0 = 50</pre>
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform AUTH_HMAC_SHA2_256_128 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0998), not scored</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -1582,7 +1601,7 @@ integrity AUTH_HMAC_SHA2_256_128 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0998) (+50)
   </details>
 
   <details>
-    <summary>ike-modp1024-3des.golden.example:500 &mdash; confidentiality risk 100, authentication risk 100</summary>
+    <summary>ike-modp1024-3des.golden.example:500 &mdash; confidentiality risk 100, authentication risk n/a</summary>
     <pre>Confidentiality:
 IKE D-H group MODP_1024 -&gt; NOT_APPROVED (ISM-0999) (+100)
     encryption ENCR_3DES -&gt; NOT_APPROVED (ISM-1771) (+40)
@@ -1591,9 +1610,8 @@ IKE D-H group MODP_1024 -&gt; NOT_APPROVED (ISM-0999) (+100)
     subtotal 180 x criticality medium 1.0 = 100
 
 Authentication:
-integrity AUTH_HMAC_SHA1_96 -&gt; NOT_APPROVED (ISM-0998) (+100)
-    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only
-    subtotal 100 x criticality medium 1.0 = 100</pre>
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform AUTH_HMAC_SHA1_96 -&gt; NOT_APPROVED (ISM-0998), not scored</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -1603,16 +1621,15 @@ integrity AUTH_HMAC_SHA1_96 -&gt; NOT_APPROVED (ISM-0998) (+100)
   </details>
 
   <details>
-    <summary>ike-mlkem512.golden.example:500 &mdash; confidentiality risk 100, authentication risk 0</summary>
+    <summary>ike-mlkem512.golden.example:500 &mdash; confidentiality risk 100, authentication risk n/a</summary>
     <pre>Confidentiality:
 IKE D-H group ML_KEM_512 -&gt; NOT_APPROVED (ISM-0999) (+100)
     no post-quantum key exchange (+20)
     subtotal 120 x criticality medium 1.0 = 100
 
 Authentication:
-integrity NONE -&gt; APPROVED (ISM-0998) (+0)
-    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only
-    subtotal 0 x criticality medium 1.0 = 0</pre>
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -1622,7 +1639,7 @@ integrity NONE -&gt; APPROVED (ISM-0998) (+0)
   </details>
 
   <details>
-    <summary>ike-cbc-without-integrity.golden.example:500 &mdash; confidentiality risk 100, authentication risk 20</summary>
+    <summary>ike-cbc-without-integrity.golden.example:500 &mdash; confidentiality risk 100, authentication risk n/a</summary>
     <pre>Confidentiality:
 IKE D-H group ECP_256 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0999) (+80)
     encryption ENCR_AES_CBC -&gt; NOT_APPROVED_AFTER_2030 (ISM-1771) (+40)
@@ -1631,10 +1648,8 @@ IKE D-H group ECP_256 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0999) (+80)
     subtotal 160 x criticality medium 1.0 = 100
 
 Authentication:
-integrity NONE -&gt; APPROVED (ISM-0998) (+0)
-    ipsec_no_integrity_without_aead (+20)
-    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only
-    subtotal 20 x criticality medium 1.0 = 20</pre>
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -1644,7 +1659,7 @@ integrity NONE -&gt; APPROVED (ISM-0998) (+0)
   </details>
 
   <details>
-    <summary>ike-version-1.golden.example:500 &mdash; confidentiality risk 100, authentication risk 70</summary>
+    <summary>ike-version-1.golden.example:500 &mdash; confidentiality risk 100, authentication risk n/a</summary>
     <pre>Confidentiality:
 IKE D-H group MODP_2048 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0999) (+80)
     encryption ENCR_AES_CBC -&gt; NOT_APPROVED_AFTER_2030 (ISM-1771) (+40)
@@ -1653,10 +1668,8 @@ IKE D-H group MODP_2048 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0999) (+80)
     subtotal 160 x criticality medium 1.0 = 100
 
 Authentication:
-integrity AUTH_HMAC_SHA2_256_128 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0998) (+50)
-    ike_version_not_approved (+20)
-    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only
-    subtotal 70 x criticality medium 1.0 = 70</pre>
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform AUTH_HMAC_SHA2_256_128 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0998), not scored</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -1666,16 +1679,15 @@ integrity AUTH_HMAC_SHA2_256_128 -&gt; NOT_APPROVED_AFTER_2030 (ISM-0998) (+50)
   </details>
 
   <details>
-    <summary>ike-secret-modp2048.golden.example:500 &mdash; confidentiality risk 100, authentication risk 0</summary>
+    <summary>ike-secret-modp2048.golden.example:500 &mdash; confidentiality risk 100, authentication risk n/a</summary>
     <pre>Confidentiality:
 IKE D-H group MODP_2048 -&gt; NOT_APPROVED (ISM-0999, ISM-1759, ISM-1761) (+100)
     no post-quantum key exchange (+20)
     subtotal 120 x criticality medium 1.0 = 100
 
 Authentication:
-integrity NONE -&gt; APPROVED (ISM-0998) (+0)
-    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only
-    subtotal 0 x criticality medium 1.0 = 0</pre>
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -1685,16 +1697,15 @@ integrity NONE -&gt; APPROVED (ISM-0998) (+0)
   </details>
 
   <details>
-    <summary>ike-secret-curve25519.golden.example:500 &mdash; confidentiality risk 100, authentication risk 0</summary>
+    <summary>ike-secret-curve25519.golden.example:500 &mdash; confidentiality risk 100, authentication risk n/a</summary>
     <pre>Confidentiality:
 IKE D-H group CURVE25519 -&gt; NOT_APPROVED (ISM-0999, ISM-1759, ISM-1761) (+100)
     no post-quantum key exchange (+20)
     subtotal 120 x criticality medium 1.0 = 100
 
 Authentication:
-integrity NONE -&gt; APPROVED (ISM-0998) (+0)
-    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only
-    subtotal 0 x criticality medium 1.0 = 0</pre>
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -1704,16 +1715,15 @@ integrity NONE -&gt; APPROVED (ISM-0998) (+0)
   </details>
 
   <details>
-    <summary>ike-top-secret-ecp256.golden.example:500 &mdash; confidentiality risk 100, authentication risk 0</summary>
+    <summary>ike-top-secret-ecp256.golden.example:500 &mdash; confidentiality risk 100, authentication risk n/a</summary>
     <pre>Confidentiality:
 IKE D-H group ECP_256 -&gt; NOT_APPROVED (ISM-0999, ISM-1759, ISM-1762) (+100)
     no post-quantum key exchange (+20)
     subtotal 120 x criticality medium 1.0 = 100
 
 Authentication:
-integrity NONE -&gt; APPROVED (ISM-0998) (+0)
-    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only
-    subtotal 0 x criticality medium 1.0 = 0</pre>
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -1781,6 +1791,23 @@ weakest signature in chain: SLH-DSA-SHA2-128s on direct-slh-dsa-chain.golden.exa
   </details>
 
   <details>
+    <summary>direct-mldsa-parameter-set-not-read.golden.example:443 &mdash; confidentiality risk 100, authentication risk n/a</summary>
+    <pre>Confidentiality:
+key exchange x25519 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    pq_state not_supported (+20)
+    subtotal 100 x criticality medium 1.0 = 100
+
+Authentication:
+Not measured (leaf key type: ML-DSA key of direct-mldsa-parameter-set-not-read.golden.example, its parameter set was not read).</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+    </ul>
+    
+  </details>
+
+  <details>
     <summary>tls13-classical-pq-capable.golden.example:443 &mdash; confidentiality risk 80, authentication risk 70</summary>
     <pre>Confidentiality:
 key exchange x25519 -&gt; NOT_APPROVED_AFTER_2030 (+80)
@@ -1819,16 +1846,15 @@ weakest host key offered -&gt; NOT_APPROVED (+100)
   </details>
 
   <details>
-    <summary>ike-ecp384-gcm.golden.example:500 &mdash; confidentiality risk 40, authentication risk 0</summary>
+    <summary>ike-ecp384-gcm.golden.example:500 &mdash; confidentiality risk 40, authentication risk n/a</summary>
     <pre>Confidentiality:
 IKE D-H group ECP_384 -&gt; TRANSITIONAL (ISM-0999) (+20)
     no post-quantum key exchange (+20)
     subtotal 40 x criticality medium 1.0 = 40
 
 Authentication:
-integrity NONE -&gt; APPROVED (ISM-0998) (+0)
-    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only
-    subtotal 0 x criticality medium 1.0 = 0</pre>
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -1937,16 +1963,15 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_A
   </details>
 
   <details>
-    <summary>ike-mlkem768.golden.example:500 &mdash; confidentiality risk 25, authentication risk 0</summary>
+    <summary>ike-mlkem768.golden.example:500 &mdash; confidentiality risk 25, authentication risk n/a</summary>
     <pre>Confidentiality:
 IKE D-H group ML_KEM_768 -&gt; TRANSITIONAL (ISM-0999) (+20)
     key_exchange_transitional (ISM-1995, informational) (+5)
     subtotal 25 x criticality medium 1.0 = 25
 
 Authentication:
-integrity NONE -&gt; APPROVED (ISM-0998) (+0)
-    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only
-    subtotal 0 x criticality medium 1.0 = 0</pre>
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -1990,15 +2015,14 @@ weakest signature in chain: ML-DSA-87 on mldsa87.golden.example -&gt; APPROVED (
   </details>
 
   <details>
-    <summary>ike-mlkem1024.golden.example:500 &mdash; confidentiality risk 0, authentication risk 0</summary>
+    <summary>ike-mlkem1024.golden.example:500 &mdash; confidentiality risk 0, authentication risk n/a</summary>
     <pre>Confidentiality:
 IKE D-H group ML_KEM_1024 -&gt; APPROVED (ISM-0999) (+0)
     subtotal 0 x criticality medium 1.0 = 0
 
 Authentication:
-integrity NONE -&gt; APPROVED (ISM-0998) (+0)
-    peer authentication not observed (IKE_AUTH needs credentials): this score is the integrity transform only
-    subtotal 0 x criticality medium 1.0 = 0</pre>
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -2074,6 +2098,17 @@ Not measured (no IKE response).</pre>
   </details>
 
   <details>
+    <summary>ike-unlisted-group.golden.example:500 &mdash; confidentiality risk n/a, authentication risk n/a</summary>
+    <pre>Confidentiality:
+Not measured (this profile does not list IKE group GROUP_1040, so its strength is not known).
+
+Authentication:
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
+    
+  </details>
+
+  <details>
     <summary>domain-lookups-failed.golden.example:0 &mdash; confidentiality risk n/a, authentication risk n/a</summary>
     <pre>Confidentiality:
 not measured
@@ -2139,6 +2174,15 @@ dmarc_absent (ISM-1540) (+20)
 <table>
   <thead><tr><th>Subject</th><th>Issuer</th><th>Key</th><th>Signature</th><th>Expires</th><th>Used by</th></tr></thead>
   <tbody>
+  
+    <tr>
+      <td class="host">direct-mldsa-parameter-set-not-read.golden.example</td>
+      <td>CN=Lattice CA</td>
+      <td class="mono">ML-DSA</td>
+      <td class="mono">ML-DSA-87</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td></td>
+    </tr>
   
     <tr>
       <td class="host">direct-rsa1024-leaf.golden.example</td>
@@ -2253,6 +2297,15 @@ dmarc_absent (ISM-1540) (+20)
       <td>CN=Hash CA</td>
       <td class="mono">SLH-DSA</td>
       <td class="mono">SLH-DSA-SHA2-128s</td>
+      <td class="mono">2027-06-01 00:00:00+00:00</td>
+      <td></td>
+    </tr>
+  
+    <tr>
+      <td class="host">Lattice CA</td>
+      <td>CN=Lattice CA</td>
+      <td class="mono">ML-DSA-87</td>
+      <td class="mono">ML-DSA-87</td>
       <td class="mono">2027-06-01 00:00:00+00:00</td>
       <td></td>
     </tr>
