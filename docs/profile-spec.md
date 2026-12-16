@@ -421,10 +421,13 @@ moves no band, and each takes a reference from `controls` if the profile gives i
   because the probe that reads it heard nothing back (a timeout, a reset). The row has no
   confidentiality score and no band, and the simple view gives the reason. A probe that was
   answered with something it could not read is not this case, and neither is a suite that
-  names the key exchange itself (RSA key transport). `pqc selftest` counts a case that
-  needs the key exchange (the group, the readiness state, the band, the confidentiality
-  score, or "measured") as not reached on such a row, after one more try. On that row the
-  service and the verdicts of certificate validation are still judged.
+  names the key exchange itself (RSA key transport). On such a row `pqc selftest` excuses
+  only what the group decides, as `common.yaml` lists it under
+  `selftest.key_exchange_not_observed`: the post-quantum state, the group, the band, the
+  confidentiality score, and the key exchange findings (`key_exchange_*`,
+  `weak_dh_parameters`, `capability_exceeds_default_negotiation`). A case that expects any
+  of it is tried once more, then counts as not reached. What the handshake read is judged as
+  always: the TLS version, the cipher, the certificate verdicts. A wrong one is still wrong.
 
 **What the profile has no position on is not judged**, under every profile. Unknown is neither
 good nor bad.

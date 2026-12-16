@@ -412,6 +412,7 @@ COMMON = Struct({
     "tls13_suites": Seq(STR),
     # How reports name a domain row, from the domain checks a profile runs.
     "sarif": Struct({"no_category": Seq(STR)}),
+    "selftest": Struct({"key_exchange_not_observed": Struct({"expectations": Seq(STR), "findings": Seq(STR)})}),
     "simple_view": Struct({"key_exchange_note": STR}),
     "domain_rows": Struct({
         "groups": Map(Seq(STR)),
@@ -497,6 +498,19 @@ ROLES = ("unknown", "not_accepted")
 # encryption at all, which is scored on top of being not accepted.
 NO_ENCRYPTION = "NO_ENCRYPTION"
 
+# What a live self-test case can expect of an endpoint.
+SELFTEST_EXPECT: dict[str, Any] = {
+    "service": STR,
+    "readiness": STR,
+    "measured": BOOL,
+    "findings": Seq(STR),
+    "absent": Seq(STR),
+    "group_contains": STR,
+    "max_band": INT,
+    "min_band": INT,
+    "min_confidentiality": INT,
+}
+
 SELFTEST = Struct({
     "version": INT,
     "cases": Seq(Struct(
@@ -506,17 +520,7 @@ SELFTEST = Struct({
             "level": STR,
             "criticality": STR,
             "data_lifetime_years": INT,
-            "expect": Struct({}, {
-                "service": STR,
-                "readiness": STR,
-                "measured": BOOL,
-                "findings": Seq(STR),
-                "absent": Seq(STR),
-                "group_contains": STR,
-                "max_band": INT,
-                "min_band": INT,
-                "min_confidentiality": INT,
-            }),
+            "expect": Struct({}, SELFTEST_EXPECT),
         },
     )),
 })

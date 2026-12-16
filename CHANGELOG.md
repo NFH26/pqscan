@@ -21,12 +21,13 @@ without any code changing.
 
 ### Changed
 
-- **`pqc selftest` counts such a row as not reached, not wrong**, for a case that needs the
-  key exchange: the group, the readiness state, the band, the confidentiality score, or
-  "measured". It tries the case once more first, as it does when certificate validation was
-  not observed. On that row the service and the verdicts of certificate validation are still
-  judged, so a wrong certificate verdict is still wrong. In CI on 0.7.1 the probe for
-  `self-signed.badssl.com` timed out twice, and the case was reported as wrong.
+- **On such a row `pqc selftest` excuses only what the key exchange group decides**: the
+  post-quantum state, the group, the band, the confidentiality score, and the key exchange
+  findings. The list is in `common.yaml` under `selftest.key_exchange_not_observed`. A case
+  that expects any of it is tried once more, then counts as not reached, not wrong. What the
+  handshake read is judged as always, so a wrong TLS version, cipher or certificate verdict
+  on such a row is still wrong. In CI on 0.7.1 the probe for `self-signed.badssl.com` timed
+  out twice, and the case was reported as wrong.
 - CI runs on pushes to `core/**` branches as well as `main`.
 - **`./pqc release` runs the live self-test of every installed profile** before it asks to
   publish. An endpoint that cannot be reached is allowed; any wrong case stops the release,

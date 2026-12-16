@@ -563,6 +563,21 @@ def sarif_category(name: str) -> str | None:
     return f"pqscan/{name}/"
 
 
+def key_exchange_unseen_excuses() -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """What a self-test case is excused from on a row whose key exchange probe got no answer:
+    the `expect` keys and the finding patterns, from common.yaml. A key that is not an
+    expectation a case can have stops here, so a typo never excuses nothing in silence."""
+    block = common()["selftest"]["key_exchange_not_observed"]
+    keys = tuple(str(key) for key in block["expectations"])
+    unknown = sorted(set(keys) - set(schema.SELFTEST_EXPECT))
+    if unknown:
+        raise ProfileError(
+            f"common.yaml selftest.key_exchange_not_observed.expectations: {', '.join(unknown)} "
+            "is not an expectation a self-test case can have"
+        )
+    return keys, tuple(str(pattern) for pattern in block["findings"])
+
+
 def key_exchange_note() -> str:
     """What the simple view says beside the key exchange step of a band 4 row."""
     return str(common()["simple_view"]["key_exchange_note"])

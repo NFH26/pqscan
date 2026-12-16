@@ -209,6 +209,20 @@ key_type_aliases:
 sarif:
   no_category: ["asd_ism"]
 
+# What a self-test case is excused from on a row whose key exchange probe got no answer: the
+# handshake answered, and the probe that reads the group heard nothing back. Only what the
+# group decides is excused. The case is tried once more, then counts as not reached.
+# Everything the handshake did read is judged as always: the TLS version, the cipher, the
+# certificate verdicts.
+#   expectations  keys of a case's `expect` that the group decides: the post-quantum state,
+#                 the group itself, the band, and the confidentiality score ("measured" is
+#                 "has a confidentiality score")
+#   findings      expected findings the group decides, by name or name* pattern
+selftest:
+  key_exchange_not_observed:
+    expectations: ["readiness", "group_contains", "min_band", "max_band", "min_confidentiality", "measured"]
+    findings: ["key_exchange_*", "weak_dh_parameters", "capability_exceeds_default_negotiation"]
+
 # The simple view gives one step per row, and two on a row in band 4: first the key exchange
 # step that answers the verdict, then the most urgent other step. The first carries this note,
 # because a stronger key exchange is only used with clients that offer it.

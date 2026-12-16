@@ -396,14 +396,64 @@ def test_a_certificate_verdict_on_that_row_is_still_judged():
 @pytest.mark.parametrize("expect", [
     {"measured": True}, {"readiness": "classical_only"}, {"group_contains": "secp"},
     {"min_band": 2}, {"max_band": 1}, {"min_confidentiality": 50},
-    # Which findings a key exchange raises is the profile's business, so any finding that is
-    # not a certificate verdict counts as one that needs the key exchange.
+    {"findings": ["key_exchange_not_approved"]}, {"absent": ["key_exchange_transitional"]},
     {"findings": ["capability_exceeds_default_negotiation"]}, {"absent": ["weak_dh_parameters"]},
-    {"findings": ["tls_version_not_approved"]},
 ])
-def test_every_case_that_needs_the_key_exchange_is_not_reached(expect):
+def test_what_the_group_decides_is_not_reached_on_that_row(expect):
     result = check(case(**expect), finding(**UNSEEN_ROW))
     assert result.status == UNREACHABLE and result.try_again
+    assert result.detail == "not reachable from here (key exchange not observed)"
+
+
+def test_a_wrong_tls_version_finding_on_that_row_is_still_wrong():
+    """The handshake read the version. Only what the group decides is excused."""
+    # The row is TLS 1.2 and carries no version finding: a case that expects one fails.
+    missing = check(case(measured=True, findings=["tls_version_not_approved"]), finding(**UNSEEN_ROW))
+    assert missing.status == FAIL and missing.detail == "missing finding 'tls_version_not_approved'"
+    # And the other way: the row carries it and the case says it must not.
+    present = finding(**UNSEEN_ROW, rule_findings=["tls_version_not_approved (ISM-1139)"])
+    unexpected = check(case(measured=True, absent=["tls_version_not_approved"]), present)
+    assert unexpected.status == FAIL and unexpected.detail == "unexpected finding 'tls_version_not_approved'"
+    # Right, it passes that part, and the band and score it also expects are not reached.
+    right = check(case(measured=True, max_band=1, findings=["tls_version_not_approved"]), present)
+    assert right.status == UNREACHABLE
+
+
+@pytest.mark.parametrize(("expect", "on_the_row"), [
+    ({"findings": ["no_forward_secrecy"]}, []),
+    ({"findings": ["cipher_not_aes_gcm"]}, []),
+    ({"service": "ssh"}, []),
+    ({"absent": ["symmetric_not_approved"]}, ["symmetric_not_approved"]),
+])
+def test_what_the_handshake_read_is_judged_on_that_row(expect, on_the_row):
+    result = check(case(**expect), finding(**UNSEEN_ROW, rule_findings=on_the_row))
+    assert result.status == FAIL
+
+
+def test_the_list_of_what_is_excused_is_read_from_common_yaml(rules_copy):
+    text = (rules_copy / "common.yaml").read_text(encoding="utf-8")
+    narrower = text.replace(
+        '    findings: ["key_exchange_*", "weak_dh_parameters", "capability_exceeds_default_negotiation"]\n',
+        '    findings: ["key_exchange_*"]\n',
+    )
+    assert narrower != text
+    (rules_copy / "common.yaml").write_text(narrower, encoding="utf-8")
+    from pqc_scan import profile
+
+    profile.common.cache_clear()
+    # weak_dh_parameters is no longer excused, so a missing one is judged, and wrong.
+    assert check(case(findings=["weak_dh_parameters"]), finding(**UNSEEN_ROW)).status == FAIL
+    assert check(case(findings=["key_exchange_not_approved"]), finding(**UNSEEN_ROW)).status == UNREACHABLE
+
+
+def test_an_expectation_common_yaml_names_that_no_case_can_have_stops_the_run(rules_copy):
+    from pqc_scan import profile
+
+    text = (rules_copy / "common.yaml").read_text(encoding="utf-8")
+    (rules_copy / "common.yaml").write_text(text.replace('"min_band", "max_band"', '"min_band", "max_bnad"'), encoding="utf-8")
+    profile.common.cache_clear()
+    with pytest.raises(profile.ProfileError, match="max_bnad is not an expectation a self-test case can have"):
+        check(case(max_band=1), finding(**UNSEEN_ROW))
 
 
 def test_a_row_with_the_key_exchange_read_is_judged_as_always():
