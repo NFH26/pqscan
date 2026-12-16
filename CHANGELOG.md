@@ -31,12 +31,6 @@ Unknown is neither good nor bad. Three cases read as good until now.
   the two figures describe the endpoints whose authentication was measured. In this
   project's own sample set, 7 of the 10 rows at 0 were IKE gateways: "Auth ready" goes from
   19.2% to 7.3% and the average authentication risk from 55.8 to 64.9.
-- **An IKE integrity transform the ISM approves only until 2030 is noted.**
-  `AUTH_HMAC_SHA2_256_128` meets ISM-0998 today, and the ISM says HMAC-SHA256 will not be
-  approved beyond 2030. A gateway that chose it now lists
-  `ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128`.
-  It is a note, the same way as the ML-KEM-768 one: no points and no band change.
-
 - **An IKE gateway on a group the profile does not list.** It was charged the weight of the
   unknown classification and called classical, so it sat in band 2, "Sound classical", on no
   evidence. It now has no confidentiality score and no band, and the row lists
@@ -51,6 +45,14 @@ Unknown is neither good nor bad. Three cases read as good until now.
   The band is kept, as for a certificate that was not read.
 - In the simple view, a row that answered and could not be judged says why, where it said
   "Could not measure this endpoint."
+
+One note is new, under the ISM.
+
+- **An IKE integrity transform the ISM approves only until 2030 is noted.**
+  `AUTH_HMAC_SHA2_256_128` meets ISM-0998 today, and the ISM says HMAC-SHA256 will not be
+  approved beyond 2030. A gateway that chose it now lists
+  `ipsec_integrity_not_approved_after_2030 (ISM-0998, informational): AUTH_HMAC_SHA2_256_128`.
+  It is a note, the same way as the ML-KEM-768 one: no points and no band change.
 
 ### Added
 
@@ -68,10 +70,10 @@ Unknown is neither good nor bad. Three cases read as good until now.
   the key exchange is good enough: `4` asks for post-quantum in use. N runs from 1 to 5. It
   reads the band and not the findings, so it belongs beside `--fail-on-breach`, not in its
   place.
-- With either gate, an endpoint that could not be judged does not fail and is named on a
-  line of its own: one with no band, and for `--fail-on-breach` nothing found against it.
-  `--fail-on-breach` also names an endpoint whose certificate was not read or not
-  validated. Unknown is never a breach, and it does not read as a valid certificate.
+- Neither gate fails an endpoint it could not judge, and both name it on a line of its own:
+  an endpoint with no band, and for `--fail-on-breach` only one with nothing found against
+  it. `--fail-on-breach` also names an endpoint whose certificate was not read or not
+  validated. Unknown is never a breach, and it does not read as a pass either.
 - **A profile can mark a class finding as a note** with `class_finding_notes`: named in the
   report and marked informational, with no points and no band change. A note that is given
   points, or that a band rule names, stops the load. `docs/profile-spec.md`, section 4.2.
@@ -99,6 +101,27 @@ Unknown is neither good nor bad. Three cases read as good until now.
   it stops. `patch` is refused when the notes have an Added section, a new profile, a rule
   profile change or results that change. An exact number is released as typed. The old
   default, the next patch number, is how 0.7.0 was first published as 0.6.1.
+
+### Rule profile
+
+- `asd_ism`: the IKE integrity transform `AUTH_HMAC_SHA2_256_128` raises the note
+  `ipsec_integrity_not_approved_after_2030` (`class_findings`, `class_finding_notes`), and
+  `leaf_key_type` cites ISM-0471. Both are read from the same September 2026 ISM as before.
+- `nca_ncs2`: unchanged.
+
+### Known issues
+
+- **The ISM profile has not been read against the December 2026 ISM** that ASD published on
+  3 December 2026. It is still read from the September 2026 ISM. Planned for 0.7.2.
+- The other known issues listed under 0.7.0 still hold, except its first two: an unlisted IKE
+  group, an ML-DSA key with an unread parameter set and the Auth risk of an IKE row are
+  fixed in this release, under "Results that change".
+
+### Planned for 0.7.2
+
+- Read the ISM profile against the December 2026 ISM. The 0.7.0 notes planned it for 0.7.1.
+- Update `ism_controls.txt`, the list of ISM control identifiers, once ASD publishes the
+  December 2026 ISM in its OSCAL catalog. The catalog is still at the September 2026 ISM.
 
 ### Planned for 0.8.0
 
