@@ -2,7 +2,9 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    # core/* is where a release is built. Without it a pushed core branch ran nothing,
+    # and the live self-test first ran on main, after the release.
+    branches: [main, "core/**"]
   pull_request:
   workflow_dispatch:
 
