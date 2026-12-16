@@ -12,7 +12,7 @@ statement about the whole standard.
 
 Section 4-3-5 of the standard is written `NCS2-4-3-5`. A footnote is cited by the section it
 belongs to. R3 to R21 are the requests in [requests/nca.md](requests/nca.md),
-where Core answers each one. Newer ones wait in [requests/nca-inbox.md](requests/nca-inbox.md). 0.7.0 holds R3, R4, R5, R6 and R20; R7 to R19, R21 and R22 are for 0.7.1.
+where Core answers each one. Newer ones wait in [requests/nca-inbox.md](requests/nca-inbox.md). 0.7.0 holds R3, R4, R5, R6 and R20; R7 to R19, R21 and R22 are for 0.8.0.
 `pqc selftest --offline` checks that every section the profile cites exists and is on this page.
 
 Where a rule falls short by class (a hybrid that is not one, a CA signature, PSS, a separate SSH MAC,
@@ -161,22 +161,22 @@ written out. Until then a clean result says nothing about them.
 
 | Section | Requirement | What is missing | Release |
 |---|---|---|---|
-| NCS2-2-4-2-4 | Safe primes in FFDH | R14. The named groups have them; a prime the server makes itself is read for its size only | 0.7.1 |
-| NCS2-5-1-10 | Key strength matches hash strength | R7. The section does not say whose key, and gives no table; both readings are in the request | 0.7.1 |
-| NCS2-2-4-1-7 | PSS in the server's own handshake signature | R8, for TLS 1.2 | 0.7.1 |
-| NCS2-4-4, NCS2-4-4-1 | DNSSEC zone signing | R9 (N3) | 0.7.1 |
-| NCS2-4-1-1, NCS2-2-3 | The hash in DNSSEC DS and NSEC3 records | R9. The standard does not name these records, so this rests on 4-1-1 alone; both readings are in the request | 0.7.1 |
-| NCS2-2-2-2, NCS2-2-2-2-1, NCS2-2-2-2-2 | Camellia | R12. Used in IPsec only, and the probe neither offers nor names it | 0.7.1 |
-| NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-4 | CMAC in IKE: key length and tag | R12. The profile accepts `PRF_AES128_CMAC` at basic and does not accept `AUTH_AES_CMAC_96`, whose tag is 96 bits. The engine does not name either yet | 0.7.1 |
-| NCS2-2-5-7, NCS2-2-5-7-1, NCS2-2-5-7-2 | SLH-DSA certificate signatures | R13. The profile has the rule, but the engine does not name the algorithm | 0.7.1 |
-| NCS2-2-5-2, NCS2-5-1-7 | Certificate signatures that are a hybrid, such as ML-DSA-87 with ECDSA P-384 | R13. The only signatures that can meet both sections. Until the engine names them they are marked for review | 0.7.1 |
-| NCS2-4-3-2-1, NCS2-4-3-2-2 | Old TLS versions and TLS 1.2 suites behind TLS 1.3 | R14. A server that also speaks TLS 1.3 is not asked about them | 0.7.1 |
-| NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2 | A TLS group the server accepts that falls short, such as X25519MLKEM768 beside SecP384r1MLKEM1024 | R17 and its change | 0.7.1 |
-| NCS2-2-5-2, NCS2-2-5-4-2, NCS2-4-2 | IKE hybrids by additional key exchange (RFC 9370) | R22. Observable in IKE_SA_INIT (RFC 9370 section 2.1 and 2.2.1), but the probe offers no ADDKE transform. Until then a gateway with P-384 and ML-KEM-768 as ADDKE1 reads as P-384 alone, classical only | 0.7.1 |
+| NCS2-2-4-2-4 | Safe primes in FFDH | R14. The named groups have them; a prime the server makes itself is read for its size only | 0.8.0 |
+| NCS2-5-1-10 | Key strength matches hash strength | R7. The section does not say whose key, and gives no table; both readings are in the request | 0.8.0 |
+| NCS2-2-4-1-7 | PSS in the server's own handshake signature | R8, for TLS 1.2 | 0.8.0 |
+| NCS2-4-4, NCS2-4-4-1 | DNSSEC zone signing | R9 (N3) | 0.8.0 |
+| NCS2-4-1-1, NCS2-2-3 | The hash in DNSSEC DS and NSEC3 records | R9. The standard does not name these records, so this rests on 4-1-1 alone; both readings are in the request | 0.8.0 |
+| NCS2-2-2-2, NCS2-2-2-2-1, NCS2-2-2-2-2 | Camellia | R12. Used in IPsec only, and the probe neither offers nor names it | 0.8.0 |
+| NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-4 | CMAC in IKE: key length and tag | R12. The profile accepts `PRF_AES128_CMAC` at basic and does not accept `AUTH_AES_CMAC_96`, whose tag is 96 bits. The engine does not name either yet | 0.8.0 |
+| NCS2-2-5-7, NCS2-2-5-7-1, NCS2-2-5-7-2 | SLH-DSA certificate signatures | R13. The profile has the rule, but the engine does not name the algorithm | 0.8.0 |
+| NCS2-2-5-2, NCS2-5-1-7 | Certificate signatures that are a hybrid, such as ML-DSA-87 with ECDSA P-384 | R13. The only signatures that can meet both sections. Until the engine names them they are marked for review | 0.8.0 |
+| NCS2-4-3-2-1, NCS2-4-3-2-2 | Old TLS versions and TLS 1.2 suites behind TLS 1.3 | R14. A server that also speaks TLS 1.3 is not asked about them | 0.8.0 |
+| NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2 | A TLS group the server accepts that falls short, such as X25519MLKEM768 beside SecP384r1MLKEM1024 | R17 and its change | 0.8.0 |
+| NCS2-2-5-2, NCS2-2-5-4-2, NCS2-4-2 | IKE hybrids by additional key exchange (RFC 9370) | R22. Observable in IKE_SA_INIT (RFC 9370 section 2.1 and 2.2.1), but the probe offers no ADDKE transform. Until then a gateway with P-384 and ML-KEM-768 as ADDKE1 reads as P-384 alone, classical only | 0.8.0 |
 
 ## Observable, but not checked
 
-The first three are asked for in a request, for version 0.7.1.
+The first three are asked for in a request, for version 0.8.0.
 
 | Section | Requirement | Status |
 |---|---|---|
