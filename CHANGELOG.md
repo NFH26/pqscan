@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-16
+
 0.7.0 is the same code as 0.6.1, which was published under the wrong version number. Use 0.7.0.
 What changed is listed under 0.6.1, below.
 
