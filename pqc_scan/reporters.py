@@ -110,6 +110,7 @@ class Reporter:
         self._without_reference = label_engine.without_reference if label_engine else (lambda label: label)
 
         self.checks_off: list[str] = label_engine.checks_off() if label_engine else []
+        self.not_observable: list[tuple[str, str]] = label_engine.not_observable() if label_engine else []
         # Wording that belongs to the standard. Empty for a profile this install lacks.
         self.text: dict = label_engine.rules["text"] if label_engine else {}
         # A domain row is named after the domain checks this profile runs, so "ok" on a row
@@ -803,6 +804,8 @@ class Reporter:
             # Checks the scanner has that this profile leaves off. Listed so that a
             # requirement nobody looked at is never read as one that was met.
             "checks_off": self.checks_off,
+            # Requirements of the standard no scan can see, with the reason for each.
+            "not_observable": self.not_observable,
             "meta": {
                 "operator": self.metadata.get("operator"),
                 "engagement": self.metadata.get("engagement"),

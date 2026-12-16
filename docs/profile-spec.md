@@ -482,8 +482,11 @@ controls:
 ### 4.7 `not_observable`
 
 A map from reference to the reason a scan cannot see it. It feeds the coverage page and the
-report, so an absent requirement is explained and never silently missing. The existing
-`ipsec.not_observable` map stays where it is.
+report, so an absent requirement is explained and never silently missing. The Markdown summary
+and the HTML report list each entry, with its reason, beside the checks not assessed, and the
+JSON behind the HTML carries the list. Every reference must match `profile.references` like
+any other, and must be named on the profile's coverage page (a test checks both). The
+existing `ipsec.not_observable` map stays where it is, with the IPsec rows.
 
 ### 4.8 `remediation`
 

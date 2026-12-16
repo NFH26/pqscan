@@ -329,6 +329,9 @@ PROFILE = Struct(
         # Class findings that are notes: named in the report and marked informational, with
         # no points and no effect on the band. docs/profile-spec.md, section 4.2.
         "class_finding_notes": Seq(STR),
+        # Reference -> why a scan cannot see it. Reports list them beside the checks not
+        # assessed, so an absent requirement is explained. docs/profile-spec.md, section 4.7.
+        "not_observable": Map(STR),
     },
 )
 

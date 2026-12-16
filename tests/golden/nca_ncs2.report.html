@@ -2395,6 +2395,14 @@ dmarc_absent (+20)
     <li><b>Certificate trust depends on the local trust store</b>, so validation findings reflect this
       scanner's view of the chain rather than that of any particular client.</li>
   </ul>
+  <p><b>Not observable from a network:</b> these requirements of the standard cannot be seen by
+  a scan, so this report says nothing about them.</p>
+  <ul>
+    <li><b>NCS2-4-4-2</b>: Message authentication between DNS servers needs their shared key.</li>
+    <li><b>NCS2-6-1</b>: A certificate does not say where its private key is kept.</li>
+    <li><b>NCS2-6-2</b>: Key management is an internal process.</li>
+    <li><b>NCS2-7-1</b>: Random number generation happens inside the device.</li>
+  </ul>
 </div>
 
 <footer class="prose" style="margin-top:48px;padding-top:16px;border-top:1px solid var(--grid);font-size:12px">

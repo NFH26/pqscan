@@ -94,6 +94,10 @@ def write_markdown(path: Path, findings, certificates, engine, metadata, reporte
     if checks_off:
         lines += [f"Not assessed under this profile: {', '.join(checks_off)}. A check that did not "
                   "run is not a pass.", ""]
+    not_observable = engine.not_observable() if engine is not None else []
+    if not_observable:
+        lines += ["Not observable from a network, so this summary says nothing about them:", ""]
+        lines += [f"- `{ref}`: {why}" for ref, why in not_observable] + [""]
     # A ticket needs the endpoints, not a count: an estate can hold several VPNs and a
     # dozen SSH hosts, and whoever picks the ticket up has to know which one to change.
     actions = consolidate(list(findings), engine) if engine is not None else []

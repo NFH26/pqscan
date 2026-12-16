@@ -1488,3 +1488,12 @@ text:
   cbom:
     classification_property: "pqscan:ncs2-classification"
     properties: []
+
+# Requirements of NCS-2 a scan cannot see, and why (R10, as the change to R10 has it). Reports
+# list them beside the checks not assessed. NCS2-4-4-1 and NCS2-5-1-8 are not here: a scan can
+# see both, in a DNS answer and in a certificate.
+not_observable:
+  "NCS2-4-4-2": "Message authentication between DNS servers needs their shared key."
+  "NCS2-6-1": "A certificate does not say where its private key is kept."
+  "NCS2-6-2": "Key management is an internal process."
+  "NCS2-7-1": "Random number generation happens inside the device."

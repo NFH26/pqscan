@@ -8,6 +8,15 @@ without any code changing.
 
 ## [Unreleased]
 
+### Added
+
+- **Requirements a scan cannot see are listed in the reports.** A profile's top-level
+  `not_observable` block names each one with the reason, and the Markdown summary and the
+  HTML report list them beside the checks not assessed, so an absent requirement is explained
+  and never read as met (profile spec, section 4.7). The NCS-2 profile lists four: message
+  authentication between DNS servers (NCS2-4-4-2), where a private key is kept (NCS2-6-1), key
+  management (NCS2-6-2) and random number generation (NCS2-7-1). No result changes.
+
 ### Changed
 
 - **The NCS-2 profile has a golden file**, `tests/golden/nca_ncs2.json`, built from the same

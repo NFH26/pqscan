@@ -304,7 +304,12 @@ Authentication:
       scanner's view of the chain rather than that of any particular client.</li>
   </ul>{% if checks_off %}
   <p><b>Not assessed under this profile:</b> {{ checks_off|join(", ") }}. The scanner can run these
-  checks, and this profile does not ask for them. A check that did not run is not a pass.</p>{% endif %}
+  checks, and this profile does not ask for them. A check that did not run is not a pass.</p>{% endif %}{% if not_observable %}
+  <p><b>Not observable from a network:</b> these requirements of the standard cannot be seen by
+  a scan, so this report says nothing about them.</p>
+  <ul>{% for ref, why in not_observable %}
+    <li><b>{{ ref }}</b>: {{ why }}</li>{% endfor %}
+  </ul>{% endif %}
 </div>
 
 <footer class="prose" style="margin-top:48px;padding-top:16px;border-top:1px solid var(--grid);font-size:12px">

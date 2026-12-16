@@ -291,6 +291,13 @@ class RuleEngine:
         The profile's coverage page names each one."""
         return [check for check in schema.CHECKS if self.rules["checks"].get(check) == schema.NOT_IN_STANDARD]
 
+    def not_observable(self) -> list[tuple[str, str]]:
+        """The requirements of the standard a scan cannot see, each with the reason, in the
+        profile's order. Reports list them, so a requirement that is absent is explained and
+        never silently missing. The top-level block only: `ipsec.not_observable` is the IPsec
+        probe's own and stays with its rows."""
+        return [(str(ref), str(why)) for ref, why in (self.rules.get("not_observable") or {}).items()]
+
     def checks_off(self) -> list[str]:
         """The checks the standard has a rule for that this profile does not run, in the
         engine's order. Reports list them, so a requirement nobody looked at is never mistaken
