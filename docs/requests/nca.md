@@ -7,8 +7,11 @@ Format: docs/profile-spec.md, section 9.
 - **0.7.0, frozen:** R3, R4, R5, R6, R20, and the ISM changes Nayef has approved. One part of
   R12 was pulled in by Nayef on 2026-12-15: the finding that names a rejected IKE transform,
   `ipsec_transform_not_accepted`.
-- **0.7.1:** R7 to R19, R21 and R22, with the rest of R12 (the new names and the wider offer).
-  A status of "answered" on one of those means "agreed, to be built in 0.7.1".
+- **0.8.0 (moved from 0.7.1 by Nayef on 2026-12-16):** R7 to R19, R21 and R22, with the rest
+  of R12 (the new names and the wider offer) and the change to R17. A status of "answered" on
+  one of those means "agreed, to be built in 0.8.0". Where an answer below says 0.7.1 for one
+  of these, read 0.8.0. 0.7.1 holds no request from the profile: it is report wording, the
+  ISM refresh and the release tool.
 - **State on 2026-12-15:** everything in the 0.7.0 list is built. The profile branch at
   e762224 is merged into `core/0.7.0` (merge commit 2003f66). Two things Core found that day,
   for the profile to fix. Core does not edit the profile's files.

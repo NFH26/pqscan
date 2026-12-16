@@ -15,6 +15,11 @@ without any code changing.
   profile change or results that change. An exact number is released as typed. The old
   default, the next patch number, is how 0.7.0 was first published as 0.6.1.
 
+### Planned for 0.8.0
+
+- The requests from the NCS-2 profile, R7 to R22, each written out in `docs/requests/nca.md`.
+  The 0.7.0 notes planned them for 0.7.1.
+
 ## [0.7.0] - 2026-12-16
 
 0.7.0 is the same code as 0.6.1, which was published under the wrong version number. Use 0.7.0.
