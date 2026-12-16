@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-16
+
 ### Dependencies
 
 - **PyYAML 6.0.3 or newer is required** (was 6.0.1). It is the library that reads the rule
