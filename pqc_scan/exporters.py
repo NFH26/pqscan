@@ -149,18 +149,28 @@ def write_sarif(path: Path, findings, certificates, engine, metadata, reporter=N
                     "readiness_band": finding.readiness_band,
                 },
             })
+    run: dict[str, Any] = {
+        "tool": {"driver": {
+            "name": "pqscan",
+            "informationUri": "https://github.com/NFH26/pqscan",
+            "version": str(metadata.get("tool_version", "0")),
+            "rules": list(rules.values()),
+        }},
+        "results": results,
+    }
+    if engine is not None:
+        # Which standard judged these results. The tag on a rule says it only where there is a
+        # finding, so a clean run named no standard at all, and no run named the rules version.
+        block = engine.rules["profile"]
+        run["properties"] = {
+            "profile": engine.profile_name,
+            "profile_title": str(block.get("title") or ""),
+            "rules_version": str(block.get("rules_version") or ""),
+        }
     document = {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",
-        "runs": [{
-            "tool": {"driver": {
-                "name": "pqscan",
-                "informationUri": "https://github.com/NFH26/pqscan",
-                "version": str(metadata.get("tool_version", "0")),
-                "rules": list(rules.values()),
-            }},
-            "results": results,
-        }],
+        "runs": [run],
     }
     path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
 

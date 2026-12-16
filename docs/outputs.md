@@ -87,11 +87,19 @@ in the *Guidelines for software development*. They bind an organisation as a sof
 **producer**. This document makes an adjacent claim — an inventory of deployed endpoints — and
 says so in `metadata.properties`.
 
+The same place names the standard that classified the algorithms: `pqscan:profile` is the
+profile's full name, such as `asd_ism`, `pqscan:profile-title` is the name of the standard, and
+`pqscan:ruleset` is the version of the rule file.
+
 ## SARIF
 
 [SARIF 2.1.0](https://sarifweb.azurewebsites.net/), so findings appear natively in CI and code-scanning dashboards. Each distinct finding becomes a SARIF rule carrying its ISM control
 number, and severity maps from the confidentiality score: `error` at 75 and above, `warning` at
 40, otherwise `note`.
+
+The run says which standard judged it, in `runs[0].properties`: `profile` (the full name, such
+as `asd_ism`, whichever short name chose it), `profile_title` and `rules_version`. A run with no
+finding carries them too.
 
 ```yaml
 - name: Upload to code scanning

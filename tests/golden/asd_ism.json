@@ -5008,6 +5008,14 @@
       "value": "observed-network-negotiation"
      },
      {
+      "name": "pqscan:profile",
+      "value": "asd_ism"
+     },
+     {
+      "name": "pqscan:profile-title",
+      "value": "ASD ISM"
+     },
+     {
       "name": "pqscan:ruleset",
       "value": "2026.12.1"
      },
@@ -5903,6 +5911,11 @@
    "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
    "runs": [
     {
+     "properties": {
+      "profile": "asd_ism",
+      "profile_title": "ASD ISM",
+      "rules_version": "2026.12.1"
+     },
      "results": [
       {
        "level": "note",

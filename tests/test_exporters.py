@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+from pqc_scan import profile
 from pqc_scan.checks import _sample
 from pqc_scan.exporters import FORMATS, export, resolve
 from pqc_scan.parsers import RuleEngine
@@ -119,3 +120,41 @@ def test_a_not_observed_line_is_a_sarif_note_whatever_the_score(tmp_path):
     write_sarif(path, [finding], {}, engine, {})
     levels = {item["ruleId"]: item["level"] for item in json.loads(path.read_text())["runs"][0]["results"]}
     assert levels == {"ipsec_encryption_not_aes_gcm": "error", "ike_peer_authentication": "note"}
+
+
+# --------------------------------------------------------------------------------------
+# SARIF and CBOM say which standard judged the results
+# --------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", profile.available_profiles())
+def test_sarif_and_cbom_name_the_profile_that_judged_the_results(name, tmp_path):
+    """Neither file said which standard it was judged by: SARIF carried a tag on each rule and
+    nothing on the run, and the CBOM carried the rules version with no name beside it."""
+    engine = RuleEngine(name)
+    block = engine.rules["profile"]
+    findings, certificates = _sample(name)
+    metadata = {**METADATA, "profile": name, "rules_version": block["rules_version"]}
+    reporter = Reporter(findings, certificates, engine.profile_name, engine=engine, metadata=metadata)
+    export(str(tmp_path), "sarif,cbom", findings, certificates, engine, metadata, reporter)
+
+    run = json.loads((tmp_path / "findings.sarif").read_text())["runs"][0]
+    assert run["properties"] == {
+        "profile": name, "profile_title": block["title"], "rules_version": block["rules_version"],
+    }
+    listed = json.loads((tmp_path / "cbom.json").read_text())["metadata"]["properties"]
+    properties = {item["name"]: item["value"] for item in listed}
+    assert len(properties) == len(listed)
+    assert properties["pqscan:profile"] == name
+    assert properties["pqscan:profile-title"] == block["title"]
+    assert properties["pqscan:ruleset"] == block["rules_version"]
+
+
+def test_a_sarif_file_with_no_finding_still_names_the_profile(tmp_path):
+    # The tag on a rule was the only place the standard was named, and a clean run has no rule.
+    engine, reporter = _reporter([], {})
+    export(str(tmp_path), "sarif", [], {}, engine, METADATA, reporter)
+    run = json.loads((tmp_path / "findings.sarif").read_text())["runs"][0]
+    assert run["results"] == [] and run["tool"]["driver"]["rules"] == []
+    assert run["properties"]["profile"] == "asd_ism"
+    assert run["properties"]["profile_title"] == engine.rules["profile"]["title"]
+

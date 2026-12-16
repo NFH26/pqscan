@@ -195,6 +195,10 @@ def build_cbom(
                 # State the provenance of the claim. A CBOM from a source scan and a CBOM
                 # from observed traffic are different evidence, and a reader has to know which.
                 {"name": "pqscan:evidence", "value": "observed-network-negotiation"},
+                # Which standard the classifications below are that standard's. The ruleset
+                # alone is a version number with no name beside it.
+                {"name": "pqscan:profile", "value": engine.profile_name},
+                {"name": "pqscan:profile-title", "value": str(engine.rules["profile"].get("title") or "")},
                 {"name": "pqscan:ruleset", "value": rules_version},
                 *({"name": item["name"], "value": item["value"]} for item in wording["properties"]),
                 {"name": "pqscan:operator", "value": operator},

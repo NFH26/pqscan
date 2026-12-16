@@ -15,6 +15,11 @@ without any code changing.
   other step, which is often the certificate. The row used to show the most urgent step
   alone, so a reader could do it and still see "Almost ready", for a reason the line never
   named. No score, band or finding changes.
+- **The SARIF and CBOM files name the standard that judged the results.** SARIF carries
+  `profile`, `profile_title` and `rules_version` in `runs[0].properties`. The CBOM carries
+  `pqscan:profile` and `pqscan:profile-title` beside `pqscan:ruleset` in
+  `metadata.properties`. Until now a SARIF file named the standard only in the tags of its
+  rules, so a clean run named none, and the CBOM carried a version number with no name.
 - `./pqc release` never guesses the version. With none given it asks, and with nobody to ask
   it stops. `patch` is refused when the notes have an Added section, a new profile, a rule
   profile change or results that change. An exact number is released as typed. The old
