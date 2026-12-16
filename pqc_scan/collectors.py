@@ -466,13 +466,24 @@ class NativeTLSCollector:
             # transport is the case: reached normally by a Python on OpenSSL's cipher list,
             # refused by one on Python's own list, and so given two different bands.
             reached = None
+            unheard: str | None = None
             if tls_version is None and "handshake failure" in err_str:
-                reached = await self._reach_by_raw_hello(target)
+                reached, unheard = await self._reach_by_raw_hello(target)
             if reached is not None:
                 tls_version = "TLSv1.2"
                 cipher_suite, reached_pems = reached
                 verify_ciphers = cipher_suite
                 pems.extend(reached_pems)
+            elif unheard:
+                # The raw hello got no answer, so nothing was learned about the server. The
+                # permissive fallback is not asked then: it reached a TLS 1.2 server on RSA key
+                # transport and called it "obsolete TLS only", band 0, when a reset had only
+                # cut the hello that would have read it as it is (static-rsa.badssl.com, live
+                # self-test, 16 Dec). The row is not reached, which is what happened.
+                if unheard == "timed_out":
+                    errors.append(f"timed out after {self.timeout}s during the raw TLS 1.2 hello")
+                else:
+                    errors.append(f"ConnectionResetError: the raw TLS 1.2 hello got no answer ({unheard})")
             elif any(signal in err_str for signal in weak_signals):
                 fallback_writer = None
                 try:
@@ -584,28 +595,37 @@ class NativeTLSCollector:
 
         return observation()
 
-    async def _reach_by_raw_hello(self, target: Target) -> tuple[str, list[str]] | None:
-        """Reach a TLS 1.2 server the normal handshake could not: (suite, certificates).
+    async def _reach_by_raw_hello(
+        self, target: Target,
+    ) -> tuple[tuple[str, list[str]] | None, str | None]:
+        """Reach a TLS 1.2 server the normal handshake could not: ((suite, certificates), None).
 
         Offers the suites in common.yaml's tls12_fallback_suites, in the order OpenSSL would,
         so the server chooses as it would for a client on OpenSSL's list. The answer is used
         only when it is complete without further measurement: TLS 1.2, a certificate chain,
-        and a suite that settles the key exchange by itself (RSA key transport). Anything
-        else returns None and the caller carries on as before.
+        and a suite that settles the key exchange by itself (RSA key transport).
+
+        Otherwise (None, why): why is "timed_out" or the connection error when the hello got
+        no answer, and None when the server answered with something else. Only then does the
+        caller carry on down the ladder: a hello with no answer learned nothing.
         """
         suites = tls12_fallback_suites()
         flight = await probe_tls12_flight(
             target.hostname, target.port, list(suites), self.timeout, target.protocol, self._perform_starttls
         )
+        if flight.status == "not_testable":
+            silence = _no_answer(flight.reason)
+            if silence:
+                return None, "timed_out" if silence == "timed_out" else (flight.reason or "").removeprefix("connection:")
         if flight.status != "supported" or flight.version != "TLSv1.2" or flight.suite is None:
-            return None
+            return None, None
         if not flight.certificates:
-            return None
+            return None, None
         name = suites[flight.suite]
         settled = suite_key_exchange(name, flight.version)
         if not settled or not settled[1]:
-            return None
-        return name, [_pem(der) for der in flight.certificates]
+            return None, None
+        return (name, [_pem(der) for der in flight.certificates]), None
 
     async def probe_pq_groups(
         self,

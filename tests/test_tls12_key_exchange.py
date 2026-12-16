@@ -524,3 +524,73 @@ def test_a_probe_that_was_answered_without_a_group_is_not_a_probe_with_no_answer
 ])
 def test_only_a_probe_that_heard_nothing_counts_as_no_answer(reason, expected):
     assert collectors._no_answer(reason) == expected
+
+
+# --------------------------------------------------------------------------------------
+# A raw hello with no answer learned nothing (static-rsa.badssl.com, live self-test, 16 Dec)
+# --------------------------------------------------------------------------------------
+
+@pytest.fixture
+def strict_refused(monkeypatch):
+    """The strict handshake refused by an RSA-only server on every Python build. Some builds
+    offer no RSA key transport suite and are refused; others are not. Offering ECDHE only
+    makes every build take the path where the raw hello decides."""
+    real = collectors.ssl.create_default_context
+
+    def without_rsa(*args, **kwargs):
+        context = real(*args, **kwargs)
+        context.set_ciphers("ECDHE+AESGCM")
+        return context
+
+    monkeypatch.setattr(collectors.ssl, "create_default_context", without_rsa)
+
+
+def _flight(status: str, reason: str):
+    async def probe(*args, **kwargs):
+        return tls_probe.FlightResult(status, reason)
+    return probe
+
+
+def _rsa_case():
+    from pqc_scan.selftest import load_cases
+
+    return next(c for c in load_cases("asd_ism") if c["name"] == "RSA-only host gets the same answer on every Python build")
+
+
+def test_the_raw_hello_reads_an_rsa_only_server_as_it_is(server_identity, strict_refused):
+    finding = against(_server_context(server_identity, "AES256-GCM-SHA384"), _scan)
+    assert (finding.tls_version, finding.negotiated_group, finding.obsolete_tls_only) == ("TLSv1.2", "rsa_kx", False)
+    assert finding.readiness_band == 1
+    assert any(item.startswith("tls_version_not_approved") for item in finding.rule_findings)
+    assert any(item.startswith("key_exchange_not_approved") for item in finding.rule_findings)
+
+
+@pytest.mark.parametrize(("reason", "not_reached"), [
+    ("timeout", "timeout"),
+    ("connection:[Errno 104] Connection reset by peer", "connection_reset"),
+])
+def test_a_raw_hello_with_no_answer_leaves_the_row_not_reached(server_identity, strict_refused, monkeypatch, reason, not_reached):
+    """The defect: the permissive fallback was asked next, reached TLS 1.2 and called the
+    server "obsolete TLS only": band 0, no TLS version finding, no key exchange finding."""
+    from pqc_scan.selftest import UNREACHABLE, check
+
+    monkeypatch.setattr(collectors, "probe_tls12_flight", _flight("not_testable", reason))
+    finding = against(_server_context(server_identity, "AES256-GCM-SHA384"), _scan)
+    assert finding.not_testable_reason == not_reached
+    assert (finding.obsolete_tls_only, finding.max_supported_tls, finding.tls_version) == (False, None, None)
+    assert (finding.readiness_band, finding.confidentiality_score) == (None, None)
+    assert check(_rsa_case(), finding).status == UNREACHABLE
+
+
+@pytest.mark.parametrize("answer", [
+    ("not_supported", "tls12_alert"),
+    ("not_testable", "tls12_suite_not_offered"),
+    ("not_testable", "0 bytes read on a total of 5 expected bytes"),
+])
+def test_a_raw_hello_that_was_answered_lets_the_ladder_carry_on_as_before(server_identity, strict_refused, monkeypatch, answer):
+    # The server said something, or closed the connection itself: the next step is asked,
+    # as it always was. Only silence stops the ladder.
+    monkeypatch.setattr(collectors, "probe_tls12_flight", _flight(*answer))
+    finding = against(_server_context(server_identity, "AES256-GCM-SHA384"), _scan)
+    assert finding.obsolete_tls_only and finding.max_supported_tls == "TLSv1.2"
+    assert finding.not_testable_reason is None

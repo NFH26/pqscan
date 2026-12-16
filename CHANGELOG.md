@@ -19,6 +19,16 @@ without any code changing.
   and the simple view gives that reason. What the handshake showed, such as the TLS version
   and the certificate, is judged as before.
 
+### Fixed
+
+- **A network reset no longer turns a TLS 1.2 server on RSA key transport into "obsolete TLS
+  only".** On a Python whose own cipher list the server refuses, the scan sends its own TLS
+  1.2 hello. When that hello got no answer, the scan went on to a permissive handshake, which
+  reached TLS 1.2 and called the server obsolete: band 0, "Unsafe today", with no TLS version
+  or key exchange finding and no certificate read. Seen on `static-rsa.badssl.com` in the live
+  self-test. A hello with no answer learned nothing, so the row is now not reached, and the
+  permissive handshake is not asked. In 0.7.0 and 0.7.1 too.
+
 ### Changed
 
 - **On such a row `pqc selftest` excuses only what the key exchange group decides**: the
