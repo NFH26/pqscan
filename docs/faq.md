@@ -46,7 +46,8 @@ that is not what the port suggested. Try it alone before treating it as a defect
 ### Can it scan an internal network?
 
 Yes. It needs no internet access, and the rule profile and control list ship with it. DNS-based
-checks need a resolver, which it reads from `/etc/resolv.conf`, or which you name with
+checks need a resolver. PQScan uses the system's own, found where the system keeps it (the
+registry on Windows, `/etc/resolv.conf` on Linux and macOS), or the one you name with
 `--resolver IP`. With neither, those checks read "not observed" and nothing is sent anywhere
 else.
 

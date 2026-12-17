@@ -10,12 +10,15 @@ without any code changing.
 
 ### Results that change
 
-- **No more silent fallback to 1.1.1.1.** When no resolver is named with `--resolver` and the
-  system has none (no nameserver in `/etc/resolv.conf`, as on Windows), PQScan used to send its
-  DNS queries to 1.1.1.1, a resolver nobody chose. Now it sends none: every DNS check on a
-  domain row reads "not observed: no system resolver found; use --resolver", and a row whose
-  SPF and DMARC could not be read is "Not measured: No DNS resolver found; use --resolver." The
-  HSTS check still runs.
+- **No more silent fallback to 1.1.1.1.** When no resolver is named with `--resolver` and
+  PQScan found none on the system, it sent its DNS queries to 1.1.1.1, a resolver nobody chose.
+  On Windows that was every run, because PQScan looked only in `/etc/resolv.conf`. Now it finds
+  the system's resolver where the system keeps it, as DNS libraries do: in the registry on
+  Windows (the TCP/IP settings, then each enabled network adapter), and in `/etc/resolv.conf` on
+  Linux and macOS. So on Windows the domain checks now ask your own resolver. Only a machine
+  that has none gets "not observed: no system resolver found; use --resolver" on every DNS
+  check, and a row whose SPF and DMARC could not be read is "Not measured: No DNS resolver
+  found; use --resolver." The HSTS check still runs.
 - **A domain row reads "ok" only when every check was observed.** A row where nothing failed
   and a check was not observed (a lookup that timed out, a resolver that hides DNSSEC records)
   read "Email/web/DNS ok" in green. It now reads "Email/web/DNS: 1 not observed" in grey, and a

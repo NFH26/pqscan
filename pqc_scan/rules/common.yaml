@@ -542,8 +542,9 @@ dnssec_states:
   "not_linked": "signed, but not linked from the parent (no DS record)"
   "unsigned": "unsigned"
 
-# What a DNS check reads when no resolver was named with --resolver and the system has none
-# (no nameserver in /etc/resolv.conf, as on Windows). Until 0.8.0 PQScan asked 1.1.1.1 then.
+# What a DNS check reads when no resolver was named with --resolver and the system has none:
+# no IPv4 nameserver in the registry on Windows, or in /etc/resolv.conf elsewhere. Until 0.8.0
+# PQScan asked 1.1.1.1 then.
 no_system_resolver: "no system resolver found; use --resolver"
 
 # The names reports use for the numbers in DNSSEC records, from the IANA registries, read on

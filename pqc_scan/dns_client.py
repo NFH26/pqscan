@@ -11,11 +11,14 @@ The client does not validate signatures. It reports what the resolver returned.
 from __future__ import annotations
 
 import asyncio
+import importlib
 import ipaddress
 import os
 import socket
 import struct
+import sys
 from dataclasses import dataclass, field
+from typing import Any, Protocol
 
 from pqc_scan.netutil import close_quietly
 
@@ -188,23 +191,116 @@ async def query(name: str, rtype: int, server: str, timeout: float, dnssec_ok: b
     return parse_message(data, query_id)
 
 
+# Where the system keeps its resolvers, read where DNS libraries such as dnspython read them:
+# the registry on Windows, resolv.conf everywhere else (macOS writes one from its own settings).
+RESOLV_CONF = "/etc/resolv.conf"
+TCPIP_PARAMETERS = r"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters"
+NETWORK_ADAPTERS = r"SYSTEM\CurrentControlSet\Control\Network\{4D36E972-E325-11CE-BFC1-08002BE10318}"
+DEVICES = r"SYSTEM\CurrentControlSet\Enum"
+CONFIGFLAG_DISABLED = 0x1
+
+
 def system_resolver() -> str | None:
-    """The first IPv4 nameserver in resolv.conf, or None when there is none.
+    """The first IPv4 nameserver the system uses, or None when it really has none.
 
     There is no fallback. Until 0.8.0 PQScan sent its DNS queries to 1.1.1.1 when it found no
-    system resolver (Windows has no resolv.conf), a resolver nobody chose. Now the DNS checks
-    read "not observed" and point at --resolver.
+    system resolver, a resolver nobody chose; on Windows, which keeps its resolvers in the
+    registry and has no resolv.conf, that was every run. Now the registry is read there, and a
+    machine with no resolver at all gets "not observed" lines that point at --resolver.
     """
+    return next((server for server in _nameservers() if _is_ipv4(server)), None)
+
+
+def _nameservers() -> list[str]:
+    """This machine's nameservers, in the order it uses them."""
+    return nameservers_for(sys.platform)
+
+
+def nameservers_for(platform: str, registry: Registry | None = None, resolv_conf: str = RESOLV_CONF) -> list[str]:
+    """The nameservers a system on `platform` (a sys.platform value) uses: from the registry
+    on Windows, from resolv.conf on every other system."""
+    if platform == "win32":
+        return registry_nameservers(registry if registry is not None else _WindowsRegistry())
+    return resolv_conf_nameservers(resolv_conf)
+
+
+def _is_ipv4(server: str) -> bool:
     try:
-        with open("/etc/resolv.conf") as handle:
-            for line in handle:
-                if line.startswith("nameserver"):
-                    parts = line.split()
-                    if len(parts) > 1 and ":" not in parts[1]:
-                        return parts[1]
+        return ipaddress.ip_address(server).version == 4
+    except ValueError:
+        return False
+
+
+def resolv_conf_nameservers(path: str) -> list[str]:
+    """The `nameserver` lines of a resolv.conf; none when there is no such file."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            return [parts[1] for parts in (line.split() for line in handle)
+                    if len(parts) > 1 and parts[0] == "nameserver"]
     except OSError:
-        pass
-    return None
+        return []
+
+
+class Registry(Protocol):
+    """What is read from the Windows registry, under HKEY_LOCAL_MACHINE."""
+
+    def value(self, path: str, name: str) -> Any: ...    # None when the key or value is absent
+    def subkeys(self, path: str) -> list[str]: ...
+
+
+def registry_nameservers(registry: Registry) -> list[str]:
+    """The nameservers Windows uses, read as dnspython reads them: the TCP/IP parameters first,
+    then each network interface whose adapter is enabled. In each place a NameServer set by
+    hand comes before the DhcpNameServer the network gave.
+    """
+    servers = _registry_servers(registry, TCPIP_PARAMETERS)
+    interfaces = TCPIP_PARAMETERS + r"\Interfaces"
+    for guid in registry.subkeys(interfaces):
+        if _adapter_enabled(registry, guid):
+            servers += _registry_servers(registry, rf"{interfaces}\{guid}")
+    return list(dict.fromkeys(servers))
+
+
+def _registry_servers(registry: Registry, path: str) -> list[str]:
+    for name in ("NameServer", "DhcpNameServer"):
+        value = registry.value(path, name)
+        if isinstance(value, str) and value.strip():
+            return value.replace(",", " ").split()
+    return []
+
+
+def _adapter_enabled(registry: Registry, guid: str) -> bool:
+    """Whether the network adapter behind an interface is enabled. An interface whose adapter
+    cannot be found is left out, as dnspython leaves it out: its settings may be stale."""
+    device = registry.value(rf"{NETWORK_ADAPTERS}\{guid}\Connection", "PnpInstanceID")
+    if not isinstance(device, str):
+        return False
+    flags = registry.value(rf"{DEVICES}\{device}", "ConfigFlags")
+    return isinstance(flags, int) and not flags & CONFIGFLAG_DISABLED
+
+
+class _WindowsRegistry:
+    """HKEY_LOCAL_MACHINE, read only. winreg is in Python's standard library on Windows only."""
+
+    def __init__(self) -> None:
+        self._winreg = importlib.import_module("winreg")
+
+    def value(self, path: str, name: str) -> Any:
+        try:
+            with self._winreg.OpenKey(self._winreg.HKEY_LOCAL_MACHINE, path) as key:
+                return self._winreg.QueryValueEx(key, name)[0]
+        except OSError:
+            return None
+
+    def subkeys(self, path: str) -> list[str]:
+        names: list[str] = []
+        try:
+            with self._winreg.OpenKey(self._winreg.HKEY_LOCAL_MACHINE, path) as key:
+                while True:
+                    names.append(self._winreg.EnumKey(key, len(names)))
+        except OSError:
+            # EnumKey raises OSError when there are no more keys, and OpenKey when there is none.
+            return names
 
 
 def resolver_address(value: str | None) -> str | None:

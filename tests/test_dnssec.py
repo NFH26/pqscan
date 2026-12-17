@@ -500,20 +500,126 @@ def test_a_reference_neither_listed_nor_provisional_still_fails(tmp_path, monkey
 UNREAD = "no system resolver found; use --resolver"
 
 
-def test_there_is_no_fallback_when_resolv_conf_names_no_nameserver(monkeypatch, tmp_path):
-    import builtins
+@pytest.mark.parametrize(("servers", "chosen"), [
+    (["10.0.0.53"], "10.0.0.53"),
+    (["fe80::1", "10.0.0.53", "10.0.0.54"], "10.0.0.53"),
+    (["fe80::1"], None),                    # an IPv6 resolver only: PQScan's queries go over IPv4
+    ([], None),
+])
+def test_the_system_resolver_is_the_first_ipv4_nameserver_and_none_without_one(monkeypatch, servers, chosen):
+    monkeypatch.setattr(dns_client, "_nameservers", lambda: servers)
+    assert dns_client.system_resolver() == chosen
 
-    real_open = builtins.open
+
+@pytest.mark.parametrize("platform", ["linux", "darwin", "freebsd"])
+def test_other_systems_read_resolv_conf(tmp_path, platform):
     conf = tmp_path / "resolv.conf"
-    conf.write_text("search example\nnameserver fe80::1\n", encoding="utf-8")
+    conf.write_text("# made by hand\nsearch example\nnameserver fe80::1\nnameserver 10.0.0.53\noptions edns0\n",
+                    encoding="utf-8")
+    assert dns_client.nameservers_for(platform, resolv_conf=str(conf)) == ["fe80::1", "10.0.0.53"]
+    assert dns_client.nameservers_for(platform, resolv_conf=str(tmp_path / "none")) == []
 
-    def fake_open(path, *args, **kwargs):
-        return real_open(conf if path == "/etc/resolv.conf" else path, *args, **kwargs)
 
-    monkeypatch.setattr(builtins, "open", fake_open)
-    assert dns_client.system_resolver() is None
-    conf.unlink()
-    assert dns_client.system_resolver() is None
+class FakeRegistry:
+    """HKEY_LOCAL_MACHINE as a test lays it out: {key path: {value name: value}}."""
+
+    def __init__(self, keys):
+        self.keys = keys
+
+    def value(self, path, name):
+        return self.keys.get(path, {}).get(name)
+
+    def subkeys(self, path):
+        prefix = path + "\\"
+        return [key[len(prefix):] for key in self.keys if key.startswith(prefix) and "\\" not in key[len(prefix):]]
+
+
+TCPIP = dns_client.TCPIP_PARAMETERS
+
+
+def _interface(guid, enabled=True, **values):
+    """An interface, its adapter's connection key and the device behind it."""
+    device = f"PCI\\VEN_8086\\{guid}"
+    keys = {rf"{TCPIP}\Interfaces\{guid}": values,
+            rf"{dns_client.NETWORK_ADAPTERS}\{guid}\Connection": {"PnpInstanceID": device}}
+    if enabled is not None:
+        keys[rf"{dns_client.DEVICES}\{device}"] = {"ConfigFlags": 0 if enabled else dns_client.CONFIGFLAG_DISABLED}
+    return keys
+
+
+@pytest.mark.parametrize(("keys", "expected"), [
+    # The resolvers DHCP gave the machine, kept with the TCP/IP parameters.
+    ({TCPIP: {"DhcpNameServer": "10.0.0.1 10.0.0.2"}}, ["10.0.0.1", "10.0.0.2"]),
+    # One set by hand comes before, and instead of, what DHCP gave in the same place.
+    ({TCPIP: {"NameServer": "10.9.9.9", "DhcpNameServer": "10.0.0.1"}}, ["10.9.9.9"]),
+    # An empty NameServer is "not set by hand".
+    ({TCPIP: {"NameServer": "", "DhcpNameServer": "10.0.0.1"}}, ["10.0.0.1"]),
+    # Then each enabled interface, a list written with commas or spaces.
+    ({TCPIP: {}, **_interface("{A}", DhcpNameServer="192.168.1.1,192.168.1.2")}, ["192.168.1.1", "192.168.1.2"]),
+    ({TCPIP: {"DhcpNameServer": "10.0.0.1"}, **_interface("{A}", NameServer="10.0.0.1 10.0.0.3")},
+     ["10.0.0.1", "10.0.0.3"]),
+    # A disabled adapter, or one whose device cannot be found, is left out: its settings may be stale.
+    ({TCPIP: {}, **_interface("{A}", enabled=False, DhcpNameServer="192.168.1.1")}, []),
+    ({TCPIP: {}, **_interface("{A}", enabled=None, DhcpNameServer="192.168.1.1")}, []),
+    # A machine with no resolver anywhere.
+    ({}, []),
+])
+def test_windows_reads_its_resolvers_from_the_registry(keys, expected):
+    registry = FakeRegistry(keys)
+    assert dns_client.nameservers_for("win32", registry=registry) == expected
+
+
+def test_the_registry_reader_uses_winreg_as_windows_has_it(monkeypatch):
+    # winreg exists only on Windows, so a stand-in with its calls is put in its place: the
+    # reader is then tested the same on every OS.
+    import sys
+    import types
+
+    keys = {TCPIP: {"DhcpNameServer": "10.0.0.1"}, **_interface("{A}", NameServer="10.0.0.2")}
+
+    class Key:
+        def __init__(self, path):
+            self.path = path
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def open_key(root, path):
+        assert root == "HKLM"
+        if path not in keys and not any(key.startswith(path + "\\") for key in keys):
+            raise FileNotFoundError(path)
+        return Key(path)
+
+    def query_value(key, name):
+        if name not in keys.get(key.path, {}):
+            raise FileNotFoundError(name)
+        return keys[key.path][name], 1
+
+    def enum_key(key, index):
+        names = FakeRegistry(keys).subkeys(key.path)
+        if index >= len(names):
+            raise OSError("no more data")
+        return names[index]
+
+    winreg = types.SimpleNamespace(HKEY_LOCAL_MACHINE="HKLM", OpenKey=open_key, QueryValueEx=query_value,
+                                   EnumKey=enum_key)
+    monkeypatch.setitem(sys.modules, "winreg", winreg)
+    registry = dns_client._WindowsRegistry()
+    assert registry.value(TCPIP, "DhcpNameServer") == "10.0.0.1"
+    assert registry.value(TCPIP, "NameServer") is None
+    assert registry.value(r"SYSTEM\Nothing", "NameServer") is None
+    assert registry.subkeys(TCPIP + r"\Interfaces") == ["{A}"]
+    assert registry.subkeys(r"SYSTEM\Nothing") == []
+    assert dns_client.nameservers_for("win32") == ["10.0.0.1", "10.0.0.2"]
+
+
+def test_on_windows_the_system_resolver_comes_from_the_registry(monkeypatch):
+    registry = FakeRegistry({TCPIP: {}, **_interface("{A}", DhcpNameServer="fe80::1 192.168.1.1")})
+    monkeypatch.setattr(dns_client, "_nameservers", lambda: dns_client.nameservers_for("win32", registry=registry))
+    assert dns_client.system_resolver() == "192.168.1.1"
 
 
 def _probe_with_no_resolver(monkeypatch, wanted):
