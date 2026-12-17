@@ -472,7 +472,7 @@ COMMON = Struct({
         "names": Map(STR),
         "several_groups": Struct({"legend": STR, "checked": STR}),
         "one_group": Struct({"legend": STR}),
-        "results": Struct({"ok": STR, "issue": STR, "issues": STR, "not_observed": STR}),
+        "results": Struct({"ok": STR, "issue": STR, "issues": STR, "not_observed": STR, "note": STR, "notes": STR}),
     }),
     "partly_observed": Struct({
         "confidentiality": Seq(STR),

@@ -553,9 +553,11 @@ def domain_row_words(checks_on: Iterable[str] | None = None) -> DomainRowWords:
     return DomainRowWords(label=label, lower=label, legend=str(words["one_group"]["legend"]), checked=label)
 
 
-def domain_result(failures: int, not_observed: int) -> tuple[str, str]:
+def domain_result(failures: int, not_observed: int, notes: int = 0) -> tuple[str, str]:
     """The words after a domain row's name, and what they say: "ok", "issues" or
-    "not_observed". A row with a check not observed never reads "ok"; failures come first."""
+    "not_observed". A row with a check not observed never reads "ok"; failures come first.
+    A row with notes and nothing else wrong reads "ok, 1 note": still ok, and the notes are
+    not hidden behind the word."""
     words = common()["domain_rows"]["results"]
     parts = []
     if failures:
@@ -563,6 +565,8 @@ def domain_result(failures: int, not_observed: int) -> tuple[str, str]:
     if not_observed:
         parts.append(f"{not_observed} {words['not_observed']}")
     if not parts:
+        if notes:
+            return f"{words['ok']}, {notes} {words['note'] if notes == 1 else words['notes']}", "ok"
         return str(words["ok"]), "ok"
     return ", ".join(parts), "issues" if failures else "not_observed"
 

@@ -191,9 +191,12 @@ class Reporter:
     @staticmethod
     def _domain_result(finding: HostFinding) -> tuple[str, str]:
         """The words after a domain row's name and what they say ("ok", "issues",
-        "not_observed"). A check that was not observed is a "not observed" line on the row."""
-        unseen = sum("(not observed" in item for item in _dedupe(finding.rule_findings))
-        return rule_files.domain_result(len(finding.validation_failures), unseen)
+        "not_observed"). A check that was not observed is a "not observed" line on the row,
+        and a note is a line the profile marks informational, as Scorer.finding_kind reads it."""
+        lines = _dedupe(finding.rule_findings)
+        unseen = sum("(not observed" in item for item in lines)
+        notes = sum("informational)" in item and "(not observed" not in item for item in lines)
+        return rule_files.domain_result(len(finding.validation_failures), unseen, notes)
 
     def _email_web_result(self, finding: HostFinding) -> tuple[str, tuple | None]:
         """What a domain row shows where a TLS row shows its readiness: the outcome of the

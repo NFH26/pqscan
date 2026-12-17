@@ -382,11 +382,45 @@ def test_a_domain_row_reads_ok_only_when_every_check_was_observed(
     assert "ok" not in text or not rule_findings
 
 
+NOTE = "dnssec_not_signed (ISM-2231, informational)"
+
+
+@pytest.mark.parametrize(("profile_name", "name"), [("asd_ism", "Email/web/DNS"), ("nca_ncs2", "HSTS, DNSSEC, ECH")])
+@pytest.mark.parametrize(("rule_findings", "failures", "words", "style"), [
+    ([NOTE], [], "ok, 1 note", "green"),
+    ([NOTE, NOTE.replace("dnssec_not_signed", "hpke_kem_classical_only")], [], "ok, 2 notes", "green"),
+    ([NOTE, NOTE], [], "ok, 1 note", "green"),
+    ([NOTE, FAILED], [FAILED], "1 issue", "yellow"),
+    ([NOTE, UNSEEN], [], "1 not observed", "dim"),
+])
+def test_a_domain_row_with_notes_and_nothing_else_wrong_reads_ok_with_the_notes(
+        profile_name, name, rule_findings, failures, words, style):
+    # "ok, N note(s)", not plain "ok", under every profile (Nayef, 2026-12-18). A row with
+    # something failed or not observed reads as before.
+    row = _domain_row("example.gov.au", authentication_score=0, rule_findings=rule_findings,
+                      validation_failures=failures)
+    reporter = Reporter([row], {}, profile_name, engine=RuleEngine(profile_name))
+    assert reporter._verdict(row) == (name, f"{name} {words}" if words.startswith("ok") else f"{name}: {words}", style)
+    assert reporter._email_web_result(row)[0] == f"{reporter.domain.lower} {words}"
+
+
 def test_the_words_come_from_common_yaml():
     words = profile.common()["domain_rows"]["results"]
     assert profile.domain_result(0, 0) == (words["ok"], "ok")
     assert profile.domain_result(1, 2) == (f"1 {words['issue']}, 2 {words['not_observed']}", "issues")
     assert profile.domain_result(0, 1) == (f"1 {words['not_observed']}", "not_observed")
+    assert profile.domain_result(0, 0, 1) == (f"{words['ok']}, 1 {words['note']}", "ok")
+    assert profile.domain_result(0, 0, 3) == (f"{words['ok']}, 3 {words['notes']}", "ok")
+    assert profile.domain_result(2, 0, 1) == (f"2 {words['issues']}", "issues")
+
+
+def test_the_detailed_table_breaks_ok_with_notes_into_lines(capsys, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "160")
+    row = _domain_row("example.gov.au", authentication_score=0, rule_findings=[NOTE])
+    Reporter([row, _tls_row("web.example", "hybrid_transitional")], {}, "asd_ism").write_terminal()
+    output = capsys.readouterr().out
+    assert "ok," in output and "1 note" in output
+    assert "\u2026" not in "".join(line for line in output.splitlines() if "note" in line)
 
 
 def test_the_detailed_table_breaks_a_long_result_into_lines_and_never_cuts_it(capsys, monkeypatch):

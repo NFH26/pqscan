@@ -99,7 +99,7 @@ def test_the_eight_open_points_are_each_marked_once():
     # R18's three readings of the HPKE tables.
     assert len(re.findall(r"verify: the standard does not name DS or NSEC3", text)) == 1
     assert len(re.findall(r"verify: a classical DHKEM is accepted, as TLS accepts", text)) == 1
-    assert len(re.findall(r"verify: the KDF follows the TLS suites", text)) == 1
+    assert len(re.findall(r"verify: the KDF follows the hash table of NCS2-2-3", text)) == 1
     assert len(re.findall(r"verify: SHAKE128, SHAKE256 and TurboSHAKE", text)) == 1
     assert result.detail.startswith("12 entries")
 
@@ -816,10 +816,11 @@ def test_ech_accepts_exactly_the_kems_whose_tls_group_is_accepted(engine, level)
     assert set(rules["domain"]["ech"]["accepted_kems"]) == expected
 
 
-# The hash an HPKE KDF uses, and the cipher of an HPKE AEAD, as TLS cipher suite names spell
-# them. SHAKE and TurboSHAKE are no TLS hash, and Export-only is no cipher.
-HPKE_KDF_TLS_HASH = {"HKDF-SHA256": "SHA256", "HKDF-SHA384": "SHA384", "HKDF-SHA512": "SHA512"}
-NO_TLS_HASH = {"SHAKE128", "SHAKE256", "TurboSHAKE128", "TurboSHAKE256"}
+# The hash an HPKE KDF uses, as the profile's `hashes` table names it, and the cipher of an HPKE
+# AEAD, as TLS cipher suite names spell it. SHAKE and TurboSHAKE are no HKDF: the verify: note on
+# them keeps them out, not the hash table. Export-only is no cipher.
+HPKE_KDF_HASH = {"HKDF-SHA256": "sha256", "HKDF-SHA384": "sha384", "HKDF-SHA512": "sha512"}
+NOT_HKDF = {"SHAKE128", "SHAKE256", "TurboSHAKE128", "TurboSHAKE256"}
 HPKE_AEAD_TLS_CIPHER = {"AES-128-GCM": "AES_128_GCM", "AES-256-GCM": "AES_256_GCM",
                         "ChaCha20Poly1305": "CHACHA20_POLY1305"}
 NO_TLS_CIPHER = {"Export-only"}
@@ -837,21 +838,37 @@ def _tls_suite_parts(name):
 
 def test_every_hpke_kdf_and_aead_is_placed_against_tls():
     names = rule_files.common()["hpke_names"]
-    assert set(names["kdfs"].values()) == set(HPKE_KDF_TLS_HASH) | NO_TLS_HASH
+    assert set(names["kdfs"].values()) == set(HPKE_KDF_HASH) | NOT_HKDF
     assert set(names["aeads"].values()) == set(HPKE_AEAD_TLS_CIPHER) | NO_TLS_CIPHER
 
 
 @pytest.mark.parametrize("level", ["basic", "advanced"])
-def test_ech_accepts_exactly_the_kdfs_and_aeads_an_accepted_tls_suite_uses(engine, level):
-    """At each level HPKE accepts HKDF with a hash, and an AEAD with a cipher, that a TLS suite
-    accepted there uses, no more (Review, Nayef, 2026-12-18)."""
+def test_ech_accepts_exactly_the_aeads_an_accepted_tls_suite_uses(engine, level):
+    """At each level HPKE accepts an AEAD whose cipher a TLS suite accepted there uses, no more
+    (Review, Nayef, 2026-12-18)."""
     rules = engine.at(level).rules
     parts = [_tls_suite_parts(name) for suites in rules["tls"]["cipher_suites"].values() for name in suites]
-    hashes = {digest for _, digest in parts}
     ciphers = {cipher for cipher, _ in parts}
-    ech = rules["domain"]["ech"]
-    assert set(ech["accepted_kdfs"]) == {kdf for kdf, digest in HPKE_KDF_TLS_HASH.items() if digest in hashes}
-    assert set(ech["accepted_aeads"]) == {aead for aead, cipher in HPKE_AEAD_TLS_CIPHER.items() if cipher in ciphers}
+    accepted = rules["domain"]["ech"]["accepted_aeads"]
+    assert set(accepted) == {aead for aead, cipher in HPKE_AEAD_TLS_CIPHER.items() if cipher in ciphers}
+
+
+@pytest.mark.parametrize("level", ["basic", "advanced"])
+def test_ech_accepts_exactly_the_hkdfs_whose_hash_the_level_accepts(engine, level):
+    """At each level HPKE accepts HKDF with a hash the hash table accepts there, no more: SHA-384
+    stays at advanced by NCS2-2-3-1-2 footnote 4 (Nayef, 2026-12-18)."""
+    rules = engine.at(level).rules
+    hashes = set(rules["hashes"]["ACCEPTED"])
+    expected = {kdf for kdf, digest in HPKE_KDF_HASH.items() if digest in hashes}
+    assert set(rules["domain"]["ech"]["accepted_kdfs"]) == expected
+
+
+def test_no_accepted_dhkem_uses_a_hash_its_level_refuses_as_a_kdf(engine):
+    # The split the Review found: HKDF-SHA384 refused as a KDF but accepted inside DHKEM(P-384).
+    for level in ("basic", "advanced"):
+        ech = engine.at(level).rules["domain"]["ech"]
+        inside = {kem.split(", ")[1].rstrip(")") for kem in ech["accepted_kems"] if kem.startswith("DHKEM(")}
+        assert inside <= set(ech["accepted_kdfs"]), level
 
 
 def test_classical_ech_is_a_note_at_both_levels(engine):

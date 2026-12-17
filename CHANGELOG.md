@@ -25,7 +25,9 @@ without any code changing.
   row with failures says what was not observed after them ("1 issue, 3 not observed"). The
   same under every profile. In the detailed table a long result goes on lines of its own
   instead of being cut off, which also shows the whole issue count where it was cut before
-  ("email/web/DNS 5 iss..."). Scores do not change.
+  ("email/web/DNS 5 iss..."). A row with notes and nothing else wrong reads "ok" with the
+  notes counted ("HSTS, DNSSEC, ECH ok, 1 note"), so a note is not hidden behind the word.
+  Scores do not change.
 - **DKIM with no key at the common selectors is not observed.** It read
   "dkim_not_found_with_common_selectors (ISM-0861, inconclusive)" and the row could still read
   "ok". It now reads "dkim (ISM-0861) (not observed: no key at common selectors)", so the row
@@ -96,20 +98,21 @@ without any code changing.
   than NSEC3, whose only hash is SHA-1. Each is a finding. The standard does not ask that a zone
   be signed, so an unsigned zone is a note, and so is one not linked from its parent; the
   algorithm such a zone signs with is still judged.
-- **R18 (NCS2-3-7-2-1).** Every ECH config's HPKE KEM, KDF and AEAD must be accepted. All three
-  follow TLS: at each level HPKE accepts a KEM whose group TLS accepts there, and HKDF with a
-  hash, and an AEAD with a cipher, that an accepted TLS suite uses there, no more. So DHKEM on
-  P-384, P-521 or X448, and MLKEM1024-P384, at both levels; HKDF-SHA256 or HKDF-SHA384 at both
-  levels, and no HKDF-SHA512, since no TLS suite uses SHA-512; AES-128-GCM, AES-256-GCM or
+- **R18 (NCS2-3-7-2-1).** Every ECH config's HPKE KEM, KDF and AEAD must be accepted. The KEM
+  and the AEAD follow TLS: at each level HPKE accepts a KEM whose group TLS accepts there, and an
+  AEAD whose cipher an accepted TLS suite uses there, no more. The KDF follows the hash table:
+  HKDF with a hash the level accepts. So DHKEM on P-384, P-521 or X448, and MLKEM1024-P384, at
+  both levels; HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 at basic, and HKDF-SHA384 or HKDF-SHA512
+  at advanced, the hashes inside the accepted DHKEMs; AES-128-GCM, AES-256-GCM or
   ChaCha20Poly1305 at basic, and no AES-128 at advanced. Sites with ECH today use X25519 and get
   `hpke_kem_not_accepted`; the advice says this waits on whoever publishes the configs. The
   three findings carry no points (`domain_finding_points` in the scoring file): ECH hides the
   name of the site, it is not authentication, and with points a site that turned ECH on would
   score worse than one without it.
 - **ECH whose KEMs are all classical (NCS2-2-5-1)** is the note `hpke_kem_classical_only`, with
-  the advice to publish MLKEM1024-P384 first, at the priority a TLS server on P-384 alone gets:
-  classical only, no breach and no points. One post-quantum KEM on offer is enough, since a
-  client that has it picks that config.
+  the advice to publish MLKEM1024-P384 first, at priority 3, after the breaches on the row. Like
+  a TLS server on P-384 alone it is classical only: no breach and no points. One post-quantum
+  KEM on offer is enough, since a client that has it picks that config.
 - The domain row is now named "HSTS, DNSSEC, ECH".
 
 ### Changed

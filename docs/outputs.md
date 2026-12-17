@@ -42,8 +42,9 @@ authentication risk. The row is named after the domain checks the profile runs: 
 profile that has no email rules and checks HSTS only, it reads `HSTS ok` or `HSTS 1 issue`.
 A row reads `ok` only when every check was observed. Otherwise it says how many were not, in
 grey when nothing failed (`email/web 1 not observed`) and after the failures when something
-did (`email/web 1 issue, 3 not observed`). The words are `domain_rows.results` in
-`common.yaml`.
+did (`email/web 1 issue, 3 not observed`). A row with notes and nothing else wrong reads
+`ok` with the notes (`HSTS, DNSSEC, ECH ok, 1 note`), so a note is never hidden behind the
+word. The words are `domain_rows.results` in `common.yaml`.
 
 The summary ("Conf ready", "Auth ready", the spreads and the averages, and the score charts in
 HTML) is over fully observed rows. A row with a check not observed keeps its scores, and is

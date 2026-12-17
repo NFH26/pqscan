@@ -216,18 +216,19 @@ def test_ncs2_reads_the_lists_at_the_targets_level(monkeypatch):
     advanced, _ = _row(monkeypatch, "nca_ncs2", _seen(config), level="advanced")
     assert not [item for item in basic.validation_failures if item.startswith("hpke")]
     assert [item for item in advanced.validation_failures if item.startswith("hpke")] == [
+        "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA256",
         "hpke_aead_not_accepted (NCS2-3-7-2-1): AES-128-GCM",
     ]
 
 
-@pytest.mark.parametrize("level", [None, "advanced"])
-def test_ncs2_takes_the_kdf_hashes_from_the_tls_suites(monkeypatch, level):
-    # verify: HKDF-SHA256 and HKDF-SHA384 at both levels, as TLS has TLS_CHACHA20_POLY1305_SHA256
-    # and TLS_AES_256_GCM_SHA384 at both; no TLS suite uses SHA-512 (Review, 2026-12-18).
+@pytest.mark.parametrize(("level", "refused"), [(None, []), ("advanced", ["HKDF-SHA256"])])
+def test_ncs2_takes_the_kdf_hashes_from_the_hash_table(monkeypatch, level, refused):
+    # verify: HKDF-SHA256, HKDF-SHA384 and HKDF-SHA512 at basic; HKDF-SHA384 (NCS2-2-3-1-2
+    # footnote 4) and HKDF-SHA512 at advanced (Nayef, 2026-12-18).
     config = EchConfig(config_id=3, kem=0x0051, suites=((1, 3), (2, 2), (3, 2)), public_name="cdn.example")
     finding, _ = _row(monkeypatch, "nca_ncs2", _seen(config), level=level)
     assert [item for item in finding.validation_failures if item.startswith("hpke")] == [
-        "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA512",
+        f"hpke_kdf_not_accepted (NCS2-3-7-2-1): {name}" for name in refused
     ]
 
 
@@ -274,19 +275,24 @@ def test_ncs2_notes_ech_whose_kems_are_all_classical(monkeypatch, configs, note)
         assert not [item for item in finding.validation_failures if item.startswith("hpke_kem_classical_only")]
 
 
-def test_classical_ech_gets_what_a_tls_server_on_p384_alone_gets(monkeypatch):
-    # A TLS server on P-384 alone is classical only: no breach, no finding, and the readiness
-    # advice at its priority. ECH on P-384 alone gets the same, no more (Review, 2026-12-18).
+def test_classical_ech_is_a_note_with_advice_after_the_rows_breaches(monkeypatch):
+    # A TLS server on P-384 alone is classical only: no breach and no finding. ECH on P-384 alone
+    # gets the same (Review, 2026-12-18), and its advice is priority 3, after the breaches on the
+    # domain row (Nayef, 2026-12-18).
     engine = RuleEngine("nca_ncs2")
     with_ech, _ = _row(monkeypatch, "nca_ncs2", DomainObservation(
         domain=DOMAIN, ech_configs=[P384], observed={"ech", "hsts"}, hsts="max-age=1", hsts_max_age=1))
     Scorer(engine).calculate_scores(with_ech, {}, engine)
     assert with_ech.validation_failures == []
     assert with_ech.authentication_score == 0
-    remediation = engine.rules["remediation"]
     ech_advice = [item for item in actions_for(with_ech, engine) if item.trigger.startswith("hpke_kem_classical_only")]
-    assert [item.priority for item in ech_advice] == [remediation["readiness"]["classical_only"]["priority"]]
+    assert [item.priority for item in ech_advice] == [3]
     assert "MLKEM1024-P384" in ech_advice[0].action
+
+    breaches, _ = _row(monkeypatch, "nca_ncs2", DomainObservation(domain=DOMAIN, ech_configs=[X25519], observed={"ech", "hsts"}))
+    triggers = [item.trigger for item in actions_for(breaches, engine)]
+    assert triggers[-1].startswith("hpke_kem_classical_only"), triggers
+    assert {"hsts_absent", "hpke_kem_not_accepted"} <= {engine.without_reference(item) for item in triggers[:-1]}
 
 
 @pytest.mark.parametrize(("required", "failed"), [(True, True), (False, False), (None, False)])

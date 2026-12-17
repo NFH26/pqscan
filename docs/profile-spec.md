@@ -535,7 +535,8 @@ and the name of the checks when they all sit in one group, such as "HSTS". So "H
 never reads as "Email/web ok". `domain_verdict_meaning` stays the profile's line for what
 the row means. Under every profile a row with a check not observed never reads "ok": it says
 "1 not observed" in grey, or puts it after the failures ("1 issue, 3 not observed"), in the
-words of `domain_rows.results`.
+words of `domain_rows.results`. A row with notes (findings the profile marks informational)
+and nothing else wrong reads "ok, 1 note".
 
 ## 5. The scoring file (E2)
 

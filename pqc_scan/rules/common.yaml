@@ -295,12 +295,15 @@ domain_rows:
     legend: "domain row, no PQ verdict"
   # The words of a row's result, after its name. A row with any check not observed never reads
   # "ok", under every profile: unknown is neither good nor bad, so it is shown in grey. When
-  # something failed, the failures come first and what was not observed next to them.
+  # something failed, the failures come first and what was not observed next to them. A row
+  # with notes and nothing else wrong reads "ok, 1 note" (Nayef, 2026-12-18).
   results:
     ok: "ok"
     issue: "issue"
     issues: "issues"
     not_observed: "not observed"
+    note: "note"
+    notes: "notes"
 
 # The score each check stands behind, for a row with that check "not observed". Such a row
 # keeps its score, and is left out of that score's "ready" share, its spread and its average,
