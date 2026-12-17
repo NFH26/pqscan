@@ -263,6 +263,7 @@ class Reporter:
     # profile and is set up in __init__.
     NOT_MEASURED_REASONS: ClassVar = {
         "dns_failure": "Could not find this host (DNS).",
+        "no_resolver": "No DNS resolver found; use --resolver.",
         "site_unreachable": "Could not reach the site.",
         "timeout": "No answer before the timeout.",
         "closed_during_handshake": "The server closed the connection during the handshake.",

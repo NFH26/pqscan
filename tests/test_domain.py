@@ -44,14 +44,17 @@ def test_skip_name_handles_a_compression_pointer():
     assert _skip_name(b"\x03www\x00", 0) == 5
 
 
-ALL_OBSERVED = {"spf", "dmarc", "mta_sts", "hsts"}
+ALL_OBSERVED = {"spf", "dmarc", "mta_sts", "hsts", "dnssec"}
 
 
 def _score(observation: DomainObservation, monkeypatch, criticality="medium"):
     if not observation.observed and not observation.not_testable_reason:
-        # These fixtures describe domains whose lookups all succeeded.
+        # These fixtures describe domains whose lookups all succeeded, in a signed zone
+        # unless the fixture says otherwise.
         observation.observed = set(ALL_OBSERVED)
-    async def fake(domain, timeout, wanted=None):
+        observation.dnssec = observation.dnssec or "signed"
+
+    async def fake(domain, timeout, wanted=None, server=None, resolver_checks=None):
         return observation
 
     monkeypatch.setattr("pqc_scan.probes.probe_domain", fake)

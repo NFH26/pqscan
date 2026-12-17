@@ -8,6 +8,15 @@ without any code changing.
 
 ## [Unreleased]
 
+### Results that change
+
+- **No more silent fallback to 1.1.1.1.** When no resolver is named with `--resolver` and the
+  system has none (no nameserver in `/etc/resolv.conf`, as on Windows), PQScan used to send its
+  DNS queries to 1.1.1.1, a resolver nobody chose. Now it sends none: every DNS check on a
+  domain row reads "not observed: no system resolver found; use --resolver", and a row whose
+  SPF and DMARC could not be read is "Not measured: No DNS resolver found; use --resolver." The
+  HSTS check still runs.
+
 ### Added
 
 - **Requirements a scan cannot see are listed in the reports.** A profile's top-level
@@ -16,6 +25,42 @@ without any code changing.
   and never read as met (profile spec, section 4.7). The NCS-2 profile lists four: message
   authentication between DNS servers (NCS2-4-4-2), where a private key is kept (NCS2-6-1), key
   management (NCS2-6-2) and random number generation (NCS2-7-1). No result changes.
+- **DNSSEC on domain rows.** A domain target now reads whether its zone is signed: a DS record
+  at the parent and a DNSKEY set that comes with its signature. PQScan reads these records and
+  does not verify the signatures, so a signed zone is reported as "signed (signatures not
+  verified by PQScan)". A zone that signs while its parent has no DS record for it is "signed,
+  but not linked from the parent (no DS record)"; no resolver can validate it. "No DS record"
+  counts only when the parent itself answers so; otherwise it is not observed. Every DNSSEC
+  query sets the DNSSEC OK bit, and before the first zone the resolver is asked for the root
+  zone's keys: a resolver that does not return DNSSEC records makes the row read "not observed:
+  resolver doesn't return DNSSEC records", never unsigned. A SERVFAIL, and a DS record with no
+  signed DNSKEY, are not observed too.
+- **`--resolver IP`** on `pqc scan` and `pqc selftest` sends PQScan's own DNS queries (the
+  domain checks) to that resolver. Never used unless given. Host names of the endpoints are
+  still looked up the system's way. A report names the resolver when one was given.
+- **The self-test leaves out a case its resolver cannot serve.** A case that needs DNSSEC
+  records (`needs` in the case) is LEFT OUT when the resolver does not return them, with that
+  line. It counts neither as reached nor as unreachable, and the release floor counts only the
+  cases that were run.
+
+### Rule profile: asd_ism 2026.12.3
+
+- **ISM-2231**: a domain whose zone is unsigned gets `dnssec_not_signed (ISM-2231)`, and one
+  whose zone is signed but not linked from its parent gets `dnssec_not_linked (ISM-2231)`. Both
+  are breaches.
+  ISM-2232 and ISM-2233, about the organisation's own resolvers, are listed as not observable.
+  The three controls are new in the December 2026 ISM (page 229). ASD's machine-readable
+  catalog does not have them yet, so the profile cites them as provisional with that page, and
+  `pqc selftest --offline` prints them as "provisional, not yet in ASD's catalog".
+- The domain row is now named "Email/web/DNS".
+
+### Rule profile: nca_ncs2 2026.12.2
+
+- **R9 and its change (NCS2-4-4-1, NCS2-4-1-1).** A signed zone must use ECDSAP384SHA384 or
+  ED448; its DS records SHA-256 or SHA-384 at basic and SHA-384 at advanced; and NSEC rather
+  than NSEC3, whose only hash is SHA-1. Each is a finding. The standard does not ask that a zone
+  be signed, so an unsigned zone is a note, and so is one not linked from its parent; the
+  algorithm such a zone signs with is still judged. The domain row is now named "HSTS, DNSSEC".
 
 ### Changed
 
@@ -26,6 +71,11 @@ without any code changing.
   reason. Three samples are added to both files, the cases the NCS-2 profile asked for that
   none covered: P-384 on TLS 1.2, P-384 with a hybrid also accepted, and an SSH server on P-384
   with AES-GCM and HMAC-SHA2. No existing ISM result changes.
+- **The golden files probe a sample domain for what the profile asks only.** Before, a canned
+  domain observation carried every check under every profile, so the NCS-2 file showed SPF,
+  DMARC and MTA-STS findings a real NCS-2 scan never looks up. Now each check's values and
+  failed lookups reach the row only when the profile has the check, and whether the domain was
+  read follows the probe's own rule.
 
 ### Dependencies
 

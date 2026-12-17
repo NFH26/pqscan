@@ -100,7 +100,7 @@ def test_simple_view_names_a_website_the_way_a_person_types_it(capsys):
         _finding("example.com", None, readiness="not_applicable", port=0, protocol="domain"),
     ], capsys)
     assert "www.example.com:443" not in out
-    assert "example.com (email/web)" in out
+    assert "example.com (email/web/DNS)" in out
 
 
 def test_scan_writes_one_html_report_by_default(monkeypatch, tmp_path):

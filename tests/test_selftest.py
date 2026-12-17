@@ -134,7 +134,7 @@ cases:
 
 def test_the_ism_cases_are_the_file_the_ism_names():
     cases = load_cases("asd_ism")
-    assert len(cases) == 23
+    assert len(cases) == 25
     assert load_cases() == cases
     # A case that leaves the protocol to the scanner gives none; it is never a YAML null.
     assert sum("protocol" not in case for case in cases) == 2
@@ -143,7 +143,7 @@ def test_the_ism_cases_are_the_file_the_ism_names():
 def test_a_profile_reads_its_own_cases_and_another_profile_is_untouched(rules_copy):
     _second_profile(rules_copy, _ONE_CASE.format(host="cloudflare.com", level="TS", readiness="hybrid_transitional"))
     assert [case["name"] for case in load_cases("second")] == ["TLS hybrid"]
-    assert len(load_cases("asd_ism")) == 23
+    assert len(load_cases("asd_ism")) == 25
 
 
 def test_a_profile_that_names_no_file_has_no_live_cases(rules_copy):
@@ -497,3 +497,136 @@ def test_a_case_whose_key_exchange_was_not_heard_is_tried_once_more(monkeypatch)
     results, _, _ = asyncio.run(selftest.run_cases_with_findings(one_case, engine=RuleEngine("asd_ism")))
     assert results[0].status == UNREACHABLE
     assert results[0].detail == "not reachable from here (key exchange not observed)"
+
+
+# --------------------------------------------------------------------------------------
+# A case that needs records the resolver does not return (0.8.0)
+# --------------------------------------------------------------------------------------
+
+def _dnssec_case(name="Unsigned zone", host="ato.gov.au"):
+    return {"name": name, "host": host, "port": 0, "protocol": "domain", "needs": ["dnssec_records"],
+            "expect": {"service": "domain", "findings": ["dnssec_not_signed"]}}
+
+
+def _run(monkeypatch, cases, resolver_says, resolver=None):
+    """Run cases with the resolver check answering `resolver_says`, and count the probes."""
+    import asyncio
+
+    from pqc_scan import domain_probe, selftest
+    from pqc_scan.parsers import RuleEngine
+
+    asked, probed = [], []
+
+    async def check(name, server, timeout):
+        asked.append((name, server))
+        return resolver_says
+
+    async def probe(target, context):
+        probed.append(target.hostname)
+        return HostFinding(target=target, service="domain", pq_readiness="not_applicable",
+                           rule_findings=["dnssec_not_signed (ISM-2231)"], validation_failures=["dnssec_not_signed (ISM-2231)"])
+
+    async def no_sleep(seconds):
+        return None
+
+    monkeypatch.setattr(domain_probe, "resolver_check", check)
+    monkeypatch.setattr(selftest, "run_probe", probe)
+    monkeypatch.setattr(selftest.asyncio, "sleep", no_sleep)
+    results, _, _ = asyncio.run(selftest.run_cases_with_findings(cases, engine=RuleEngine("asd_ism"), resolver=resolver))
+    return results, asked, probed
+
+
+def test_a_case_the_resolver_cannot_serve_is_left_out_and_not_run(monkeypatch):
+    from pqc_scan.selftest import LEFT_OUT, left_out_line
+
+    results, asked, probed = _run(monkeypatch, [_dnssec_case()], False, resolver="192.0.2.53")
+    assert [(r.status, r.detail) for r in results] == [(LEFT_OUT, "resolver doesn't return DNSSEC records (192.0.2.53)")]
+    assert probed == []
+    assert asked == [("dnssec_records", "192.0.2.53")]
+    assert left_out_line(results) == (
+        "1 case(s) left out: resolver doesn't return DNSSEC records (192.0.2.53). They are not counted as "
+        "reached or unreachable. --resolver IP names a resolver that returns these records."
+    )
+
+
+def test_a_resolver_that_does_not_answer_makes_the_case_unreachable(monkeypatch):
+    results, _, probed = _run(monkeypatch, [_dnssec_case()], None, resolver="192.0.2.53")
+    assert [(r.status, r.detail) for r in results] == [
+        (UNREACHABLE, "not reachable from here (resolver 192.0.2.53 did not answer)")
+    ]
+    assert probed == []
+
+
+def test_a_resolver_that_returns_the_records_runs_the_case(monkeypatch):
+    results, asked, probed = _run(monkeypatch, [_dnssec_case(), _dnssec_case("Second", "badssl.com")], True)
+    assert [r.status for r in results] == [PASS, PASS]
+    assert sorted(probed) == ["ato.gov.au", "badssl.com"]
+    assert len(asked) == 1          # asked once, before the cases
+
+
+def test_a_case_with_no_needs_does_not_ask_the_resolver(monkeypatch):
+    plain = {**_dnssec_case(), "needs": []}
+    results, asked, _ = _run(monkeypatch, [plain], False)
+    assert results[0].status == PASS and asked == []
+
+
+def test_the_offline_check_refuses_a_need_nobody_checks(rules_copy):
+    from pqc_scan.checks import check_selftest_cases
+
+    path = rules_copy / "selftest.yaml"
+    text = path.read_text(encoding="utf-8")
+    old = '    needs: ["dnssec_records"]\n'
+    assert text.count(old) == 2
+    path.write_text(text.replace(old, '    needs: ["dnssec_record"]\n', 1), encoding="utf-8")
+    result = check_selftest_cases("asd_ism")
+    assert not result.ok and "'dnssec_record', which is not in common.yaml resolver_checks" in result.detail
+
+
+@pytest.mark.parametrize(("profile", "host", "finding", "read"), [
+    ("asd_ism", "ato.gov.au", "dnssec_not_signed (ISM-2231)", "dnssec_ds_digests"),
+    ("nca_ncs2", "badssl.com", "dnssec_not_signed (NCS2-4-4, informational)", "dnssec_algorithms"),
+])
+def test_each_profile_has_an_unsigned_and_a_signed_zone_case_that_need_the_records(profile, host, finding, read):
+    cases = [c for c in load_cases(profile) if "dnssec_records" in (c.get("needs") or [])]
+    assert [(c["host"], c["port"], c["needs"]) for c in cases] == [
+        (host, 0, ["dnssec_records"]), ("one.one.one.one", 0, ["dnssec_records"])
+    ]
+    unsigned, signed = cases
+    assert unsigned["expect"]["findings"] == [finding]
+    assert signed["expect"]["observed"] == [read] and "dnssec_not_linked" in signed["expect"]["absent"]
+
+
+def test_an_observation_that_must_be_read_fails_the_case_when_empty():
+    case_ = {"name": "case", "host": "x.example", "port": 0, "expect": {"observed": ["dnssec_algorithms"]}}
+    assert check(case_, finding(service="domain", observations={"dnssec_algorithms": ["ED448"]})).status == PASS
+    for empty in ({}, {"dnssec_algorithms": []}):
+        result = check(case_, finding(service="domain", observations=empty))
+        assert result.status == FAIL and result.detail == "dnssec_algorithms not observed"
+
+
+
+def test_with_no_resolver_at_all_a_case_that_needs_one_is_unreachable_and_says_why(monkeypatch):
+    import asyncio
+
+    from pqc_scan import dns_client, selftest
+    from pqc_scan.parsers import RuleEngine
+
+    probed = []
+
+    async def probe(target, context):
+        probed.append(target.hostname)
+        raise AssertionError("not probed")
+
+    monkeypatch.setattr(dns_client, "system_resolver", lambda: None)
+    monkeypatch.setattr(selftest, "run_probe", probe)
+    results, _, _ = asyncio.run(selftest.run_cases_with_findings([_dnssec_case()], engine=RuleEngine("asd_ism")))
+    assert [(r.status, r.detail) for r in results] == [
+        (UNREACHABLE, "not reachable from here (no system resolver found; use --resolver)")
+    ]
+    assert probed == []
+
+
+def test_a_domain_row_with_no_resolver_is_not_reached_not_wrong():
+    row = finding(service="domain", not_testable_reason="no_resolver")
+    result = check({"name": "case", "host": "x.example", "port": 0, "expect": {"service": "domain"}}, row)
+    assert result.status == UNREACHABLE and "no_resolver" in result.detail

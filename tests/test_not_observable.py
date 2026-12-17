@@ -56,12 +56,32 @@ def test_the_html_report_lists_each_entry(tmp_path):
         assert f"<li><b>{ref}</b>: {why}</li>" in html
 
 
-def test_a_profile_without_the_block_lists_nothing(tmp_path):
-    engine = RuleEngine("asd_ism")
-    if engine.not_observable():
-        pytest.skip("the ISM profile now has a top-level not_observable block")
-    write_markdown(tmp_path / "summary.md", [], {}, engine, {"profile": "asd_ism"})
-    assert "Not observable from a network" not in (tmp_path / "summary.md").read_text(encoding="utf-8")
+def test_the_ism_block_lists_the_two_resolver_controls():
+    entries = RuleEngine("asd_ism").not_observable()
+    assert [ref for ref, _ in entries] == ["ISM-2232", "ISM-2233"]
+    assert all("resolvers" in why for _, why in entries)
+
+
+def test_a_profile_without_the_block_lists_nothing(tmp_path, monkeypatch):
+    import shutil
+
+    from pqc_scan import profile as rule_files
+
+    rules = tmp_path / "rules"
+    shutil.copytree(rule_files.RULES_DIR, rules, ignore=shutil.ignore_patterns("__pycache__"))
+    monkeypatch.setattr(rule_files, "RULES_DIR", rules)
+    rule_files.common.cache_clear()
+    path = rules / "asd_ism.yaml"
+    text = path.read_text(encoding="utf-8")
+    start = text.index("\nnot_observable:\n")
+    path.write_text(text[:start + 1], encoding="utf-8")
+    try:
+        engine = RuleEngine("asd_ism")
+        assert engine.not_observable() == []
+        write_markdown(tmp_path / "summary.md", [], {}, engine, {"profile": "asd_ism"})
+        assert "Not observable from a network" not in (tmp_path / "summary.md").read_text(encoding="utf-8")
+    finally:
+        rule_files.common.cache_clear()
 
 
 def test_a_reason_that_is_not_text_stops_the_load(tmp_path, monkeypatch):

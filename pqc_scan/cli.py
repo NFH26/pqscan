@@ -22,6 +22,7 @@ from pqc_scan.cbom import build_cbom, write_cbom
 from pqc_scan.checks import run_offline_checks
 from pqc_scan.collectors import RateLimiter
 from pqc_scan.discovery import candidate_ports, discover
+from pqc_scan.dns_client import resolver_address
 from pqc_scan.exporters import FORMATS, export, run_directory
 from pqc_scan.models import CertificateData, HostFinding, Target
 from pqc_scan.parsers import RuleEngine
@@ -30,7 +31,15 @@ from pqc_scan.profile import ProfileError
 from pqc_scan.reporters import Reporter
 from pqc_scan.scoring import Scorer
 from pqc_scan.selection import choose_profile
-from pqc_scan.selftest import FAIL, PASS, UNREACHABLE, load_cases, run_cases_with_findings
+from pqc_scan.selftest import (
+    FAIL,
+    LEFT_OUT,
+    PASS,
+    UNREACHABLE,
+    left_out_line,
+    load_cases,
+    run_cases_with_findings,
+)
 from pqc_scan.verify import (
     independent_scores,
     load_scan,
@@ -340,6 +349,11 @@ def scan(
     no_report: Annotated[bool, typer.Option(
         "--no-report", hidden=True, help="Do not write the default HTML report",
     )] = False,
+    resolver: Annotated[str | None, typer.Option(
+        "--resolver",
+        help="The DNS resolver PQScan's own DNS queries go to (domain checks), by IP address. "
+             "The system's otherwise. Host names of the endpoints are still looked up the system's way",
+    )] = None,
 ):
     """Check endpoints against a published crypto standard and say what to change.
 
@@ -527,6 +541,12 @@ def scan(
         sys.exit(2)
 
     try:
+        resolver = resolver_address(resolver if isinstance(resolver, str) else None)
+    except ValueError as e:
+        console.print(f"[bold red]Error: {e}[/bold red]")
+        sys.exit(2)
+
+    try:
         engine = RuleEngine(choice.name)
         scorer = Scorer(engine)
     except (OSError, KeyError, ValueError, yaml.YAMLError) as e:
@@ -573,7 +593,7 @@ def scan(
         context = ProbeContext(
             engine=engine, timeout=timeout, verbose=verbose,
             no_pq_probe=no_pq_probe, certificates=global_certs,
-            enumerate_ciphers=deep,
+            enumerate_ciphers=deep, resolver=resolver,
         )
 
         async def work(t: Target):
@@ -623,6 +643,8 @@ def scan(
         "authorised": confirm_authorised,
         "scope_file": scope_file,
         "probe_method": "native",
+        # Only when one was named, so a report says which resolver its DNS answers came from.
+        **({"resolver": resolver} if resolver else {}),
     }
 
     os.makedirs(cache_dir, exist_ok=True)
@@ -876,6 +898,9 @@ def selftest(
     profile: Annotated[str | None, typer.Option(
         "--profile", help="Whose live cases to run, by name or short name. The default profile's otherwise",
     )] = None,
+    resolver: Annotated[str | None, typer.Option(
+        "--resolver", help="The DNS resolver PQScan's own DNS queries go to, by IP address. The system's otherwise",
+    )] = None,
 ) -> None:
     """Scan every protocol against known endpoints and check the answers.
 
@@ -891,6 +916,7 @@ def selftest(
     try:
         choice = choose_profile(profile if isinstance(profile, str) else None, [])
         engine = RuleEngine(choice.name)
+        resolver = resolver_address(resolver if isinstance(resolver, str) else None)
     except (OSError, KeyError, ValueError, yaml.YAMLError) as error:
         console.print(f"[bold red]Error: {error}[/bold red]")
         raise typer.Exit(2) from error
@@ -935,7 +961,7 @@ def selftest(
     ))
 
     results, findings, certificates = asyncio.run(
-        run_cases_with_findings(cases, timeout=timeout, engine=engine)
+        run_cases_with_findings(cases, timeout=timeout, engine=engine, resolver=resolver)
     )
 
     # The product's own output, for every protocol at once.
@@ -946,6 +972,7 @@ def selftest(
             "openssl_version": openssl_display(), "operator": "selftest",
             "engagement": "selftest", "scan_time": scan_time, "tool_version": TOOL_VERSION,
             "rules_version": engine.rules.get("profile", {}).get("rules_version"),
+            **({"resolver": resolver} if resolver else {}),
         },
     )
     reporter.write_terminal()
@@ -969,9 +996,10 @@ def selftest(
     verdicts.add_column("", no_wrap=True, width=6)
     verdicts.add_column("Case", no_wrap=True, overflow="ellipsis", max_width=46)
     verdicts.add_column("Detail", overflow="fold", ratio=1)
-    status_style = {PASS: "green", FAIL: "bold red", UNREACHABLE: "yellow"}
-    status_mark = {PASS: "ok", FAIL: "FAIL", UNREACHABLE: "skip"}
-    for result in sorted(results, key=lambda r: ({FAIL: 0, UNREACHABLE: 1, PASS: 2}[r.status], r.name)):
+    status_style = {PASS: "green", FAIL: "bold red", UNREACHABLE: "yellow", LEFT_OUT: "dim"}
+    status_mark = {PASS: "ok", FAIL: "FAIL", UNREACHABLE: "skip", LEFT_OUT: "out"}
+    order = {FAIL: 0, UNREACHABLE: 1, LEFT_OUT: 2, PASS: 3}
+    for result in sorted(results, key=lambda r: (order[r.status], r.name)):
         verdicts.add_row(
             f"[{status_style[result.status]}]{status_mark[result.status]}"
             f"[/{status_style[result.status]}]",
@@ -987,6 +1015,7 @@ def selftest(
                 "probe_method": "native", "profile": engine.profile_name,
                 "tool_version": TOOL_VERSION, "scan_time": scan_time,
                 "rules_version": engine.rules.get("profile", {}).get("rules_version"),
+                **({"resolver": resolver} if resolver else {}),
             },
             reporter,
         )
@@ -998,11 +1027,16 @@ def selftest(
     passed = sum(r.status == PASS for r in results) + (len(offline_results) - offline_failed)
     failed = sum(r.status == FAIL for r in results) + offline_failed
     unreachable = sum(r.status == UNREACHABLE for r in results)
+    left_out = sum(r.status == LEFT_OUT for r in results)
     console.print(
         f"\n[bold]{passed} correct[/bold]"
         + (f"  [bold red]{failed} wrong[/bold red]" if failed else "")
         + (f"  [yellow]{unreachable} unreachable[/yellow]" if unreachable else "")
+        + (f"  [dim]{left_out} left out[/dim]" if left_out else "")
     )
+    line = left_out_line(results)
+    if line:
+        console.print(f"[dim]{line}[/dim]")
     if unreachable and not strict:
         console.print(
             "[dim]Unreachable endpoints were not counted against the tool: usually a firewall "

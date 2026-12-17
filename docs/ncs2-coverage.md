@@ -4,7 +4,7 @@ This page lists every numbered section of NCS-2:2026, the National Cryptographic
 the Saudi National Cybersecurity Authority (NCA). It says what PQScan measures, what waits for
 a change in the engine, and what a network scan cannot see.
 
-**Rule profile:** `nca_ncs2`, rules version `2026.12.1`
+**Rule profile:** `nca_ncs2`, rules version `2026.12.2`
 **Sections checked against:** the Arabic PDF, page by page
 
 A clean result means the host **meets the NCS-2:2026 items this tool can observe**. It is not a
@@ -70,6 +70,13 @@ and the band stays where the key exchange puts it.
 | NCS2-4-5-2, NCS2-4-5-2-1, NCS2-4-5-2-2 | Public key algorithms | Every host key type the server offers, by level. A certificate of a security key type (`sk-...-cert-v01`) reads REVIEW until R21 |
 | NCS2-4-5-3, NCS2-4-5-3-1, NCS2-4-5-3-2 | Key exchange methods | Every method the server offers (open point 1), by the list of the target's level |
 | NCS2-4-5-4, NCS2-4-5-4-1, NCS2-4-5-4-2 | Encryption and MAC | Every cipher and MAC the server offers, by level. An HMAC-SHA2 MAC is not on the list: the finding `ssh_separate_mac_offered`, with a few points, and no band change |
+
+### DNSSEC
+
+| Section | Requirement | How it is measured |
+|---|---|---|
+| NCS2-4-4, NCS2-4-4-1 | Zone signing: ECDSA P-384 with SHA-384 (ECDSAP384SHA384) or Ed448 (ED448), at both levels | The zone is found from its SOA record; then its DS record at the parent, its DNSKEY set and its NSEC3PARAM record are asked for, with the DNSSEC OK bit set. A DS record and a DNSKEY set that comes with its signature read as **signed (signatures not verified by PQScan)**: PQScan reads the records and does not check the signatures. Every DNSKEY algorithm must be on the list. The standard does not ask that a zone be signed, so an unsigned zone is a note, `dnssec_not_signed`, and so is a zone that signs with no DS record at its parent, **signed, but not linked from the parent (no DS record)**, `dnssec_not_linked`; its algorithm is still judged. "No DS" counts only when the parent itself answers so; otherwise it is not observed. A resolver that does not return DNSSEC records (PQScan asks it for the root zone's keys first) makes the row read "not observed", never unsigned; so do a SERVFAIL and a DS with no signed DNSKEY. `--resolver` names another resolver |
+| NCS2-4-1-1, NCS2-2-3 | The hash in DNSSEC DS and NSEC3 records | Every DS digest type at the parent: SHA-256 or SHA-384 at basic, SHA-384 at advanced. The NSEC3 hash: there is only SHA-1, so a zone that uses NSEC3 is a finding and NSEC is the fix. The standard does not name these records, so this rests on 4-1-1 alone; both readings are in R9 |
 
 ### IPsec
 
@@ -164,8 +171,6 @@ written out. Until then a clean result says nothing about them.
 | NCS2-2-4-2-4 | Safe primes in FFDH | R14. The named groups have them; a prime the server makes itself is read for its size only | 0.8.0 |
 | NCS2-5-1-10 | Key strength matches hash strength | R7. The section does not say whose key, and gives no table; both readings are in the request | 0.8.0 |
 | NCS2-2-4-1-7 | PSS in the server's own handshake signature | R8, for TLS 1.2 | 0.8.0 |
-| NCS2-4-4, NCS2-4-4-1 | DNSSEC zone signing | R9 (N3) | 0.8.0 |
-| NCS2-4-1-1, NCS2-2-3 | The hash in DNSSEC DS and NSEC3 records | R9. The standard does not name these records, so this rests on 4-1-1 alone; both readings are in the request | 0.8.0 |
 | NCS2-2-2-2, NCS2-2-2-2-1, NCS2-2-2-2-2 | Camellia | R12. Used in IPsec only, and the probe neither offers nor names it | 0.8.0 |
 | NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-4 | CMAC in IKE: key length and tag | R12. The profile accepts `PRF_AES128_CMAC` at basic and does not accept `AUTH_AES_CMAC_96`, whose tag is 96 bits. The engine does not name either yet | 0.8.0 |
 | NCS2-2-5-7, NCS2-2-5-7-1, NCS2-2-5-7-2 | SLH-DSA certificate signatures | R13. The profile has the rule, but the engine does not name the algorithm | 0.8.0 |

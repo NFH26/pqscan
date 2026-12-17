@@ -87,12 +87,25 @@ def check_references(name: str) -> CheckResult:
     if not known:
         return CheckResult("rules", "reference numbers exist", False, f"{list_name} lists no references")
     cited = _cited_references(name, pattern)
-    unknown = sorted(cited - known)
+    # A reference the standard has published and its list does not have yet is allowed when
+    # the profile names where it is printed. Once the list has it, the entry has done its job.
+    provisional = rule_files.provisional_references(block)
+    waiting = sorted(set(provisional) - known)
+    arrived = sorted(set(provisional) & known)
+    unknown = sorted(cited - known - set(waiting))
     detail = f"{len(unknown)} not in {list_name}: {', '.join(unknown[:8])}" if unknown else ""
     result = _result("rules", "reference numbers exist", [detail])
     if result.ok:
         edition = "" if version == "unknown" else f" (catalog {version})"
-        result.detail = f"{len(cited)} citations, all in {list_name}{edition}"
+        listed = len(cited - set(waiting))
+        result.detail = f"{listed} citations in {list_name}{edition}"
+        if waiting:
+            catalog = block["references"].get("catalog") or list_name
+            result.detail += f"; provisional, not yet in {catalog}: " + ", ".join(
+                f"{ref} ({provisional[ref]['document']}, page {provisional[ref]['page']})" for ref in waiting
+            )
+        if arrived:
+            result.detail += f"; now in {list_name}, so their provisional entries can go: {', '.join(arrived)}"
     return result
 
 
@@ -209,6 +222,9 @@ def check_selftest_cases(name: str) -> CheckResult:
         for key in ("max_band", "min_band"):
             if key in expect and not 0 <= expect[key] <= 5:
                 problems.append(f"{label}: {key} {expect[key]} is outside 0 to 5")
+        for need in case.get("needs") or []:
+            if need not in rule_files.resolver_checks():
+                problems.append(f"{label}: needs {need!r}, which is not in common.yaml resolver_checks")
     result = _result("rules", "self-test cases are valid", problems)
     if result.ok:
         result.detail = f"{len(cases)} live cases, all on hosts in {SHARED_HOSTS_FILE}"

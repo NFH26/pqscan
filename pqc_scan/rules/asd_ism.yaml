@@ -23,12 +23,15 @@ profile:
   # source_document and last_reviewed below did not change.
   # 2026.12.2, with PQScan 0.7.1: an IKE integrity transform the ISM approves only until 2030
   # is noted, and leaf_key_type cites ISM-0471. Read from the same ISM.
+  # 2026.12.3, with PQScan 0.8.0: a domain row judges whether the zone is signed with DNSSEC
+  # (ISM-2231), and lists ISM-2232 and ISM-2233 as not observable. The three controls are new in
+  # the December 2026 ISM.
   # Read against the December 2026 ISM on 16 Dec 2026, for PQScan 0.7.3: every control PQScan
   # cites has the same revision, date, applicability and wording as in September 2026 (one
   # comma aside, in ISM-1321, with no new revision), and none is in ASD's list of December 2026
   # changes. No rule changed, so rules_version did not move; source_document,
   # source_published and last_reviewed did.
-  rules_version: "2026.12.2"
+  rules_version: "2026.12.3"
   source_document: "ASD ISM, Guidelines for cryptography (December 2026)"
   source_url: "https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/ism/cyber-security-guidelines/guidelines-for-cryptography"
   source_published: "December 2026"
@@ -46,10 +49,29 @@ profile:
   # Every ISM control number written anywhere in this profile's files must be in the list.
   # The list is ASD's own catalog; refresh it with tools/refresh_ism_controls.py. It stays on
   # ASD's OSCAL catalog 2026.09.4 (the September 2026 ISM) until ASD publishes the December
-  # 2026 ISM in OSCAL. No control this profile cites was added or rescinded in December.
+  # 2026 ISM in OSCAL. No control this profile cited before December was added or rescinded.
+  # The three DNSSEC controls are new in December, so they are not in that catalog yet. Each is
+  # listed under `provisional` with the page of the December 2026 ISM it is read from; the
+  # offline check prints them as "provisional, not yet in ASD's catalog", and an entry is no
+  # longer needed once the catalog has the control.
   references:
     file: "ism_controls.txt"
     pattern: "ISM-\\d{4}"
+    catalog: "ASD's catalog"
+    provisional:
+      # Guidelines for networking, "Domain Name System Security Extensions".
+      "ISM-2231":
+        document: "Information security manual (December 2026)"
+        page: 229
+        pdf_page: 234
+      "ISM-2232":
+        document: "Information security manual (December 2026)"
+        page: 229
+        pdf_page: 234
+      "ISM-2233":
+        document: "Information security manual (December 2026)"
+        page: 229
+        pdf_page: 234
   milestones:
     # ISM-2073: a post-quantum cryptography transition plan is developed, implemented and maintained.
     # ISM-1917: new cryptographic equipment, applications and libraries support ML-DSA-87,
@@ -786,6 +808,7 @@ checks:
   "domain.dkim": "on"                 # ISM-0861
   "domain.mta_sts": "on"              # ISM-1589
   "domain.hsts": "on"                 # ISM-1424
+  "domain.dnssec": "on"               # ISM-2231
 
 # ---------------------------------------------------------------------------
 # Controls
@@ -794,7 +817,7 @@ checks:
 # text on the right is added in brackets wherever the finding is shown. A finding with no
 # entry here is shown without a reference.
 #
-# The last seven entries are not findings. They are the names the engine uses for a thing it
+# The last nine entries are not findings. They are the names the engine uses for a thing it
 # measured (an IKE transform) or could not observe (a DNS record), which carry a control too.
 controls:
   "tls_version_not_approved": "ISM-1139"
@@ -828,6 +851,8 @@ controls:
   "mta_sts_absent": "ISM-1589"
   "mta_sts_not_enforcing": "ISM-1589"
   "hsts_absent": "ISM-1424"
+  "dnssec_not_signed": "ISM-2231"
+  "dnssec_not_linked": "ISM-2231"
   "dkim_not_found_with_common_selectors": "ISM-0861"
   "ipsec_dh_group": "ISM-0999"
   "ipsec_encryption": "ISM-1771"
@@ -836,6 +861,8 @@ controls:
   "dmarc": "ISM-1540"
   "mta_sts": "ISM-1589"
   "hsts": "ISM-1424"
+  "dnssec": "ISM-2231"
+  "dkim": "ISM-0861"
 
 # ---------------------------------------------------------------------------
 # Findings raised by a classification
@@ -1023,7 +1050,7 @@ text:
     "curve_below_preferred": "curve < preferred"
     "incomplete_chain_or_unknown_issuer": "unknown issuer"
   # What a domain row stands for in the plain view.
-  domain_verdict_meaning: "SPF, DMARC, MTA-STS and HSTS checks, no post-quantum verdict"
+  domain_verdict_meaning: "SPF, DMARC, MTA-STS, HSTS and DNSSEC checks, no post-quantum verdict"
   sarif_tag: "ASD-ISM"
   # ISM-2082 and ISM-2083 name the CBOM itself, so the document says which controls it serves.
   cbom:
@@ -1099,3 +1126,21 @@ ipsec:
     "REVIEW": []
     # ML_KEM_512: ISM-1995 allows ML-KEM-768 and ML-KEM-1024 only, as in the TLS table.
     "NOT_APPROVED": ["MODP_768", "MODP_1024", "MODP_1536", "ML_KEM_512"]
+
+# ---------------------------------------------------------------------------
+# Domain
+# ---------------------------------------------------------------------------
+# ISM-2231: "Authoritative DNS zones for an organisation's principal domains are signed using
+# DNSSEC." An unsigned zone is a breach. The control names no algorithm, so nothing else about
+# the zone is judged. PQScan reads whether the zone is signed and does not verify signatures.
+domain:
+  dnssec:
+    required: true
+
+# ---------------------------------------------------------------------------
+# Not observable
+# ---------------------------------------------------------------------------
+# Controls a scan from outside cannot see. Reports list them beside the checks not assessed.
+not_observable:
+  "ISM-2232": "Whether recursive resolvers validate DNSSEC is a setting of the organisation's own resolvers, which answer only its own network."
+  "ISM-2233": "Whether recursive resolvers refuse an answer that fails DNSSEC validation is a setting of the organisation's own resolvers, which answer only its own network."

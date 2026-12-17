@@ -278,6 +278,32 @@ cases:
       readiness: "not_applicable"
       absent: ["spf_absent", "spf_not_hard_fail", "dmarc_absent", "dmarc_policy_not_reject"]
 
+  - name: "Unsigned zone is a breach (ISM-2231)"
+    host: "ato.gov.au"
+    port: 0
+    protocol: "domain"
+    # ato.gov.au has no DS and no DNSKEY record. A resolver that does not return DNSSEC records
+    # cannot show that, so with one the case is left out and says so.
+    needs: ["dnssec_records"]
+    expect:
+      service: "domain"
+      readiness: "not_applicable"
+      findings: ["dnssec_not_signed (ISM-2231)"]
+
+  - name: "Signed zone is read (ISM-2231)"
+    host: "one.one.one.one"
+    port: 0
+    protocol: "domain"
+    # The zone one.one.one is signed, with a DS record at its parent. Which algorithm is not
+    # pinned: the case checks that a DS digest was read and that no DNSSEC finding was raised.
+    # Approved by Nayef on 17 Dec, with the HSTS fetch to one.one.one.one:443 it brings.
+    needs: ["dnssec_records"]
+    expect:
+      service: "domain"
+      readiness: "not_applicable"
+      observed: ["dnssec_ds_digests"]
+      absent: ["dnssec_not_signed", "dnssec_not_linked", "dnssec ("]
+
   - name: "Domain missing every email control"
     host: "badssl.com"
     port: 0

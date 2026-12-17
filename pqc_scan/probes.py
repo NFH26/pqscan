@@ -23,7 +23,7 @@ from typing import Any, cast
 
 from pqc_scan import profile as rule_files
 from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, NativeTLSCollector
-from pqc_scan.domain_probe import DOMAIN_CHECKS, probe_domain
+from pqc_scan.domain_probe import DOMAIN_CHECKS, DomainObservation, probe_domain
 from pqc_scan.ike_probe import probe_ike
 from pqc_scan.models import CertificateData, HostFinding, Target
 from pqc_scan.parsers import RuleEngine, parse_certificate_pem
@@ -69,6 +69,11 @@ class ProbeContext:
     # Shared across hosts on purpose: one certificate can serve many endpoints, and the
     # inventory records every usage. Probes only ever ADD to it.
     certificates: dict[str, CertificateData] = field(default_factory=dict)
+    # The resolver PQScan's own DNS queries go to (--resolver). None is the system's. Host
+    # names of the endpoints themselves are always looked up the system's way.
+    resolver: str | None = None
+    # What each resolver was found to return (common.yaml, resolver_checks), asked once a run.
+    resolver_checks: dict[Any, Any] = field(default_factory=dict)
 
 
 def _best(entries: list[dict], engine: RuleEngine) -> str | None:
@@ -351,7 +356,9 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
     # Only what the profile checks is looked up. A standard with no email controls sends no
     # mail-related DNS queries at all.
     wanted = {label for label in DOMAIN_CHECKS if engine.check_on(f"domain.{label}")}
-    observation = await probe_domain(target.hostname, context.timeout, wanted)
+    observation = await probe_domain(
+        target.hostname, context.timeout, wanted, context.resolver, context.resolver_checks
+    )
 
     findings: list[str] = []
     failures: list[str] = []
@@ -364,14 +371,20 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
         """Record a control we could not observe, without charging it as a breach."""
         findings.append(f"{control} (not observed: {why})")
 
+    # With no resolver to ask, every DNS check says so, with the hint to name one.
+    no_resolver = observation.dns_not_observed
     for label, why in (
-        ("spf", "DNS lookup failed"),
-        ("dmarc", "DNS lookup failed"),
-        ("mta_sts", "DNS lookup or policy fetch failed"),
+        ("spf", no_resolver or "DNS lookup failed"),
+        ("dmarc", no_resolver or "DNS lookup failed"),
+        ("mta_sts", no_resolver or "DNS lookup or policy fetch failed"),
         ("hsts", "the site could not be fetched"),
     ):
         if label in wanted and label not in observation.observed:
             unknown(engine.cite(label), why)
+    if "dkim" in wanted and no_resolver:
+        unknown(engine.cite("dkim"), no_resolver)
+    if "dnssec" in wanted and "dnssec" not in observation.observed:
+        unknown(engine.cite("dnssec"), observation.dnssec_not_observed or "DNS lookup failed")
 
     if observation.not_testable_reason is None:
         if "spf" in observation.observed:
@@ -395,7 +408,9 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
                 fail(f"{engine.cite('mta_sts_not_enforcing')}: mode={observation.mta_sts_policy_mode}")
         if "hsts" in observation.observed and not observation.hsts:
             fail(engine.cite("hsts_absent"))
-        if "dkim" in wanted and not observation.dkim_selector:
+        if "dnssec" in wanted and "dnssec" in observation.observed:
+            _judge_dnssec(observation, engine, fail, findings)
+        if "dkim" in wanted and not observation.dkim_selector and not no_resolver:
             # Not a failure. A DKIM record lives at a selector name that only appears in a
             # signed message header, so it cannot be enumerated: absence of a hit is absence
             # of evidence, and reporting it as a breach would be wrong.
@@ -414,6 +429,7 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
             "mta_sts": observation.mta_sts_policy_mode if observation.mta_sts_dns else None,
             "hsts": observation.hsts,
             "hsts_max_age": observation.hsts_max_age,
+            **(_dnssec_observations(observation) if "dnssec" in wanted else {}),
         },
         not_testable_reason=observation.not_testable_reason,
         negotiated_group="n/a",
@@ -422,6 +438,50 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
         validation_failures=failures,
         rule_findings=findings,
     )
+
+
+def _judge_dnssec(
+    observation: DomainObservation, engine: RuleEngine, fail: Callable[[str], None], findings: list[str],
+) -> None:
+    """The zone against domain.dnssec at the target's level.
+
+    Unsigned, and signed but not linked from the parent, are each a failure where the profile
+    requires signing and a note where it does not. A zone that signs is judged on each list the
+    profile has: every algorithm, DS digest and NSEC3 hash it publishes must be on it. PQScan did
+    not verify the signatures, and no finding says it did.
+    """
+    rules = (engine.rules.get("domain") or {}).get("dnssec") or {}
+    short = {"unsigned": "dnssec_not_signed", "not_linked": "dnssec_not_linked"}.get(observation.dnssec or "")
+    if short:
+        if rules.get("required"):
+            fail(engine.cite(short))
+        else:
+            findings.append(engine.cite(short, "informational"))
+    if observation.dnssec == "unsigned":
+        return
+    for key, table, list_name, numbers in (
+        ("dnssec_algorithm_not_accepted", "algorithms", "accepted_algorithms", observation.dnssec_algorithms),
+        ("dnssec_ds_digest_not_accepted", "ds_digests", "accepted_ds_digests", observation.dnssec_ds_digests),
+        ("dnssec_nsec3_hash_not_accepted", "nsec3_hashes", "accepted_nsec3_hashes", observation.dnssec_nsec3_hashes),
+    ):
+        if list_name not in rules:
+            continue
+        rejected = [name for name in (rule_files.dnssec_name(table, n) for n in numbers) if name not in rules[list_name]]
+        if rejected:
+            fail(f"{engine.cite(key)}: {', '.join(rejected)}")
+
+
+def _dnssec_observations(observation: DomainObservation) -> dict[str, Any]:
+    """What the row's observations say of DNSSEC. Nothing when it was not observed."""
+    if observation.dnssec is None:
+        return {}
+    return {
+        "dnssec": rule_files.dnssec_state_words(observation.dnssec),
+        "dnssec_zone": observation.dnssec_zone,
+        "dnssec_algorithms": [rule_files.dnssec_name("algorithms", n) for n in observation.dnssec_algorithms],
+        "dnssec_ds_digests": [rule_files.dnssec_name("ds_digests", n) for n in observation.dnssec_ds_digests],
+        "dnssec_nsec3_hashes": [rule_files.dnssec_name("nsec3_hashes", n) for n in observation.dnssec_nsec3_hashes],
+    }
 
 
 def _not_testable(errors: list[str], no_pq_probe: bool) -> str | None:

@@ -259,6 +259,18 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
                     problems.append(
                         f"levels.{level}.tls.cipher_suites.{version}: {suite} is not an IANA cipher suite name in common.yaml"
                     )
+    # The DNSSEC lists name numbers as the IANA registries do. A misspelt name would accept
+    # nothing, and every signed zone would be a finding.
+    dnssec_names = common()["dnssec_names"]
+    dnssec_blocks = [("domain.dnssec", (rules.get("domain") or {}).get("dnssec") or {})]
+    dnssec_blocks += [(f"levels.{level}.domain.dnssec", (overlay.get("domain") or {}).get("dnssec") or {})
+                      for level, overlay in (rules.get("levels") or {}).items()]
+    for where, block in dnssec_blocks:
+        for key, registry in (("accepted_algorithms", "algorithms"), ("accepted_ds_digests", "ds_digests"),
+                              ("accepted_nsec3_hashes", "nsec3_hashes")):
+            for name in block.get(key) or []:
+                if name not in dnssec_names[registry].values():
+                    problems.append(f"{where}.{key}: {name} is not an IANA name in common.yaml (dnssec_names.{registry})")
     problems += _class_finding_problems(rules, scoring)
     role_tables = [("certificates", rules.get("certificates") or {})]
     role_tables += [(f"levels.{level}.certificates", overlay.get("certificates") or {})
@@ -502,14 +514,20 @@ def domain_row_words(checks_on: Iterable[str] | None = None) -> DomainRowWords:
 
     `checks_on` is the profile's checks that are on. None means every domain check, which is
     what a report of a profile this install does not have falls back to. A row is named by
-    its groups when checks from more than one group run ("Email/web"), and by the checks
-    themselves when they all sit in one group ("HSTS"), so a pass on one check is never
-    worded as a pass on email.
+    its groups when checks from more than one group run ("Email/web/DNS"), and by the checks
+    themselves when they all sit in one group ("HSTS"), or when no group runs more than one
+    ("HSTS, DNSSEC"), so a pass on one check is never worded as a pass on email or the web.
     """
     words = common()["domain_rows"]
     every = [check for checks in words["groups"].values() for check in checks]
     running = [check for check in every if checks_on is None or check in set(checks_on)]
     groups = [name for name, checks in words["groups"].items() if any(check in running for check in checks)]
+    one_each = all(
+        sum(check in running for check in checks) <= 1 for checks in words["groups"].values()
+    )
+    if len(groups) > 1 and one_each:
+        label = ", ".join(str(words["names"][check]) for check in running)
+        return DomainRowWords(label=label, lower=label, legend=str(words["one_group"]["legend"]), checked=label)
     if len(groups) != 1:
         # More than one group, or no domain check at all, where no domain row is produced.
         shown = groups or list(words["groups"])
@@ -598,6 +616,43 @@ def selftest_excuses() -> dict[str, tuple[tuple[str, ...], tuple[str, ...]]]:
             )
         excuses[str(name)] = (keys, tuple(str(pattern) for pattern in block["findings"]))
     return excuses
+
+
+def resolver_checks() -> dict[str, dict[str, Any]]:
+    """Records some resolvers hide, each with the question that shows whether this resolver
+    returns them (common.yaml, resolver_checks). A record type PQScan cannot ask for stops
+    here, so a typo never turns a check into one that always fails."""
+    from pqc_scan.dns_client import TYPES
+    checks = common()["resolver_checks"]
+    for name, check in checks.items():
+        if check["type"] not in TYPES:
+            raise ProfileError(
+                f"common.yaml resolver_checks.{name}: type {check['type']!r} is not one of {', '.join(TYPES)}"
+            )
+    return checks
+
+
+def dnssec_state_words(state: str) -> str:
+    """How a report states a zone's DNSSEC (common.yaml, dnssec_states)."""
+    return str(common()["dnssec_states"][state])
+
+
+def no_system_resolver() -> str:
+    """What a DNS check reads when there is no resolver to ask (common.yaml)."""
+    return str(common()["no_system_resolver"])
+
+
+def dnssec_name(table: str, number: int) -> str:
+    """The IANA name of a DNSSEC number (common.yaml, dnssec_names): an algorithm, a DS digest
+    type or an NSEC3 hash. A number the table does not have is "number N", which no profile
+    accepts by name."""
+    return str(common()["dnssec_names"][table].get(str(number), f"number {number}"))
+
+
+def provisional_references(profile_block: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """References the standard has published that its machine-readable list does not have yet,
+    each with the document and page it is cited from (profile.references.provisional)."""
+    return dict(profile_block["references"].get("provisional") or {})
 
 
 def live_selftest_min_reached() -> float:

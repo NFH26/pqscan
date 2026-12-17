@@ -35,7 +35,10 @@ profile:
   aliases: ["ncs2", "nca"]
   # The second entry is the Arabic country domain. The engine also matches its DNS spelling.
   tld_hints: ["sa", "السعودية"]
-  rules_version: "2026.12.1"
+  # 2026.12.2, with PQScan 0.8.0: a domain row judges the zone's DNSSEC algorithms, DS digests
+  # and NSEC3 hash (R9 and its change). An unsigned zone is a note: the standard sets the
+  # algorithms of a signed zone and does not ask for one.
+  rules_version: "2026.12.2"
   # The document says only "2026", on the cover and in its version table. The day and month are
   # those of the file that was read, from its name and metadata, and are not a publication date.
   source_document: "NCA National Cryptographic Standards, NCS-2:2026 (Arabic PDF, file date 13 December 2026)"
@@ -659,6 +662,25 @@ ipsec:
       - "ML_KEM_512"                        # NCS2-2-5-4 footnote 10, open point 5
 
 # ---------------------------------------------------------------------------
+# DNSSEC (R9 and its change)
+# ---------------------------------------------------------------------------
+# NCS2-4-4-1 sets the zone signing algorithms and does not ask that a zone be signed, so an
+# unsigned zone is a note (required: false). The names are those of the IANA registries
+# (common.yaml, dnssec_names). A zone with more than one DS record is judged on all of them. A
+# zone that uses NSEC has no NSEC3 hash to judge, and using NSEC is the fix for SHA-1 there.
+# PQScan reads the records and does not verify the signatures.
+domain:
+  dnssec:
+    required: false
+    accepted_algorithms: ["ECDSAP384SHA384", "ED448"]     # NCS2-4-4-1
+    # verify: the standard does not name DS or NSEC3, so this rests on NCS2-4-1-1 alone. Reading
+    # one: NCS2-4-1-1 limits every protocol to the algorithms of sections 2 and 3, and SHA-1 is
+    # not in NCS2-2-3. Reading two: NCS2-4-4 is the rule for DNSSEC and sets only the zone signing
+    # algorithm. Reading one is followed.
+    accepted_ds_digests: ["SHA-256", "SHA-384"]           # NCS2-2-3-1-1
+    accepted_nsec3_hashes: []                             # SHA-1 is the only one that exists
+
+# ---------------------------------------------------------------------------
 # The advanced level
 # ---------------------------------------------------------------------------
 # NCS2-1-2: an advanced target uses advanced items. Where no advanced item is possible, the
@@ -1035,6 +1057,14 @@ levels:
         max_days: 366                       # 1 year, NCS2-5-2-4
         allowed_curves: ["secp384r1", "p-521", "ed448", "brainpoolP384r1", "brainpoolP512r1"]  # open point 6
 
+    # A level replaces the whole dnssec block, so `required` is written again.
+    domain:
+      dnssec:
+        required: false
+        accepted_algorithms: ["ECDSAP384SHA384", "ED448"]
+        accepted_ds_digests: ["SHA-384"]                  # there is no SHA-512 type: NCS2-2-3-1-2 footnote 4
+        accepted_nsec3_hashes: []
+
     controls:
       "symmetric_not_accepted": "NCS2-4-3-4, NCS2-4-3-6"
       "cipher_suite_not_accepted": "NCS2-4-3-4, NCS2-4-3-6"
@@ -1094,6 +1124,7 @@ checks:
   "domain.dkim": "not_in_standard"
   "domain.mta_sts": "not_in_standard"
   "domain.hsts": "on"                 # NCS2-4-3-2-3
+  "domain.dnssec": "on"               # NCS2-4-4-1; NCS2-4-1-1 for DS and NSEC3
 
 # ---------------------------------------------------------------------------
 # Controls: the section shown beside each finding
@@ -1133,6 +1164,11 @@ controls:
   "ike_version_not_approved": "NCS2-3-5-3"
   "ipsec_no_integrity_without_aead": "NCS2-4-2-3"
   "hsts_absent": "NCS2-4-3-2-3"
+  "dnssec_not_signed": "NCS2-4-4"
+  "dnssec_not_linked": "NCS2-4-4"
+  "dnssec_algorithm_not_accepted": "NCS2-4-4-1"
+  "dnssec_ds_digest_not_accepted": "NCS2-4-1-1, NCS2-2-3"
+  "dnssec_nsec3_hash_not_accepted": "NCS2-4-1-1, NCS2-2-3"
   # Findings by class (R20).
   "key_exchange_not_paired": "NCS2-2-5-2, NCS2-2-4-3"
   "key_exchange_below_level": "NCS2-2-5-4-2"
@@ -1147,6 +1183,7 @@ controls:
   "ipsec_encryption": "NCS2-4-2"
   "ipsec_integrity": "NCS2-4-2"
   "hsts": "NCS2-4-3-2-3"
+  "dnssec": "NCS2-4-4"
 
 # ---------------------------------------------------------------------------
 # Remediation
@@ -1282,6 +1319,21 @@ remediation:
       effort: "config"
       action: "Send the Strict-Transport-Security header on every HTTPS response."
       why: "NCS2-4-3-2-3 asks for HSTS as part of downgrade protection."
+    "dnssec_algorithm_not_accepted":
+      priority: 2
+      effort: "config"
+      action: "Roll the zone's keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar."
+      why: "NCS2-4-4-1 accepts these two zone signing algorithms, at both levels."
+    "dnssec_ds_digest_not_accepted":
+      priority: 2
+      effort: "config"
+      action: "Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar."
+      why: "NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced."
+    "dnssec_nsec3_hash_not_accepted":
+      priority: 3
+      effort: "config"
+      action: "Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1."
+      why: "NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1."
     "ssh_version_not_approved":
       priority: 1
       effort: "config"
@@ -1483,7 +1535,7 @@ text:
     "certificate_validity_too_long": "lifetime too long"
     "classification_curve_violation": "curve not accepted"
     "incomplete_chain_or_unknown_issuer": "unknown issuer"
-  domain_verdict_meaning: "HSTS check, no post-quantum verdict"
+  domain_verdict_meaning: "HSTS and DNSSEC checks, no post-quantum verdict"
   sarif_tag: "NCA-NCS-2"
   cbom:
     classification_property: "pqscan:ncs2-classification"
@@ -1491,7 +1543,7 @@ text:
 
 # Requirements of NCS-2 a scan cannot see, and why (R10, as the change to R10 has it). Reports
 # list them beside the checks not assessed. NCS2-4-4-1 and NCS2-5-1-8 are not here: a scan can
-# see both, in a DNS answer and in a certificate.
+# see both, in a DNS answer and in a certificate. NCS2-4-4-1 is checked from 0.8.0 (R9).
 not_observable:
   "NCS2-4-4-2": "Message authentication between DNS servers needs their shared key."
   "NCS2-6-1": "A certificate does not say where its private key is kept."

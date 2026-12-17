@@ -277,16 +277,18 @@ domain_rows:
   groups:
     "Email": ["domain.spf", "domain.dmarc", "domain.dkim", "domain.mta_sts"]
     "web": ["domain.hsts"]
+    "DNS": ["domain.dnssec"]
   names:
     "domain.spf": "SPF"
     "domain.dmarc": "DMARC"
     "domain.dkim": "DKIM"
     "domain.mta_sts": "MTA-STS"
     "domain.hsts": "HSTS"
+    "domain.dnssec": "DNSSEC"
   # What the terminal legend and the note under the HTML chart say of these rows.
   several_groups:
     legend: "domain row, DNS and HSTS controls only, no PQ verdict"
-    checked: "email and web controls"
+    checked: "email, web and DNS controls"
   one_group:
     legend: "domain row, no PQ verdict"
 
@@ -440,3 +442,69 @@ tls13_suites:
 #                              proves too little to publish on.
 release:
   live_selftest_min_reached: 0.75
+
+# Records some resolvers hide unless asked, and some hide even then. Before a scan judges a
+# zone's DNSSEC, and before the self-test runs a case that needs these records (`needs` in a
+# case), the resolver is asked a question whose answer is known to have them. A resolver that
+# does not return them cannot show whether a zone is signed: the row and the case say so, and
+# never call the zone unsigned.
+#   name, type  the question. The root zone is signed, and its keys are asked for.
+#   signed      true when the signature over the answer must come back as well
+#   says        what a row reads, and a self-test case that is left out
+resolver_checks:
+  "dnssec_records":
+    name: "."
+    type: "DNSKEY"
+    signed: true
+    says: "resolver doesn't return DNSSEC records"
+
+# How a report states a zone's DNSSEC. PQScan reads the records and does not verify signatures.
+#   signed      a DS record at the parent and a signed DNSKEY set
+#   not_linked  a signed DNSKEY set, and the parent answered that it has no DS record
+#   unsigned    no DNSKEY set, and the parent answered that it has no DS record
+dnssec_states:
+  "signed": "signed (signatures not verified by PQScan)"
+  "not_linked": "signed, but not linked from the parent (no DS record)"
+  "unsigned": "unsigned"
+
+# What a DNS check reads when no resolver was named with --resolver and the system has none
+# (no nameserver in /etc/resolv.conf, as on Windows). Until 0.8.0 PQScan asked 1.1.1.1 then.
+no_system_resolver: "no system resolver found; use --resolver"
+
+# The names reports use for the numbers in DNSSEC records, from the IANA registries, read on
+# 2026-12-17:
+#   algorithms    "DNS Security Algorithm Numbers", the Mnemonic column
+#   ds_digests    "DNSSEC Delegation Signer (DS) Resource Record (RR) Type Digest Algorithms"
+#   nsec3_hashes  "DNSSEC NSEC3 Hash Algorithms"
+# A number that is not here is reported as "number N", which no profile accepts by name.
+dnssec_names:
+  algorithms:
+    "1": "RSAMD5"
+    "2": "DH"
+    "3": "DSA"
+    "5": "RSASHA1"
+    "6": "DSA-NSEC3-SHA1"
+    "7": "RSASHA1-NSEC3-SHA1"
+    "8": "RSASHA256"
+    "10": "RSASHA512"
+    "12": "ECC-GOST"
+    "13": "ECDSAP256SHA256"
+    "14": "ECDSAP384SHA384"
+    "15": "ED25519"
+    "16": "ED448"
+    "17": "SM2SM3"
+    "18": "MLDSA44"
+    "19": "MTLMLDSA44"
+    "23": "ECC-GOST12"
+    "252": "INDIRECT"
+    "253": "PRIVATEDNS"
+    "254": "PRIVATEOID"
+  ds_digests:
+    "1": "SHA-1"
+    "2": "SHA-256"
+    "3": "GOST R 34.11-94"
+    "4": "SHA-384"
+    "5": "GOST R 34.11-2012"
+    "6": "SM3"
+  nsec3_hashes:
+    "1": "SHA-1"

@@ -31,16 +31,19 @@ def test_ncs2_results_match_the_golden_file():
 
 def test_a_sample_is_left_out_only_for_a_level_the_profile_lacks():
     """Under NCS-2 the ISM's S and TS samples are left out, by name and with the reason.
-    Under the ISM nothing is, and its file has no such list."""
+    Under the ISM only the one sample set at NCS-2's advanced level is."""
     ism, _ = golden.build("asd_ism")
-    assert "left_out" not in ism
+    assert ism["left_out"] == [
+        {"id": "domain-ed448-ds-sha256-advanced", "why": "level advanced is not a level of asd_ism"}
+    ]
     ncs2, _ = golden.build("nca_ncs2")
     reasons = {item["why"] for item in ncs2["left_out"]}
     assert reasons <= {"level S is not a level of nca_ncs2", "level TS is not a level of nca_ncs2"}
     ran = {sample["id"] for sample in ncs2["samples"]}
     assert not ran & {item["id"] for item in ncs2["left_out"]}
-    assert len(ran) + sum(1 for item in ncs2["left_out"] if not item["id"].startswith("independent")) \
-        == len(ism["samples"])
+    # Every sample runs under one profile or the other, or both.
+    every = {sample["id"] for sample in ism["samples"]} | {item["id"] for item in ism["left_out"]}
+    assert ran | {item["id"] for item in ncs2["left_out"] if not item["id"].startswith("independent")} == every
 
 
 @pytest.mark.parametrize("profile", ["asd_ism", "nca_ncs2"])
@@ -120,7 +123,7 @@ def test_the_breach_gate_on_the_golden_rows():
     assert named == [f"{name}.golden.example:443" for name in unknown]
     # Domain rows stay out of this gate, whatever they carry, and are not named.
     domains = {name for name, finding in rows.items() if finding.service == "domain"}
-    assert len(domains) == 5 and not failed.intersection(domains)
+    assert len(domains) == 8 and not failed.intersection(domains)
     assert any(finding.rule_findings for name, finding in rows.items() if name in domains)
     assert cli._not_gated_by_band([rows[name] for name in domains], scorer.breaches) == []
 
@@ -130,3 +133,19 @@ def test_the_breach_gate_on_the_golden_rows():
     # And it never fails a row for a note or for something it did not observe.
     for name in failed:
         assert not any("informational" in item or "not observed" in item for item in scorer.breaches(rows[name]))
+
+
+def test_a_domain_sample_is_probed_for_what_the_profile_asks_only():
+    """Under NCS-2 no email check is looked up, so no golden domain row may carry one: not a
+    finding, not a value, not a failed lookup (0.8.0; before, the canned observations carried
+    them under every profile)."""
+    payload, _ = golden.build("nca_ncs2")
+    rows = [sample["finding"] for sample in payload["samples"] if sample["finding"]["service"] == "domain"]
+    assert rows
+    for row in rows:
+        labels = row["rule_findings"] + row["validation_failures"]
+        assert not [label for label in labels if label.split(" ")[0].split(":")[0].startswith(("spf", "dmarc", "mta_sts", "dkim"))]
+        assert not any(row["observations"].get(key) for key in ("spf", "spf_hard_fail", "dmarc", "dmarc_policy", "mta_sts", "dkim_selector"))
+        assert not [error for error in row["handshake_errors"] if "_mta-sts." in error or "_dmarc." in error]
+    ism, _ = golden.build("asd_ism")
+    assert any(sample["finding"]["observations"].get("spf") for sample in ism["samples"])

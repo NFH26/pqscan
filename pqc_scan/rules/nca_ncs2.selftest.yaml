@@ -223,3 +223,27 @@ cases:
       service: "domain"
       readiness: "not_applicable"
       absent: ["spf", "dmarc", "mta_sts", "dkim"]
+
+  - name: "Unsigned zone is a note (NCS2-4-4)"
+    host: "badssl.com"
+    port: 0
+    protocol: "domain"
+    # badssl.com has no DS and no DNSKEY record. The standard does not ask that a zone be signed.
+    needs: ["dnssec_records"]
+    expect:
+      service: "domain"
+      readiness: "not_applicable"
+      findings: ["dnssec_not_signed (NCS2-4-4, informational)"]
+
+  - name: "Signed zone is read (NCS2-4-4-1)"
+    host: "one.one.one.one"
+    port: 0
+    protocol: "domain"
+    # The zone one.one.one is signed. Its algorithm is reported and not pinned: whether it is
+    # one NCS2-4-4-1 accepts is the site's choice and can change.
+    needs: ["dnssec_records"]
+    expect:
+      service: "domain"
+      readiness: "not_applicable"
+      observed: ["dnssec_algorithms"]
+      absent: ["dnssec_not_signed", "dnssec_not_linked", "dnssec ("]

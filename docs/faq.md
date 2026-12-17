@@ -46,7 +46,9 @@ that is not what the port suggested. Try it alone before treating it as a defect
 ### Can it scan an internal network?
 
 Yes. It needs no internet access, and the rule profile and control list ship with it. DNS-based
-checks need a resolver, which it reads from `/etc/resolv.conf`.
+checks need a resolver, which it reads from `/etc/resolv.conf`, or which you name with
+`--resolver IP`. With neither, those checks read "not observed" and nothing is sent anywhere
+else.
 
 ### Does it support frameworks other than the ISM?
 

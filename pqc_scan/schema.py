@@ -223,6 +223,18 @@ _IPSEC = Struct({}, {
     "dh_groups": TABLE,
 })
 
+# The domain checks that have rules beyond on and off.
+_DOMAIN = Struct({}, {
+    # domain.dnssec. `required`: an unsigned zone is a breach (true) or a note (false). The
+    # accepted lists, where the standard has them, name each number as the IANA registry does
+    # (common.yaml, dnssec_names); a zone that publishes anything else is a finding.
+    "dnssec": Struct({"required": BOOL}, {
+        "accepted_algorithms": Seq(STR),
+        "accepted_ds_digests": Seq(STR),
+        "accepted_nsec3_hashes": Seq(STR),
+    }),
+})
+
 # The tables a profile holds, and so the tables a level may replace. Each is optional here;
 # PROFILE below says which ones the base profile must have.
 _TABLES: dict[str, Any] = {
@@ -248,12 +260,13 @@ _TABLES: dict[str, Any] = {
     "tls": _TLS,
     "ssh": _SSH,
     "ipsec": _IPSEC,
+    "domain": _DOMAIN,
 }
 _REQUIRED_TABLES = ("key_exchange_groups", "public_key_algorithms", "signature_patterns", "hashes")
 
 # Inside these blocks a level replaces one key at a time (one table); every other block is
 # replaced whole. See docs/profile-spec.md, section 4.4.
-REPLACED_ONE_KEY_DOWN = ("tls", "ssh", "ipsec", "certificates", "key_sizes", "controls")
+REPLACED_ONE_KEY_DOWN = ("tls", "ssh", "ipsec", "certificates", "key_sizes", "controls", "domain")
 
 PROFILE = Struct(
     required={
@@ -269,7 +282,13 @@ PROFILE = Struct(
                 "levels": Seq(STR),
                 "default_level": STR,
                 "files": Struct({"scoring": STR}, {"selftest": STR, "coverage": STR}),
-                "references": Struct({"file": STR, "pattern": STR}),
+                # `provisional`: references the standard has published that the list in `file`
+                # does not have yet, each with where it is printed. docs/profile-spec.md, 4.1.
+                # `catalog` is how the list is named to a reader ("ASD's catalog").
+                "references": Struct({"file": STR, "pattern": STR}, {
+                    "catalog": STR,
+                    "provisional": Map(Struct({"document": STR, "page": INT, "pdf_page": INT})),
+                }),
             },
             optional={
                 "source_published": STR,
@@ -421,6 +440,14 @@ COMMON = Struct({
     }),
     "selftest": Map(Struct({"expectations": Seq(STR), "findings": Seq(STR)})),
     "release": Struct({"live_selftest_min_reached": NUM}),
+    # Records some resolvers hide, and the question that shows whether a resolver returns them.
+    "resolver_checks": Map(Struct({"name": STR, "type": STR, "says": STR}, {"signed": BOOL})),
+    # How a report states a zone's DNSSEC, by state.
+    "dnssec_states": Struct({"signed": STR, "not_linked": STR, "unsigned": STR}),
+    # What a DNS check reads when no resolver was named and none was found.
+    "no_system_resolver": STR,
+    # IANA names for the numbers in DNSSEC records, by table, number -> name.
+    "dnssec_names": Struct({"algorithms": Map(STR), "ds_digests": Map(STR), "nsec3_hashes": Map(STR)}),
     "simple_view": Struct({
         "key_exchange_note": STR,
         "post_quantum_support_not_observed": STR,
@@ -482,6 +509,8 @@ CHECKS: dict[str, Check] = {
     "domain.dkim": Check(),
     "domain.mta_sts": Check(),
     "domain.hsts": Check(),
+    # Whether the zone is signed, and with what (domain.dnssec in the profile).
+    "domain.dnssec": Check(("domain.dnssec",)),
 }
 # "on": the check runs. "off": the standard has the rule and this profile does not assess it,
 # so reports list it as not assessed. NOT_IN_STANDARD: the standard has no such rule, so there
@@ -522,6 +551,9 @@ SELFTEST_EXPECT: dict[str, Any] = {
     "max_band": INT,
     "min_band": INT,
     "min_confidentiality": INT,
+    # Observations the row must have a value for, whatever the value: that a record was read,
+    # without pinning what it says (an ECH KEM or a DNSSEC algorithm the site may change).
+    "observed": Seq(STR),
 }
 
 SELFTEST = Struct({
@@ -533,6 +565,9 @@ SELFTEST = Struct({
             "level": STR,
             "criticality": STR,
             "data_lifetime_years": INT,
+            # Records the case needs the resolver to return (common.yaml, resolver_checks).
+            # When it does not, the case is left out of the run and says why.
+            "needs": Seq(STR),
             "expect": Struct({}, SELFTEST_EXPECT),
         },
     )),

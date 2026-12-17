@@ -59,9 +59,10 @@ on every visit. PQScan still asks first, every time, unless you pass `-y`.
 Most scanners answer "is this TLS configuration good?". PQScan answers a different question:
 **"does this endpoint meet the ISM, and what do I change?"**
 
-- **It maps to ASD ISM control numbers.** 44 controls across TLS, SSH, IPsec, email and
-  certificates, verified against ASD's published OSCAL catalog on every run. No tool I am aware
-  of maps findings to ISM control numbers.
+- **It maps to ASD ISM control numbers.** 45 controls across TLS, SSH, IPsec, email, DNS and
+  certificates, verified against ASD's published OSCAL catalog on every run. A control too new
+  for that catalog is cited from the page of the ISM it is printed on until the catalog has it.
+  No tool I am aware of maps findings to ISM control numbers.
 - **It measures what OpenSSL will not.** Modern OpenSSL builds do not offer 3DES, RC4 or
   EXPORT suites at all, and offer NULL only at security level 0, so a host that speaks only
   those cannot be reached through Python's `ssl` module. PQScan builds its own ClientHello and

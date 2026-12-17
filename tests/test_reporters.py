@@ -217,7 +217,7 @@ def test_a_measured_domain_row_is_not_counted_as_unmeasured(capsys):
     assert "Not measured" not in tiles
     assert "UNKNOWN" not in tiles["PQ readiness"]
     assert "UNKNOWN" not in output
-    assert "email/web ok" in output
+    assert "email/web/DNS ok" in output
 
 
 def test_a_domain_row_whose_dns_failed_is_counted_as_unmeasured():
@@ -246,7 +246,7 @@ def test_html_readiness_percentages_leave_out_domain_rows():
     assert context["summary"]["pq_total"] == 1
     assert context["summary"]["domain_rows"] == 3
     domain = next(row for row in context["rows"] if row["readiness_key"] == "not_applicable")
-    assert domain["readiness_label"] == "email/web ok"
+    assert domain["readiness_label"] == "email/web/DNS ok"
     assert domain["host"] == "d0.example"
 
 

@@ -110,7 +110,7 @@ user input or from a cache file.
 | `levels` | yes | every assurance level a target may have, for example `["NC", "OS", "P", "S", "TS"]` or `["basic", "advanced"]` |
 | `default_level` | yes | the level used when a target names none |
 | `files` | yes | `scoring`, and optionally `selftest` and `coverage` |
-| `references` | yes | `file`, the reference list, and `pattern`, a regular expression matching one whole reference, for example `"ISM-\\d{4}"` |
+| `references` | yes | `file`, the reference list, and `pattern`, a regular expression matching one whole reference, for example `"ISM-\\d{4}"`. Optional: `catalog`, how the list is named to a reader ("ASD's catalog"), and `provisional`, references the standard has published that the list does not have yet (section 4.6) |
 | `milestones` | no | named dates, `"YYYY-MM-DD"`. A certificate still valid after one is charged the weight the scoring file gives that name; only the latest one it outlives counts. Leave the block out when the standard sets no dates; then nothing is charged for an expiry date. The engine has no default dates (E7) |
 | `aliases` | no | short names `--profile` accepts (E9) |
 | `tld_hints` | no | top-level domains that suggest this profile (E9, section 8) |
@@ -259,8 +259,10 @@ levels:
 ```
 
 - A level replaces **whole tables**, never single entries. The unit is a top-level block,
-  or one key down inside `tls`, `ssh`, `ipsec`, `certificates` and `key_sizes`. So
-  `key_sizes: {"RSA": {...}}` in a level replaces the RSA entry and keeps the others.
+  or one key down inside `tls`, `ssh`, `ipsec`, `certificates`, `key_sizes` and `domain`. So
+  `key_sizes: {"RSA": {...}}` in a level replaces the RSA entry and keeps the others, and
+  `domain: {dnssec: {...}}` replaces the whole `dnssec` block, so a level writes `required`
+  again beside its lists.
 - **A level may replace single `controls` entries.** `controls` in a level lists only the
   findings whose reference is different at that level. Each entry replaces the base
   reference for that one finding; every other finding keeps its base reference. This is
@@ -339,7 +341,7 @@ A domain check that is off sends no lookup at all. A family named by
 | `domain.dkim` | `dkim_not_found_with_common_selectors` | none | exists |
 | `domain.mta_sts` | `mta_sts_absent`, `mta_sts_not_enforcing` | none | exists |
 | `domain.hsts` | `hsts_absent` | none | exists |
-| `domain.dnssec` | `dnssec_algorithm_not_accepted` | `domain.dnssec.accepted_algorithms` | N3, later |
+| `domain.dnssec` | `dnssec_not_signed`, `dnssec_not_linked`; `dnssec_algorithm_not_accepted`, `dnssec_ds_digest_not_accepted`, `dnssec_nsec3_hash_not_accepted` | `domain.dnssec.required`; optional `accepted_algorithms`, `accepted_ds_digests`, `accepted_nsec3_hashes`, named as `common.yaml` `dnssec_names` names the IANA numbers | exists (0.8.0). Signed is a DS record at the parent and a signed DNSKEY set, reported as "signed (signatures not verified by PQScan)". Unsigned, and signed but not linked from the parent (no DS record, as the parent itself answered), are each a failure where `required` is true and a note where it is false. A zone that signs is judged on each list the profile has. How each state is worded is `common.yaml` `dnssec_states`. A resolver that does not return DNSSEC records (`common.yaml` `resolver_checks`), a SERVFAIL and a DS with no signed DNSKEY are not observed, never unsigned |
 
 Always on, because they are the measurement itself: classifying the key exchange, the
 certificate chain and every SSH and IPsec algorithm (`key_exchange_not_approved`,
@@ -478,6 +480,12 @@ controls:
 - **Check:** every match of `profile.references.pattern`, anywhere in the profile's files,
   must be in the reference list. The list is a text file: `#` comments, then one reference
   per line, optionally followed by a tab and a title.
+- **Provisional references.** A standard can publish a reference before its machine-readable
+  list has it: the December 2026 ISM added ISM-2231 to ISM-2233, and ASD's OSCAL catalog did not
+  have them yet. `profile.references.provisional` lists each one with the document and page it
+  is printed on (`document`, `page`, `pdf_page`). The check accepts them and prints them as
+  "provisional, not yet in" the catalog, named by `references.catalog`. Once the list has a
+  reference, the check says its provisional entry can go.
 
 ### 4.7 `not_observable`
 
@@ -568,6 +576,18 @@ Same three blocks as `scoring.yaml` today: `confidentiality`, `authentication`,
 A profile's cases may use only host and port pairs that are already in `rules/selftest.yaml`.
 The offline check enforces it. That file is the full list of hosts PQScan will contact on
 its own.
+
+A case may name records it needs the resolver to return: `needs: ["dnssec_records"]`, a key of
+`common.yaml` `resolver_checks`. Before the cases, the self-test asks the resolver once. When it
+does not return them, the case is LEFT OUT with the check's `says` line: it was not run, so it
+is neither reached nor unreachable, and the release floor (`release.live_selftest_min_reached`)
+counts only the cases that were run. When the resolver does not answer at all, the case is
+unreachable, like any endpoint the network blocks. `--resolver IP` names another resolver; it
+is never used unless given.
+
+`expect.observed` lists observations the row must have a value for, whatever the value:
+`observed: ["dnssec_algorithms"]` passes when an algorithm was read, without pinning which one,
+so a case does not break when the site changes it.
 
 **Golden file.** Every profile has its own golden file, `tests/golden/<name>.json` with the
 HTML report beside it, built by `tools/golden.py` from the same fixed observations as the

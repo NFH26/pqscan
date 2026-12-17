@@ -454,3 +454,18 @@ def test_the_release_workflow_uses_the_versions_notes_as_the_body():
     assert publish["with"]["generate_release_notes"] is False
     # The notes are written before the release is made.
     assert steps.index(publish) > max(i for i, step in enumerate(steps) if "notes.md" in step.get("run", ""))
+
+
+def test_cases_left_out_count_neither_way(capsys):
+    # 3 reached of 4 run is 75%. The 2 left out would make it 3 of 6 if they counted.
+    left = [(f"DNSSEC {n}", "ato.gov.au:0", "LEFT OUT", "resolver doesn't return DNSSEC records (172.16.10.1)")
+            for n in range(2)]
+    release.run_live_selftest(["nca_ncs2"], _live({"nca_ncs2": [*CLEAN, *left]}))
+    out = capsys.readouterr().out
+    assert "ok (3 correct, 1 unreachable, 2 left out: resolver doesn't return DNSSEC records (172.16.10.1))" in out
+
+
+def test_a_run_with_every_case_left_out_reached_none():
+    left = [("DNSSEC", "ato.gov.au:0", "LEFT OUT", "resolver doesn't return DNSSEC records (172.16.10.1)")]
+    with pytest.raises(release.Stop, match=r"reached 0 of 0 cases \(0%\), 1 left out"):
+        release.run_live_selftest(["nca_ncs2"], _live({"nca_ncs2": left}))

@@ -37,7 +37,7 @@ if str(ROOT) not in sys.path:
 
 from rich.console import Console  # noqa: E402
 
-from pqc_scan import collectors, probes, reporters, tls_probe  # noqa: E402
+from pqc_scan import collectors, domain_probe, probes, reporters, tls_probe  # noqa: E402
 from pqc_scan.cbom import build_cbom  # noqa: E402
 from pqc_scan.collectors import HostObservation  # noqa: E402
 from pqc_scan.domain_probe import DomainObservation  # noqa: E402
@@ -437,7 +437,18 @@ def _ipsec_samples() -> list[dict[str, Any]]:
 
 
 def _domain_samples() -> list[dict[str, Any]]:
-    everything = {"spf", "dmarc", "mta_sts", "hsts"}
+    """What each sample domain would answer, for every domain check.
+
+    `observation` is what a probe asking for everything would see. `errors` are the lookups
+    that failed, each with the check it belongs to. `_as_probed` gives the probe only what the
+    profile asks for, so a check the profile does not have was never looked up.
+    """
+    everything = {"spf", "dmarc", "mta_sts", "hsts", "dnssec"}
+
+    def zone(name: str) -> str:
+        return f"{name}.golden.example"
+
+    unread_dns = "no system resolver found; use --resolver"
     return [
         {"id": "domain-all-controls-met", "target": {},
          "observation": DomainObservation(
@@ -445,26 +456,100 @@ def _domain_samples() -> list[dict[str, Any]]:
              dmarc="v=DMARC1; p=reject; rua=mailto:dmarc@golden.example", dmarc_policy="reject",
              dkim_selector="selector1", mta_sts_dns=True, mta_sts_policy_mode="enforce",
              hsts="max-age=31536000; includeSubDomains", hsts_max_age=31536000,
+             dnssec="signed", dnssec_zone=zone("domain-all-controls-met"),
+             dnssec_algorithms=[14], dnssec_ds_digests=[4],
              observed=set(everything))},
         {"id": "domain-nothing-published", "target": {},
-         "observation": DomainObservation(observed=set(everything))},
+         "observation": DomainObservation(
+             dnssec="unsigned", dnssec_zone=zone("domain-nothing-published"), observed=set(everything))},
         {"id": "domain-soft-settings", "target": {"criticality": "high"},
          "observation": DomainObservation(
              spf="v=spf1 include:_spf.golden.example ~all", spf_hard_fail=False,
              dmarc="v=DMARC1; p=quarantine", dmarc_policy="quarantine",
              mta_sts_dns=True, mta_sts_policy_mode="testing",
-             hsts="max-age=300", hsts_max_age=300, observed=set(everything))},
+             hsts="max-age=300", hsts_max_age=300,
+             dnssec="signed", dnssec_zone=zone("domain-soft-settings"),
+             dnssec_algorithms=[8], dnssec_ds_digests=[1, 2], dnssec_nsec3_hashes=[1],
+             observed=set(everything))},
         {"id": "domain-partly-observed", "target": {},
          "observation": DomainObservation(
              spf="v=spf1 -all", spf_hard_fail=True,
-             errors=["DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError: ",
-                     "could not fetch https://domain-partly-observed.golden.example/ to read security headers"],
-             observed={"spf", "dmarc"})},
+             dnssec_not_observed="resolver doesn't return DNSSEC records",
+             observed={"spf", "dmarc"}),
+         "errors": [("mta_sts", "DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError: "),
+                    ("hsts", "could not fetch https://domain-partly-observed.golden.example/ to read security headers")]},
         {"id": "domain-lookups-failed", "target": {},
          "observation": DomainObservation(
-             errors=["DNS domain-lookups-failed.golden.example: TimeoutError: "],
-             not_testable_reason="dns_failure")},
+             dnssec_not_observed="DNS lookup failed",
+             not_testable_reason="dns_failure"),
+         "errors": [("spf", "DNS domain-lookups-failed.golden.example: TimeoutError: "),
+                    ("hsts", "could not fetch https://domain-lookups-failed.golden.example/ to read security headers")]},
+        # 0.8.0: a zone that signs, and whose parent answered that it has no DS record.
+        {"id": "domain-keys-without-ds", "target": {},
+         "observation": DomainObservation(
+             spf="v=spf1 -all", spf_hard_fail=True, dmarc="v=DMARC1; p=reject", dmarc_policy="reject",
+             dkim_selector="selector1",
+             mta_sts_dns=True, mta_sts_policy_mode="enforce", hsts="max-age=31536000", hsts_max_age=31536000,
+             dnssec="not_linked", dnssec_zone=zone("domain-keys-without-ds"), dnssec_algorithms=[13],
+             observed=set(everything))},
+        # 0.8.0: Ed448 with a SHA-256 DS record, at the base level and at NCS-2's advanced level,
+        # which accepts only SHA-384 there.
+        {"id": "domain-ed448-ds-sha256", "target": {},
+         "observation": DomainObservation(
+             spf="v=spf1 -all", spf_hard_fail=True, dmarc="v=DMARC1; p=reject", dmarc_policy="reject",
+             dkim_selector="selector1",
+             mta_sts_dns=True, mta_sts_policy_mode="enforce", hsts="max-age=31536000", hsts_max_age=31536000,
+             dnssec="signed", dnssec_zone=zone("domain-ed448-ds-sha256"),
+             dnssec_algorithms=[16], dnssec_ds_digests=[2], observed=set(everything))},
+        {"id": "domain-ed448-ds-sha256-advanced", "target": {"classification": "advanced"},
+         "observation": DomainObservation(
+             spf="v=spf1 -all", spf_hard_fail=True, dmarc="v=DMARC1; p=reject", dmarc_policy="reject",
+             dkim_selector="selector1",
+             mta_sts_dns=True, mta_sts_policy_mode="enforce", hsts="max-age=31536000", hsts_max_age=31536000,
+             dnssec="signed", dnssec_zone=zone("domain-ed448-ds-sha256-advanced"),
+             dnssec_algorithms=[16], dnssec_ds_digests=[2], observed=set(everything))},
+        # 0.8.0: no resolver named and none found. The site itself still answers.
+        {"id": "domain-no-system-resolver", "target": {},
+         "observation": DomainObservation(
+             hsts="max-age=31536000", hsts_max_age=31536000,
+             dns_not_observed=unread_dns, dnssec_not_observed=unread_dns,
+             not_testable_reason="no_resolver", observed={"hsts"}),
+         "errors": [("dns", unread_dns)]},
     ]
+
+
+# The observation fields each domain check fills.
+_DOMAIN_FIELDS: dict[str, tuple[str, ...]] = {
+    "spf": ("spf", "spf_hard_fail"),
+    "dmarc": ("dmarc", "dmarc_policy"),
+    "dkim": ("dkim_selector",),
+    "mta_sts": ("mta_sts_dns", "mta_sts_policy_mode"),
+    "hsts": ("hsts", "hsts_max_age"),
+    "dnssec": ("dnssec", "dnssec_zone", "dnssec_algorithms", "dnssec_ds_digests", "dnssec_nsec3_hashes",
+               "dnssec_not_observed"),
+}
+
+
+def _as_probed(sample: dict[str, Any], wanted: set[str]) -> DomainObservation:
+    """The sample's observation as a probe asking only for `wanted` would make it, the way
+    `domain_probe.probe_domain` does: a check that is not wanted leaves its fields empty, is
+    not observed and has no failed lookup, and whether the domain was read at all follows the
+    same rule. Under a profile that asks for everything this is the observation as written."""
+    canned: DomainObservation = sample["observation"]
+    dns_wanted = bool(wanted & domain_probe.DNS_CHECKS)
+    seen = DomainObservation(
+        domain=canned.domain,
+        **{name: getattr(canned, name) for label in sorted(wanted) for name in _DOMAIN_FIELDS.get(label, ())},
+    )
+    seen.observed = set(canned.observed) & wanted
+    seen.dns_not_observed = canned.dns_not_observed if dns_wanted else None
+    seen.errors = [text for label, text in sample.get("errors", [])
+                   if label in wanted or (label == "dns" and dns_wanted)]
+    if wanted & {"spf", "dmarc"}:
+        seen.not_testable_reason = canned.not_testable_reason
+    elif seen.errors and not seen.observed:
+        seen.not_testable_reason = "no_resolver" if seen.dns_not_observed else "site_unreachable"
+    return seen
 
 
 def _direct_samples(engine: RuleEngine) -> list[dict[str, Any]]:
@@ -608,8 +693,8 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
     async def observe_ike(hostname: str, *args: Any, **kwargs: Any) -> IKEObservation:
         return by_host[hostname]["observation"]
 
-    async def observe_domain(hostname: str, *args: Any, **kwargs: Any) -> DomainObservation:
-        return by_host[hostname]["observation"]
+    async def observe_domain(hostname: str, timeout: float, wanted: set[str], *args: Any, **kwargs: Any) -> DomainObservation:
+        return _as_probed(by_host[hostname], wanted)
 
     groups = _sample_groups()
     async def encrypt_then_mac(self: Any, target: Target, cipher_suite: str | None) -> bool | None:

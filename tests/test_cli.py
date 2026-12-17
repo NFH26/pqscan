@@ -480,3 +480,51 @@ def test_report_rebuilds_from_a_cache_that_names_an_installed_profile(tmp_path, 
     )
     cli.report(out_dir=str(tmp_path / "out"), format="json", explain=False, wide=False)
     assert json.loads((tmp_path / "out" / "findings.json").read_text())["metadata"]["profile"] == "asd_ism"
+
+
+def _scan_one_domain(monkeypatch, tmp_path, resolver):
+    import json as _json
+
+    from pqc_scan.domain_probe import DomainObservation
+
+    used = []
+
+    async def fake(domain, timeout, wanted=None, server=None, resolver_checks=None):
+        used.append(server)
+        return DomainObservation(domain=domain, dnssec="unsigned", observed={"dnssec"})
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(probes, "probe_domain", fake)
+    monkeypatch.setattr(cli.Reporter, "write_terminal", lambda self: None)
+    cli.scan(
+        target="example.test", input_file=None, protocol="domain", discover_services=False,
+        operator="t", engagement="t", profile="asd_ism", rate_limit=100.0,
+        verbose=False, explain=False, wide=False, deep=False, fail_on_score=None,
+        fail_on_class=None, require_hybrid_kex=False, fail_on_band=None, fail_on_breach=False,
+        cache_dir=str(tmp_path / "cache"), scope_file=None, confirm_authorised=True,
+        report_dir=None, json_out=None, cbom_out=None, out_dir=None, formats=None, flat=False,
+        resolver=resolver,
+    )
+    return used, _json.loads((tmp_path / "cache" / "last_run.json").read_text())
+
+
+def test_the_resolver_is_used_and_named_only_when_given(monkeypatch, tmp_path):
+    used, cached = _scan_one_domain(monkeypatch, tmp_path, None)
+    assert used == [None] and "resolver" not in cached
+    used, cached = _scan_one_domain(monkeypatch, tmp_path, "192.0.2.53")
+    assert used == ["192.0.2.53"] and cached["resolver"] == "192.0.2.53"
+
+
+def test_a_resolver_that_is_not_an_address_stops_the_scan(monkeypatch, tmp_path, capsys):
+    with pytest.raises(SystemExit) as stop:
+        _scan_one_domain(monkeypatch, tmp_path, "dns.example")
+    assert stop.value.code == 2
+    assert "--resolver takes an IP address" in " ".join(capsys.readouterr().out.split())
+
+
+def test_a_resolver_that_is_not_an_address_stops_the_self_test(capsys):
+    import typer
+
+    with pytest.raises(typer.Exit) as stop:
+        cli.selftest(timeout=1.0, report_dir="", strict=False, offline=True, profile="asd_ism", resolver="dns.example")
+    assert stop.value.exit_code == 2

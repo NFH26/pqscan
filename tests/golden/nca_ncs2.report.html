@@ -100,7 +100,7 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 <header class="top">
   <div>
     <h1>Post-quantum readiness</h1>
-    <p class="sub">NCS-2:2026 items observable from the network &middot; profile <b>nca_ncs2</b> &middot; rules 2026.12.1</p>
+    <p class="sub">NCS-2:2026 items observable from the network &middot; profile <b>nca_ncs2</b> &middot; rules 2026.12.2</p>
   </div>
   <button class="toggle" id="theme">Toggle theme</button>
 </header>
@@ -128,7 +128,7 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 
 <h2>Summary</h2>
 <div class="tiles">
-  <div class="tile"><div class="label">Endpoints</div><div class="value">56</div><div class="note">43 scored for confidentiality, 37 for authentication</div></div>
+  <div class="tile"><div class="label">Endpoints</div><div class="value">60</div><div class="note">43 scored for confidentiality, 40 for authentication</div></div>
   <div class="tile"><div class="label">Accepted hybrid today</div><div class="value" style="color:var(--good)">2</div><div class="note">negotiating a hybrid built from accepted algorithms</div></div>
   <div class="tile"><div class="label">Post-quantum, open reading</div><div class="value" style="color:var(--warning)">1</div><div class="note">post-quantum in use; the standard can be read two ways on this method</div></div>
   <div class="tile"><div class="label">Post-quantum, not an accepted hybrid</div><div class="value" style="color:var(--warning)">5</div><div class="note">post-quantum in use, with no accepted classical algorithm beside it</div></div>
@@ -359,6 +359,26 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num">22</td>
       <td><span class="tag">config</span></td>
       <td>
+        <b style="color:#fab219">Roll the zone&#39;s keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.</b>
+        <div class="sub" style="margin-top:3px">NCS2-4-4-1 accepts these two zone signing algorithms, at both levels.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-domain-keys-without-ds-golden-example-0-domain">domain-keys-without-ds.golden.example (domain)</a><a class="tag mono" href="#ep-domain-soft-settings-golden-example-0-domain">domain-soft-settings.golden.example (domain)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">23</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#fab219">Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.</b>
+        <div class="sub" style="margin-top:3px">NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-domain-ed448-ds-sha256-advanced-golden-example-0-domain">domain-ed448-ds-sha256-advanced.golden.example (domain)</a><a class="tag mono" href="#ep-domain-soft-settings-golden-example-0-domain">domain-soft-settings.golden.example (domain)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">24</td>
+      <td><span class="tag">config</span></td>
+      <td>
         <b style="color:#fab219">Send the Strict-Transport-Security header on every HTTPS response.</b>
         <div class="sub" style="margin-top:3px">NCS2-4-3-2-3 asks for HSTS as part of downgrade protection.</div>
       </td>
@@ -366,7 +386,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">23</td>
+      <td class="num">25</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#fab219">Reissue the certificate with an accepted key, at both levels: RSA of at least 3072 bits or P-384. At the advanced level ML-DSA-65 is not accepted.</b>
@@ -376,7 +396,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">24</td>
+      <td class="num">26</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#fab219">Replace with a certificate from a CA the clients trust.</b>
@@ -386,7 +406,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">25</td>
+      <td class="num">27</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b>
@@ -396,7 +416,17 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">26</td>
+      <td class="num">28</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#fab219">Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.</b>
+        <div class="sub" style="margin-top:3px">NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-domain-soft-settings-golden-example-0-domain">domain-soft-settings.golden.example (domain)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">29</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.</b>
@@ -406,7 +436,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">27</td>
+      <td class="num">30</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.</b>
@@ -416,7 +446,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">28</td>
+      <td class="num">31</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b>
@@ -426,7 +456,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">29</td>
+      <td class="num">32</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.</b>
@@ -436,7 +466,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">30</td>
+      <td class="num">33</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#898781">Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.</b>
@@ -446,7 +476,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">31</td>
+      <td class="num">34</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.</b>
@@ -456,7 +486,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">32</td>
+      <td class="num">35</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA for a certificate whose key is a hybrid that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384, or keep a P-384 or RSA key until it can.</b>
@@ -466,7 +496,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">33</td>
+      <td class="num">36</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.</b>
@@ -483,12 +513,12 @@ it applies to, with the service each one runs; select an endpoint to jump to its
 <h2>Readiness mix</h2>
 <div class="card">
   <div class="stack">
-    <div class="seg" style="width:4%;background:#0ca30c" title="Accepted hybrid: 2 of 52"></div><div class="seg" style="width:2%;background:#fab219" title="Post-quantum (open reading): 1 of 52"></div><div class="seg" style="width:10%;background:#fab219" title="Post-quantum (not an accepted hybrid): 5 of 52"></div><div class="seg" style="width:67%;background:#d03b3b" title="Classical only: 35 of 52"></div><div class="seg" style="width:17%;background:#898781" title="Not determined: 9 of 52"></div>
+    <div class="seg" style="width:4%;background:#0ca30c" title="Accepted hybrid: 2 of 53"></div><div class="seg" style="width:2%;background:#fab219" title="Post-quantum (open reading): 1 of 53"></div><div class="seg" style="width:9%;background:#fab219" title="Post-quantum (not an accepted hybrid): 5 of 53"></div><div class="seg" style="width:66%;background:#d03b3b" title="Classical only: 35 of 53"></div><div class="seg" style="width:19%;background:#898781" title="Not determined: 10 of 53"></div>
   </div>
   <div class="legend">
-    <div><span class="sw" style="background:#0ca30c"></span>Accepted hybrid &mdash; 2 (4%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum (open reading) &mdash; 1 (2%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum (not an accepted hybrid) &mdash; 5 (10%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum, below this level &mdash; 0 (0%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 35 (67%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 9 (17%)</div>
+    <div><span class="sw" style="background:#0ca30c"></span>Accepted hybrid &mdash; 2 (4%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum (open reading) &mdash; 1 (2%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum (not an accepted hybrid) &mdash; 5 (9%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum, below this level &mdash; 0 (0%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 35 (66%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 10 (19%)</div>
   </div>
-  <p class="sub" style="margin-top:10px">Percentages are of the 52 endpoints with a key exchange. 4 domain row(s) checked only HSTS and are not counted.</p>
+  <p class="sub" style="margin-top:10px">Percentages are of the 53 endpoints with a key exchange. 7 domain row(s) checked only HSTS, DNSSEC and are not counted.</p>
 </div>
 
 <h2>Score distribution</h2>
@@ -524,8 +554,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:64%;background:#0ca30c"></div></div>
-      <div class="num">7</div>
+      <div class="track"><div class="fill" style="width:100%;background:#0ca30c"></div></div>
+      <div class="num">11</div>
       
       <div>26-50</div>
       <div class="track"><div class="fill" style="width:100%;background:#fab219"></div></div>
@@ -536,11 +566,11 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <div class="num">9</div>
       
       <div>76-100</div>
-      <div class="track"><div class="fill" style="width:91%;background:#d03b3b"></div></div>
-      <div class="num">10</div>
+      <div class="track"><div class="fill" style="width:82%;background:#d03b3b"></div></div>
+      <div class="num">9</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 54.2 across 37 measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average 49.1 across 40 measured endpoints.</p>
   </div>
   
 </div>
@@ -551,7 +581,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
   <select id="readiness" aria-label="Filter by readiness">
     <option value="">All readiness states</option>
     <option value="hybrid_accepted">Accepted hybrid</option><option value="pq_open_reading">Post-quantum (open reading)</option><option value="pq_not_paired">Post-quantum (not an accepted hybrid)</option><option value="pq_below_level">Post-quantum, below this level</option><option value="classical_only">Classical only</option><option value="unknown">Not determined</option>
-    <option value="not_applicable">Domain (HSTS only)</option>
+    <option value="not_applicable">Domain (HSTS, DNSSEC only)</option>
   </select>
   <span class="sub" id="count"></span>
 </div>
@@ -1078,6 +1108,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="tag">ipsec_dh_group (NCS2-2-4, NCS2-2-5) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
+    <tr data-readiness="unknown" id="ep-domain-partly-observed-golden-example-0-domain">
+      <td class="host">domain-partly-observed.golden.example:0<br><span class="sub">domain</span></td>
+      <td class="mono">domain</td>
+      <td class="mono">n/a</td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched)</span><span class="tag">dnssec (NCS2-4-4) (not observed: resolver doesn&#39;t return DNSSEC records)</span></td>
+    </tr>
+  
     <tr data-readiness="unknown" id="ep-domain-lookups-failed-golden-example-0-domain">
       <td class="host">domain-lookups-failed.golden.example:0<br><span class="sub">domain</span></td>
       <td class="mono">domain</td>
@@ -1085,14 +1125,14 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
-      <td><span class="tag">hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched)</span></td>
+      <td><span class="tag">hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched)</span><span class="tag">dnssec (NCS2-4-4) (not observed: DNS lookup failed)</span></td>
     </tr>
   
     <tr data-readiness="not_applicable" id="ep-domain-all-controls-met-golden-example-0-domain">
       <td class="host">domain-all-controls-met.golden.example<br><span class="sub">domain</span></td>
       <td class="mono">domain</td>
       <td class="mono">n/a</td>
-      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS ok</span></td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC ok</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
       <td><span class="empty">none</span></td>
@@ -1102,30 +1142,60 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="host">domain-nothing-published.golden.example<br><span class="sub">domain</span></td>
       <td class="mono">domain</td>
       <td class="mono">n/a</td>
-      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>HSTS 4 issues</span></td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC 1 issue</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
-      <td class="num"><span class="score" style="color:#d03b3b">80</span></td>
-      <td><span class="tag">spf_absent</span><span class="tag">dmarc_absent</span><span class="tag">mta_sts_absent</span><span class="tag">hsts_absent (NCS2-4-3-2-3)</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td><span class="tag">hsts_absent (NCS2-4-3-2-3)</span><span class="tag">dnssec_not_signed (NCS2-4-4, informational)</span></td>
     </tr>
   
     <tr data-readiness="not_applicable" id="ep-domain-soft-settings-golden-example-0-domain">
       <td class="host">domain-soft-settings.golden.example<br><span class="sub">domain</span></td>
       <td class="mono">domain</td>
       <td class="mono">n/a</td>
-      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>HSTS 3 issues</span></td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>HSTS, DNSSEC 3 issues</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">78</span></td>
-      <td><span class="tag">spf_not_hard_fail</span><span class="tag">dmarc_policy_not_reject: p=quarantine</span><span class="tag">mta_sts_not_enforcing: mode=testing</span></td>
+      <td><span class="tag">dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256</span><span class="tag">dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1</span><span class="tag">dnssec_nsec3_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1</span></td>
     </tr>
   
-    <tr data-readiness="not_applicable" id="ep-domain-partly-observed-golden-example-0-domain">
-      <td class="host">domain-partly-observed.golden.example<br><span class="sub">domain</span></td>
+    <tr data-readiness="not_applicable" id="ep-domain-keys-without-ds-golden-example-0-domain">
+      <td class="host">domain-keys-without-ds.golden.example<br><span class="sub">domain</span></td>
       <td class="mono">domain</td>
       <td class="mono">n/a</td>
-      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS 1 issue</span></td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC 1 issue</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
-      <td><span class="tag">hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched)</span><span class="tag">dmarc_absent</span></td>
+      <td><span class="tag">dnssec_not_linked (NCS2-4-4, informational)</span><span class="tag">dnssec_algorithm_not_accepted (NCS2-4-4-1): ECDSAP256SHA256</span></td>
+    </tr>
+  
+    <tr data-readiness="not_applicable" id="ep-domain-ed448-ds-sha256-golden-example-0-domain">
+      <td class="host">domain-ed448-ds-sha256.golden.example<br><span class="sub">domain</span></td>
+      <td class="mono">domain</td>
+      <td class="mono">n/a</td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC ok</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="not_applicable" id="ep-domain-ed448-ds-sha256-advanced-golden-example-0-domain">
+      <td class="host">domain-ed448-ds-sha256-advanced.golden.example<br><span class="sub">domain</span></td>
+      <td class="mono">domain</td>
+      <td class="mono">n/a</td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC 1 issue</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td><span class="tag">dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-256</span></td>
+    </tr>
+  
+    <tr data-readiness="not_applicable" id="ep-domain-no-system-resolver-golden-example-0-domain">
+      <td class="host">domain-no-system-resolver.golden.example<br><span class="sub">domain</span></td>
+      <td class="mono">domain</td>
+      <td class="mono">n/a</td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC ok</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td><span class="tag">dnssec (NCS2-4-4) (not observed: no system resolver found; use --resolver)</span></td>
     </tr>
   
   </tbody>
@@ -1138,7 +1208,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
   <table>
     <thead><tr><th>Host</th><th>Detail</th></tr></thead>
     <tbody>
-    <tr><td class="host">starttls-refused.golden.example:21</td><td class="mono">the server does not offer AUTH TLS</td></tr><tr><td class="host">tls13-certificate-not-read.golden.example:443</td><td class="mono">the certificate chain could not be read</td></tr><tr><td class="host">tls13-validation-not-observed.golden.example:443</td><td class="mono">strict_verify_error:connection lost</td></tr><tr><td class="host">tls12-key-exchange-not-observed.golden.example:443</td><td class="mono">native_group_probe:timeout</td></tr><tr><td class="host">tls-closed-during-handshake.golden.example:443</td><td class="mono">closed_during_handshake: the server closed the connection during the handshake</td></tr><tr><td class="host">tls-connection-reset.golden.example:443</td><td class="mono">ConnectionResetError: TLS connection failed</td></tr><tr><td class="host">tls-dns-failure.golden.example:443</td><td class="mono">gaierror: [Errno -2] Name or service not known</td></tr><tr><td class="host">tls-connect-timeout.golden.example:443</td><td class="mono">timed out after 10.0s during TCP connect</td></tr><tr><td class="host">ssh-no-kexinit.golden.example:22</td><td class="mono">timed out after 10.0s during SSH key exchange init</td></tr><tr><td class="host">ike-no-response.golden.example:500</td><td class="mono">no IKE response from ike-no-response.golden.example:500 after 10.0s (no responder, or UDP filtered in between)</td></tr><tr><td class="host">domain-partly-observed.golden.example:0</td><td class="mono">DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError: ; could not fetch https://domain-partly-observed.golden.example/ to read security headers</td></tr><tr><td class="host">domain-lookups-failed.golden.example:0</td><td class="mono">DNS domain-lookups-failed.golden.example: TimeoutError: </td></tr>
+    <tr><td class="host">starttls-refused.golden.example:21</td><td class="mono">the server does not offer AUTH TLS</td></tr><tr><td class="host">tls13-certificate-not-read.golden.example:443</td><td class="mono">the certificate chain could not be read</td></tr><tr><td class="host">tls13-validation-not-observed.golden.example:443</td><td class="mono">strict_verify_error:connection lost</td></tr><tr><td class="host">tls12-key-exchange-not-observed.golden.example:443</td><td class="mono">native_group_probe:timeout</td></tr><tr><td class="host">tls-closed-during-handshake.golden.example:443</td><td class="mono">closed_during_handshake: the server closed the connection during the handshake</td></tr><tr><td class="host">tls-connection-reset.golden.example:443</td><td class="mono">ConnectionResetError: TLS connection failed</td></tr><tr><td class="host">tls-dns-failure.golden.example:443</td><td class="mono">gaierror: [Errno -2] Name or service not known</td></tr><tr><td class="host">tls-connect-timeout.golden.example:443</td><td class="mono">timed out after 10.0s during TCP connect</td></tr><tr><td class="host">ssh-no-kexinit.golden.example:22</td><td class="mono">timed out after 10.0s during SSH key exchange init</td></tr><tr><td class="host">ike-no-response.golden.example:500</td><td class="mono">no IKE response from ike-no-response.golden.example:500 after 10.0s (no responder, or UDP filtered in between)</td></tr><tr><td class="host">domain-partly-observed.golden.example:0</td><td class="mono">could not fetch https://domain-partly-observed.golden.example/ to read security headers</td></tr><tr><td class="host">domain-lookups-failed.golden.example:0</td><td class="mono">could not fetch https://domain-lookups-failed.golden.example/ to read security headers</td></tr><tr><td class="host">domain-no-system-resolver.golden.example:0</td><td class="mono">no system resolver found; use --resolver</td></tr>
     </tbody>
   </table>
 </div>
@@ -2076,6 +2146,16 @@ Not measured (peer authentication is settled in IKE_AUTH, which needs credential
   </details>
 
   <details>
+    <summary>domain-partly-observed.golden.example:0 &mdash; confidentiality risk n/a, authentication risk n/a</summary>
+    <pre>Confidentiality:
+not measured
+
+Authentication:
+Not measured (DNS lookups failed).</pre>
+    
+  </details>
+
+  <details>
     <summary>domain-lookups-failed.golden.example:0 &mdash; confidentiality risk n/a, authentication risk n/a</summary>
     <pre>Confidentiality:
 not measured
@@ -2097,16 +2177,13 @@ all observed controls met (+0)
   </details>
 
   <details>
-    <summary>domain-nothing-published.golden.example &mdash; confidentiality risk n/a, authentication risk 80</summary>
+    <summary>domain-nothing-published.golden.example &mdash; confidentiality risk n/a, authentication risk 20</summary>
     <pre>Confidentiality:
 not measured
 
 Authentication:
-spf_absent (+20)
-    dmarc_absent (+20)
-    mta_sts_absent (+20)
-    hsts_absent (NCS2-4-3-2-3) (+20)
-    subtotal 80 x criticality medium 1.0 = 80</pre>
+hsts_absent (NCS2-4-3-2-3) (+20)
+    subtotal 20 x criticality medium 1.0 = 20</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
@@ -2121,21 +2198,69 @@ spf_absent (+20)
 not measured
 
 Authentication:
-spf_not_hard_fail (+20)
-    dmarc_policy_not_reject: p=quarantine (+20)
-    mta_sts_not_enforcing: mode=testing (+20)
+dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256 (+20)
+    dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1 (+20)
+    dnssec_nsec3_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1 (+20)
     subtotal 60 x criticality high 1.3 = 78</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Roll the zone&#39;s keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.</b> <span class="tag">config</span><br>NCS2-4-4-1 accepts these two zone signing algorithms, at both levels.</li><li><b>Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced.</li><li><b>Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1.</li>
+    </ul>
     
   </details>
 
   <details>
-    <summary>domain-partly-observed.golden.example &mdash; confidentiality risk n/a, authentication risk 20</summary>
+    <summary>domain-keys-without-ds.golden.example &mdash; confidentiality risk n/a, authentication risk 20</summary>
     <pre>Confidentiality:
 not measured
 
 Authentication:
-dmarc_absent (+20)
+dnssec_algorithm_not_accepted (NCS2-4-4-1): ECDSAP256SHA256 (+20)
     subtotal 20 x criticality medium 1.0 = 20</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Roll the zone&#39;s keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.</b> <span class="tag">config</span><br>NCS2-4-4-1 accepts these two zone signing algorithms, at both levels.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>domain-ed448-ds-sha256.golden.example &mdash; confidentiality risk n/a, authentication risk 0</summary>
+    <pre>Confidentiality:
+not measured
+
+Authentication:
+all observed controls met (+0)
+    subtotal 0 x criticality medium 1.0 = 0</pre>
+    
+  </details>
+
+  <details>
+    <summary>domain-ed448-ds-sha256-advanced.golden.example &mdash; confidentiality risk n/a, authentication risk 20</summary>
+    <pre>Confidentiality:
+not measured
+
+Authentication:
+dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-256 (+20)
+    subtotal 20 x criticality medium 1.0 = 20</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>domain-no-system-resolver.golden.example &mdash; confidentiality risk n/a, authentication risk 0</summary>
+    <pre>Confidentiality:
+not measured
+
+Authentication:
+all observed controls met (+0)
+    subtotal 0 x criticality medium 1.0 = 0</pre>
     
   </details>
 
@@ -2352,7 +2477,7 @@ dmarc_absent (+20)
 <h2>Method and limitations</h2>
 <div class="card prose">
   <p style="margin-top:0">Classifications come from the rule profile
-  <b>nca_ncs2</b> (2026.12.1), which cites the NCS-2:2026 section
+  <b>nca_ncs2</b> (2026.12.2), which cites the NCS-2:2026 section
   behind every entry. Scores are additive, multiplied by the asset's criticality, then capped at 100.
   What the standard does not accept is a breach. Where the standard can be read two ways, the
   notes below say which reading is used.</p>

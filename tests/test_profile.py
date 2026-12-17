@@ -744,7 +744,7 @@ def test_another_standard_words_its_own_report(rules_copy, tmp_path):
     assert algorithm["properties"][0]["name"] == "pqscan:example-classification"
     assert reporter._short_finding("tls_version_not_approved (ISM-1139)") == "old TLS"
     assert reporter._short_finding("symmetric_not_approved_after_2030") == "symmetric_not_approved_after_2030"
-    assert reporter.verdict_meaning["Email/web"] == "HSTS only"
+    assert reporter.verdict_meaning["Email/web/DNS"] == "HSTS only"
 
 
 # --------------------------------------------------------------------------------------
@@ -923,11 +923,11 @@ def test_domain_checks_that_are_off_are_not_looked_up_or_reported(rules_copy, mo
     from pqc_scan import probes
     from pqc_scan.domain_probe import DomainObservation
 
-    _switch(rules_copy, "domain.spf", "domain.dmarc", "domain.dkim", "domain.mta_sts")
+    _switch(rules_copy, "domain.spf", "domain.dmarc", "domain.dkim", "domain.mta_sts", "domain.dnssec")
     engine = RuleEngine("asd_ism")
     asked = []
 
-    async def observe(domain, timeout, wanted=None):
+    async def observe(domain, timeout, wanted=None, server=None, resolver_checks=None):
         asked.append(wanted)
         return DomainObservation(domain=domain, observed={"hsts"})
 
@@ -2714,13 +2714,22 @@ def test_an_ike_gateway_that_did_not_answer_gets_no_peer_authentication_line(mon
 
 def test_a_domain_row_is_named_after_the_checks_that_run():
     every = profile.domain_row_words(None)
-    assert (every.label, every.lower, every.checked) == ("Email/web", "email/web", "email and web controls")
+    assert (every.label, every.lower, every.checked) == ("Email/web/DNS", "email/web/DNS", "email, web and DNS controls")
     only_web = profile.domain_row_words(["domain.hsts", "tls.version"])
     assert (only_web.label, only_web.lower, only_web.checked) == ("HSTS", "HSTS", "HSTS")
     assert only_web.legend == "domain row, no PQ verdict"
     two = profile.domain_row_words(["domain.spf", "domain.dmarc"])
     assert two.label == "SPF, DMARC" and two.lower == "SPF, DMARC"
-    assert profile.domain_row_words(["domain.spf", "domain.hsts"]).label == "Email/web"
+    # One check from each of two groups is named by the checks, not the groups: a pass on SPF
+    # is not a pass on email.
+    assert profile.domain_row_words(["domain.spf", "domain.hsts"]).label == "SPF, HSTS"
+    assert profile.domain_row_words(["domain.spf", "domain.dmarc", "domain.hsts"]).label == "Email/web"
+    # One check from each of two groups: named by the checks, so HSTS and DNSSEC are not
+    # worded as the web and DNS as a whole. This is NCS-2's row.
+    hsts_dnssec = profile.domain_row_words(["domain.hsts", "domain.dnssec"])
+    assert (hsts_dnssec.label, hsts_dnssec.checked) == ("HSTS, DNSSEC", "HSTS, DNSSEC")
+    assert hsts_dnssec.legend == "domain row, no PQ verdict"
+    assert profile.domain_row_words(["domain.spf", "domain.dmarc", "domain.dnssec"]).label == "Email/DNS"
 
 
 def test_every_domain_check_has_a_group_and_a_name():
@@ -2746,13 +2755,14 @@ def _domain_finding(failures: list[str] | None = None):
 def test_reports_name_a_domain_row_by_what_the_profile_checks(rules_copy, capsys):
     from pqc_scan.reporters import Reporter
 
-    # The ISM runs the email checks and the web check: the row is "Email/web", as before.
+    # The ISM runs the email checks, the web check and DNSSEC: the row is "Email/web/DNS".
     ism = Reporter([_domain_finding()], {}, "asd_ism", engine=RuleEngine("asd_ism"))
-    assert ism._verdict(_domain_finding())[:2] == ("Email/web", "Email/web ok")
-    assert ism._email_web_result(_domain_finding())[0] == "email/web ok"
+    assert ism._verdict(_domain_finding())[:2] == ("Email/web/DNS", "Email/web/DNS ok")
+    assert ism._email_web_result(_domain_finding())[0] == "email/web/DNS ok"
 
     # A standard with no email rules: the row is named for the one check that ran.
-    _switch(rules_copy, "domain.spf", "domain.dmarc", "domain.dkim", "domain.mta_sts", to="not_in_standard")
+    _switch(rules_copy, "domain.spf", "domain.dmarc", "domain.dkim", "domain.mta_sts", "domain.dnssec",
+            to="not_in_standard")
     engine = RuleEngine("asd_ism")
     reporter = Reporter([_domain_finding(), _domain_finding(["hsts_absent"])], {}, "asd_ism", engine=engine, simple=True)
     assert reporter._verdict(_domain_finding())[:2] == ("HSTS", "HSTS ok")

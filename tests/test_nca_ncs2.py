@@ -95,7 +95,9 @@ def test_the_eight_open_points_are_each_marked_once():
     assert result.ok, result.detail
     text = (RULES / f"{NAME}.yaml").read_text(encoding="utf-8")
     assert sorted(re.findall(r"verify: open point (\d)", text)) == list("12345678")
-    assert result.detail.startswith("8 entries")
+    # The ninth is not an open point: R9's reading of DS digests and NSEC3 hashes.
+    assert len(re.findall(r"verify: the standard does not name DS or NSEC3", text)) == 1
+    assert result.detail.startswith("9 entries")
 
 
 def test_the_coverage_page_lists_every_section_of_the_standard():

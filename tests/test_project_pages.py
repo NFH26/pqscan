@@ -39,7 +39,7 @@ def test_the_readme_control_count_is_the_coverage_pages():
     controls = set()
     for cell in re.findall(r"^\|([^|]+)\|", measured, flags=re.MULTILINE):
         controls |= set(re.findall(r"ISM-\d{4}", cell))
-    stated = re.search(r"(\d+) controls across TLS, SSH, IPsec, email and\s+certificates", README)
+    stated = re.search(r"(\d+) controls across TLS, SSH, IPsec, email, DNS and\s+certificates", README)
     assert stated, "the README no longer says how many controls it maps"
     assert int(stated.group(1)) == len(controls)
 

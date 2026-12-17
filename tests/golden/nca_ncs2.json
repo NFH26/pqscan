@@ -770,6 +770,28 @@
    "why": "NCS2-4-2 lists the IKE transforms, and sections 2-2 to 2-5 set their sizes by level."
   },
   {
+   "action": "Roll the zone's keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.",
+   "effort": "config",
+   "hosts": [
+    "domain-keys-without-ds.golden.example (domain)",
+    "domain-soft-settings.golden.example (domain)"
+   ],
+   "priority": 2,
+   "trigger": "dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256",
+   "why": "NCS2-4-4-1 accepts these two zone signing algorithms, at both levels."
+  },
+  {
+   "action": "Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.",
+   "effort": "config",
+   "hosts": [
+    "domain-ed448-ds-sha256-advanced.golden.example (domain)",
+    "domain-soft-settings.golden.example (domain)"
+   ],
+   "priority": 2,
+   "trigger": "dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1",
+   "why": "NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced."
+  },
+  {
    "action": "Send the Strict-Transport-Security header on every HTTPS response.",
    "effort": "config",
    "hosts": [
@@ -812,6 +834,16 @@
    "priority": 3,
    "trigger": "pq_not_paired",
    "why": "NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers."
+  },
+  {
+   "action": "Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.",
+   "effort": "config",
+   "hosts": [
+    "domain-soft-settings.golden.example (domain)"
+   ],
+   "priority": 3,
+   "trigger": "dnssec_nsec3_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1",
+   "why": "NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1."
   },
   {
    "action": "Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.",
@@ -5098,7 +5130,7 @@
      },
      {
       "name": "pqscan:ruleset",
-      "value": "2026.12.1"
+      "value": "2026.12.2"
      },
      {
       "name": "pqscan:operator",
@@ -5718,9 +5750,9 @@
     "domain",
     "n/a",
     "not_determinable",
-    "spf_absent, dmarc_absent, mta_sts_absent, hsts_absent (NCS2-4-3-2-3)",
+    "hsts_absent (NCS2-4-3-2-3), dnssec_not_signed (NCS2-4-4, informational)",
     "",
-    "80",
+    "20",
     "None",
     "None"
    ],
@@ -5730,7 +5762,7 @@
     "domain",
     "n/a",
     "not_determinable",
-    "spf_not_hard_fail, dmarc_policy_not_reject: p=quarantine, mta_sts_not_enforcing: mode=testing",
+    "dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256, dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1, dnssec_nsec3_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1",
     "",
     "78",
     "None",
@@ -5742,11 +5774,11 @@
     "domain",
     "n/a",
     "not_determinable",
-    "hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched), dmarc_absent",
+    "hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched), dnssec (NCS2-4-4) (not observed: resolver doesn't return DNSSEC records)",
     "",
-    "20",
+    "",
     "None",
-    "DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError: ; could not fetch https://domain-partly-observed.golden.example/ to read security headers"
+    "could not fetch https://domain-partly-observed.golden.example/ to read security headers"
    ],
    [
     "domain-lookups-failed.golden.example:0",
@@ -5754,11 +5786,59 @@
     "domain",
     "n/a",
     "not_determinable",
-    "hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched)",
+    "hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched), dnssec (NCS2-4-4) (not observed: DNS lookup failed)",
     "",
     "",
     "None",
-    "DNS domain-lookups-failed.golden.example: TimeoutError: "
+    "could not fetch https://domain-lookups-failed.golden.example/ to read security headers"
+   ],
+   [
+    "domain-keys-without-ds.golden.example:0",
+    "domain",
+    "domain",
+    "n/a",
+    "not_determinable",
+    "dnssec_not_linked (NCS2-4-4, informational), dnssec_algorithm_not_accepted (NCS2-4-4-1): ECDSAP256SHA256",
+    "",
+    "20",
+    "None",
+    "None"
+   ],
+   [
+    "domain-ed448-ds-sha256.golden.example:0",
+    "domain",
+    "domain",
+    "n/a",
+    "not_determinable",
+    "None",
+    "",
+    "0",
+    "None",
+    "None"
+   ],
+   [
+    "domain-ed448-ds-sha256-advanced.golden.example:0",
+    "domain",
+    "domain",
+    "n/a",
+    "not_determinable",
+    "dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-256",
+    "",
+    "20",
+    "None",
+    "None"
+   ],
+   [
+    "domain-no-system-resolver.golden.example:0",
+    "domain",
+    "domain",
+    "n/a",
+    "not_determinable",
+    "dnssec (NCS2-4-4) (not observed: no system resolver found; use --resolver)",
+    "",
+    "0",
+    "None",
+    "no system resolver found; use --resolver"
    ],
    [
     "direct-sha1-intermediate.golden.example:443",
@@ -5812,7 +5892,7 @@
   "markdown": [
    "# Post-quantum readiness: golden",
    "",
-   "Profile `nca_ncs2`, rules `2026.12.1`, scanned 2026-12-14T00:00:00+00:00 by golden.",
+   "Profile `nca_ncs2`, rules `2026.12.2`, scanned 2026-12-14T00:00:00+00:00 by golden.",
    "",
    "| Endpoint | Service | Key exchange | Readiness | Band | Conf | Auth | Findings |",
    "|---|---|---|---|---:|---:|---:|---|",
@@ -5868,10 +5948,14 @@
    "| `ike-no-response.golden.example:500` | ipsec | unknown | unknown | n/a | n/a | n/a | none |",
    "| `ike-unlisted-group.golden.example:500` | ipsec | GROUP_1040 | unknown | n/a | n/a | n/a | ipsec_dh_group (NCS2-2-4, NCS2-2-5) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known), ike_peer_authentication (not observed: it needs credentials) |",
    "| `domain-all-controls-met.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | none |",
-   "| `domain-nothing-published.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 80 | spf_absent, dmarc_absent, mta_sts_absent |",
-   "| `domain-soft-settings.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 78 | spf_not_hard_fail, dmarc_policy_not_reject: p=quarantine, mta_sts_not_enforcing: mode=testing |",
-   "| `domain-partly-observed.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 20 | hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched), dmarc_absent |",
-   "| `domain-lookups-failed.golden.example:0` | domain | n/a | unknown | n/a | n/a | n/a | hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched) |",
+   "| `domain-nothing-published.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 20 | hsts_absent (NCS2-4-3-2-3), dnssec_not_signed (NCS2-4-4, informational) |",
+   "| `domain-soft-settings.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 78 | dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256, dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1, dnssec_nsec3_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1 |",
+   "| `domain-partly-observed.golden.example:0` | domain | n/a | unknown | n/a | n/a | n/a | hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched), dnssec (NCS2-4-4) (not observed: resolver doesn't return DNSSEC records) |",
+   "| `domain-lookups-failed.golden.example:0` | domain | n/a | unknown | n/a | n/a | n/a | hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched), dnssec (NCS2-4-4) (not observed: DNS lookup failed) |",
+   "| `domain-keys-without-ds.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 20 | dnssec_not_linked (NCS2-4-4, informational), dnssec_algorithm_not_accepted (NCS2-4-4-1): ECDSAP256SHA256 |",
+   "| `domain-ed448-ds-sha256.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | none |",
+   "| `domain-ed448-ds-sha256-advanced.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 20 | dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-256 |",
+   "| `domain-no-system-resolver.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | dnssec (NCS2-4-4) (not observed: no system resolver found; use --resolver) |",
    "",
    "Risk 0 means the endpoint already meets the profile, 100 is the worst case.",
    "",
@@ -5947,40 +6031,49 @@
    "21. **Remove the named transforms from the gateway proposal. At basic: AES-GCM-16 with any key length, HMAC-SHA2, P-384 or larger. At advanced: AES with a 256-bit key, HMAC-SHA2-512, P-521.** (config)",
    "   - Why: NCS2-4-2 lists the IKE transforms, and sections 2-2 to 2-5 set their sizes by level.",
    "   - Applies to: `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`",
-   "22. **Send the Strict-Transport-Security header on every HTTPS response.** (config)",
+   "22. **Roll the zone's keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.** (config)",
+   "   - Why: NCS2-4-4-1 accepts these two zone signing algorithms, at both levels.",
+   "   - Applies to: `domain-keys-without-ds.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
+   "23. **Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.** (config)",
+   "   - Why: NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced.",
+   "   - Applies to: `domain-ed448-ds-sha256-advanced.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
+   "24. **Send the Strict-Transport-Security header on every HTTPS response.** (config)",
    "   - Why: NCS2-4-3-2-3 asks for HSTS as part of downgrade protection.",
    "   - Applies to: `domain-nothing-published.golden.example (domain)`",
-   "23. **Reissue the certificate with an accepted key, at both levels: RSA of at least 3072 bits or P-384. At the advanced level ML-DSA-65 is not accepted.** (certificate)",
+   "25. **Reissue the certificate with an accepted key, at both levels: RSA of at least 3072 bits or P-384. At the advanced level ML-DSA-65 is not accepted.** (certificate)",
    "   - Why: NCS2-5-1-4 to NCS2-5-1-6 accept RSA, the listed curves and the PQC of section 2-5, and nothing else.",
    "   - Applies to: `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "24. **Replace with a certificate from a CA the clients trust.** (certificate)",
+   "26. **Replace with a certificate from a CA the clients trust.** (certificate)",
    "   - Why: NCS2-6-2-2-3 asks for trusted and approved certificate authorities.",
    "   - Applies to: `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "25. **Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.** (vendor)",
+   "27. **Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.** (vendor)",
    "   - Why: NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers.",
    "   - Applies to: `ike-mlkem1024.golden.example:500 (ipsec)`, `ike-mlkem768.golden.example:500 (ipsec)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`",
-   "26. **Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.** (vendor)",
+   "28. **Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.** (config)",
+   "   - Why: NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1.",
+   "   - Applies to: `domain-soft-settings.golden.example (domain)`",
+   "29. **Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.** (vendor)",
    "   - Why: NCS2-5-1-3-1 accepts only advanced PQC algorithms for a root, for a basic target too.",
    "   - Applies to: `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "27. **Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.** (vendor)",
+   "30. **Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.** (vendor)",
    "   - Why: NCS2-4-5-3 lists this method by name, while NCS2-2-4-3 and NCS2-2-5-2 leave a part of it out. The standard can be read either way, so this is a note and not a breach.",
    "   - Applies to: `ssh-openssh-hybrid.golden.example:22 (ssh)`",
-   "28. **Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.** (vendor)",
+   "31. **Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.** (vendor)",
    "   - Why: NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.",
    "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
-   "29. **Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.** (vendor)",
+   "32. **Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.** (vendor)",
    "   - Why: NCS2-2-4-1-7 requires PSS for RSA signatures, and NCS2-3-8-2 lists no other RSA signature. The CA chooses the padding.",
    "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
-   "30. **Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.** (config)",
+   "33. **Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.** (config)",
    "   - Why: NCS2-4-5-4 lists only ciphers that protect integrity themselves. A separate MAC is never used beside them, so this weighs little.",
    "   - Applies to: `ssh-approved-only.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `ssh-p384-gcm.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`",
-   "31. **Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
+   "34. **Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
    "   - Why: NCS2-5-1 accepts PQC in certificates as section 2-5 sets it, and NCS2-2-5-2 asks for a hybrid. ML-DSA or SLH-DSA alone is not one.",
    "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "32. **Ask your CA for a certificate whose key is a hybrid that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384, or keep a P-384 or RSA key until it can.** (vendor)",
+   "35. **Ask your CA for a certificate whose key is a hybrid that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384, or keep a P-384 or RSA key until it can.** (vendor)",
    "   - Why: NCS2-5-1-6-1 accepts PQC keys as section 2-5 sets them, and NCS2-2-5-2 asks for a hybrid. ML-DSA or SLH-DSA alone is not one.",
    "   - Applies to: `direct-slh-dsa-chain.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "33. **The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
+   "36. **The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
    "   - Why: NCS2-5-1-7 asks for a post-quantum CA signature on every certificate, and NCS2-2-5-2 asks for a hybrid. Public CAs may only use RSA and ECDSA today; an internal CA can move sooner.",
    "   - Applies to: `ssh-approved-only.golden.example:22 (ssh)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`"
   ],
@@ -5994,7 +6087,7 @@
      "properties": {
       "profile": "nca_ncs2",
       "profile_title": "NCA NCS-2:2026",
-      "rules_version": "2026.12.1"
+      "rules_version": "2026.12.2"
      },
      "results": [
       {
@@ -10187,85 +10280,10 @@
         }
        ],
        "message": {
-        "text": "domain-nothing-published.golden.example:0 (domain): spf_absent"
-       },
-       "properties": {
-        "authentication_score": 80,
-        "confidentiality_score": null,
-        "pq_readiness": "not_applicable",
-        "readiness_band": null
-       },
-       "ruleId": "spf_absent"
-      },
-      {
-       "level": "warning",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "domain://domain-nothing-published.golden.example:0"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "domain-nothing-published.golden.example:0 (domain): dmarc_absent"
-       },
-       "properties": {
-        "authentication_score": 80,
-        "confidentiality_score": null,
-        "pq_readiness": "not_applicable",
-        "readiness_band": null
-       },
-       "ruleId": "dmarc_absent"
-      },
-      {
-       "level": "warning",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "domain://domain-nothing-published.golden.example:0"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "domain-nothing-published.golden.example:0 (domain): mta_sts_absent"
-       },
-       "properties": {
-        "authentication_score": 80,
-        "confidentiality_score": null,
-        "pq_readiness": "not_applicable",
-        "readiness_band": null
-       },
-       "ruleId": "mta_sts_absent"
-      },
-      {
-       "level": "warning",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "domain://domain-nothing-published.golden.example:0"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
         "text": "domain-nothing-published.golden.example:0 (domain): hsts_absent (NCS2-4-3-2-3)"
        },
        "properties": {
-        "authentication_score": 80,
+        "authentication_score": 20,
         "confidentiality_score": null,
         "pq_readiness": "not_applicable",
         "readiness_band": null
@@ -10273,12 +10291,12 @@
        "ruleId": "hsts_absent"
       },
       {
-       "level": "warning",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
           "artifactLocation": {
-           "uri": "domain://domain-soft-settings.golden.example:0"
+           "uri": "domain://domain-nothing-published.golden.example:0"
           },
           "region": {
            "startLine": 1
@@ -10287,15 +10305,15 @@
         }
        ],
        "message": {
-        "text": "domain-soft-settings.golden.example:0 (domain): spf_not_hard_fail"
+        "text": "domain-nothing-published.golden.example:0 (domain): dnssec_not_signed (NCS2-4-4, informational)"
        },
        "properties": {
-        "authentication_score": 78,
+        "authentication_score": 20,
         "confidentiality_score": null,
         "pq_readiness": "not_applicable",
         "readiness_band": null
        },
-       "ruleId": "spf_not_hard_fail"
+       "ruleId": "dnssec_not_signed"
       },
       {
        "level": "warning",
@@ -10312,7 +10330,7 @@
         }
        ],
        "message": {
-        "text": "domain-soft-settings.golden.example:0 (domain): dmarc_policy_not_reject: p=quarantine"
+        "text": "domain-soft-settings.golden.example:0 (domain): dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256"
        },
        "properties": {
         "authentication_score": 78,
@@ -10320,7 +10338,7 @@
         "pq_readiness": "not_applicable",
         "readiness_band": null
        },
-       "ruleId": "dmarc_policy_not_reject"
+       "ruleId": "dnssec_algorithm_not_accepted"
       },
       {
        "level": "warning",
@@ -10337,7 +10355,7 @@
         }
        ],
        "message": {
-        "text": "domain-soft-settings.golden.example:0 (domain): mta_sts_not_enforcing: mode=testing"
+        "text": "domain-soft-settings.golden.example:0 (domain): dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1"
        },
        "properties": {
         "authentication_score": 78,
@@ -10345,7 +10363,32 @@
         "pq_readiness": "not_applicable",
         "readiness_band": null
        },
-       "ruleId": "mta_sts_not_enforcing"
+       "ruleId": "dnssec_ds_digest_not_accepted"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-soft-settings.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-soft-settings.golden.example:0 (domain): dnssec_nsec3_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1"
+       },
+       "properties": {
+        "authentication_score": 78,
+        "confidentiality_score": null,
+        "pq_readiness": "not_applicable",
+        "readiness_band": null
+       },
+       "ruleId": "dnssec_nsec3_hash_not_accepted"
       },
       {
        "level": "note",
@@ -10365,15 +10408,15 @@
         "text": "domain-partly-observed.golden.example:0 (domain): hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched)"
        },
        "properties": {
-        "authentication_score": 20,
+        "authentication_score": null,
         "confidentiality_score": null,
-        "pq_readiness": "not_applicable",
+        "pq_readiness": "unknown",
         "readiness_band": null
        },
        "ruleId": "hsts"
       },
       {
-       "level": "warning",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -10387,15 +10430,15 @@
         }
        ],
        "message": {
-        "text": "domain-partly-observed.golden.example:0 (domain): dmarc_absent"
+        "text": "domain-partly-observed.golden.example:0 (domain): dnssec (NCS2-4-4) (not observed: resolver doesn't return DNSSEC records)"
        },
        "properties": {
-        "authentication_score": 20,
+        "authentication_score": null,
         "confidentiality_score": null,
-        "pq_readiness": "not_applicable",
+        "pq_readiness": "unknown",
         "readiness_band": null
        },
-       "ruleId": "dmarc_absent"
+       "ruleId": "dnssec"
       },
       {
        "level": "note",
@@ -10421,6 +10464,131 @@
         "readiness_band": null
        },
        "ruleId": "hsts"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-lookups-failed.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-lookups-failed.golden.example:0 (domain): dnssec (NCS2-4-4) (not observed: DNS lookup failed)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "dnssec"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-keys-without-ds.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-keys-without-ds.golden.example:0 (domain): dnssec_not_linked (NCS2-4-4, informational)"
+       },
+       "properties": {
+        "authentication_score": 20,
+        "confidentiality_score": null,
+        "pq_readiness": "not_applicable",
+        "readiness_band": null
+       },
+       "ruleId": "dnssec_not_linked"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-keys-without-ds.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-keys-without-ds.golden.example:0 (domain): dnssec_algorithm_not_accepted (NCS2-4-4-1): ECDSAP256SHA256"
+       },
+       "properties": {
+        "authentication_score": 20,
+        "confidentiality_score": null,
+        "pq_readiness": "not_applicable",
+        "readiness_band": null
+       },
+       "ruleId": "dnssec_algorithm_not_accepted"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-ed448-ds-sha256-advanced.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-ed448-ds-sha256-advanced.golden.example:0 (domain): dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-256"
+       },
+       "properties": {
+        "authentication_score": 20,
+        "confidentiality_score": null,
+        "pq_readiness": "not_applicable",
+        "readiness_band": null
+       },
+       "ruleId": "dnssec_ds_digest_not_accepted"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-no-system-resolver.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-no-system-resolver.golden.example:0 (domain): dnssec (NCS2-4-4) (not observed: no system resolver found; use --resolver)"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": null,
+        "pq_readiness": "not_applicable",
+        "readiness_band": null
+       },
+       "ruleId": "dnssec"
       },
       {
        "level": "error",
@@ -11627,54 +11795,6 @@
         },
         {
          "fullDescription": {
-          "text": "spf_absent"
-         },
-         "id": "spf_absent",
-         "properties": {
-          "tags": [
-           "cryptography",
-           "post-quantum",
-           "NCA-NCS-2"
-          ]
-         },
-         "shortDescription": {
-          "text": "spf absent"
-         }
-        },
-        {
-         "fullDescription": {
-          "text": "dmarc_absent"
-         },
-         "id": "dmarc_absent",
-         "properties": {
-          "tags": [
-           "cryptography",
-           "post-quantum",
-           "NCA-NCS-2"
-          ]
-         },
-         "shortDescription": {
-          "text": "dmarc absent"
-         }
-        },
-        {
-         "fullDescription": {
-          "text": "mta_sts_absent"
-         },
-         "id": "mta_sts_absent",
-         "properties": {
-          "tags": [
-           "cryptography",
-           "post-quantum",
-           "NCA-NCS-2"
-          ]
-         },
-         "shortDescription": {
-          "text": "mta sts absent"
-         }
-        },
-        {
-         "fullDescription": {
           "text": "hsts_absent (NCS2-4-3-2-3)"
          },
          "id": "hsts_absent",
@@ -11691,9 +11811,9 @@
         },
         {
          "fullDescription": {
-          "text": "spf_not_hard_fail"
+          "text": "dnssec_not_signed (NCS2-4-4, informational)"
          },
-         "id": "spf_not_hard_fail",
+         "id": "dnssec_not_signed",
          "properties": {
           "tags": [
            "cryptography",
@@ -11702,14 +11822,14 @@
           ]
          },
          "shortDescription": {
-          "text": "spf not hard fail"
+          "text": "dnssec not signed"
          }
         },
         {
          "fullDescription": {
-          "text": "dmarc_policy_not_reject: p=quarantine"
+          "text": "dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256"
          },
-         "id": "dmarc_policy_not_reject",
+         "id": "dnssec_algorithm_not_accepted",
          "properties": {
           "tags": [
            "cryptography",
@@ -11718,14 +11838,14 @@
           ]
          },
          "shortDescription": {
-          "text": "dmarc policy not reject"
+          "text": "dnssec algorithm not accepted"
          }
         },
         {
          "fullDescription": {
-          "text": "mta_sts_not_enforcing: mode=testing"
+          "text": "dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1"
          },
-         "id": "mta_sts_not_enforcing",
+         "id": "dnssec_ds_digest_not_accepted",
          "properties": {
           "tags": [
            "cryptography",
@@ -11734,7 +11854,23 @@
           ]
          },
          "shortDescription": {
-          "text": "mta sts not enforcing"
+          "text": "dnssec ds digest not accepted"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "dnssec_nsec3_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1"
+         },
+         "id": "dnssec_nsec3_hash_not_accepted",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "NCA-NCS-2"
+          ]
+         },
+         "shortDescription": {
+          "text": "dnssec nsec3 hash not accepted"
          }
         },
         {
@@ -11751,6 +11887,38 @@
          },
          "shortDescription": {
           "text": "hsts"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "dnssec (NCS2-4-4) (not observed: resolver doesn't return DNSSEC records)"
+         },
+         "id": "dnssec",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "NCA-NCS-2"
+          ]
+         },
+         "shortDescription": {
+          "text": "dnssec"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "dnssec_not_linked (NCS2-4-4, informational)"
+         },
+         "id": "dnssec_not_linked",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "NCA-NCS-2"
+          ]
+         },
+         "shortDescription": {
+          "text": "dnssec not linked"
          }
         },
         {
@@ -11796,83 +11964,87 @@
   "terminal_details": [
    "╭────────────────────────────────────────────────────────────── PQC Readiness  profile nca_ncs2 ───────────────────────────────────────────────────────────────╮",
    "│                                                                                                                                                              │",
-   "│      Endpoints   56 on 56 host(s)                       PQ readiness   CLASSICAL 35  PQ (finding) 5  PQ (note) 1  HYBRID 2  UNKNOWN 9                        │",
-   "│       Services   domain 5  ipsec 10  ssh 7  tls 34                                                                                                           │",
+   "│      Endpoints   60 on 60 host(s)                       PQ readiness   CLASSICAL 35  PQ (finding) 5  PQ (note) 1  HYBRID 2  UNKNOWN 10                       │",
+   "│       Services   domain 9  ipsec 10  ssh 7  tls 34                                                                                                           │",
    "│     Conf ready   2.3%                                    Conf spread   0-25 6  26-50 2  51-75 9  76-100 26                                                   │",
-   "│     Auth ready   2.7%                                    Auth spread   0-25 7  26-50 11  51-75 9  76-100 10                                                  │",
-   "│  Avg conf/auth   76.2 / 54.2                         Classical certs   21 of 25                                                                              │",
-   "│   Not measured   9 of 56                                                                                                                                     │",
-   "│        Profile   nca_ncs2 2026.12.1                          OpenSSL   golden                                                                                │",
+   "│     Auth ready   7.5%                                    Auth spread   0-25 11  26-50 11  51-75 9  76-100 9                                                  │",
+   "│  Avg conf/auth   76.2 / 49.1                         Classical certs   21 of 25                                                                              │",
+   "│   Not measured   10 of 60                                                                                                                                    │",
+   "│        Profile   nca_ncs2 2026.12.2                          OpenSSL   golden                                                                                │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
    "",
-   " Endpoint                             Version    Key exchange                         Status              Conf risk   Auth risk   Chain              Probe    …",
-   " ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-   " tls12-ecdhe-cbc.golden.example:44…   TLSv1.2    secp256r1                            1 Dated                   100          60   NOT_PSS            native   …",
-   " tls12-static-rsa.golden.example:4…   TLSv1.2    rsa_kx                               1 Dated                   100          60   NOT_PSS            native   …",
-   " tls12-static-rsa-no-named-curve.g…   TLSv1.2    rsa_kx                               1 Dated                   100          60   NOT_PSS            native   …",
-   " tls12-weak-suites-accepted.golden…   TLSv1.2    secp384r1                            1 Dated                   100          40   NOT_QUANTUM_SAFE   native   …",
-   " tls10-only-3des.golden.example:44…   TLSv1      obsolete TLS                         0 Unprotected             100          40   REVIEW             native   …",
-   " tls12-null-cipher.golden.example:…   TLSv1.2    obsolete TLS                         0 Unprotected             100          40   REVIEW             native   …",
-   " tls12-rc4.golden.example:443 tls     TLSv1.2    obsolete TLS                         0 Unprotected             100          40   REVIEW             native   …",
-   " starttls-refused.golden.example:2…   n/a        unknown                              0 Unprotected             100         n/a   none               native   …",
-   " tls13-expired-wrong-host.golden.e…   TLSv1.3    x25519                               1 Dated                   100         100   NOT_PSS            native   …",
-   " tls13-self-signed-ed25519.golden.…   TLSv1.3    x25519                               1 Dated                   100         100   REVIEW             native   …",
-   " ssh-legacy.golden.example:22 ssh     SSH-2.0    diffie-hellman-group14-sha1          1 Dated                   100         100   none               native   …",
-   " ssh-version-1.golden.example:22 s…   SSH-1.99   diffie-hellman-group14-sha256        1 Dated                   100         100   none               native   …",
-   " ssh-unknown-names.golden.example:…   SSH-2.0    new-kex@example.org                  1 Dated                   100         100   none               native   …",
-   " ike-modp2048-cbc.golden.example:5…   IKEv2      MODP_2048                            1 Dated                   100         n/a   none               native   …",
-   " ike-modp1024-3des.golden.example:…   IKEv2      MODP_1024                            1 Dated                   100         n/a   none               native   …",
-   " ike-mlkem512.golden.example:500 i…   IKEv2      ML_KEM_512                           1 Dated                   100         n/a   none               native   …",
-   " ike-cbc-without-integrity.golden.…   IKEv2      ECP_256                              0 Unprotected             100         n/a   none               native   …",
-   " ike-version-1.golden.example:500 …   IKEv1      MODP_2048                            1 Dated                   100         n/a   none               native   …",
-   " direct-sha1-intermediate.golden.e…   TLSv1.3    x25519                               1 Dated                   100         100   NOT_ACCEPTED       native   …",
-   " direct-rsa1024-leaf.golden.exampl…   TLSv1.3    x25519                               1 Dated                   100          60   NOT_PSS            native   …",
-   " direct-slh-dsa-chain.golden.examp…   TLSv1.3    x25519                               1 Dated                   100          10   NOT_PAIRED         native   …",
-   " direct-mldsa-parameter-set-not-re…   TLSv1.3    x25519                               1 Dated                   100         n/a   NOT_PAIRED         native   …",
-   " tls13-classical-chacha20.golden.e…   TLSv1.3    x25519 (can: secp384r1)              1 Dated                    84          56   NOT_PSS            native   …",
-   " tls13-band-1-post-quantum-probe-n…   TLSv1.3    x25519 (can: secp384r1)              1 Dated                    84          56   NOT_PSS            native   …",
-   " tls13-classical-pq-capable.golden…   TLSv1.3    x25519 (can: X25519MLKEM768)         1 Dated                    80          40   NOT_QUANTUM_SAFE   native   …",
-   " tls13-mlkem512.golden.example:443…   TLSv1.3    MLKEM512                             1 Dated                    80          60   NOT_PSS            native   …",
-   " ssh-p384-gcm.golden.example:22 ssh   SSH-2.0    ecdh-sha2-nistp384                   2 Sound classical          75          20   none               native   …",
-   " tls12-deep-one-suite-not-answered…   TLSv1.2    secp384r1                            2 Sound classical          70          40   NOT_QUANTUM_SAFE   native   …",
-   " tls12-deep-no-suite-answered.gold…   TLSv1.2    secp384r1                            2 Sound classical          70          40   NOT_QUANTUM_SAFE   native   …",
-   " tls13-certificate-not-read.golden…   TLSv1.3    secp384r1                            2 Sound classical          70         n/a   none               native   …",
-   " tls13-validation-not-observed.gol…   TLSv1.3    secp384r1                            2 Sound classical          70          40   NOT_QUANTUM_SAFE   native   …",
-   " tls13-post-quantum-probe-not-answ…   TLSv1.3    secp384r1                            2 Sound classical          70          40   NOT_QUANTUM_SAFE   native   …",
-   " tls12-p384-gcm.golden.example:443…   TLSv1.2    secp384r1                            2 Sound classical          70          40   NOT_QUANTUM_SAFE   native   …",
-   " ike-ecp384-gcm.golden.example:500…   IKEv2      ECP_384                              2 Sound classical          70         n/a   none               native   …",
-   " tls13-p384-pq-capable.golden.exam…   TLSv1.3    secp384r1 (can: SecP384r1MLKEM102…   3 PQ capable               50          40   NOT_QUANTUM_SAFE   native   …",
+   " Endpoint                             Version    Key exchange                        Status                  Conf risk   Auth risk   Chain             Probe",
+   " ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+   " tls12-ecdhe-cbc.golden.example:44…   TLSv1.2    secp256r1                           1 Dated                       100          60   NOT_PSS           native",
+   " tls12-static-rsa.golden.example:4…   TLSv1.2    rsa_kx                              1 Dated                       100          60   NOT_PSS           native",
+   " tls12-static-rsa-no-named-curve.g…   TLSv1.2    rsa_kx                              1 Dated                       100          60   NOT_PSS           native",
+   " tls12-weak-suites-accepted.golden…   TLSv1.2    secp384r1                           1 Dated                       100          40   NOT_QUANTUM_SA…   native",
+   " tls10-only-3des.golden.example:44…   TLSv1      obsolete TLS                        0 Unprotected                 100          40   REVIEW            native",
+   " tls12-null-cipher.golden.example:…   TLSv1.2    obsolete TLS                        0 Unprotected                 100          40   REVIEW            native",
+   " tls12-rc4.golden.example:443 tls     TLSv1.2    obsolete TLS                        0 Unprotected                 100          40   REVIEW            native",
+   " starttls-refused.golden.example:2…   n/a        unknown                             0 Unprotected                 100         n/a   none              native",
+   " tls13-expired-wrong-host.golden.e…   TLSv1.3    x25519                              1 Dated                       100         100   NOT_PSS           native",
+   " tls13-self-signed-ed25519.golden.…   TLSv1.3    x25519                              1 Dated                       100         100   REVIEW            native",
+   " ssh-legacy.golden.example:22 ssh     SSH-2.0    diffie-hellman-group14-sha1         1 Dated                       100         100   none              native",
+   " ssh-version-1.golden.example:22 s…   SSH-1.99   diffie-hellman-group14-sha256       1 Dated                       100         100   none              native",
+   " ssh-unknown-names.golden.example:…   SSH-2.0    new-kex@example.org                 1 Dated                       100         100   none              native",
+   " ike-modp2048-cbc.golden.example:5…   IKEv2      MODP_2048                           1 Dated                       100         n/a   none              native",
+   " ike-modp1024-3des.golden.example:…   IKEv2      MODP_1024                           1 Dated                       100         n/a   none              native",
+   " ike-mlkem512.golden.example:500 i…   IKEv2      ML_KEM_512                          1 Dated                       100         n/a   none              native",
+   " ike-cbc-without-integrity.golden.…   IKEv2      ECP_256                             0 Unprotected                 100         n/a   none              native",
+   " ike-version-1.golden.example:500 …   IKEv1      MODP_2048                           1 Dated                       100         n/a   none              native",
+   " direct-sha1-intermediate.golden.e…   TLSv1.3    x25519                              1 Dated                       100         100   NOT_ACCEPTED      native",
+   " direct-rsa1024-leaf.golden.exampl…   TLSv1.3    x25519                              1 Dated                       100          60   NOT_PSS           native",
+   " direct-slh-dsa-chain.golden.examp…   TLSv1.3    x25519                              1 Dated                       100          10   NOT_PAIRED        native",
+   " direct-mldsa-parameter-set-not-re…   TLSv1.3    x25519                              1 Dated                       100         n/a   NOT_PAIRED        native",
+   " tls13-classical-chacha20.golden.e…   TLSv1.3    x25519 (can: secp384r1)             1 Dated                        84          56   NOT_PSS           native",
+   " tls13-band-1-post-quantum-probe-n…   TLSv1.3    x25519 (can: secp384r1)             1 Dated                        84          56   NOT_PSS           native",
+   " tls13-classical-pq-capable.golden…   TLSv1.3    x25519 (can: X25519MLKEM768)        1 Dated                        80          40   NOT_QUANTUM_SA…   native",
+   " tls13-mlkem512.golden.example:443…   TLSv1.3    MLKEM512                            1 Dated                        80          60   NOT_PSS           native",
+   " ssh-p384-gcm.golden.example:22 ssh   SSH-2.0    ecdh-sha2-nistp384                  2 Sound classical              75          20   none              native",
+   " tls12-deep-one-suite-not-answered…   TLSv1.2    secp384r1                           2 Sound classical              70          40   NOT_QUANTUM_SA…   native",
+   " tls12-deep-no-suite-answered.gold…   TLSv1.2    secp384r1                           2 Sound classical              70          40   NOT_QUANTUM_SA…   native",
+   " tls13-certificate-not-read.golden…   TLSv1.3    secp384r1                           2 Sound classical              70         n/a   none              native",
+   " tls13-validation-not-observed.gol…   TLSv1.3    secp384r1                           2 Sound classical              70          40   NOT_QUANTUM_SA…   native",
+   " tls13-post-quantum-probe-not-answ…   TLSv1.3    secp384r1                           2 Sound classical              70          40   NOT_QUANTUM_SA…   native",
+   " tls12-p384-gcm.golden.example:443…   TLSv1.2    secp384r1                           2 Sound classical              70          40   NOT_QUANTUM_SA…   native",
+   " ike-ecp384-gcm.golden.example:500…   IKEv2      ECP_384                             2 Sound classical              70         n/a   none              native",
+   " tls13-p384-pq-capable.golden.exam…   TLSv1.3    secp384r1 (can: SecP384r1MLKEM10…   3 PQ capable                   50          40   NOT_QUANTUM_SA…   native",
    "",
-   " tls13-hybrid-stronger-group-avail…   TLSv1.3    X25519MLKEM768                       4 PQ in use                26          91   NOT_QUANTUM_SAFE   native   …",
-   " tls13-hybrid-rsa-chain.golden.exa…   TLSv1.3    X25519MLKEM768                       4 PQ in use                10          60   NOT_PSS            native   …",
-   " tls13-pure-mlkem1024-mldsa87.gold…   TLSv1.3    MLKEM1024 (can: SecP384r1MLKEM102…   4 PQ in use                10          10   NOT_PAIRED         native   …",
-   " ike-mlkem1024.golden.example:500 …   IKEv2      ML_KEM_1024                          4 PQ in use                10         n/a   none               native   …",
-   " ike-mlkem768.golden.example:500 i…   IKEv2      ML_KEM_768                           4 PQ in use                10         n/a   none               native   …",
+   " tls13-hybrid-stronger-group-avail…   TLSv1.3    X25519MLKEM768                      4 PQ in use                    26          91   NOT_QUANTUM_SA…   native",
+   " tls13-hybrid-rsa-chain.golden.exa…   TLSv1.3    X25519MLKEM768                      4 PQ in use                    10          60   NOT_PSS           native",
+   " tls13-pure-mlkem1024-mldsa87.gold…   TLSv1.3    MLKEM1024 (can: SecP384r1MLKEM10…   4 PQ in use                    10          10   NOT_PAIRED        native",
+   " ike-mlkem1024.golden.example:500 …   IKEv2      ML_KEM_1024                         4 PQ in use                    10         n/a   none              native",
+   " ike-mlkem768.golden.example:500 i…   IKEv2      ML_KEM_768                          4 PQ in use                    10         n/a   none              native",
    "",
-   " ssh-openssh-hybrid.golden.example…   SSH-2.0    mlkem768x25519-sha256                4 PQ in use                60         100   none               native   …",
+   " ssh-openssh-hybrid.golden.example…   SSH-2.0    mlkem768x25519-sha256               4 PQ in use                    60         100   none              native",
    "",
-   " ssh-approved-only.golden.example:…   SSH-2.0    mlkem1024nistp384-sha384             5 Accepted hybrid           6          13   none               native   …",
-   " tls13-secp384r1mlkem1024-mldsa65.…   TLSv1.3    SecP384r1MLKEM1024                   5 Accepted hybrid           0          10   NOT_PAIRED         native   …",
+   " ssh-approved-only.golden.example:…   SSH-2.0    mlkem1024nistp384-sha384            5 Accepted hybrid               6          13   none              native",
+   " tls13-secp384r1mlkem1024-mldsa65.…   TLSv1.3    SecP384r1MLKEM1024                  5 Accepted hybrid               0          10   NOT_PAIRED        native",
    "",
-   " tls12-key-exchange-not-observed.g…   TLSv1.2    unknown                              UNKNOWN                   n/a          60   NOT_PSS            native   …",
-   " tls-closed-during-handshake.golde…   n/a        unknown                              UNKNOWN                   n/a         n/a   none               native   …",
-   " tls-connection-reset.golden.examp…   n/a        unknown                              UNKNOWN                   n/a         n/a   none               native   …",
-   " tls-dns-failure.golden.example:44…   n/a        unknown                              UNKNOWN                   n/a         n/a   none               native   …",
-   " tls-connect-timeout.golden.exampl…   n/a        unknown                              UNKNOWN                   n/a         n/a   none               native   …",
-   " ssh-no-kexinit.golden.example:22 …   SSH-2.0    unknown                              UNKNOWN                   n/a         n/a   none               native   …",
-   " ike-no-response.golden.example:50…   n/a        unknown                              UNKNOWN                   n/a         n/a   none               native   …",
-   " ike-unlisted-group.golden.example…   IKEv2      GROUP_1040                           UNKNOWN                   n/a         n/a   none               native   …",
-   " domain-lookups-failed.golden.exam…   domain     n/a                                  UNKNOWN                   n/a         n/a   none               native   …",
+   " tls12-key-exchange-not-observed.g…   TLSv1.2    unknown                             UNKNOWN                       n/a          60   NOT_PSS           native",
+   " tls-closed-during-handshake.golde…   n/a        unknown                             UNKNOWN                       n/a         n/a   none              native",
+   " tls-connection-reset.golden.examp…   n/a        unknown                             UNKNOWN                       n/a         n/a   none              native",
+   " tls-dns-failure.golden.example:44…   n/a        unknown                             UNKNOWN                       n/a         n/a   none              native",
+   " tls-connect-timeout.golden.exampl…   n/a        unknown                             UNKNOWN                       n/a         n/a   none              native",
+   " ssh-no-kexinit.golden.example:22 …   SSH-2.0    unknown                             UNKNOWN                       n/a         n/a   none              native",
+   " ike-no-response.golden.example:50…   n/a        unknown                             UNKNOWN                       n/a         n/a   none              native",
+   " ike-unlisted-group.golden.example…   IKEv2      GROUP_1040                          UNKNOWN                       n/a         n/a   none              native",
+   " domain-partly-observed.golden.exa…   domain     n/a                                 UNKNOWN                       n/a         n/a   none              native",
+   " domain-lookups-failed.golden.exam…   domain     n/a                                 UNKNOWN                       n/a         n/a   none              native",
    "",
-   " domain-all-controls-met.golden.ex…   domain     n/a                                  HSTS ok                   n/a           0   none               native   …",
-   " domain-nothing-published.golden.e…   domain     n/a                                  HSTS 4 issues             n/a          80   none               native   …",
-   " domain-soft-settings.golden.examp…   domain     n/a                                  HSTS 3 issues             n/a          78   none               native   …",
-   " domain-partly-observed.golden.exa…   domain     n/a                                  HSTS 1 issue              n/a          20   none               native   …",
+   " domain-all-controls-met.golden.ex…   domain     n/a                                 HSTS, DNSSEC ok               n/a           0   none              native",
+   " domain-nothing-published.golden.e…   domain     n/a                                 HSTS, DNSSEC 1 issue          n/a          20   none              native",
+   " domain-soft-settings.golden.examp…   domain     n/a                                 HSTS, DNSSEC 3 issues         n/a          78   none              native",
+   " domain-keys-without-ds.golden.exa…   domain     n/a                                 HSTS, DNSSEC 1 issue          n/a          20   none              native",
+   " domain-ed448-ds-sha256.golden.exa…   domain     n/a                                 HSTS, DNSSEC ok               n/a           0   none              native",
+   " domain-ed448-ds-sha256-advanced.g…   domain     n/a                                 HSTS, DNSSEC 1 issue          n/a          20   none              native",
+   " domain-no-system-resolver.golden.…   domain     n/a                                 HSTS, DNSSEC ok               n/a           0   none              native",
    "",
    "Status key, endpoints in brackets: 5 = hybrid of accepted algorithms (2)  4 = post-quantum in use, not a clearly accepted hybrid (6)",
-   "3 = supports it but does not use it (1)  2 = sound classical (8)  1 = dated (21)  0 = unprotected (5)  UNKNOWN = not measured (9)",
-   "HSTS = domain row, no PQ verdict (4)",
+   "3 = supports it but does not use it (1)  2 = sound classical (8)  1 = dated (21)  0 = unprotected (5)  UNKNOWN = not measured (10)",
+   "HSTS, DNSSEC = domain row, no PQ verdict (7)",
    "Risk 0 = already meets the profile, 100 = worst. Lower is better.",
    "IKE rows: no Auth risk. Peer authentication is not observed, it needs credentials.",
    "",
@@ -11967,9 +12139,9 @@
    "  tls-connect-timeout.golden.exampl…   timed out after 10.0s during TCP connect",
    "  ssh-no-kexinit.golden.example:22     timed out after 10.0s during SSH key exchange init",
    "  ike-no-response.golden.example:500   no IKE response from ike-no-response.golden.example:500 after 10.0s (no responder, or UDP filtered in between)",
-   "  domain-partly-observed.golden.exa…   DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError:",
-   "                                       could not fetch https://domain-partly-observed.golden.example/ to read security headers",
-   "  domain-lookups-failed.golden.exam…   DNS domain-lookups-failed.golden.example: TimeoutError:",
+   "  domain-partly-observed.golden.exa…   could not fetch https://domain-partly-observed.golden.example/ to read security headers",
+   "  domain-lookups-failed.golden.exam…   could not fetch https://domain-lookups-failed.golden.example/ to read security headers",
+   "  domain-no-system-resolver.golden.…   no system resolver found; use --resolver",
    ""
   ],
   "terminal_simple": [
@@ -12037,11 +12209,18 @@
    "                                                                                        levels: ML-DSA-87 or SLH-DSA-256, in a hybrid.",
    " tls13-post-quantum-probe-not-answered.g…   Post-quantum support could not be checked   Check whether the server supports a post-quantum key exchange; if it",
    "                                                                                        does not, enable one.",
-   " domain-all-controls-met.golden.example …   HSTS ok",
-   " domain-nothing-published.golden.example…   HSTS: 4 issues                              Send the Strict-Transport-Security header on every HTTPS response.",
-   " domain-partly-observed.golden.example (…   HSTS: 1 issue",
-   " domain-soft-settings.golden.example (HS…   HSTS: 3 issues",
-   " domain-lookups-failed.golden.example (H…   Not measured                                Could not find this host (DNS).",
+   " domain-all-controls-met.golden.example …   HSTS, DNSSEC ok",
+   " domain-ed448-ds-sha256-advanced.golden.…   HSTS, DNSSEC: 1 issue                       Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type",
+   "                                                                                        2) at basic, and remove the others at the registrar.",
+   " domain-ed448-ds-sha256.golden.example (…   HSTS, DNSSEC ok",
+   " domain-keys-without-ds.golden.example (…   HSTS, DNSSEC: 1 issue                       Roll the zone's keys over to ECDSAP384SHA384 (algorithm 14) or ED448",
+   "                                                                                        (algorithm 16), and update the DS record at the registrar.",
+   " domain-no-system-resolver.golden.exampl…   HSTS, DNSSEC ok",
+   " domain-nothing-published.golden.example…   HSTS, DNSSEC: 1 issue                       Send the Strict-Transport-Security header on every HTTPS response.",
+   " domain-soft-settings.golden.example (HS…   HSTS, DNSSEC: 3 issues                      Roll the zone's keys over to ECDSAP384SHA384 (algorithm 14) or ED448",
+   "                                                                                        (algorithm 16), and update the DS record at the registrar.",
+   " domain-lookups-failed.golden.example (H…   Not measured                                Could not reach the site.",
+   " domain-partly-observed.golden.example (…   Not measured                                Could not reach the site.",
    " ike-no-response.golden.example:500 (ips…   Not measured                                Could not connect: no IKE response from",
    "                                                                                        ike-no-response.golden.example:500 after 10.0s...",
    " ike-unlisted-group.golden.example:500 (…   Not measured                                This profile does not list IKE group GROUP_1040, so its strength is not",
@@ -12053,20 +12232,20 @@
    " tls-dns-failure.golden.example             Not measured                                Could not find this host (DNS).",
    " tls12-key-exchange-not-observed.golden.…   Not measured                                The key exchange probe timed out.",
    "",
-   "56 endpoints checked: 5 unsafe today, 28 not ready, 1 quick fix, 6 almost ready, 2 key exchange done, 1 post-quantum support could not be checked, 4 HSTS, 9 not",
-   "measured",
+   "60 endpoints checked: 5 unsafe today, 28 not ready, 1 quick fix, 6 almost ready, 2 key exchange done, 1 post-quantum support could not be checked, 7 HSTS,",
+   "DNSSEC, 10 not measured",
    "Unsafe today = weak or no encryption now, before any quantum computer",
    "Not ready = classical crypto only",
    "Quick fix = supports post-quantum but does not use it, usually one setting",
    "Almost ready = uses post-quantum, but not a hybrid the standard clearly accepts",
    "Post-quantum support could not be checked = a post-quantum group probe got no answer, so whether the server could use one is not known",
-   "HSTS = HSTS check, no post-quantum verdict",
+   "HSTS, DNSSEC = HSTS and DNSSEC checks, no post-quantum verdict",
    "Not measured = could not connect, never counted as a pass"
   ]
  },
  "profile": {
   "name": "nca_ncs2",
-  "rules_version": "2026.12.1"
+  "rules_version": "2026.12.2"
  },
  "samples": [
   {
@@ -17298,14 +17477,23 @@
     "negotiated_group": "n/a",
     "not_testable_reason": null,
     "observations": {
-     "dkim_selector": "selector1",
-     "dmarc": "v=DMARC1; p=reject; rua=mailto:dmarc@golden.example",
-     "dmarc_policy": "reject",
+     "dkim_selector": null,
+     "dmarc": null,
+     "dmarc_policy": null,
+     "dnssec": "signed (signatures not verified by PQScan)",
+     "dnssec_algorithms": [
+      "ECDSAP384SHA384"
+     ],
+     "dnssec_ds_digests": [
+      "SHA-384"
+     ],
+     "dnssec_nsec3_hashes": [],
+     "dnssec_zone": "domain-all-controls-met.golden.example",
      "hsts": "max-age=31536000; includeSubDomains",
      "hsts_max_age": 31536000,
-     "mta_sts": "enforce",
-     "spf": "v=spf1 include:_spf.golden.example -all",
-     "spf_hard_fail": true
+     "mta_sts": null,
+     "spf": null,
+     "spf_hard_fail": false
     },
     "obsolete_tls_only": false,
     "pq_groups_offered": [],
@@ -17349,8 +17537,8 @@
    "finding": {
     "accepted_cipher_suites": [],
     "algorithms": {},
-    "authentication_explanation": "spf_absent (+20)\n    dmarc_absent (+20)\n    mta_sts_absent (+20)\n    hsts_absent (NCS2-4-3-2-3) (+20)\n    subtotal 80 x criticality medium 1.0 = 80",
-    "authentication_score": 80,
+    "authentication_explanation": "hsts_absent (NCS2-4-3-2-3) (+20)\n    subtotal 20 x criticality medium 1.0 = 20",
+    "authentication_score": 20,
     "best_supported_group": null,
     "capability_exceeds_default": false,
     "certificate_fingerprints": [],
@@ -17368,6 +17556,11 @@
      "dkim_selector": null,
      "dmarc": null,
      "dmarc_policy": null,
+     "dnssec": "unsigned",
+     "dnssec_algorithms": [],
+     "dnssec_ds_digests": [],
+     "dnssec_nsec3_hashes": [],
+     "dnssec_zone": "domain-nothing-published.golden.example",
      "hsts": null,
      "hsts_max_age": null,
      "mta_sts": null,
@@ -17383,10 +17576,8 @@
     "readiness_band": null,
     "readiness_band_name": null,
     "rule_findings": [
-     "spf_absent",
-     "dmarc_absent",
-     "mta_sts_absent",
-     "hsts_absent (NCS2-4-3-2-3)"
+     "hsts_absent (NCS2-4-3-2-3)",
+     "dnssec_not_signed (NCS2-4-4, informational)"
     ],
     "service": "domain",
     "target": {
@@ -17401,9 +17592,6 @@
     },
     "tls_version": null,
     "validation_failures": [
-     "spf_absent",
-     "dmarc_absent",
-     "mta_sts_absent",
      "hsts_absent (NCS2-4-3-2-3)"
     ],
     "version": "domain"
@@ -17411,11 +17599,42 @@
    "id": "domain-nothing-published"
   },
   {
-   "actions": [],
+   "actions": [
+    {
+     "action": "Roll the zone's keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.",
+     "effort": "config",
+     "hosts": [
+      "domain-soft-settings.golden.example (domain)"
+     ],
+     "priority": 2,
+     "trigger": "dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256",
+     "why": "NCS2-4-4-1 accepts these two zone signing algorithms, at both levels."
+    },
+    {
+     "action": "Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.",
+     "effort": "config",
+     "hosts": [
+      "domain-soft-settings.golden.example (domain)"
+     ],
+     "priority": 2,
+     "trigger": "dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1",
+     "why": "NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced."
+    },
+    {
+     "action": "Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.",
+     "effort": "config",
+     "hosts": [
+      "domain-soft-settings.golden.example (domain)"
+     ],
+     "priority": 3,
+     "trigger": "dnssec_nsec3_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1",
+     "why": "NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1."
+    }
+   ],
    "finding": {
     "accepted_cipher_suites": [],
     "algorithms": {},
-    "authentication_explanation": "spf_not_hard_fail (+20)\n    dmarc_policy_not_reject: p=quarantine (+20)\n    mta_sts_not_enforcing: mode=testing (+20)\n    subtotal 60 x criticality high 1.3 = 78",
+    "authentication_explanation": "dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256 (+20)\n    dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1 (+20)\n    dnssec_nsec3_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1 (+20)\n    subtotal 60 x criticality high 1.3 = 78",
     "authentication_score": 78,
     "best_supported_group": null,
     "capability_exceeds_default": false,
@@ -17432,12 +17651,24 @@
     "not_testable_reason": null,
     "observations": {
      "dkim_selector": null,
-     "dmarc": "v=DMARC1; p=quarantine",
-     "dmarc_policy": "quarantine",
+     "dmarc": null,
+     "dmarc_policy": null,
+     "dnssec": "signed (signatures not verified by PQScan)",
+     "dnssec_algorithms": [
+      "RSASHA256"
+     ],
+     "dnssec_ds_digests": [
+      "SHA-1",
+      "SHA-256"
+     ],
+     "dnssec_nsec3_hashes": [
+      "SHA-1"
+     ],
+     "dnssec_zone": "domain-soft-settings.golden.example",
      "hsts": "max-age=300",
      "hsts_max_age": 300,
-     "mta_sts": "testing",
-     "spf": "v=spf1 include:_spf.golden.example ~all",
+     "mta_sts": null,
+     "spf": null,
      "spf_hard_fail": false
     },
     "obsolete_tls_only": false,
@@ -17449,9 +17680,9 @@
     "readiness_band": null,
     "readiness_band_name": null,
     "rule_findings": [
-     "spf_not_hard_fail",
-     "dmarc_policy_not_reject: p=quarantine",
-     "mta_sts_not_enforcing: mode=testing"
+     "dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256",
+     "dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1",
+     "dnssec_nsec3_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1"
     ],
     "service": "domain",
     "target": {
@@ -17466,9 +17697,9 @@
     },
     "tls_version": null,
     "validation_failures": [
-     "spf_not_hard_fail",
-     "dmarc_policy_not_reject: p=quarantine",
-     "mta_sts_not_enforcing: mode=testing"
+     "dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256",
+     "dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1",
+     "dnssec_nsec3_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1"
     ],
     "version": "domain"
    },
@@ -17479,8 +17710,8 @@
    "finding": {
     "accepted_cipher_suites": [],
     "algorithms": {},
-    "authentication_explanation": "dmarc_absent (+20)\n    subtotal 20 x criticality medium 1.0 = 20",
-    "authentication_score": 20,
+    "authentication_explanation": "Not measured (DNS lookups failed).",
+    "authentication_score": null,
     "best_supported_group": null,
     "capability_exceeds_default": false,
     "certificate_fingerprints": [],
@@ -17491,12 +17722,11 @@
     "confidentiality_score": null,
     "groups_supported": [],
     "handshake_errors": [
-     "DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError: ",
      "could not fetch https://domain-partly-observed.golden.example/ to read security headers"
     ],
     "max_supported_tls": null,
     "negotiated_group": "n/a",
-    "not_testable_reason": null,
+    "not_testable_reason": "site_unreachable",
     "observations": {
      "dkim_selector": null,
      "dmarc": null,
@@ -17504,20 +17734,20 @@
      "hsts": null,
      "hsts_max_age": null,
      "mta_sts": null,
-     "spf": "v=spf1 -all",
-     "spf_hard_fail": true
+     "spf": null,
+     "spf_hard_fail": false
     },
     "obsolete_tls_only": false,
     "pq_groups_offered": [],
     "pq_groups_supported": [],
-    "pq_readiness": "not_applicable",
+    "pq_readiness": "unknown",
     "pq_status": "not_determinable",
     "probe_method": "native",
     "readiness_band": null,
     "readiness_band_name": null,
     "rule_findings": [
      "hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched)",
-     "dmarc_absent"
+     "dnssec (NCS2-4-4) (not observed: resolver doesn't return DNSSEC records)"
     ],
     "service": "domain",
     "target": {
@@ -17531,9 +17761,7 @@
      "system_name": "Unknown"
     },
     "tls_version": null,
-    "validation_failures": [
-     "dmarc_absent"
-    ],
+    "validation_failures": [],
     "version": "domain"
    },
    "id": "domain-partly-observed"
@@ -17555,11 +17783,11 @@
     "confidentiality_score": null,
     "groups_supported": [],
     "handshake_errors": [
-     "DNS domain-lookups-failed.golden.example: TimeoutError: "
+     "could not fetch https://domain-lookups-failed.golden.example/ to read security headers"
     ],
     "max_supported_tls": null,
     "negotiated_group": "n/a",
-    "not_testable_reason": "dns_failure",
+    "not_testable_reason": "site_unreachable",
     "observations": {
      "dkim_selector": null,
      "dmarc": null,
@@ -17579,7 +17807,8 @@
     "readiness_band": null,
     "readiness_band_name": null,
     "rule_findings": [
-     "hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched)"
+     "hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched)",
+     "dnssec (NCS2-4-4) (not observed: DNS lookup failed)"
     ],
     "service": "domain",
     "target": {
@@ -17597,6 +17826,290 @@
     "version": "domain"
    },
    "id": "domain-lookups-failed"
+  },
+  {
+   "actions": [
+    {
+     "action": "Roll the zone's keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.",
+     "effort": "config",
+     "hosts": [
+      "domain-keys-without-ds.golden.example (domain)"
+     ],
+     "priority": 2,
+     "trigger": "dnssec_algorithm_not_accepted (NCS2-4-4-1): ECDSAP256SHA256",
+     "why": "NCS2-4-4-1 accepts these two zone signing algorithms, at both levels."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "dnssec_algorithm_not_accepted (NCS2-4-4-1): ECDSAP256SHA256 (+20)\n    subtotal 20 x criticality medium 1.0 = 20",
+    "authentication_score": 20,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": null,
+    "confidentiality_explanation": "",
+    "confidentiality_score": null,
+    "groups_supported": [],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "n/a",
+    "not_testable_reason": null,
+    "observations": {
+     "dkim_selector": null,
+     "dmarc": null,
+     "dmarc_policy": null,
+     "dnssec": "signed, but not linked from the parent (no DS record)",
+     "dnssec_algorithms": [
+      "ECDSAP256SHA256"
+     ],
+     "dnssec_ds_digests": [],
+     "dnssec_nsec3_hashes": [],
+     "dnssec_zone": "domain-keys-without-ds.golden.example",
+     "hsts": "max-age=31536000",
+     "hsts_max_age": 31536000,
+     "mta_sts": null,
+     "spf": null,
+     "spf_hard_fail": false
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "not_applicable",
+    "pq_status": "not_determinable",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [
+     "dnssec_not_linked (NCS2-4-4, informational)",
+     "dnssec_algorithm_not_accepted (NCS2-4-4-1): ECDSAP256SHA256"
+    ],
+    "service": "domain",
+    "target": {
+     "classification": "basic",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "domain-keys-without-ds.golden.example",
+     "owner": "Unknown",
+     "port": 0,
+     "protocol": "domain",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [
+     "dnssec_algorithm_not_accepted (NCS2-4-4-1): ECDSAP256SHA256"
+    ],
+    "version": "domain"
+   },
+   "id": "domain-keys-without-ds"
+  },
+  {
+   "actions": [],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "all observed controls met (+0)\n    subtotal 0 x criticality medium 1.0 = 0",
+    "authentication_score": 0,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": null,
+    "confidentiality_explanation": "",
+    "confidentiality_score": null,
+    "groups_supported": [],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "n/a",
+    "not_testable_reason": null,
+    "observations": {
+     "dkim_selector": null,
+     "dmarc": null,
+     "dmarc_policy": null,
+     "dnssec": "signed (signatures not verified by PQScan)",
+     "dnssec_algorithms": [
+      "ED448"
+     ],
+     "dnssec_ds_digests": [
+      "SHA-256"
+     ],
+     "dnssec_nsec3_hashes": [],
+     "dnssec_zone": "domain-ed448-ds-sha256.golden.example",
+     "hsts": "max-age=31536000",
+     "hsts_max_age": 31536000,
+     "mta_sts": null,
+     "spf": null,
+     "spf_hard_fail": false
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "not_applicable",
+    "pq_status": "not_determinable",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [],
+    "service": "domain",
+    "target": {
+     "classification": "basic",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "domain-ed448-ds-sha256.golden.example",
+     "owner": "Unknown",
+     "port": 0,
+     "protocol": "domain",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [],
+    "version": "domain"
+   },
+   "id": "domain-ed448-ds-sha256"
+  },
+  {
+   "actions": [
+    {
+     "action": "Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.",
+     "effort": "config",
+     "hosts": [
+      "domain-ed448-ds-sha256-advanced.golden.example (domain)"
+     ],
+     "priority": 2,
+     "trigger": "dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-256",
+     "why": "NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-256 (+20)\n    subtotal 20 x criticality medium 1.0 = 20",
+    "authentication_score": 20,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": null,
+    "confidentiality_explanation": "",
+    "confidentiality_score": null,
+    "groups_supported": [],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "n/a",
+    "not_testable_reason": null,
+    "observations": {
+     "dkim_selector": null,
+     "dmarc": null,
+     "dmarc_policy": null,
+     "dnssec": "signed (signatures not verified by PQScan)",
+     "dnssec_algorithms": [
+      "ED448"
+     ],
+     "dnssec_ds_digests": [
+      "SHA-256"
+     ],
+     "dnssec_nsec3_hashes": [],
+     "dnssec_zone": "domain-ed448-ds-sha256-advanced.golden.example",
+     "hsts": "max-age=31536000",
+     "hsts_max_age": 31536000,
+     "mta_sts": null,
+     "spf": null,
+     "spf_hard_fail": false
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "not_applicable",
+    "pq_status": "not_determinable",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [
+     "dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-256"
+    ],
+    "service": "domain",
+    "target": {
+     "classification": "advanced",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "domain-ed448-ds-sha256-advanced.golden.example",
+     "owner": "Unknown",
+     "port": 0,
+     "protocol": "domain",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [
+     "dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-256"
+    ],
+    "version": "domain"
+   },
+   "id": "domain-ed448-ds-sha256-advanced"
+  },
+  {
+   "actions": [],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "all observed controls met (+0)\n    subtotal 0 x criticality medium 1.0 = 0",
+    "authentication_score": 0,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": null,
+    "confidentiality_explanation": "",
+    "confidentiality_score": null,
+    "groups_supported": [],
+    "handshake_errors": [
+     "no system resolver found; use --resolver"
+    ],
+    "max_supported_tls": null,
+    "negotiated_group": "n/a",
+    "not_testable_reason": null,
+    "observations": {
+     "dkim_selector": null,
+     "dmarc": null,
+     "dmarc_policy": null,
+     "hsts": "max-age=31536000",
+     "hsts_max_age": 31536000,
+     "mta_sts": null,
+     "spf": null,
+     "spf_hard_fail": false
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "not_applicable",
+    "pq_status": "not_determinable",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [
+     "dnssec (NCS2-4-4) (not observed: no system resolver found; use --resolver)"
+    ],
+    "service": "domain",
+    "target": {
+     "classification": "basic",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "domain-no-system-resolver.golden.example",
+     "owner": "Unknown",
+     "port": 0,
+     "protocol": "domain",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [],
+    "version": "domain"
+   },
+   "id": "domain-no-system-resolver"
   },
   {
    "actions": [

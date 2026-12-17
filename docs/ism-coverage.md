@@ -59,6 +59,18 @@ score.
 | ISM-2017 | DNS traffic encrypted | DNS over TLS on port 853 |
 | ISM-0548 | Secure session initiation protocol | SIP over TLS on port 5061 |
 
+### DNS
+
+| Control | Requirement | How it is measured |
+|---|---|---|
+| ISM-2231 | Authoritative DNS zones for an organisation's principal domains are signed using DNSSEC | The zone is found from its SOA record; then its DS record at the parent and its DNSKEY set are asked for, with the DNSSEC OK bit set. A DS record and a DNSKEY set that comes with its signature read as **signed (signatures not verified by PQScan)**: PQScan reads the records and does not check the signatures. No DS and no DNSKEY is unsigned, `dnssec_not_signed`, a breach. A signed DNSKEY set with no DS at the parent is **signed, but not linked from the parent (no DS record)**, `dnssec_not_linked`, a breach too, because no resolver can validate it. "No DS" counts only when the parent itself answers so; otherwise it is not observed. Before the first zone, the resolver is asked for the root zone's keys: one that does not return DNSSEC records makes the row read "not observed: resolver doesn't return DNSSEC records", never unsigned. So do a SERVFAIL and a DS with no signed DNSKEY. `--resolver` names another resolver |
+
+This control, and the two resolver controls under "Not observable" below, are new in the December
+2026 ISM (page 229, in the networking guidelines). ASD's machine-readable catalog, which
+`pqc selftest --offline` checks every citation against, does not have them yet. The profile lists
+them as provisional, with that page, and the offline check prints them as "provisional, not yet
+in ASD's catalog" until the catalog has them.
+
 ### Algorithms and certificates
 
 | Control | Requirement |
@@ -107,12 +119,14 @@ These are named in the rule profile and, for IPsec, printed in the report.
 | ISM-1332 and neighbours | Wi-Fi needs a radio in monitor mode — a different product |
 | ISM-2163–2167 | MACsec runs at layer 2 on the local segment; a routed scanner cannot see it |
 | ISM-1321 | 802.1X requires being a supplicant on the wire |
+| ISM-2232, ISM-2233 | Whether recursive resolvers validate DNSSEC, and refuse an answer that fails, is a setting of the organisation's own resolvers, which answer only its own network. Reports list both |
 
 DKIM (ISM-0861) is reported as **inconclusive**, never as a failure. A DKIM record lives at a
 selector name that only appears in a signed message header, so it cannot be enumerated: absence
 of a hit is absence of evidence.
 
-**DNSSEC and RDP have zero ISM controls.** They are not measured, and not for want of trying.
+**RDP has zero ISM controls.** It is not measured, and not for want of trying. DNSSEC had none
+until the December 2026 ISM; ISM-2231 is measured above.
 
 ## Checks that are not part of the ISM
 

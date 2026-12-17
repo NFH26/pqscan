@@ -223,7 +223,8 @@ def run_checks() -> None:
 
 # --- the live self-test --------------------------------------------------------------------
 
-# One case of a live self-test: its name, the endpoint, PASS, FAIL or UNREACHABLE, and the detail.
+# One case of a live self-test: its name, the endpoint, PASS, FAIL, UNREACHABLE or LEFT OUT, and
+# the detail.
 LiveCase = tuple[str, str, str, str]
 
 
@@ -275,6 +276,8 @@ def run_live_selftest(profiles: list[str], run: Callable[[str], list[LiveCase]] 
     disagreed with a known answer. Any one stops the release, with the case named. So does a
     run where too few cases were reached to show anything: the share that must be reached is
     `release.live_selftest_min_reached` in common.yaml. A profile with no case reaches none.
+    A case left out because the resolver does not return the records it needs was not run: it
+    counts neither way, and the share is of the cases that were run. The line says how many.
     """
     if floor is None:
         floor = live_floor()
@@ -288,6 +291,10 @@ def run_live_selftest(profiles: list[str], run: Callable[[str], list[LiveCase]] 
                        f"  {type(error).__name__}: {error}") from error
         wrong = [case for case in results if case[2] == "FAIL"]
         unreachable = sum(case[2] == "UNREACHABLE" for case in results)
+        left = [case for case in results if case[2] == "LEFT OUT"]
+        run_cases = len(results) - len(left)
+        left_line = (f", {len(left)} left out: {'; '.join(sorted({case[3] for case in left}))}"
+                     if left else "")
         if wrong:
             print("FAILED")
             named = "\n".join(f"  {name} ({endpoint}): {detail}" for name, endpoint, _, detail in wrong)
@@ -295,17 +302,17 @@ def run_live_selftest(profiles: list[str], run: Callable[[str], list[LiveCase]] 
                 f"The live self-test for {profile} has {len(wrong)} wrong case(s), so nothing was released:\n"
                 f"{named}\n\nThe whole run: ./pqc selftest --profile {profile}"
             )
-        reached = len(results) - unreachable
-        if not results or reached / len(results) < floor:
+        reached = run_cases - unreachable
+        if not run_cases or reached / run_cases < floor:
             print("FAILED")
-            share = reached / len(results) if results else 0.0
+            share = reached / run_cases if run_cases else 0.0
             raise Stop(
                 "Not enough endpoints answered; try again later.\n"
-                f"  The live self-test for {profile} reached {reached} of {len(results)} cases "
-                f"({_percent(share)}), and a release needs {_percent(floor)} "
+                f"  The live self-test for {profile} reached {reached} of {run_cases} cases "
+                f"({_percent(share)}){left_line}, and a release needs {_percent(floor)} "
                 "(release.live_selftest_min_reached in common.yaml). Nothing was released."
             )
-        print(f"ok ({reached} correct, {unreachable} unreachable)")
+        print(f"ok ({reached} correct, {unreachable} unreachable{left_line})")
 
 
 # --- the release ------------------------------------------------------------------------------

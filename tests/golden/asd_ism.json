@@ -814,6 +814,12 @@
    100
   ]
  },
+ "left_out": [
+  {
+   "id": "domain-ed448-ds-sha256-advanced",
+   "why": "level advanced is not a level of asd_ism"
+  }
+ ],
  "outputs": {
   "cbom": {
    "bomFormat": "CycloneDX",
@@ -5583,7 +5589,7 @@
      },
      {
       "name": "pqscan:ruleset",
-      "value": "2026.12.2"
+      "value": "2026.12.3"
      },
      {
       "name": "pqscan:ism-controls",
@@ -6387,9 +6393,9 @@
     "domain",
     "n/a",
     "not_determinable",
-    "spf_absent (ISM-0574), dmarc_absent (ISM-1540), mta_sts_absent (ISM-1589), hsts_absent (ISM-1424), dkim_not_found_with_common_selectors (ISM-0861, inconclusive)",
+    "spf_absent (ISM-0574), dmarc_absent (ISM-1540), mta_sts_absent (ISM-1589), hsts_absent (ISM-1424), dnssec_not_signed (ISM-2231), dkim_not_found_with_common_selectors (ISM-0861, inconclusive)",
     "",
-    "80",
+    "100",
     "None",
     "None"
    ],
@@ -6411,7 +6417,7 @@
     "domain",
     "n/a",
     "not_determinable",
-    "mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed), hsts (ISM-1424) (not observed: the site could not be fetched), dmarc_absent (ISM-1540), dkim_not_found_with_common_selectors (ISM-0861, inconclusive)",
+    "mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed), hsts (ISM-1424) (not observed: the site could not be fetched), dnssec (ISM-2231) (not observed: resolver doesn't return DNSSEC records), dmarc_absent (ISM-1540), dkim_not_found_with_common_selectors (ISM-0861, inconclusive)",
     "",
     "20",
     "None",
@@ -6423,11 +6429,47 @@
     "domain",
     "n/a",
     "not_determinable",
-    "spf (ISM-0574) (not observed: DNS lookup failed), dmarc (ISM-1540) (not observed: DNS lookup failed), mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed), hsts (ISM-1424) (not observed: the site could not be fetched)",
+    "spf (ISM-0574) (not observed: DNS lookup failed), dmarc (ISM-1540) (not observed: DNS lookup failed), mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed), hsts (ISM-1424) (not observed: the site could not be fetched), dnssec (ISM-2231) (not observed: DNS lookup failed)",
     "",
     "",
     "None",
-    "DNS domain-lookups-failed.golden.example: TimeoutError: "
+    "DNS domain-lookups-failed.golden.example: TimeoutError: ; could not fetch https://domain-lookups-failed.golden.example/ to read security headers"
+   ],
+   [
+    "domain-keys-without-ds.golden.example:0",
+    "domain",
+    "domain",
+    "n/a",
+    "not_determinable",
+    "dnssec_not_linked (ISM-2231)",
+    "",
+    "20",
+    "None",
+    "None"
+   ],
+   [
+    "domain-ed448-ds-sha256.golden.example:0",
+    "domain",
+    "domain",
+    "n/a",
+    "not_determinable",
+    "None",
+    "",
+    "0",
+    "None",
+    "None"
+   ],
+   [
+    "domain-no-system-resolver.golden.example:0",
+    "domain",
+    "domain",
+    "n/a",
+    "not_determinable",
+    "spf (ISM-0574) (not observed: no system resolver found; use --resolver), dmarc (ISM-1540) (not observed: no system resolver found; use --resolver), mta_sts (ISM-1589) (not observed: no system resolver found; use --resolver), dkim (ISM-0861) (not observed: no system resolver found; use --resolver), dnssec (ISM-2231) (not observed: no system resolver found; use --resolver)",
+    "",
+    "",
+    "None",
+    "no system resolver found; use --resolver"
    ],
    [
     "direct-sha1-intermediate.golden.example:443",
@@ -6481,7 +6523,7 @@
   "markdown": [
    "# Post-quantum readiness: golden",
    "",
-   "Profile `asd_ism`, rules `2026.12.2`, scanned 2026-12-14T00:00:00+00:00 by golden.",
+   "Profile `asd_ism`, rules `2026.12.3`, scanned 2026-12-14T00:00:00+00:00 by golden.",
    "",
    "| Endpoint | Service | Key exchange | Readiness | Band | Conf | Auth | Findings |",
    "|---|---|---|---|---:|---:|---:|---|",
@@ -6552,12 +6594,20 @@
    "| `ike-no-response.golden.example:500` | ipsec | unknown | unknown | n/a | n/a | n/a | none |",
    "| `ike-unlisted-group.golden.example:500` | ipsec | GROUP_1040 | unknown | n/a | n/a | n/a | ipsec_dh_group (ISM-0999) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known), ike_peer_authentication (not observed: it needs credentials) |",
    "| `domain-all-controls-met.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | none |",
-   "| `domain-nothing-published.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 80 | spf_absent (ISM-0574), dmarc_absent (ISM-1540), mta_sts_absent (ISM-1589) |",
+   "| `domain-nothing-published.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 100 | spf_absent (ISM-0574), dmarc_absent (ISM-1540), mta_sts_absent (ISM-1589) |",
    "| `domain-soft-settings.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 78 | spf_not_hard_fail (ISM-1183), dmarc_policy_not_reject (ISM-1540): p=quarantine, mta_sts_not_enforcing (ISM-1589): mode=testing |",
-   "| `domain-partly-observed.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 20 | mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed), hsts (ISM-1424) (not observed: the site could not be fetched), dmarc_absent (ISM-1540) |",
+   "| `domain-partly-observed.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 20 | mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed), hsts (ISM-1424) (not observed: the site could not be fetched), dnssec (ISM-2231) (not observed: resolver doesn't return DNSSEC records) |",
    "| `domain-lookups-failed.golden.example:0` | domain | n/a | unknown | n/a | n/a | n/a | spf (ISM-0574) (not observed: DNS lookup failed), dmarc (ISM-1540) (not observed: DNS lookup failed), mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed) |",
+   "| `domain-keys-without-ds.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 20 | dnssec_not_linked (ISM-2231) |",
+   "| `domain-ed448-ds-sha256.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | none |",
+   "| `domain-no-system-resolver.golden.example:0` | domain | n/a | unknown | n/a | n/a | n/a | spf (ISM-0574) (not observed: no system resolver found; use --resolver), dmarc (ISM-1540) (not observed: no system resolver found; use --resolver), mta_sts (ISM-1589) (not observed: no system resolver found; use --resolver) |",
    "",
    "Risk 0 means the endpoint already meets the profile, 100 is the worst case.",
+   "",
+   "Not observable from a network, so this summary says nothing about them:",
+   "",
+   "- `ISM-2232`: Whether recursive resolvers validate DNSSEC is a setting of the organisation's own resolvers, which answer only its own network.",
+   "- `ISM-2233`: Whether recursive resolvers refuse an answer that fails DNSSEC validation is a setting of the organisation's own resolvers, which answer only its own network.",
    "",
    "## Recommendations",
    "",
@@ -6623,7 +6673,7 @@
      "properties": {
       "profile": "asd_ism",
       "profile_title": "ASD ISM",
-      "rules_version": "2026.12.2"
+      "rules_version": "2026.12.3"
      },
      "results": [
       {
@@ -9494,7 +9544,7 @@
         "text": "domain-nothing-published.golden.example:0 (domain): spf_absent (ISM-0574)"
        },
        "properties": {
-        "authentication_score": 80,
+        "authentication_score": 100,
         "confidentiality_score": null,
         "pq_readiness": "not_applicable",
         "readiness_band": null
@@ -9519,7 +9569,7 @@
         "text": "domain-nothing-published.golden.example:0 (domain): dmarc_absent (ISM-1540)"
        },
        "properties": {
-        "authentication_score": 80,
+        "authentication_score": 100,
         "confidentiality_score": null,
         "pq_readiness": "not_applicable",
         "readiness_band": null
@@ -9544,7 +9594,7 @@
         "text": "domain-nothing-published.golden.example:0 (domain): mta_sts_absent (ISM-1589)"
        },
        "properties": {
-        "authentication_score": 80,
+        "authentication_score": 100,
         "confidentiality_score": null,
         "pq_readiness": "not_applicable",
         "readiness_band": null
@@ -9569,7 +9619,7 @@
         "text": "domain-nothing-published.golden.example:0 (domain): hsts_absent (ISM-1424)"
        },
        "properties": {
-        "authentication_score": 80,
+        "authentication_score": 100,
         "confidentiality_score": null,
         "pq_readiness": "not_applicable",
         "readiness_band": null
@@ -9591,10 +9641,35 @@
         }
        ],
        "message": {
+        "text": "domain-nothing-published.golden.example:0 (domain): dnssec_not_signed (ISM-2231)"
+       },
+       "properties": {
+        "authentication_score": 100,
+        "confidentiality_score": null,
+        "pq_readiness": "not_applicable",
+        "readiness_band": null
+       },
+       "ruleId": "dnssec_not_signed"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-nothing-published.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
         "text": "domain-nothing-published.golden.example:0 (domain): dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
        },
        "properties": {
-        "authentication_score": 80,
+        "authentication_score": 100,
         "confidentiality_score": null,
         "pq_readiness": "not_applicable",
         "readiness_band": null
@@ -9752,6 +9827,31 @@
        "ruleId": "hsts"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-partly-observed.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-partly-observed.golden.example:0 (domain): dnssec (ISM-2231) (not observed: resolver doesn't return DNSSEC records)"
+       },
+       "properties": {
+        "authentication_score": 20,
+        "confidentiality_score": null,
+        "pq_readiness": "not_applicable",
+        "readiness_band": null
+       },
+       "ruleId": "dnssec"
+      },
+      {
        "level": "warning",
        "locations": [
         {
@@ -9900,6 +10000,181 @@
         "readiness_band": null
        },
        "ruleId": "hsts"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-lookups-failed.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-lookups-failed.golden.example:0 (domain): dnssec (ISM-2231) (not observed: DNS lookup failed)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "dnssec"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-keys-without-ds.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-keys-without-ds.golden.example:0 (domain): dnssec_not_linked (ISM-2231)"
+       },
+       "properties": {
+        "authentication_score": 20,
+        "confidentiality_score": null,
+        "pq_readiness": "not_applicable",
+        "readiness_band": null
+       },
+       "ruleId": "dnssec_not_linked"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-no-system-resolver.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-no-system-resolver.golden.example:0 (domain): spf (ISM-0574) (not observed: no system resolver found; use --resolver)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "spf"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-no-system-resolver.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-no-system-resolver.golden.example:0 (domain): dmarc (ISM-1540) (not observed: no system resolver found; use --resolver)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "dmarc"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-no-system-resolver.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-no-system-resolver.golden.example:0 (domain): mta_sts (ISM-1589) (not observed: no system resolver found; use --resolver)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "mta_sts"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-no-system-resolver.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-no-system-resolver.golden.example:0 (domain): dkim (ISM-0861) (not observed: no system resolver found; use --resolver)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "dkim"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-no-system-resolver.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-no-system-resolver.golden.example:0 (domain): dnssec (ISM-2231) (not observed: no system resolver found; use --resolver)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "dnssec"
       },
       {
        "level": "error",
@@ -10731,6 +11006,22 @@
         },
         {
          "fullDescription": {
+          "text": "dnssec_not_signed (ISM-2231)"
+         },
+         "id": "dnssec_not_signed",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "dnssec not signed"
+         }
+        },
+        {
+         "fullDescription": {
           "text": "dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
          },
          "id": "dkim_not_found_with_common_selectors",
@@ -10827,6 +11118,22 @@
         },
         {
          "fullDescription": {
+          "text": "dnssec (ISM-2231) (not observed: resolver doesn't return DNSSEC records)"
+         },
+         "id": "dnssec",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "dnssec"
+         }
+        },
+        {
+         "fullDescription": {
           "text": "spf (ISM-0574) (not observed: DNS lookup failed)"
          },
          "id": "spf",
@@ -10855,6 +11162,38 @@
          },
          "shortDescription": {
           "text": "dmarc"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "dnssec_not_linked (ISM-2231)"
+         },
+         "id": "dnssec_not_linked",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "dnssec not linked"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "dkim (ISM-0861) (not observed: no system resolver found; use --resolver)"
+         },
+         "id": "dkim",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "dkim"
          }
         },
         {
@@ -10900,97 +11239,100 @@
   "terminal_details": [
    "╭─────────────────────────────────────────────────────────────── PQC Readiness  profile asd_ism ───────────────────────────────────────────────────────────────╮",
    "│                                                                                                                                                              │",
-   "│      Endpoints   71 on 71 host(s)                        PQ readiness   CLASSICAL 48  HYBRID 7  PQ 2  UNKNOWN 10                                             │",
-   "│       Services   domain 5  ipsec 13  ssh 11  tls 42                                                                                                          │",
+   "│      Endpoints   74 on 74 host(s)                        PQ readiness   CLASSICAL 48  HYBRID 7  PQ 2  UNKNOWN 11                                             │",
+   "│       Services   domain 8  ipsec 13  ssh 11  tls 42                                                                                                          │",
    "│     Conf ready   3.5%                                     Conf spread   0-25 6  26-50 3  51-75 2  76-100 46                                                  │",
-   "│     Auth ready   6.1%                                     Auth spread   0-25 5  26-50 10  51-75 21  76-100 13                                                │",
-   "│  Avg conf/auth   85.8 / 64.6                          Classical certs   29 of 33                                                                             │",
-   "│   Not measured   10 of 71                                                                                                                                    │",
-   "│        Profile   asd_ism 2026.12.2                            OpenSSL   golden                                                                               │",
+   "│     Auth ready   7.8%                                     Auth spread   0-25 7  26-50 10  51-75 21  76-100 13                                                │",
+   "│  Avg conf/auth   85.8 / 62.9                          Classical certs   29 of 33                                                                             │",
+   "│   Not measured   11 of 74                                                                                                                                    │",
+   "│        Profile   asd_ism 2026.12.3                            OpenSSL   golden                                                                               │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
    "",
-   " Endpoint                            Version   Key exchange                        Status              Conf risk   Auth risk   Chain                    Probe",
+   " Endpoint                            Version   Key exchange                        Status                 Conf risk   Auth risk   Chain                    Pro…",
    " ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-   " tls13-classical-chacha20.golden.…   TLSv1.3   x25519                              1 Dated                   100          42   NOT_APPROVED_AFTER_20…   native",
-   " tls13-mlkem512.golden.example:44…   TLSv1.3   MLKEM512 (can: x25519)              1 Dated                   100          65   NOT_APPROVED_AFTER_20…   native",
-   " tls12-ecdhe-cbc.golden.example:4…   TLSv1.2   secp256r1                           1 Dated                   100          65   NOT_APPROVED_AFTER_20…   native",
-   " tls12-static-rsa.golden.example:…   TLSv1.2   rsa_kx                              1 Dated                   100          65   NOT_APPROVED_AFTER_20…   native",
-   " tls12-static-rsa-no-named-curve.…   TLSv1.2   rsa_kx                              1 Dated                   100          65   NOT_APPROVED_AFTER_20…   native",
-   " tls12-weak-suites-accepted.golde…   TLSv1.2   secp384r1                           1 Dated                   100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls12-deep-one-suite-not-answere…   TLSv1.2   secp384r1                           1 Dated                   100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls12-deep-no-suite-answered.gol…   TLSv1.2   secp384r1                           1 Dated                   100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls10-only-3des.golden.example:4…   TLSv1     obsolete TLS                        0 Unprotected             100          40   REVIEW                   native",
-   " tls12-null-cipher.golden.example…   TLSv1.2   obsolete TLS                        0 Unprotected             100          40   REVIEW                   native",
-   " tls12-rc4.golden.example:443 tls    TLSv1.2   obsolete TLS                        0 Unprotected             100          40   REVIEW                   native",
-   " starttls-refused.golden.example:…   n/a       unknown                             0 Unprotected             100         n/a   none                     native",
-   " tls13-expired-wrong-host.golden.…   TLSv1.3   x25519                              2 Sound classical         100         100   NOT_APPROVED_AFTER_20…   native",
-   " tls13-certificate-not-read.golde…   TLSv1.3   secp384r1                           2 Sound classical         100         n/a   none                     native",
-   " tls13-validation-not-observed.go…   TLSv1.3   secp384r1                           2 Sound classical         100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls13-post-quantum-probe-not-ans…   TLSv1.3   secp384r1                           2 Sound classical         100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls13-band-1-post-quantum-probe-…   TLSv1.3   x25519                              1 Dated                   100          42   NOT_APPROVED_AFTER_20…   native",
-   " tls13-self-signed-ed25519.golden…   TLSv1.3   x25519                              1 Dated                   100         100   REVIEW                   native",
-   " tls13-secret-p384.golden.example…   TLSv1.3   secp384r1                           2 Sound classical         100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls13-top-secret-p256.golden.exa…   TLSv1.3   secp384r1                           1 Dated                   100         100   NOT_APPROVED_AFTER_20…   native",
-   " tls13-secret-x25519.golden.examp…   TLSv1.3   x25519 (can: secp384r1)             1 Dated                   100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls13-secret-ffdhe2048.golden.ex…   TLSv1.3   ffdhe2048                           1 Dated                   100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls13-secret-sha256.golden.examp…   TLSv1.3   secp384r1                           2 Sound classical         100          60   NOT_APPROVED_AFTER_20…   native",
-   " tls13-top-secret-sha256.golden.e…   TLSv1.3   secp384r1                           1 Dated                   100         100   NOT_APPROVED_AFTER_20…   native",
-   " tls13-top-secret-p256-group.gold…   TLSv1.3   secp256r1 (can: secp384r1)          1 Dated                   100          70   NOT_APPROVED_AFTER_20…   native",
-   " tls12-p384-gcm.golden.example:44…   TLSv1.2   secp384r1                           1 Dated                   100          70   NOT_APPROVED_AFTER_20…   native",
-   " ssh-legacy.golden.example:22 ssh    SSH-2.0   ecdh-sha2-nistp256                  1 Dated                   100         100   none                     native",
-   " ssh-version-1.golden.example:22 …   SSH-1.…   diffie-hellman-group14-sha256       1 Dated                   100          70   none                     native",
-   " ssh-secret-classical.golden.exam…   SSH-2.0   ecdh-sha2-nistp384                  1 Dated                   100          50   none                     native",
-   " ssh-secret-group-exchange.golden…   SSH-2.0   ecdh-sha2-nistp384                  2 Sound classical         100          50   none                     native",
-   " ssh-top-secret-p256.golden.examp…   SSH-2.0   ecdh-sha2-nistp256                  1 Dated                   100          50   none                     native",
-   " ssh-p384-gcm.golden.example:22 s…   SSH-2.0   ecdh-sha2-nistp384                  2 Sound classical         100          50   none                     native",
-   " ike-modp2048-cbc.golden.example:…   IKEv2     MODP_2048                           1 Dated                   100         n/a   none                     native",
-   " ike-modp1024-3des.golden.example…   IKEv2     MODP_1024                           1 Dated                   100         n/a   none                     native",
-   " ike-mlkem512.golden.example:500 …   IKEv2     ML_KEM_512                          1 Dated                   100         n/a   none                     native",
-   " ike-cbc-without-integrity.golden…   IKEv2     ECP_256                             0 Unprotected             100         n/a   none                     native",
-   " ike-version-1.golden.example:500…   IKEv1     MODP_2048                           0 Unprotected             100         n/a   none                     native",
-   " ike-secret-modp2048.golden.examp…   IKEv2     MODP_2048                           1 Dated                   100         n/a   none                     native",
-   " ike-secret-curve25519.golden.exa…   IKEv2     CURVE25519                          1 Dated                   100         n/a   none                     native",
-   " ike-top-secret-ecp256.golden.exa…   IKEv2     ECP_256                             1 Dated                   100         n/a   none                     native",
-   " direct-sha1-intermediate.golden.…   TLSv1.3   x25519                              1 Dated                   100         100   NOT_APPROVED             native",
-   " direct-rsa1024-leaf.golden.examp…   TLSv1.3   x25519                              1 Dated                   100         100   NOT_APPROVED_AFTER_20…   native",
-   " direct-slh-dsa-chain.golden.exam…   TLSv1.3   x25519                              1 Dated                   100         100   NOT_APPROVED             native",
-   " direct-mldsa-parameter-set-not-r…   TLSv1.3   x25519                              2 Sound classical         100         n/a   APPROVED                 native",
-   " tls13-classical-pq-capable.golde…   TLSv1.3   x25519 (can: X25519MLKEM768)        3 PQ capable               80          70   NOT_APPROVED_AFTER_20…   native",
-   " tls13-p384-pq-capable.golden.exa…   TLSv1.3   secp384r1 (can: SecP384r1MLKEM10…   3 PQ capable               80          70   NOT_APPROVED_AFTER_20…   native",
-   " ssh-unknown-names.golden.example…   SSH-2.0   new-kex@example.org                 1 Dated                    70         100   none                     native",
-   " ike-ecp384-gcm.golden.example:50…   IKEv2     ECP_384                             2 Sound classical          40         n/a   none                     native",
+   " tls13-classical-chacha20.golden.…   TLSv1.3   x25519                              1 Dated                      100          42   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-mlkem512.golden.example:44…   TLSv1.3   MLKEM512 (can: x25519)              1 Dated                      100          65   NOT_APPROVED_AFTER_20…   nat…",
+   " tls12-ecdhe-cbc.golden.example:4…   TLSv1.2   secp256r1                           1 Dated                      100          65   NOT_APPROVED_AFTER_20…   nat…",
+   " tls12-static-rsa.golden.example:…   TLSv1.2   rsa_kx                              1 Dated                      100          65   NOT_APPROVED_AFTER_20…   nat…",
+   " tls12-static-rsa-no-named-curve.…   TLSv1.2   rsa_kx                              1 Dated                      100          65   NOT_APPROVED_AFTER_20…   nat…",
+   " tls12-weak-suites-accepted.golde…   TLSv1.2   secp384r1                           1 Dated                      100          70   NOT_APPROVED_AFTER_20…   nat…",
+   " tls12-deep-one-suite-not-answere…   TLSv1.2   secp384r1                           1 Dated                      100          70   NOT_APPROVED_AFTER_20…   nat…",
+   " tls12-deep-no-suite-answered.gol…   TLSv1.2   secp384r1                           1 Dated                      100          70   NOT_APPROVED_AFTER_20…   nat…",
+   " tls10-only-3des.golden.example:4…   TLSv1     obsolete TLS                        0 Unprotected                100          40   REVIEW                   nat…",
+   " tls12-null-cipher.golden.example…   TLSv1.2   obsolete TLS                        0 Unprotected                100          40   REVIEW                   nat…",
+   " tls12-rc4.golden.example:443 tls    TLSv1.2   obsolete TLS                        0 Unprotected                100          40   REVIEW                   nat…",
+   " starttls-refused.golden.example:…   n/a       unknown                             0 Unprotected                100         n/a   none                     nat…",
+   " tls13-expired-wrong-host.golden.…   TLSv1.3   x25519                              2 Sound classical            100         100   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-certificate-not-read.golde…   TLSv1.3   secp384r1                           2 Sound classical            100         n/a   none                     nat…",
+   " tls13-validation-not-observed.go…   TLSv1.3   secp384r1                           2 Sound classical            100          70   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-post-quantum-probe-not-ans…   TLSv1.3   secp384r1                           2 Sound classical            100          70   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-band-1-post-quantum-probe-…   TLSv1.3   x25519                              1 Dated                      100          42   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-self-signed-ed25519.golden…   TLSv1.3   x25519                              1 Dated                      100         100   REVIEW                   nat…",
+   " tls13-secret-p384.golden.example…   TLSv1.3   secp384r1                           2 Sound classical            100          70   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-top-secret-p256.golden.exa…   TLSv1.3   secp384r1                           1 Dated                      100         100   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-secret-x25519.golden.examp…   TLSv1.3   x25519 (can: secp384r1)             1 Dated                      100          70   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-secret-ffdhe2048.golden.ex…   TLSv1.3   ffdhe2048                           1 Dated                      100          70   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-secret-sha256.golden.examp…   TLSv1.3   secp384r1                           2 Sound classical            100          60   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-top-secret-sha256.golden.e…   TLSv1.3   secp384r1                           1 Dated                      100         100   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-top-secret-p256-group.gold…   TLSv1.3   secp256r1 (can: secp384r1)          1 Dated                      100          70   NOT_APPROVED_AFTER_20…   nat…",
+   " tls12-p384-gcm.golden.example:44…   TLSv1.2   secp384r1                           1 Dated                      100          70   NOT_APPROVED_AFTER_20…   nat…",
+   " ssh-legacy.golden.example:22 ssh    SSH-2.0   ecdh-sha2-nistp256                  1 Dated                      100         100   none                     nat…",
+   " ssh-version-1.golden.example:22 …   SSH-1.…   diffie-hellman-group14-sha256       1 Dated                      100          70   none                     nat…",
+   " ssh-secret-classical.golden.exam…   SSH-2.0   ecdh-sha2-nistp384                  1 Dated                      100          50   none                     nat…",
+   " ssh-secret-group-exchange.golden…   SSH-2.0   ecdh-sha2-nistp384                  2 Sound classical            100          50   none                     nat…",
+   " ssh-top-secret-p256.golden.examp…   SSH-2.0   ecdh-sha2-nistp256                  1 Dated                      100          50   none                     nat…",
+   " ssh-p384-gcm.golden.example:22 s…   SSH-2.0   ecdh-sha2-nistp384                  2 Sound classical            100          50   none                     nat…",
+   " ike-modp2048-cbc.golden.example:…   IKEv2     MODP_2048                           1 Dated                      100         n/a   none                     nat…",
+   " ike-modp1024-3des.golden.example…   IKEv2     MODP_1024                           1 Dated                      100         n/a   none                     nat…",
+   " ike-mlkem512.golden.example:500 …   IKEv2     ML_KEM_512                          1 Dated                      100         n/a   none                     nat…",
+   " ike-cbc-without-integrity.golden…   IKEv2     ECP_256                             0 Unprotected                100         n/a   none                     nat…",
+   " ike-version-1.golden.example:500…   IKEv1     MODP_2048                           0 Unprotected                100         n/a   none                     nat…",
+   " ike-secret-modp2048.golden.examp…   IKEv2     MODP_2048                           1 Dated                      100         n/a   none                     nat…",
+   " ike-secret-curve25519.golden.exa…   IKEv2     CURVE25519                          1 Dated                      100         n/a   none                     nat…",
+   " ike-top-secret-ecp256.golden.exa…   IKEv2     ECP_256                             1 Dated                      100         n/a   none                     nat…",
+   " direct-sha1-intermediate.golden.…   TLSv1.3   x25519                              1 Dated                      100         100   NOT_APPROVED             nat…",
+   " direct-rsa1024-leaf.golden.examp…   TLSv1.3   x25519                              1 Dated                      100         100   NOT_APPROVED_AFTER_20…   nat…",
+   " direct-slh-dsa-chain.golden.exam…   TLSv1.3   x25519                              1 Dated                      100         100   NOT_APPROVED             nat…",
+   " direct-mldsa-parameter-set-not-r…   TLSv1.3   x25519                              2 Sound classical            100         n/a   APPROVED                 nat…",
+   " tls13-classical-pq-capable.golde…   TLSv1.3   x25519 (can: X25519MLKEM768)        3 PQ capable                  80          70   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-p384-pq-capable.golden.exa…   TLSv1.3   secp384r1 (can: SecP384r1MLKEM10…   3 PQ capable                  80          70   NOT_APPROVED_AFTER_20…   nat…",
+   " ssh-unknown-names.golden.example…   SSH-2.0   new-kex@example.org                 1 Dated                       70         100   none                     nat…",
+   " ike-ecp384-gcm.golden.example:50…   IKEv2     ECP_384                             2 Sound classical             40         n/a   none                     nat…",
    "",
-   " tls13-hybrid-stronger-group-avai…   TLSv1.3   X25519MLKEM768 (can: MLKEM1024)     4 PQ in use                58          84   NOT_APPROVED_AFTER_20…   native",
-   " ssh-openssh-hybrid.golden.exampl…   SSH-2.0   mlkem768x25519-sha256               4 PQ in use                40         100   none                     native",
-   " ssh-approved-only.golden.example…   SSH-2.0   mlkem1024nistp384-sha384            4 PQ in use                26           0   none                     native",
-   " tls13-hybrid-rsa-chain.golden.ex…   TLSv1.3   X25519MLKEM768                      4 PQ in use                25          65   NOT_APPROVED_AFTER_20…   native",
-   " tls13-secret-hybrid.golden.examp…   TLSv1.3   X25519MLKEM768                      4 PQ in use                25          70   NOT_APPROVED_AFTER_20…   native",
-   " ike-mlkem768.golden.example:500 …   IKEv2     ML_KEM_768                          4 PQ in use                25         n/a   none                     native",
-   " tls13-secp384r1mlkem1024-mldsa65…   TLSv1.3   SecP384r1MLKEM1024                  4 PQ in use                20          20   TRANSITIONAL             native",
+   " tls13-hybrid-stronger-group-avai…   TLSv1.3   X25519MLKEM768 (can: MLKEM1024)     4 PQ in use                   58          84   NOT_APPROVED_AFTER_20…   nat…",
+   " ssh-openssh-hybrid.golden.exampl…   SSH-2.0   mlkem768x25519-sha256               4 PQ in use                   40         100   none                     nat…",
+   " ssh-approved-only.golden.example…   SSH-2.0   mlkem1024nistp384-sha384            4 PQ in use                   26           0   none                     nat…",
+   " tls13-hybrid-rsa-chain.golden.ex…   TLSv1.3   X25519MLKEM768                      4 PQ in use                   25          65   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-secret-hybrid.golden.examp…   TLSv1.3   X25519MLKEM768                      4 PQ in use                   25          70   NOT_APPROVED_AFTER_20…   nat…",
+   " ike-mlkem768.golden.example:500 …   IKEv2     ML_KEM_768                          4 PQ in use                   25         n/a   none                     nat…",
+   " tls13-secp384r1mlkem1024-mldsa65…   TLSv1.3   SecP384r1MLKEM1024                  4 PQ in use                   20          20   TRANSITIONAL             nat…",
    "",
-   " tls13-pure-mlkem1024-mldsa87.gol…   TLSv1.3   MLKEM1024                           5 PQ approved               0           0   APPROVED                 native",
-   " ike-mlkem1024.golden.example:500…   IKEv2     ML_KEM_1024                         5 PQ approved               0         n/a   none                     native",
+   " tls13-pure-mlkem1024-mldsa87.gol…   TLSv1.3   MLKEM1024                           5 PQ approved                  0           0   APPROVED                 nat…",
+   " ike-mlkem1024.golden.example:500…   IKEv2     ML_KEM_1024                         5 PQ approved                  0         n/a   none                     nat…",
    "",
-   " tls12-key-exchange-not-observed.…   TLSv1.2   unknown                             UNKNOWN                   n/a          65   NOT_APPROVED_AFTER_20…   native",
-   " tls-closed-during-handshake.gold…   n/a       unknown                             UNKNOWN                   n/a         n/a   none                     native",
-   " tls-connection-reset.golden.exam…   n/a       unknown                             UNKNOWN                   n/a         n/a   none                     native",
-   " tls-dns-failure.golden.example:4…   n/a       unknown                             UNKNOWN                   n/a         n/a   none                     native",
-   " tls-connect-timeout.golden.examp…   n/a       unknown                             UNKNOWN                   n/a         n/a   none                     native",
-   " ssh-no-kexinit.golden.example:22…   SSH-2.0   unknown                             UNKNOWN                   n/a         n/a   none                     native",
-   " ssh-secret-group-exchange-only.g…   SSH-2.0   diffie-hellman-group-exchange-sh…   UNKNOWN                   n/a          50   none                     native",
-   " ike-no-response.golden.example:5…   n/a       unknown                             UNKNOWN                   n/a         n/a   none                     native",
-   " ike-unlisted-group.golden.exampl…   IKEv2     GROUP_1040                          UNKNOWN                   n/a         n/a   none                     native",
-   " domain-lookups-failed.golden.exa…   domain    n/a                                 UNKNOWN                   n/a         n/a   none                     native",
+   " tls12-key-exchange-not-observed.…   TLSv1.2   unknown                             UNKNOWN                      n/a          65   NOT_APPROVED_AFTER_20…   nat…",
+   " tls-closed-during-handshake.gold…   n/a       unknown                             UNKNOWN                      n/a         n/a   none                     nat…",
+   " tls-connection-reset.golden.exam…   n/a       unknown                             UNKNOWN                      n/a         n/a   none                     nat…",
+   " tls-dns-failure.golden.example:4…   n/a       unknown                             UNKNOWN                      n/a         n/a   none                     nat…",
+   " tls-connect-timeout.golden.examp…   n/a       unknown                             UNKNOWN                      n/a         n/a   none                     nat…",
+   " ssh-no-kexinit.golden.example:22…   SSH-2.0   unknown                             UNKNOWN                      n/a         n/a   none                     nat…",
+   " ssh-secret-group-exchange-only.g…   SSH-2.0   diffie-hellman-group-exchange-sh…   UNKNOWN                      n/a          50   none                     nat…",
+   " ike-no-response.golden.example:5…   n/a       unknown                             UNKNOWN                      n/a         n/a   none                     nat…",
+   " ike-unlisted-group.golden.exampl…   IKEv2     GROUP_1040                          UNKNOWN                      n/a         n/a   none                     nat…",
+   " domain-lookups-failed.golden.exa…   domain    n/a                                 UNKNOWN                      n/a         n/a   none                     nat…",
+   " domain-no-system-resolver.golden…   domain    n/a                                 UNKNOWN                      n/a         n/a   none                     nat…",
    "",
-   " domain-all-controls-met.golden.e…   domain    n/a                                 email/web ok              n/a           0   none                     native",
-   " domain-nothing-published.golden.…   domain    n/a                                 email/web 4 issu…         n/a          80   none                     native",
-   " domain-soft-settings.golden.exam…   domain    n/a                                 email/web 3 issu…         n/a          78   none                     native",
-   " domain-partly-observed.golden.ex…   domain    n/a                                 email/web 1 issue         n/a          20   none                     native",
+   " domain-all-controls-met.golden.e…   domain    n/a                                 email/web/DNS ok             n/a           0   none                     nat…",
+   " domain-nothing-published.golden.…   domain    n/a                                 email/web/DNS 5 iss…         n/a         100   none                     nat…",
+   " domain-soft-settings.golden.exam…   domain    n/a                                 email/web/DNS 3 iss…         n/a          78   none                     nat…",
+   " domain-partly-observed.golden.ex…   domain    n/a                                 email/web/DNS 1 iss…         n/a          20   none                     nat…",
+   " domain-keys-without-ds.golden.ex…   domain    n/a                                 email/web/DNS 1 iss…         n/a          20   none                     nat…",
+   " domain-ed448-ds-sha256.golden.ex…   domain    n/a                                 email/web/DNS ok             n/a           0   none                     nat…",
    "",
    "Status key, endpoints in brackets: 5 = pure post-quantum, ASD-approved beyond 2030 (2)  4 = post-quantum in use (7)  3 = supports it but does not use it (2)",
-   "2 = sound classical (10)  1 = dated (30)  0 = unprotected (6)  UNKNOWN = not measured (10)",
-   "email/web = domain row, DNS and HSTS controls only, no PQ verdict (4)",
+   "2 = sound classical (10)  1 = dated (30)  0 = unprotected (6)  UNKNOWN = not measured (11)",
+   "email/web/DNS = domain row, DNS and HSTS controls only, no PQ verdict (6)",
    "Risk 0 = already meets the profile, 100 = worst. Lower is better.",
    "IKE rows: no Auth risk. Peer authentication is not observed, it needs credentials.",
    "",
@@ -11062,6 +11404,8 @@
    "  domain-partly-observed.golden.exa…   DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError:",
    "                                       could not fetch https://domain-partly-observed.golden.example/ to read security headers",
    "  domain-lookups-failed.golden.exam…   DNS domain-lookups-failed.golden.example: TimeoutError:",
+   "                                       could not fetch https://domain-lookups-failed.golden.example/ to read security headers",
+   "  domain-no-system-resolver.golden.…   no system resolver found; use --resolver",
    ""
   ],
   "terminal_simple": [
@@ -11132,11 +11476,14 @@
    " tls13-pure-mlkem1024-mldsa87.golden.exa…   Ready                                       Key exchange meets the profile.",
    " tls13-post-quantum-probe-not-answered.g…   Post-quantum support could not be checked   Check whether the server supports a post-quantum key exchange; if it",
    "                                                                                        does not, enable one.",
-   " domain-all-controls-met.golden.example …   Email/web ok",
-   " domain-nothing-published.golden.example…   Email/web: 4 issues",
-   " domain-partly-observed.golden.example (…   Email/web: 1 issue",
-   " domain-soft-settings.golden.example (em…   Email/web: 3 issues",
+   " domain-all-controls-met.golden.example …   Email/web/DNS ok",
+   " domain-ed448-ds-sha256.golden.example (…   Email/web/DNS ok",
+   " domain-keys-without-ds.golden.example (…   Email/web/DNS: 1 issue",
+   " domain-nothing-published.golden.example…   Email/web/DNS: 5 issues",
+   " domain-partly-observed.golden.example (…   Email/web/DNS: 1 issue",
+   " domain-soft-settings.golden.example (em…   Email/web/DNS: 3 issues",
    " domain-lookups-failed.golden.example (e…   Not measured                                Could not find this host (DNS).",
+   " domain-no-system-resolver.golden.exampl…   Not measured                                No DNS resolver found; use --resolver.",
    " ike-no-response.golden.example:500 (ips…   Not measured                                Could not connect: no IKE response from",
    "                                                                                        ike-no-response.golden.example:500 after 10.0s...",
    " ike-unlisted-group.golden.example:500 (…   Not measured                                This profile does not list IKE group GROUP_1040, so its strength is not",
@@ -11150,20 +11497,20 @@
    " tls-dns-failure.golden.example             Not measured                                Could not find this host (DNS).",
    " tls12-key-exchange-not-observed.golden.…   Not measured                                The key exchange probe timed out.",
    "",
-   "71 endpoints checked: 6 unsafe today, 39 not ready, 2 quick fix, 7 almost ready, 2 ready, 1 post-quantum support could not be checked, 4 email/web, 10 not",
+   "74 endpoints checked: 6 unsafe today, 39 not ready, 2 quick fix, 7 almost ready, 2 ready, 1 post-quantum support could not be checked, 6 email/web/DNS, 11 not",
    "measured",
    "Unsafe today = weak or no encryption now, before any quantum computer",
    "Not ready = classical crypto only",
    "Quick fix = supports post-quantum but does not use it, usually one setting",
    "Almost ready = uses post-quantum, but the ISM wants ML-KEM-1024 by 2030",
    "Post-quantum support could not be checked = a post-quantum group probe got no answer, so whether the server could use one is not known",
-   "Email/web = SPF, DMARC, MTA-STS and HSTS checks, no post-quantum verdict",
+   "Email/web/DNS = SPF, DMARC, MTA-STS, HSTS and DNSSEC checks, no post-quantum verdict",
    "Not measured = could not connect, never counted as a pass"
   ]
  },
  "profile": {
   "name": "asd_ism",
-  "rules_version": "2026.12.2"
+  "rules_version": "2026.12.3"
  },
  "samples": [
   {
@@ -17074,6 +17421,15 @@
      "dkim_selector": "selector1",
      "dmarc": "v=DMARC1; p=reject; rua=mailto:dmarc@golden.example",
      "dmarc_policy": "reject",
+     "dnssec": "signed (signatures not verified by PQScan)",
+     "dnssec_algorithms": [
+      "ECDSAP384SHA384"
+     ],
+     "dnssec_ds_digests": [
+      "SHA-384"
+     ],
+     "dnssec_nsec3_hashes": [],
+     "dnssec_zone": "domain-all-controls-met.golden.example",
      "hsts": "max-age=31536000; includeSubDomains",
      "hsts_max_age": 31536000,
      "mta_sts": "enforce",
@@ -17111,8 +17467,8 @@
    "finding": {
     "accepted_cipher_suites": [],
     "algorithms": {},
-    "authentication_explanation": "spf_absent (ISM-0574) (+20)\n    dmarc_absent (ISM-1540) (+20)\n    mta_sts_absent (ISM-1589) (+20)\n    hsts_absent (ISM-1424) (+20)\n    subtotal 80 x criticality medium 1.0 = 80",
-    "authentication_score": 80,
+    "authentication_explanation": "spf_absent (ISM-0574) (+20)\n    dmarc_absent (ISM-1540) (+20)\n    mta_sts_absent (ISM-1589) (+20)\n    hsts_absent (ISM-1424) (+20)\n    dnssec_not_signed (ISM-2231) (+20)\n    subtotal 100 x criticality medium 1.0 = 100",
+    "authentication_score": 100,
     "best_supported_group": null,
     "capability_exceeds_default": false,
     "certificate_fingerprints": [],
@@ -17130,6 +17486,11 @@
      "dkim_selector": null,
      "dmarc": null,
      "dmarc_policy": null,
+     "dnssec": "unsigned",
+     "dnssec_algorithms": [],
+     "dnssec_ds_digests": [],
+     "dnssec_nsec3_hashes": [],
+     "dnssec_zone": "domain-nothing-published.golden.example",
      "hsts": null,
      "hsts_max_age": null,
      "mta_sts": null,
@@ -17149,6 +17510,7 @@
      "dmarc_absent (ISM-1540)",
      "mta_sts_absent (ISM-1589)",
      "hsts_absent (ISM-1424)",
+     "dnssec_not_signed (ISM-2231)",
      "dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
     ],
     "service": "domain",
@@ -17167,7 +17529,8 @@
      "spf_absent (ISM-0574)",
      "dmarc_absent (ISM-1540)",
      "mta_sts_absent (ISM-1589)",
-     "hsts_absent (ISM-1424)"
+     "hsts_absent (ISM-1424)",
+     "dnssec_not_signed (ISM-2231)"
     ],
     "version": "domain"
    },
@@ -17197,6 +17560,18 @@
      "dkim_selector": null,
      "dmarc": "v=DMARC1; p=quarantine",
      "dmarc_policy": "quarantine",
+     "dnssec": "signed (signatures not verified by PQScan)",
+     "dnssec_algorithms": [
+      "RSASHA256"
+     ],
+     "dnssec_ds_digests": [
+      "SHA-1",
+      "SHA-256"
+     ],
+     "dnssec_nsec3_hashes": [
+      "SHA-1"
+     ],
+     "dnssec_zone": "domain-soft-settings.golden.example",
      "hsts": "max-age=300",
      "hsts_max_age": 300,
      "mta_sts": "testing",
@@ -17282,6 +17657,7 @@
     "rule_findings": [
      "mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed)",
      "hsts (ISM-1424) (not observed: the site could not be fetched)",
+     "dnssec (ISM-2231) (not observed: resolver doesn't return DNSSEC records)",
      "dmarc_absent (ISM-1540)",
      "dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
     ],
@@ -17321,7 +17697,8 @@
     "confidentiality_score": null,
     "groups_supported": [],
     "handshake_errors": [
-     "DNS domain-lookups-failed.golden.example: TimeoutError: "
+     "DNS domain-lookups-failed.golden.example: TimeoutError: ",
+     "could not fetch https://domain-lookups-failed.golden.example/ to read security headers"
     ],
     "max_supported_tls": null,
     "negotiated_group": "n/a",
@@ -17348,7 +17725,8 @@
      "spf (ISM-0574) (not observed: DNS lookup failed)",
      "dmarc (ISM-1540) (not observed: DNS lookup failed)",
      "mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed)",
-     "hsts (ISM-1424) (not observed: the site could not be fetched)"
+     "hsts (ISM-1424) (not observed: the site could not be fetched)",
+     "dnssec (ISM-2231) (not observed: DNS lookup failed)"
     ],
     "service": "domain",
     "target": {
@@ -17366,6 +17744,202 @@
     "version": "domain"
    },
    "id": "domain-lookups-failed"
+  },
+  {
+   "actions": [],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "dnssec_not_linked (ISM-2231) (+20)\n    subtotal 20 x criticality medium 1.0 = 20",
+    "authentication_score": 20,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": null,
+    "confidentiality_explanation": "",
+    "confidentiality_score": null,
+    "groups_supported": [],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "n/a",
+    "not_testable_reason": null,
+    "observations": {
+     "dkim_selector": "selector1",
+     "dmarc": "v=DMARC1; p=reject",
+     "dmarc_policy": "reject",
+     "dnssec": "signed, but not linked from the parent (no DS record)",
+     "dnssec_algorithms": [
+      "ECDSAP256SHA256"
+     ],
+     "dnssec_ds_digests": [],
+     "dnssec_nsec3_hashes": [],
+     "dnssec_zone": "domain-keys-without-ds.golden.example",
+     "hsts": "max-age=31536000",
+     "hsts_max_age": 31536000,
+     "mta_sts": "enforce",
+     "spf": "v=spf1 -all",
+     "spf_hard_fail": true
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "not_applicable",
+    "pq_status": "not_determinable",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [
+     "dnssec_not_linked (ISM-2231)"
+    ],
+    "service": "domain",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "domain-keys-without-ds.golden.example",
+     "owner": "Unknown",
+     "port": 0,
+     "protocol": "domain",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [
+     "dnssec_not_linked (ISM-2231)"
+    ],
+    "version": "domain"
+   },
+   "id": "domain-keys-without-ds"
+  },
+  {
+   "actions": [],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "all observed controls met (+0)\n    subtotal 0 x criticality medium 1.0 = 0",
+    "authentication_score": 0,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": null,
+    "confidentiality_explanation": "",
+    "confidentiality_score": null,
+    "groups_supported": [],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "n/a",
+    "not_testable_reason": null,
+    "observations": {
+     "dkim_selector": "selector1",
+     "dmarc": "v=DMARC1; p=reject",
+     "dmarc_policy": "reject",
+     "dnssec": "signed (signatures not verified by PQScan)",
+     "dnssec_algorithms": [
+      "ED448"
+     ],
+     "dnssec_ds_digests": [
+      "SHA-256"
+     ],
+     "dnssec_nsec3_hashes": [],
+     "dnssec_zone": "domain-ed448-ds-sha256.golden.example",
+     "hsts": "max-age=31536000",
+     "hsts_max_age": 31536000,
+     "mta_sts": "enforce",
+     "spf": "v=spf1 -all",
+     "spf_hard_fail": true
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "not_applicable",
+    "pq_status": "not_determinable",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [],
+    "service": "domain",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "domain-ed448-ds-sha256.golden.example",
+     "owner": "Unknown",
+     "port": 0,
+     "protocol": "domain",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [],
+    "version": "domain"
+   },
+   "id": "domain-ed448-ds-sha256"
+  },
+  {
+   "actions": [],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "Not measured (no system resolver found; use --resolver).",
+    "authentication_score": null,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": null,
+    "confidentiality_explanation": "",
+    "confidentiality_score": null,
+    "groups_supported": [],
+    "handshake_errors": [
+     "no system resolver found; use --resolver"
+    ],
+    "max_supported_tls": null,
+    "negotiated_group": "n/a",
+    "not_testable_reason": "no_resolver",
+    "observations": {
+     "dkim_selector": null,
+     "dmarc": null,
+     "dmarc_policy": null,
+     "hsts": "max-age=31536000",
+     "hsts_max_age": 31536000,
+     "mta_sts": null,
+     "spf": null,
+     "spf_hard_fail": false
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "unknown",
+    "pq_status": "not_determinable",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [
+     "spf (ISM-0574) (not observed: no system resolver found; use --resolver)",
+     "dmarc (ISM-1540) (not observed: no system resolver found; use --resolver)",
+     "mta_sts (ISM-1589) (not observed: no system resolver found; use --resolver)",
+     "dkim (ISM-0861) (not observed: no system resolver found; use --resolver)",
+     "dnssec (ISM-2231) (not observed: no system resolver found; use --resolver)"
+    ],
+    "service": "domain",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "domain-no-system-resolver.golden.example",
+     "owner": "Unknown",
+     "port": 0,
+     "protocol": "domain",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [],
+    "version": "domain"
+   },
+   "id": "domain-no-system-resolver"
   },
   {
    "actions": [

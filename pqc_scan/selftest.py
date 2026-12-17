@@ -9,6 +9,10 @@ One rule shapes the design: a host that cannot be reached from this network is r
 UNREACHABLE, never FAIL. Outbound UDP 500 and port 21 are commonly filtered, and a corporate
 proxy will break half of these. Calling that a scanner defect would train you to ignore the
 output, which is the one thing a self-test must not do.
+
+A case that needs records the resolver does not return (DNSSEC, for one) is LEFT OUT, and says
+why. It was not run, so it is neither reached nor unreachable, and the release floor does not
+count it. The resolver is asked once, before the cases, and `--resolver` names another.
 """
 from __future__ import annotations
 
@@ -18,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from pqc_scan import dns_client, domain_probe
 from pqc_scan import profile as rule_files
 from pqc_scan.collectors import VALIDATION_FINDINGS
 from pqc_scan.models import HostFinding, Target
@@ -25,11 +30,13 @@ from pqc_scan.parsers import RuleEngine
 from pqc_scan.probes import ProbeContext, run_probe
 from pqc_scan.scoring import Scorer
 
-PASS, FAIL, UNREACHABLE = "PASS", "FAIL", "UNREACHABLE"
+PASS, FAIL, UNREACHABLE, LEFT_OUT = "PASS", "FAIL", "UNREACHABLE", "LEFT OUT"
 
 # Reasons that mean "the network in between refused", as opposed to "the scanner is wrong".
 NETWORK_REASONS = {
     "timeout", "tcp_connect_timeout", "dns_failure", "site_unreachable", "no_ike_response",
+    # No resolver on this machine: its configuration, not a wrong answer.
+    "no_resolver",
     "ike_probe_failed", "unsupported_protocol", "spi_mismatch",
     # A public test server that rate-limits us is declining to serve, not failing a check.
     "service_unavailable",
@@ -173,6 +180,10 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
         # The failure mode this tool exists to avoid: going quiet on the hosts that matter.
         problems.append("not measured (no confidentiality score)")
 
+    for key in expect.get("observed", []) or []:
+        if not finding.observations.get(key):
+            problems.append(f"{key} not observed")
+
     if "group_contains" in expect:
         needle = str(expect["group_contains"]).lower()
         if needle not in (finding.negotiated_group or "").lower():
@@ -212,9 +223,35 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
     return CaseResult(case["name"], endpoint, PASS)
 
 
+async def resolver_returns(
+    needed: set[str], resolver: str | None, timeout: float, cache: dict[Any, Any],
+) -> dict[str, bool | None]:
+    """For each kind of record the cases need, whether the resolver returns it. Asked once,
+    before the cases, and kept in `cache` so the domain probes do not ask again."""
+    server = resolver or dns_client.system_resolver()
+    if server is None:
+        return dict.fromkeys(needed)
+    return {
+        need: await domain_probe.cached_resolver_check(need, server, timeout, cache)
+        for need in sorted(needed)
+    }
+
+
+def left_out_line(results: list[CaseResult]) -> str | None:
+    """The line the self-test prints when cases were left out, or None."""
+    left = [result for result in results if result.status == LEFT_OUT]
+    if not left:
+        return None
+    reasons = sorted({result.detail for result in left})
+    return (
+        f"{len(left)} case(s) left out: {'; '.join(reasons)}. They are not counted as reached or "
+        "unreachable. --resolver IP names a resolver that returns these records."
+    )
+
+
 async def run_cases_with_findings(
     cases: list[dict[str, Any]], timeout: float = 10.0, concurrency: int = 4,
-    engine: RuleEngine | None = None,
+    engine: RuleEngine | None = None, resolver: str | None = None,
 ) -> tuple[list[CaseResult], list[HostFinding], dict[str, Any]]:
     """Run the cases and hand back the findings as well as the verdicts.
 
@@ -235,12 +272,35 @@ async def run_cases_with_findings(
         raise rule_files.ProfileError(
             f"self-test cases name endpoints that are not in {SHARED_HOSTS_FILE}: {', '.join(outside)}"
         )
-    context = ProbeContext(engine=engine, timeout=timeout)
+    context = ProbeContext(engine=engine, timeout=timeout, resolver=resolver)
     semaphore = asyncio.Semaphore(concurrency)
     host_locks: dict[str, asyncio.Lock] = {}
     findings: dict[int, HostFinding] = {}
+    # Before the cases: does the resolver return what some of them need?
+    server = resolver or dns_client.system_resolver()
+    returns = await resolver_returns(
+        {need for case in cases for need in case.get("needs") or []}, resolver, timeout, context.resolver_checks,
+    )
+
+    def not_run(case: dict[str, Any]) -> CaseResult | None:
+        """A case that cannot be judged on this resolver, and why; None when it can."""
+        endpoint = f"{case['host']}:{case.get('port', 443)}"
+        for need in case.get("needs") or []:
+            if returns.get(need) is False:
+                says = rule_files.resolver_checks()[need]["says"]
+                return CaseResult(case["name"], endpoint, LEFT_OUT, f"{says} ({server})")
+            if returns.get(need) is None:
+                # The resolver did not answer at all, or there is none: like any other
+                # endpoint the network in between does not let us reach.
+                why = (f"resolver {server} did not answer" if server
+                       else rule_files.no_system_resolver())
+                return CaseResult(case["name"], endpoint, UNREACHABLE, f"not reachable from here ({why})")
+        return None
 
     async def one(index: int, case: dict[str, Any], patience: float | None = None) -> CaseResult:
+        skipped = not_run(case)
+        if skipped:
+            return skipped
         target = Target(
             hostname=case["host"],
             port=case.get("port", 443),
@@ -252,7 +312,8 @@ async def run_cases_with_findings(
             owner="Self-test",
         )
         attempt = context if patience is None else ProbeContext(
-            engine=engine, timeout=patience, certificates=context.certificates
+            engine=engine, timeout=patience, certificates=context.certificates,
+            resolver=resolver, resolver_checks=context.resolver_checks,
         )
         domain = ".".join(case["host"].rsplit(".", 2)[-2:])
         lock = host_locks.setdefault(domain, asyncio.Lock())
@@ -272,7 +333,7 @@ async def run_cases_with_findings(
 
     results = list(await asyncio.gather(*(one(i, c) for i, c in enumerate(cases))))
     for index, result in enumerate(results):
-        if result.status != FAIL and not result.try_again:
+        if result.status == LEFT_OUT or (result.status != FAIL and not result.try_again):
             continue
         await asyncio.sleep(1.0)
         retry = await one(index, cases[index], patience=timeout * 2.5)

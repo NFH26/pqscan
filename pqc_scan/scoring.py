@@ -12,6 +12,7 @@ from pqc_scan.profile import (
     canonical_group,
     canonical_key_type,
     is_post_quantum,
+    no_system_resolver,
     sarif_also_breach,
     suite_iana_name,
     suite_uses_cbc,
@@ -382,7 +383,8 @@ class Scorer:
 
         if finding.not_testable_reason:
             finding.pq_readiness = "unknown"
-            finding.authentication_explanation = "Not measured (DNS lookups failed)."
+            why = no_system_resolver() if finding.not_testable_reason == "no_resolver" else "DNS lookups failed"
+            finding.authentication_explanation = f"Not measured ({why})."
             return
 
         points = auth_weights["validation_failure_penalty"]
