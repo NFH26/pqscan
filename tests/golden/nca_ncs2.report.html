@@ -128,7 +128,7 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 
 <h2>Summary</h2>
 <div class="tiles">
-  <div class="tile"><div class="label">Endpoints</div><div class="value">60</div><div class="note">43 scored for confidentiality, 40 for authentication</div></div>
+  <div class="tile"><div class="label">Endpoints</div><div class="value">61</div><div class="note">43 scored for confidentiality, 41 for authentication</div></div>
   <div class="tile"><div class="label">Accepted hybrid today</div><div class="value" style="color:var(--good)">2</div><div class="note">negotiating a hybrid built from accepted algorithms</div></div>
   <div class="tile"><div class="label">Post-quantum, open reading</div><div class="value" style="color:var(--warning)">1</div><div class="note">post-quantum in use; the standard can be read two ways on this method</div></div>
   <div class="tile"><div class="label">Post-quantum, not an accepted hybrid</div><div class="value" style="color:var(--warning)">5</div><div class="note">post-quantum in use, with no accepted classical algorithm beside it</div></div>
@@ -548,7 +548,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
   <div class="legend">
     <div><span class="sw" style="background:#0ca30c"></span>Accepted hybrid &mdash; 2 (4%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum (open reading) &mdash; 1 (2%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum (not an accepted hybrid) &mdash; 5 (9%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum, below this level &mdash; 0 (0%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 35 (66%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 10 (19%)</div>
   </div>
-  <p class="sub" style="margin-top:10px">Percentages are of the 53 endpoints with a key exchange. 7 domain row(s) checked only HSTS, DNSSEC, ECH and are not counted.</p>
+  <p class="sub" style="margin-top:10px">Percentages are of the 53 endpoints with a key exchange. 8 domain row(s) checked only HSTS, DNSSEC, ECH and are not counted.</p>
 </div>
 
 <h2>Score distribution</h2>
@@ -560,7 +560,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:23%;background:#0ca30c"></div></div>
+      <div class="track"><div class="fill" style="width:24%;background:#0ca30c"></div></div>
       <div class="num">6</div>
       
       <div>26-50</div>
@@ -568,15 +568,15 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <div class="num">2</div>
       
       <div>51-75</div>
-      <div class="track"><div class="fill" style="width:35%;background:#ec835a"></div></div>
-      <div class="num">9</div>
+      <div class="track"><div class="fill" style="width:24%;background:#ec835a"></div></div>
+      <div class="num">6</div>
       
       <div>76-100</div>
       <div class="track"><div class="fill" style="width:100%;background:#d03b3b"></div></div>
-      <div class="num">26</div>
+      <div class="num">25</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 76.2 across 43 measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average 76.4 over 39 rows; 4 partly observed, left out.</p>
   </div>
   
   <div class="card">
@@ -584,23 +584,23 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:100%;background:#0ca30c"></div></div>
-      <div class="num">11</div>
+      <div class="track"><div class="fill" style="width:56%;background:#0ca30c"></div></div>
+      <div class="num">5</div>
       
       <div>26-50</div>
-      <div class="track"><div class="fill" style="width:100%;background:#fab219"></div></div>
-      <div class="num">11</div>
+      <div class="track"><div class="fill" style="width:78%;background:#fab219"></div></div>
+      <div class="num">7</div>
       
       <div>51-75</div>
-      <div class="track"><div class="fill" style="width:82%;background:#ec835a"></div></div>
+      <div class="track"><div class="fill" style="width:100%;background:#ec835a"></div></div>
       <div class="num">9</div>
       
       <div>76-100</div>
-      <div class="track"><div class="fill" style="width:82%;background:#d03b3b"></div></div>
+      <div class="track"><div class="fill" style="width:100%;background:#d03b3b"></div></div>
       <div class="num">9</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 49.1 across 40 measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average 57.8 over 30 rows; 11 partly observed, left out.</p>
   </div>
   
 </div>
@@ -1172,7 +1172,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="host">domain-nothing-published.golden.example<br><span class="sub">domain</span></td>
       <td class="mono">domain</td>
       <td class="mono">n/a</td>
-      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC, ECH 1 issue</span></td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC, ECH 1 issue, 1 not observed</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
       <td><span class="tag">ech (NCS2-3-7-2) (not observed: no ECH config published)</span><span class="tag">hsts_absent (NCS2-4-3-2-3)</span><span class="tag">dnssec_not_signed (NCS2-4-4, informational)</span></td>
@@ -1192,7 +1192,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="host">domain-keys-without-ds.golden.example<br><span class="sub">domain</span></td>
       <td class="mono">domain</td>
       <td class="mono">n/a</td>
-      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC, ECH 1 issue</span></td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC, ECH 1 issue, 1 not observed</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
       <td><span class="tag">ech (NCS2-3-7-2) (not observed: no ECH config published)</span><span class="tag">dnssec_not_linked (NCS2-4-4, informational)</span><span class="tag">dnssec_algorithm_not_accepted (NCS2-4-4-1): ECDSAP256SHA256</span></td>
@@ -1202,7 +1202,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="host">domain-ed448-ds-sha256.golden.example<br><span class="sub">domain</span></td>
       <td class="mono">domain</td>
       <td class="mono">n/a</td>
-      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC, ECH ok</span></td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>HSTS, DNSSEC, ECH 1 not observed</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
       <td><span class="tag">ech (NCS2-3-7-2) (not observed: ECH config version 0xFE0A is not one PQScan reads)</span></td>
@@ -1222,10 +1222,20 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="host">domain-no-system-resolver.golden.example<br><span class="sub">domain</span></td>
       <td class="mono">domain</td>
       <td class="mono">n/a</td>
-      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC, ECH ok</span></td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>HSTS, DNSSEC, ECH 2 not observed</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
       <td><span class="tag">dnssec (NCS2-4-4) (not observed: no system resolver found; use --resolver)</span><span class="tag">ech (NCS2-3-7-2) (not observed: no system resolver found; use --resolver)</span></td>
+    </tr>
+  
+    <tr data-readiness="not_applicable" id="ep-domain-mta-sts-not-observed-golden-example-0-domain">
+      <td class="host">domain-mta-sts-not-observed.golden.example<br><span class="sub">domain</span></td>
+      <td class="mono">domain</td>
+      <td class="mono">n/a</td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC, ECH ok</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td><span class="empty">none</span></td>
     </tr>
   
   </tbody>
@@ -2288,6 +2298,17 @@ dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-256 (+20)
 
   <details>
     <summary>domain-no-system-resolver.golden.example &mdash; confidentiality risk n/a, authentication risk 0</summary>
+    <pre>Confidentiality:
+not measured
+
+Authentication:
+all observed controls met (+0)
+    subtotal 0 x criticality medium 1.0 = 0</pre>
+    
+  </details>
+
+  <details>
+    <summary>domain-mta-sts-not-observed.golden.example &mdash; confidentiality risk n/a, authentication risk 0</summary>
     <pre>Confidentiality:
 not measured
 

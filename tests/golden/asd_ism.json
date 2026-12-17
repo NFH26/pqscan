@@ -6393,7 +6393,7 @@
     "domain",
     "n/a",
     "not_determinable",
-    "spf_absent (ISM-0574), dmarc_absent (ISM-1540), mta_sts_absent (ISM-1589), hsts_absent (ISM-1424), dnssec_not_signed (ISM-2231), dkim_not_found_with_common_selectors (ISM-0861, inconclusive)",
+    "spf_absent (ISM-0574), dmarc_absent (ISM-1540), mta_sts_absent (ISM-1589), hsts_absent (ISM-1424), dnssec_not_signed (ISM-2231), dkim (ISM-0861) (not observed: no key at common selectors)",
     "",
     "100",
     "None",
@@ -6405,7 +6405,7 @@
     "domain",
     "n/a",
     "not_determinable",
-    "spf_not_hard_fail (ISM-1183), dmarc_policy_not_reject (ISM-1540): p=quarantine, mta_sts_not_enforcing (ISM-1589): mode=testing, dkim_not_found_with_common_selectors (ISM-0861, inconclusive)",
+    "spf_not_hard_fail (ISM-1183), dmarc_policy_not_reject (ISM-1540): p=quarantine, mta_sts_not_enforcing (ISM-1589): mode=testing, dkim (ISM-0861) (not observed: no key at common selectors)",
     "",
     "78",
     "None",
@@ -6417,7 +6417,7 @@
     "domain",
     "n/a",
     "not_determinable",
-    "mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed), hsts (ISM-1424) (not observed: the site could not be fetched), dnssec (ISM-2231) (not observed: resolver doesn't return DNSSEC records), dmarc_absent (ISM-1540), dkim_not_found_with_common_selectors (ISM-0861, inconclusive)",
+    "mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed), hsts (ISM-1424) (not observed: the site could not be fetched), dnssec (ISM-2231) (not observed: resolver doesn't return DNSSEC records), dmarc_absent (ISM-1540), dkim (ISM-0861) (not observed: no key at common selectors)",
     "",
     "20",
     "None",
@@ -6470,6 +6470,18 @@
     "",
     "None",
     "no system resolver found; use --resolver"
+   ],
+   [
+    "domain-mta-sts-not-observed.golden.example:0",
+    "domain",
+    "domain",
+    "n/a",
+    "not_determinable",
+    "mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed)",
+    "",
+    "0",
+    "None",
+    "DNS _mta-sts.domain-mta-sts-not-observed.golden.example: TimeoutError: "
    ],
    [
     "direct-sha1-intermediate.golden.example:443",
@@ -6601,6 +6613,7 @@
    "| `domain-keys-without-ds.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 20 | dnssec_not_linked (ISM-2231) |",
    "| `domain-ed448-ds-sha256.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | none |",
    "| `domain-no-system-resolver.golden.example:0` | domain | n/a | unknown | n/a | n/a | n/a | spf (ISM-0574) (not observed: no system resolver found; use --resolver), dmarc (ISM-1540) (not observed: no system resolver found; use --resolver), mta_sts (ISM-1589) (not observed: no system resolver found; use --resolver) |",
+   "| `domain-mta-sts-not-observed.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed) |",
    "",
    "Risk 0 means the endpoint already meets the profile, 100 is the worst case.",
    "",
@@ -9652,7 +9665,7 @@
        "ruleId": "dnssec_not_signed"
       },
       {
-       "level": "warning",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -9666,7 +9679,7 @@
         }
        ],
        "message": {
-        "text": "domain-nothing-published.golden.example:0 (domain): dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
+        "text": "domain-nothing-published.golden.example:0 (domain): dkim (ISM-0861) (not observed: no key at common selectors)"
        },
        "properties": {
         "authentication_score": 100,
@@ -9674,7 +9687,7 @@
         "pq_readiness": "not_applicable",
         "readiness_band": null
        },
-       "ruleId": "dkim_not_found_with_common_selectors"
+       "ruleId": "dkim"
       },
       {
        "level": "warning",
@@ -9752,7 +9765,7 @@
        "ruleId": "mta_sts_not_enforcing"
       },
       {
-       "level": "warning",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -9766,7 +9779,7 @@
         }
        ],
        "message": {
-        "text": "domain-soft-settings.golden.example:0 (domain): dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
+        "text": "domain-soft-settings.golden.example:0 (domain): dkim (ISM-0861) (not observed: no key at common selectors)"
        },
        "properties": {
         "authentication_score": 78,
@@ -9774,7 +9787,7 @@
         "pq_readiness": "not_applicable",
         "readiness_band": null
        },
-       "ruleId": "dkim_not_found_with_common_selectors"
+       "ruleId": "dkim"
       },
       {
        "level": "note",
@@ -9877,7 +9890,7 @@
        "ruleId": "dmarc_absent"
       },
       {
-       "level": "warning",
+       "level": "note",
        "locations": [
         {
          "physicalLocation": {
@@ -9891,7 +9904,7 @@
         }
        ],
        "message": {
-        "text": "domain-partly-observed.golden.example:0 (domain): dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
+        "text": "domain-partly-observed.golden.example:0 (domain): dkim (ISM-0861) (not observed: no key at common selectors)"
        },
        "properties": {
         "authentication_score": 20,
@@ -9899,7 +9912,7 @@
         "pq_readiness": "not_applicable",
         "readiness_band": null
        },
-       "ruleId": "dkim_not_found_with_common_selectors"
+       "ruleId": "dkim"
       },
       {
        "level": "note",
@@ -10175,6 +10188,31 @@
         "readiness_band": null
        },
        "ruleId": "dnssec"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-mta-sts-not-observed.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-mta-sts-not-observed.golden.example:0 (domain): mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed)"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": null,
+        "pq_readiness": "not_applicable",
+        "readiness_band": null
+       },
+       "ruleId": "mta_sts"
       },
       {
        "level": "error",
@@ -11022,9 +11060,9 @@
         },
         {
          "fullDescription": {
-          "text": "dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
+          "text": "dkim (ISM-0861) (not observed: no key at common selectors)"
          },
-         "id": "dkim_not_found_with_common_selectors",
+         "id": "dkim",
          "properties": {
           "tags": [
            "cryptography",
@@ -11033,7 +11071,7 @@
           ]
          },
          "shortDescription": {
-          "text": "dkim not found with common selectors"
+          "text": "dkim"
          }
         },
         {
@@ -11182,22 +11220,6 @@
         },
         {
          "fullDescription": {
-          "text": "dkim (ISM-0861) (not observed: no system resolver found; use --resolver)"
-         },
-         "id": "dkim",
-         "properties": {
-          "tags": [
-           "cryptography",
-           "post-quantum",
-           "ASD-ISM"
-          ]
-         },
-         "shortDescription": {
-          "text": "dkim"
-         }
-        },
-        {
-         "fullDescription": {
           "text": "key_size_below_minimum (ISM-0472/0474/0475/0476)"
          },
          "id": "key_size_below_minimum",
@@ -11239,13 +11261,13 @@
   "terminal_details": [
    "╭─────────────────────────────────────────────────────────────── PQC Readiness  profile asd_ism ───────────────────────────────────────────────────────────────╮",
    "│                                                                                                                                                              │",
-   "│      Endpoints   74 on 74 host(s)                        PQ readiness   CLASSICAL 48  HYBRID 7  PQ 2  UNKNOWN 11                                             │",
-   "│       Services   domain 8  ipsec 13  ssh 11  tls 42                                                                                                          │",
-   "│     Conf ready   3.5%                                     Conf spread   0-25 6  26-50 3  51-75 2  76-100 46                                                  │",
-   "│     Auth ready   7.8%                                     Auth spread   0-25 7  26-50 10  51-75 21  76-100 13                                                │",
-   "│  Avg conf/auth   85.8 / 62.9                          Classical certs   29 of 33                                                                             │",
-   "│   Not measured   11 of 74                                                                                                                                    │",
-   "│        Profile   asd_ism 2026.12.3                            OpenSSL   golden                                                                               │",
+   "│      Endpoints   75 on 75 host(s)                           PQ readiness   CLASSICAL 48  HYBRID 7  PQ 2  UNKNOWN 11                                          │",
+   "│       Services   domain 9  ipsec 13  ssh 11  tls 42                                                                                                          │",
+   "│     Conf ready   3.5%                                        Conf spread   0-25 6  26-50 3  51-75 2  76-100 46                                               │",
+   "│     Auth ready   8.9%  7 partly observed                     Auth spread   0-25 6  26-50 7  51-75 20  76-100 12                                              │",
+   "│  Avg conf/auth   85.8 over 57 rows / 64.8 over 45 rows   Classical certs   29 of 33                                                                          │",
+   "│   Not measured   11 of 75                                                                                                                                    │",
+   "│        Profile   asd_ism 2026.12.3                               OpenSSL   golden                                                                            │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
    "",
@@ -11324,15 +11346,24 @@
    " domain-no-system-resolver.golden…   domain    n/a                                 UNKNOWN                      n/a         n/a   none                     nat…",
    "",
    " domain-all-controls-met.golden.e…   domain    n/a                                 email/web/DNS ok             n/a           0   none                     nat…",
-   " domain-nothing-published.golden.…   domain    n/a                                 email/web/DNS 5 iss…         n/a         100   none                     nat…",
-   " domain-soft-settings.golden.exam…   domain    n/a                                 email/web/DNS 3 iss…         n/a          78   none                     nat…",
-   " domain-partly-observed.golden.ex…   domain    n/a                                 email/web/DNS 1 iss…         n/a          20   none                     nat…",
-   " domain-keys-without-ds.golden.ex…   domain    n/a                                 email/web/DNS 1 iss…         n/a          20   none                     nat…",
+   " domain-nothing-published.golden.…   domain    n/a                                 email/web/DNS                n/a         100   none                     nat…",
+   "                                                                                   5 issues,",
+   "                                                                                   1 not observed",
+   " domain-soft-settings.golden.exam…   domain    n/a                                 email/web/DNS                n/a          78   none                     nat…",
+   "                                                                                   3 issues,",
+   "                                                                                   1 not observed",
+   " domain-partly-observed.golden.ex…   domain    n/a                                 email/web/DNS                n/a          20   none                     nat…",
+   "                                                                                   1 issue,",
+   "                                                                                   4 not observed",
+   " domain-keys-without-ds.golden.ex…   domain    n/a                                 email/web/DNS                n/a          20   none                     nat…",
+   "                                                                                   1 issue",
    " domain-ed448-ds-sha256.golden.ex…   domain    n/a                                 email/web/DNS ok             n/a           0   none                     nat…",
+   " domain-mta-sts-not-observed.gold…   domain    n/a                                 email/web/DNS                n/a           0   none                     nat…",
+   "                                                                                   1 not observed",
    "",
    "Status key, endpoints in brackets: 5 = pure post-quantum, ASD-approved beyond 2030 (2)  4 = post-quantum in use (7)  3 = supports it but does not use it (2)",
    "2 = sound classical (10)  1 = dated (30)  0 = unprotected (6)  UNKNOWN = not measured (11)",
-   "email/web/DNS = domain row, DNS and HSTS controls only, no PQ verdict (6)",
+   "email/web/DNS = domain row, DNS and HSTS controls only, no PQ verdict (7)",
    "Risk 0 = already meets the profile, 100 = worst. Lower is better.",
    "IKE rows: no Auth risk. Peer authentication is not observed, it needs credentials.",
    "",
@@ -11406,6 +11437,7 @@
    "  domain-lookups-failed.golden.exam…   DNS domain-lookups-failed.golden.example: TimeoutError:",
    "                                       could not fetch https://domain-lookups-failed.golden.example/ to read security headers",
    "  domain-no-system-resolver.golden.…   no system resolver found; use --resolver",
+   "  domain-mta-sts-not-observed.golde…   DNS _mta-sts.domain-mta-sts-not-observed.golden.example: TimeoutError:",
    ""
   ],
   "terminal_simple": [
@@ -11479,9 +11511,10 @@
    " domain-all-controls-met.golden.example …   Email/web/DNS ok",
    " domain-ed448-ds-sha256.golden.example (…   Email/web/DNS ok",
    " domain-keys-without-ds.golden.example (…   Email/web/DNS: 1 issue",
-   " domain-nothing-published.golden.example…   Email/web/DNS: 5 issues",
-   " domain-partly-observed.golden.example (…   Email/web/DNS: 1 issue",
-   " domain-soft-settings.golden.example (em…   Email/web/DNS: 3 issues",
+   " domain-mta-sts-not-observed.golden.exam…   Email/web/DNS: 1 not observed",
+   " domain-nothing-published.golden.example…   Email/web/DNS: 5 issues, 1 not observed",
+   " domain-partly-observed.golden.example (…   Email/web/DNS: 1 issue, 4 not observed",
+   " domain-soft-settings.golden.example (em…   Email/web/DNS: 3 issues, 1 not observed",
    " domain-lookups-failed.golden.example (e…   Not measured                                Could not find this host (DNS).",
    " domain-no-system-resolver.golden.exampl…   Not measured                                No DNS resolver found; use --resolver.",
    " ike-no-response.golden.example:500 (ips…   Not measured                                Could not connect: no IKE response from",
@@ -11497,7 +11530,7 @@
    " tls-dns-failure.golden.example             Not measured                                Could not find this host (DNS).",
    " tls12-key-exchange-not-observed.golden.…   Not measured                                The key exchange probe timed out.",
    "",
-   "74 endpoints checked: 6 unsafe today, 39 not ready, 2 quick fix, 7 almost ready, 2 ready, 1 post-quantum support could not be checked, 6 email/web/DNS, 11 not",
+   "75 endpoints checked: 6 unsafe today, 39 not ready, 2 quick fix, 7 almost ready, 2 ready, 1 post-quantum support could not be checked, 7 email/web/DNS, 11 not",
    "measured",
    "Unsafe today = weak or no encryption now, before any quantum computer",
    "Not ready = classical crypto only",
@@ -17511,7 +17544,7 @@
      "mta_sts_absent (ISM-1589)",
      "hsts_absent (ISM-1424)",
      "dnssec_not_signed (ISM-2231)",
-     "dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
+     "dkim (ISM-0861) (not observed: no key at common selectors)"
     ],
     "service": "domain",
     "target": {
@@ -17590,7 +17623,7 @@
      "spf_not_hard_fail (ISM-1183)",
      "dmarc_policy_not_reject (ISM-1540): p=quarantine",
      "mta_sts_not_enforcing (ISM-1589): mode=testing",
-     "dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
+     "dkim (ISM-0861) (not observed: no key at common selectors)"
     ],
     "service": "domain",
     "target": {
@@ -17659,7 +17692,7 @@
      "hsts (ISM-1424) (not observed: the site could not be fetched)",
      "dnssec (ISM-2231) (not observed: resolver doesn't return DNSSEC records)",
      "dmarc_absent (ISM-1540)",
-     "dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
+     "dkim (ISM-0861) (not observed: no key at common selectors)"
     ],
     "service": "domain",
     "target": {
@@ -17940,6 +17973,75 @@
     "version": "domain"
    },
    "id": "domain-no-system-resolver"
+  },
+  {
+   "actions": [],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "all observed controls met (+0)\n    subtotal 0 x criticality medium 1.0 = 0",
+    "authentication_score": 0,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": null,
+    "confidentiality_explanation": "",
+    "confidentiality_score": null,
+    "groups_supported": [],
+    "handshake_errors": [
+     "DNS _mta-sts.domain-mta-sts-not-observed.golden.example: TimeoutError: "
+    ],
+    "max_supported_tls": null,
+    "negotiated_group": "n/a",
+    "not_testable_reason": null,
+    "observations": {
+     "dkim_selector": "selector1",
+     "dmarc": "v=DMARC1; p=reject",
+     "dmarc_policy": "reject",
+     "dnssec": "signed (signatures not verified by PQScan)",
+     "dnssec_algorithms": [
+      "ECDSAP384SHA384"
+     ],
+     "dnssec_ds_digests": [
+      "SHA-384"
+     ],
+     "dnssec_nsec3_hashes": [],
+     "dnssec_zone": "domain-mta-sts-not-observed.golden.example",
+     "hsts": "max-age=31536000",
+     "hsts_max_age": 31536000,
+     "mta_sts": null,
+     "spf": "v=spf1 -all",
+     "spf_hard_fail": true
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "not_applicable",
+    "pq_status": "not_determinable",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [
+     "mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed)"
+    ],
+    "service": "domain",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "domain-mta-sts-not-observed.golden.example",
+     "owner": "Unknown",
+     "port": 0,
+     "protocol": "domain",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [],
+    "version": "domain"
+   },
+   "id": "domain-mta-sts-not-observed"
   },
   {
    "actions": [

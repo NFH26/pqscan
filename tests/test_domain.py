@@ -105,9 +105,9 @@ def test_mta_sts_in_testing_mode_does_not_satisfy_ism_1589(monkeypatch):
     assert any("mta_sts_not_enforcing" in tag for tag in finding.validation_failures)
 
 
-def test_missing_dkim_is_inconclusive_not_a_breach(monkeypatch):
+def test_missing_dkim_is_not_observed_and_not_a_breach(monkeypatch):
     # A DKIM selector cannot be enumerated - it only appears in a signed message header - so
-    # absence of a hit is absence of evidence, and must not be scored as a failure.
+    # absence of a hit is absence of evidence: not a failure, and not a pass either.
     finding = _score(DomainObservation(
         domain="example.gov.au", spf="v=spf1 -all", spf_hard_fail=True,
         dmarc="v=DMARC1; p=reject", dmarc_policy="reject",
@@ -115,7 +115,8 @@ def test_missing_dkim_is_inconclusive_not_a_breach(monkeypatch):
         dkim_selector=None,
     ), monkeypatch)
     assert finding.validation_failures == []
-    assert any("inconclusive" in tag for tag in finding.rule_findings)
+    assert "dkim (ISM-0861) (not observed: no key at common selectors)" in finding.rule_findings
+    assert not [tag for tag in finding.rule_findings if "inconclusive" in tag]
 
 
 def test_domain_findings_carry_no_confidentiality_score(monkeypatch):

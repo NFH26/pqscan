@@ -55,6 +55,11 @@ def _risk_band(score: int) -> tuple[int, str, str, str]:
     return RISK_BANDS[-1]
 
 
+def _not_observed_checks(finding: HostFinding) -> list[str]:
+    """The checks a row says it did not observe: the key of each "not observed" line."""
+    return [re.split(r"[\s:(]", item, maxsplit=1)[0] for item in finding.rule_findings if "(not observed" in item]
+
+
 def _dedupe(items: list[str]) -> list[str]:
     """Order-preserving deduplication.
 
@@ -174,21 +179,33 @@ class Reporter:
     # rendered beside a text label so meaning never rests on hue alone.
     STATUS: ClassVar = {"good": "#0ca30c", "warning": "#fab219", "serious": "#ec835a",
                         "critical": "#d03b3b", "muted": "#898781"}
+    # The width of the detailed table's Status column. A domain row's result longer than this
+    # is broken into lines between its parts.
+    STATUS_WIDTH: ClassVar = 20
     # Terminal colour for each tone a profile may give a readiness state.
     TONE_STYLE: ClassVar = {"good": "bold green", "warning": "yellow", "critical": "red"}
 
     def _readiness_key(self, finding: HostFinding) -> str:
         return finding.pq_readiness if finding.pq_readiness in self.readiness_style else "unknown"
 
+    @staticmethod
+    def _domain_result(finding: HostFinding) -> tuple[str, str]:
+        """The words after a domain row's name and what they say ("ok", "issues",
+        "not_observed"). A check that was not observed is a "not observed" line on the row."""
+        unseen = sum("(not observed" in item for item in _dedupe(finding.rule_findings))
+        return rule_files.domain_result(len(finding.validation_failures), unseen)
+
     def _email_web_result(self, finding: HostFinding) -> tuple[str, tuple | None]:
         """What a domain row shows where a TLS row shows its readiness: the outcome of the
         domain checks the profile runs, named for those checks and coloured by the
-        authentication risk they produced."""
-        failures = len(finding.validation_failures)
-        name = self.domain.lower
-        text = f"{name} ok" if not failures else f"{name} {failures} issue{'s' if failures > 1 else ''}"
+        authentication risk they produced. With nothing failed and a check not observed there
+        is no colour: unknown is neither good nor bad."""
+        words, kind = self._domain_result(finding)
+        text = f"{self.domain.lower} {words}"
         score = finding.authentication_score
-        return text, (_risk_band(score) if score is not None else None)
+        if kind == "not_observed" or score is None:
+            return text, None
+        return text, _risk_band(score)
 
     def _short_finding(self, name: str) -> str:
         """Table labels only. The control reference and the informational marker are kept in
@@ -240,11 +257,42 @@ class Reporter:
         if finding.pq_readiness == "not_applicable":
             text, band = self._email_web_result(finding)
             style = band[2] if band else "dim"
+            if len(text) > self.STATUS_WIDTH:
+                # Broken into lines between its parts rather than cut off by the column: the end
+                # of "1 issue, 3 not observed" is what the reader needs.
+                parts = self._domain_result(finding)[0].split(", ")
+                units = [self.domain.lower, *[f"{part}," for part in parts[:-1]], parts[-1]]
+                lines = [units[0]]
+                for unit in units[1:]:
+                    if len(lines[-1]) + 1 + len(unit) <= self.STATUS_WIDTH:
+                        lines[-1] += f" {unit}"
+                    else:
+                        lines.append(unit)
+                text = "\n".join(lines)
             return f"[{style}]{text}[/{style}]"
         if finding.readiness_band is None:
             return f"[{fallback_style}]{fallback_label}[/{fallback_style}]"
         style = self.BAND_STYLE.get(finding.readiness_band, "white")
         return f"[{style}]{finding.readiness_band} {finding.readiness_band_name}[/{style}]"
+
+    def _observed_scores(self, score: str) -> tuple[list[int], int]:
+        """The `score` ("confidentiality" or "authentication") of every fully observed row,
+        and how many scored rows have it only partly observed. A row with a check behind the
+        score not observed keeps its score on its own line, and is left out of the summary's
+        "ready" share, spread and average, which would otherwise read the unknown as good. A
+        row already at the worst score stays: what was not observed can only add risk."""
+        worst = RISK_BANDS[-1][0]
+        full: list[int] = []
+        partly = 0
+        for finding in self.findings:
+            value = getattr(finding, f"{score}_score")
+            if value is None:
+                continue
+            if value < worst and rule_files.partly_observed(_not_observed_checks(finding), score):
+                partly += 1
+            else:
+                full.append(value)
+        return full, partly
 
     def _summary_panel(self, stats: dict) -> Panel:
         grid = Table.grid(padding=(0, 3))
@@ -282,10 +330,10 @@ class Reporter:
     def _verdict(self, finding: HostFinding) -> tuple[str, str, str]:
         """(group, label, style) for one endpoint."""
         if finding.pq_readiness == "not_applicable":
-            failures = len(finding.validation_failures)
             name = self.domain.label
-            label = f"{name} ok" if not failures else f"{name}: {failures} issue{'s' if failures > 1 else ''}"
-            return name, label, "green" if not failures else "yellow"
+            words, kind = self._domain_result(finding)
+            label = f"{name} {words}" if kind == "ok" else f"{name}: {words}"
+            return name, label, {"ok": "green", "issues": "yellow", "not_observed": "dim"}[kind]
         if finding.readiness_band is None:
             return "Not measured", "Not measured", "dim"
         if self._post_quantum_unchecked(finding):
@@ -412,14 +460,13 @@ class Reporter:
             self._write_simple(console)
             return
         width = console.width
-        measured = [f for f in self.findings if f.confidentiality_score is not None or f.authentication_score is not None]
         # Determinable means "we reached a readiness verdict", not "we read a group name".
         # A TLS 1.2 host has no key exchange group we can name and is still definitively
         # classical, so counting group names understated how much the scan actually resolved.
         keys = {id(f): self._readiness_key(f) for f in self.findings}
         unmeasured = sum(key == "unknown" for key in keys.values())
-        conf_scores = [f.confidentiality_score for f in measured if f.confidentiality_score is not None]
-        auth_scores = [f.authentication_score for f in measured if f.authentication_score is not None]
+        conf_scores, conf_partly = self._observed_scores("confidentiality")
+        auth_scores, auth_partly = self._observed_scores("authentication")
         conf_ready = sum(score == 0 for score in conf_scores)
         auth_ready = sum(score == 0 for score in auth_scores)
         readiness_counts = {
@@ -450,11 +497,17 @@ class Reporter:
                 for _, label, style, _ in RISK_BANDS
             )
 
-        def percentage(part: int, whole: int) -> str:
-            return f"{part / whole * 100:.1f}%" if whole else "n/a"
+        def percentage(part: int, whole: int, partly: int) -> str:
+            shown = f"{part / whole * 100:.1f}%" if whole else "n/a"
+            return shown + (f"  [dim]{rule_files.partly_observed_words('partly', partly)}[/dim]" if partly else "")
 
-        average_conf = f"{sum(conf_scores) / len(conf_scores):.1f}" if conf_scores else "n/a"
-        average_auth = f"{sum(auth_scores) / len(auth_scores):.1f}" if auth_scores else "n/a"
+        def average(scores: list[int]) -> str:
+            # Over fully observed rows only, and it says how many.
+            if not scores:
+                return "n/a"
+            return f"{sum(scores) / len(scores):.1f} [dim]{rule_files.partly_observed_words('over', len(scores))}[/dim]"
+
+        average_conf, average_auth = average(conf_scores), average(auth_scores)
         readiness_summary = "  ".join(
             f"[{self.readiness_style[name][1]}]{self.readiness_style[name][0]} {count}[/{self.readiness_style[name][1]}]"
             for name, count in readiness_counts.items() if count and name != "not_applicable"
@@ -482,9 +535,9 @@ class Reporter:
         # provenance, which the tiles below add.
         if total >= 10:
             tiles += [
-                (("Conf ready", percentage(conf_ready, len(conf_scores))),
+                (("Conf ready", percentage(conf_ready, len(conf_scores), conf_partly)),
                  ("Conf spread", distribution(conf_scores))),
-                (("Auth ready", percentage(auth_ready, len(auth_scores))),
+                (("Auth ready", percentage(auth_ready, len(auth_scores), auth_partly)),
                  ("Auth spread", distribution(auth_scores))),
                 (("Avg conf/auth", f"{average_conf} / {average_auth}"),
                  ("Classical certs", f"{classical_hosts} of {len(certificate_hosts)}")),
@@ -521,7 +574,7 @@ class Reporter:
         # One column, not two. The band subsumes readiness - 4 and 5 ARE post-quantum, 3 is
         # classical-but-capable, 2 and 1 are classical, 0 is broken - so printing both said
         # the same thing twice and made the reader check which one to trust.
-        table.add_column("Status", no_wrap=True, min_width=17)
+        table.add_column("Status", no_wrap=True, overflow="ellipsis", min_width=self.STATUS_WIDTH, max_width=self.STATUS_WIDTH)
         table.add_column("Conf risk", justify="right", no_wrap=True, min_width=9)
         table.add_column("Auth risk", justify="right", no_wrap=True, min_width=9)
         if self.wide:
@@ -718,8 +771,10 @@ class Reporter:
 
     def _html_context(self) -> dict:
         total = len(self.findings)
-        conf = [f.confidentiality_score for f in self.findings if f.confidentiality_score is not None]
-        auth = [f.authentication_score for f in self.findings if f.authentication_score is not None]
+        conf_scored = sum(f.confidentiality_score is not None for f in self.findings)
+        auth_scored = sum(f.authentication_score is not None for f in self.findings)
+        conf, conf_partly = self._observed_scores("confidentiality")
+        auth, auth_partly = self._observed_scores("authentication")
 
         keys = {id(f): self._readiness_key(f) for f in self.findings}
         # A domain row has no key exchange, so it is neither in the readiness mix nor in the
@@ -748,11 +803,14 @@ class Reporter:
                 bucket["pct"] = round(bucket["count"] / widest * 100) if widest else 0
             return out
 
+        # Over fully observed rows only; the partly observed ones are named and left out.
         distributions = [
-            {"title": "Confidentiality risk", "buckets": buckets(conf), "measured": len(conf),
-             "average": f"{sum(conf) / len(conf):.1f}" if conf else "n/a"},
-            {"title": "Authentication risk", "buckets": buckets(auth), "measured": len(auth),
-             "average": f"{sum(auth) / len(auth):.1f}" if auth else "n/a"},
+            {"title": title, "buckets": buckets(scores),
+             "average": f"{sum(scores) / len(scores):.1f}" if scores else "n/a",
+             "over": rule_files.partly_observed_words("over", len(scores)),
+             "partly": rule_files.partly_observed_words("partly", partly) if partly else ""}
+            for title, scores, partly in (("Confidentiality risk", conf, conf_partly),
+                                          ("Authentication risk", auth, auth_partly))
         ]
 
         order = {key: index for index, key in enumerate(self.readiness_order)}
@@ -825,8 +883,8 @@ class Reporter:
                 # How a domain row is named, and what it checked, for this profile.
                 "domain_name": self.domain.lower,
                 "domain_checked": self.domain.checked,
-                "conf_measured": len(conf),
-                "auth_measured": len(auth),
+                "conf_measured": conf_scored,
+                "auth_measured": auth_scored,
                 "readiness": {row["key"]: row["count"] for row in readiness_rows},
                 "readiness_rows": readiness_rows,
                 # One summary tile per state the profile declares, in its order.

@@ -123,7 +123,7 @@ def test_the_breach_gate_on_the_golden_rows():
     assert named == [f"{name}.golden.example:443" for name in unknown]
     # Domain rows stay out of this gate, whatever they carry, and are not named.
     domains = {name for name, finding in rows.items() if finding.service == "domain"}
-    assert len(domains) == 8 and not failed.intersection(domains)
+    assert len(domains) == 9 and not failed.intersection(domains)
     assert any(finding.rule_findings for name, finding in rows.items() if name in domains)
     assert cli._not_gated_by_band([rows[name] for name in domains], scorer.breaches) == []
 

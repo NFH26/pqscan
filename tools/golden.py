@@ -530,6 +530,16 @@ def _domain_samples() -> list[dict[str, Any]]:
              dns_not_observed=unread_dns, dnssec_not_observed=unread_dns, ech_not_observed=unread_dns,
              not_testable_reason="no_resolver", observed={"hsts"}),
          "errors": [("dns", unread_dns)]},
+        # 0.8.0: every control met but one, whose lookup failed. A row with a check not observed
+        # never reads "ok". NCS-2 does not ask for MTA-STS, so there the row is all observed.
+        {"id": "domain-mta-sts-not-observed", "target": {},
+         "observation": DomainObservation(
+             spf="v=spf1 -all", spf_hard_fail=True, dmarc="v=DMARC1; p=reject", dmarc_policy="reject",
+             dkim_selector="selector1", hsts="max-age=31536000", hsts_max_age=31536000,
+             dnssec="signed", dnssec_zone=zone("domain-mta-sts-not-observed"),
+             dnssec_algorithms=[14], dnssec_ds_digests=[4],
+             ech_configs=[hybrid], observed=(everything - {"mta_sts"}) | {"ech"}),
+         "errors": [("mta_sts", "DNS _mta-sts.domain-mta-sts-not-observed.golden.example: TimeoutError: ")]},
     ]
 
 

@@ -855,7 +855,6 @@ controls:
   "hsts_absent": "ISM-1424"
   "dnssec_not_signed": "ISM-2231"
   "dnssec_not_linked": "ISM-2231"
-  "dkim_not_found_with_common_selectors": "ISM-0861"
   "ipsec_dh_group": "ISM-0999"
   "ipsec_encryption": "ISM-1771"
   "ipsec_integrity": "ISM-0998"

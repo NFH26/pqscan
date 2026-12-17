@@ -553,6 +553,38 @@ def domain_row_words(checks_on: Iterable[str] | None = None) -> DomainRowWords:
     return DomainRowWords(label=label, lower=label, legend=str(words["one_group"]["legend"]), checked=label)
 
 
+def domain_result(failures: int, not_observed: int) -> tuple[str, str]:
+    """The words after a domain row's name, and what they say: "ok", "issues" or
+    "not_observed". A row with a check not observed never reads "ok"; failures come first."""
+    words = common()["domain_rows"]["results"]
+    parts = []
+    if failures:
+        parts.append(f"{failures} {words['issue'] if failures == 1 else words['issues']}")
+    if not_observed:
+        parts.append(f"{not_observed} {words['not_observed']}")
+    if not parts:
+        return str(words["ok"]), "ok"
+    return ", ".join(parts), "issues" if failures else "not_observed"
+
+
+def partly_observed(not_observed: Iterable[str], score: str) -> bool:
+    """Whether a row whose checks `not_observed` were not observed has `score`
+    ("confidentiality" or "authentication") only partly observed (common.yaml,
+    partly_observed). A check in `neither` counts against no score; one listed nowhere counts
+    against both."""
+    table = common()["partly_observed"]
+    other = "authentication" if score == "confidentiality" else "confidentiality"
+    return any(
+        check in table[score] or (check not in table[other] and check not in table["neither"])
+        for check in not_observed
+    )
+
+
+def partly_observed_words(key: str, n: int) -> str:
+    """The summary's words for partly observed rows: "partly" or "over", with the number."""
+    return str(common()["partly_observed"]["words"][key]).format(n=n)
+
+
 def tls_group_codepoints() -> dict[str, int]:
     """TLS group name -> IANA codepoint, in the order the capability probe tries them."""
     return {str(name): int(str(code), 16) for name, code in common()["tls_groups"].items()}

@@ -192,7 +192,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <div class="num">{{ bucket.count }}</div>
       {% endfor %}
     </div>
-    <p class="sub" style="margin-top:10px">Average {{ chart.average }} across {{ chart.measured }} measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average {{ chart.average }} {{ chart.over }}{% if chart.partly %}; {{ chart.partly }}, left out{% endif %}.</p>
   </div>
   {% endfor %}
 </div>

@@ -279,9 +279,7 @@ def test_a_finding_is_shown_with_the_reference_its_profile_gives():
     engine = RuleEngine("asd_ism")
     assert engine.cite("tls_version_not_approved") == "tls_version_not_approved (ISM-1139)"
     assert engine.cite("no_forward_secrecy") == "no_forward_secrecy (ISM-1372, ISM-1453)"
-    assert engine.cite("dkim_not_found_with_common_selectors", "inconclusive") == (
-        "dkim_not_found_with_common_selectors (ISM-0861, inconclusive)"
-    )
+    assert engine.cite("dkim", "informational") == "dkim (ISM-0861, informational)"
     assert engine.cited("ipsec_dh_group") == " (ISM-0999)"
 
 

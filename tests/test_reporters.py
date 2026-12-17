@@ -353,6 +353,161 @@ def test_the_golden_file_holds_the_status_key_and_its_counts_match_its_rows():
 # --------------------------------------------------------------------------------------
 # The simple view: two steps on a band 4 row
 # --------------------------------------------------------------------------------------
+# A domain row with a check not observed never reads "ok" (Nayef, 2026-12-17)
+# --------------------------------------------------------------------------------------
+
+UNSEEN = "mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed)"
+FAILED = "spf_absent (ISM-0574)"
+
+
+@pytest.mark.parametrize(("profile_name", "name"), [("asd_ism", "Email/web/DNS"), ("nca_ncs2", "HSTS, DNSSEC, ECH")])
+@pytest.mark.parametrize(("rule_findings", "failures", "words", "style", "html_tone"), [
+    ([], [], "ok", "green", "good"),
+    ([UNSEEN], [], "1 not observed", "dim", "muted"),
+    ([UNSEEN, UNSEEN.replace("mta_sts (ISM-1589)", "dnssec (ISM-2231)")], [], "2 not observed", "dim", "muted"),
+    ([FAILED], [FAILED], "1 issue", "yellow", "good"),
+    ([UNSEEN, FAILED, FAILED + "x"], [FAILED, FAILED + "x"], "2 issues, 1 not observed", "yellow", "good"),
+])
+def test_a_domain_row_reads_ok_only_when_every_check_was_observed(
+        profile_name, name, rule_findings, failures, words, style, html_tone):
+    row = _domain_row("example.gov.au", authentication_score=0, rule_findings=rule_findings,
+                      validation_failures=failures)
+    reporter = Reporter([row], {}, profile_name, engine=RuleEngine(profile_name))
+    group, label, shown = reporter._verdict(row)
+    assert (group, label, shown) == (name, f"{name} {words}" if words == "ok" else f"{name}: {words}", style)
+    text, band = reporter._email_web_result(row)
+    assert text == f"{reporter.domain.lower} {words}"
+    # Grey where nothing failed and something was not observed: unknown is neither good nor bad.
+    assert (band[3] if band else "muted") == html_tone
+    assert "ok" not in text or not rule_findings
+
+
+def test_the_words_come_from_common_yaml():
+    words = profile.common()["domain_rows"]["results"]
+    assert profile.domain_result(0, 0) == (words["ok"], "ok")
+    assert profile.domain_result(1, 2) == (f"1 {words['issue']}, 2 {words['not_observed']}", "issues")
+    assert profile.domain_result(0, 1) == (f"1 {words['not_observed']}", "not_observed")
+
+
+def test_the_detailed_table_breaks_a_long_result_into_lines_and_never_cuts_it(capsys, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "160")
+    unseen = [UNSEEN.replace("mta_sts (ISM-1589)", check) for check in ("mta_sts (ISM-1589)", "hsts (ISM-1424)",
+                                                                         "dnssec (ISM-2231)")]
+    row = _domain_row("example.gov.au", authentication_score=20, rule_findings=[*unseen, FAILED],
+                      validation_failures=[FAILED])
+    Reporter([row, _tls_row("web.example", "hybrid_transitional")], {}, "asd_ism").write_terminal()
+    output = capsys.readouterr().out
+    assert "1 issue," in output and "3 not observed" in output
+    assert "\u2026" not in "".join(line for line in output.splitlines() if "not observed" in line or "issue" in line)
+
+
+# --------------------------------------------------------------------------------------
+# The summary is over fully observed rows (Nayef, 2026-12-17)
+# --------------------------------------------------------------------------------------
+
+CONF_UNSEEN = "post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer)"
+AUTH_UNSEEN = "certificate_validation (ISM-1553) (not observed: the connection that checks the certificate failed)"
+
+
+def _scored(name: str, conf: int | None, auth: int | None, *lines: str) -> HostFinding:
+    finding = HostFinding(target=Target(hostname=name, port=443), negotiated_group="secp384r1",
+                          confidentiality_score=conf, authentication_score=auth, rule_findings=list(lines))
+    finding.pq_readiness = "classical"
+    return finding
+
+
+@pytest.mark.parametrize(("lines", "conf_partly", "auth_partly"), [
+    ((), False, False),
+    ((CONF_UNSEEN,), True, False),
+    ((AUTH_UNSEEN,), False, True),
+    (("dkim (ISM-0861) (not observed: no key at common selectors)",), False, True),
+    # A check listed nowhere counts against both, so it never reads as good.
+    (("made_up_check (not observed: why)",), True, True),
+    # A server is not meant to send its root (Nayef, 2026-12-17). A missing intermediate counts.
+    (("certificate_root (NCS2-5-1) (not observed: the server sent no root certificate)",), False, False),
+    (("certificate_intermediate (NCS2-5-1) (not observed: the server sent no intermediate certificate)",),
+     False, True),
+    (("spf_absent (ISM-0574)", "dkim_selector: selector1"), False, False),
+])
+def test_a_row_is_partly_observed_for_the_score_its_unseen_check_stands_behind(lines, conf_partly, auth_partly):
+    reporter = Reporter([_scored("a.example", 0, 0, *lines)], {}, "asd_ism")
+    assert reporter._observed_scores("confidentiality") == (([], 1) if conf_partly else ([0], 0))
+    assert reporter._observed_scores("authentication") == (([], 1) if auth_partly else ([0], 0))
+
+
+def _tiles(reporter: Reporter) -> dict:
+    tiles = {left[0]: left[1] for left, _ in reporter._summary_stats["tiles"]}
+    tiles.update({right[0]: right[1] for _, right in reporter._summary_stats["tiles"] if right})
+    return tiles
+
+
+def test_partly_observed_rows_are_left_out_of_ready_spread_and_average(capsys, tmp_path):
+    findings = [_scored(f"full{index}.example", 0, 0) for index in range(8)] + [
+        _scored("conf.example", 0, 50, CONF_UNSEEN), _scored("auth.example", 100, 0, AUTH_UNSEEN),
+    ]
+    reporter = Reporter(findings, {}, "asd_ism")
+    reporter.write_terminal()
+    capsys.readouterr()
+    tiles = _tiles(reporter)
+    # 8 of 9 fully observed for each score, and the unseen zero is not counted as ready.
+    assert tiles["Conf ready"] == "88.9%  [dim]1 partly observed[/dim]"
+    assert tiles["Auth ready"] == "88.9%  [dim]1 partly observed[/dim]"
+    assert tiles["Avg conf/auth"] == "11.1 [dim]over 9 rows[/dim] / 5.6 [dim]over 9 rows[/dim]"
+    assert "0-25 8" in tiles["Conf spread"] and "76-100 1" in tiles["Conf spread"]
+    assert "0-25 8" in tiles["Auth spread"] and "26-50 1" in tiles["Auth spread"]
+
+    charts = {chart["title"]: chart for chart in reporter._html_context()["summary"]["distributions"]}
+    assert (charts["Authentication risk"]["average"], charts["Authentication risk"]["over"],
+            charts["Authentication risk"]["partly"]) == ("5.6", "over 9 rows", "1 partly observed")
+    reporter.write_html(str(tmp_path / "report.html"))
+    assert "Average 5.6 over 9 rows; 1 partly observed, left out." in (tmp_path / "report.html").read_text()
+
+
+def test_a_row_already_at_the_worst_score_stays_in_the_summary(capsys):
+    # What was not observed can only add risk, so a 100 is known (Nayef, 2026-12-17). It stays
+    # in the average, the ready share (as not ready) and the spread.
+    findings = [_scored(f"full{index}.example", 0, 0) for index in range(8)] + [
+        _scored("worst.example", 100, 100, CONF_UNSEEN, AUTH_UNSEEN), _scored("unseen.example", 50, 50, CONF_UNSEEN, AUTH_UNSEEN),
+    ]
+    reporter = Reporter(findings, {}, "asd_ism")
+    assert reporter._observed_scores("confidentiality") == ([0] * 8 + [100], 1)
+    assert reporter._observed_scores("authentication") == ([0] * 8 + [100], 1)
+    reporter.write_terminal()
+    capsys.readouterr()
+    tiles = _tiles(reporter)
+    assert tiles["Auth ready"] == "88.9%  [dim]1 partly observed[/dim]"
+    assert "76-100 1" in tiles["Auth spread"]
+
+
+def test_with_no_partly_observed_row_the_summary_says_nothing_of_it(capsys):
+    reporter = Reporter([_scored(f"full{index}.example", 0, 0) for index in range(10)], {}, "asd_ism")
+    reporter.write_terminal()
+    capsys.readouterr()
+    assert _tiles(reporter)["Auth ready"] == "100.0%"
+
+
+def test_every_not_observed_check_in_the_golden_files_stands_behind_one_score():
+    table = profile.common()["partly_observed"]
+    lists = [set(table[key]) for key in ("confidentiality", "authentication", "neither")]
+    listed = set().union(*lists)
+    assert sum(len(names) for names in lists) == len(listed), "a check is on two lists"
+    seen = set()
+    for name in ("asd_ism", "nca_ncs2"):
+        stored = json.loads((Path(__file__).parent / "golden" / f"{name}.json").read_text(encoding="utf-8"))
+        for sample in stored["samples"]:
+            for item in (sample.get("finding") or sample).get("rule_findings", []):
+                if "(not observed" in item:
+                    seen.add(re.split(r"[\s:(]", item, maxsplit=1)[0])
+    assert seen and seen <= listed, seen - listed
+
+
+def test_the_summary_words_come_from_common_yaml():
+    words = profile.common()["partly_observed"]["words"]
+    assert profile.partly_observed_words("partly", 3) == words["partly"].format(n=3)
+    assert profile.partly_observed_words("over", 9) == words["over"].format(n=9)
+
+
+# --------------------------------------------------------------------------------------
 
 def _first_sentence(text: str) -> str:
     head = text.split(". ")[0].strip()

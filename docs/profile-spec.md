@@ -338,7 +338,7 @@ A domain check that is off sends no lookup at all. A family named by
 | `ipsec.integrity` | `ipsec_no_integrity_without_aead`; `ipsec_integrity_none_not_allowed` where the profile sets `ipsec.integrity_none_only_with` | none | exists. Integrity `NONE` beside a transform that is not an AEAD is the first finding, and puts the endpoint in band 0. Where the profile names the one cipher family NONE is accepted with (`integrity_none_only_with`, a family from `common.yaml`), NONE beside any other AEAD is the second finding; it is listed with its reference and changes no score or band |
 | `domain.spf` | `spf_absent`, `spf_not_hard_fail` | none | exists |
 | `domain.dmarc` | `dmarc_absent`, `dmarc_policy_not_reject` | none | exists |
-| `domain.dkim` | `dkim_not_found_with_common_selectors` | none | exists |
+| `domain.dkim` | none | none | exists. No key at the common selector names is "not observed: no key at common selectors", never a failure: selectors cannot be enumerated |
 | `domain.mta_sts` | `mta_sts_absent`, `mta_sts_not_enforcing` | none | exists |
 | `domain.hsts` | `hsts_absent` | none | exists |
 | `domain.ech` | `hpke_kem_not_accepted`, `hpke_kdf_not_accepted`, `hpke_aead_not_accepted` | `domain.ech`, with optional `accepted_kems`, `accepted_kdfs`, `accepted_aeads`, named as `common.yaml` `hpke_names` names the IANA HPKE identifiers | exists (0.8.0, R18). Read from the `ech` parameter of the domain's HTTPS record. Every config and suite on offer is judged. No ECH config, a version PQScan does not read, and no HTTPS record for the domain or for cloudflare.com (`resolver_checks.https_records`) are not observed |
@@ -533,7 +533,9 @@ The name of a domain row is not in `text`. It follows the domain checks the prof
 from `domain_rows` in `common.yaml`: "Email/web" when email checks and the web check run,
 and the name of the checks when they all sit in one group, such as "HSTS". So "HSTS ok"
 never reads as "Email/web ok". `domain_verdict_meaning` stays the profile's line for what
-the row means.
+the row means. Under every profile a row with a check not observed never reads "ok": it says
+"1 not observed" in grey, or puts it after the failures ("1 issue, 3 not observed"), in the
+words of `domain_rows.results`.
 
 ## 5. The scoring file (E2)
 

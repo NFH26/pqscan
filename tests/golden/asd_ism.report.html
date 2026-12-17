@@ -128,7 +128,7 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 
 <h2>Summary</h2>
 <div class="tiles">
-  <div class="tile"><div class="label">Endpoints</div><div class="value">74</div><div class="note">57 scored for confidentiality, 51 for authentication</div></div>
+  <div class="tile"><div class="label">Endpoints</div><div class="value">75</div><div class="note">57 scored for confidentiality, 52 for authentication</div></div>
   <div class="tile"><div class="label">Post-quantum today</div><div class="value" style="color:var(--good)">2</div><div class="note">negotiating a pure approved group</div></div>
   <div class="tile"><div class="label">Hybrid, transitional</div><div class="value" style="color:var(--warning)">7</div><div class="note">approved now, not beyond 2030</div></div>
   <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">48</div><div class="note">no post-quantum key exchange</div></div>
@@ -336,7 +336,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
   <div class="legend">
     <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (3%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 7 (10%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 48 (71%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 11 (16%)</div>
   </div>
-  <p class="sub" style="margin-top:10px">Percentages are of the 68 endpoints with a key exchange. 6 domain row(s) checked only email, web and DNS controls and are not counted.</p>
+  <p class="sub" style="margin-top:10px">Percentages are of the 68 endpoints with a key exchange. 7 domain row(s) checked only email, web and DNS controls and are not counted.</p>
 </div>
 
 <h2>Score distribution</h2>
@@ -364,7 +364,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <div class="num">46</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 85.8 across 57 measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average 85.8 over 57 rows.</p>
   </div>
   
   <div class="card">
@@ -372,23 +372,23 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:33%;background:#0ca30c"></div></div>
-      <div class="num">7</div>
+      <div class="track"><div class="fill" style="width:30%;background:#0ca30c"></div></div>
+      <div class="num">6</div>
       
       <div>26-50</div>
-      <div class="track"><div class="fill" style="width:48%;background:#fab219"></div></div>
-      <div class="num">10</div>
+      <div class="track"><div class="fill" style="width:35%;background:#fab219"></div></div>
+      <div class="num">7</div>
       
       <div>51-75</div>
       <div class="track"><div class="fill" style="width:100%;background:#ec835a"></div></div>
-      <div class="num">21</div>
+      <div class="num">20</div>
       
       <div>76-100</div>
-      <div class="track"><div class="fill" style="width:62%;background:#d03b3b"></div></div>
-      <div class="num">13</div>
+      <div class="track"><div class="fill" style="width:60%;background:#d03b3b"></div></div>
+      <div class="num">12</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 62.9 across 51 measured endpoints.</p>
+    <p class="sub" style="margin-top:10px">Average 64.8 over 45 rows; 7 partly observed, left out.</p>
   </div>
   
 </div>
@@ -1110,30 +1110,30 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="host">domain-nothing-published.golden.example<br><span class="sub">domain</span></td>
       <td class="mono">domain</td>
       <td class="mono">n/a</td>
-      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>email/web/DNS 5 issues</span></td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>email/web/DNS 5 issues, 1 not observed</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td><span class="tag">spf_absent (ISM-0574)</span><span class="tag">dmarc_absent (ISM-1540)</span><span class="tag">mta_sts_absent (ISM-1589)</span><span class="tag">hsts_absent (ISM-1424)</span><span class="tag">dnssec_not_signed (ISM-2231)</span><span class="tag">dkim_not_found_with_common_selectors (ISM-0861, inconclusive)</span></td>
+      <td><span class="tag">spf_absent (ISM-0574)</span><span class="tag">dmarc_absent (ISM-1540)</span><span class="tag">mta_sts_absent (ISM-1589)</span><span class="tag">hsts_absent (ISM-1424)</span><span class="tag">dnssec_not_signed (ISM-2231)</span><span class="tag">dkim (ISM-0861) (not observed: no key at common selectors)</span></td>
     </tr>
   
     <tr data-readiness="not_applicable" id="ep-domain-soft-settings-golden-example-0-domain">
       <td class="host">domain-soft-settings.golden.example<br><span class="sub">domain</span></td>
       <td class="mono">domain</td>
       <td class="mono">n/a</td>
-      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>email/web/DNS 3 issues</span></td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>email/web/DNS 3 issues, 1 not observed</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">78</span></td>
-      <td><span class="tag">spf_not_hard_fail (ISM-1183)</span><span class="tag">dmarc_policy_not_reject (ISM-1540): p=quarantine</span><span class="tag">mta_sts_not_enforcing (ISM-1589): mode=testing</span><span class="tag">dkim_not_found_with_common_selectors (ISM-0861, inconclusive)</span></td>
+      <td><span class="tag">spf_not_hard_fail (ISM-1183)</span><span class="tag">dmarc_policy_not_reject (ISM-1540): p=quarantine</span><span class="tag">mta_sts_not_enforcing (ISM-1589): mode=testing</span><span class="tag">dkim (ISM-0861) (not observed: no key at common selectors)</span></td>
     </tr>
   
     <tr data-readiness="not_applicable" id="ep-domain-partly-observed-golden-example-0-domain">
       <td class="host">domain-partly-observed.golden.example<br><span class="sub">domain</span></td>
       <td class="mono">domain</td>
       <td class="mono">n/a</td>
-      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>email/web/DNS 1 issue</span></td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>email/web/DNS 1 issue, 4 not observed</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
-      <td><span class="tag">mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed)</span><span class="tag">hsts (ISM-1424) (not observed: the site could not be fetched)</span><span class="tag">dnssec (ISM-2231) (not observed: resolver doesn&#39;t return DNSSEC records)</span><span class="tag">dmarc_absent (ISM-1540)</span><span class="tag">dkim_not_found_with_common_selectors (ISM-0861, inconclusive)</span></td>
+      <td><span class="tag">mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed)</span><span class="tag">hsts (ISM-1424) (not observed: the site could not be fetched)</span><span class="tag">dnssec (ISM-2231) (not observed: resolver doesn&#39;t return DNSSEC records)</span><span class="tag">dmarc_absent (ISM-1540)</span><span class="tag">dkim (ISM-0861) (not observed: no key at common selectors)</span></td>
     </tr>
   
     <tr data-readiness="not_applicable" id="ep-domain-keys-without-ds-golden-example-0-domain">
@@ -1156,6 +1156,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="empty">none</span></td>
     </tr>
   
+    <tr data-readiness="not_applicable" id="ep-domain-mta-sts-not-observed-golden-example-0-domain">
+      <td class="host">domain-mta-sts-not-observed.golden.example<br><span class="sub">domain</span></td>
+      <td class="mono">domain</td>
+      <td class="mono">n/a</td>
+      <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>email/web/DNS 1 not observed</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td><span class="tag">mta_sts (ISM-1589) (not observed: DNS lookup or policy fetch failed)</span></td>
+    </tr>
+  
   </tbody>
 </table>
 </div>
@@ -1166,7 +1176,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
   <table>
     <thead><tr><th>Host</th><th>Detail</th></tr></thead>
     <tbody>
-    <tr><td class="host">starttls-refused.golden.example:21</td><td class="mono">the server does not offer AUTH TLS</td></tr><tr><td class="host">tls13-certificate-not-read.golden.example:443</td><td class="mono">the certificate chain could not be read</td></tr><tr><td class="host">tls13-validation-not-observed.golden.example:443</td><td class="mono">strict_verify_error:connection lost</td></tr><tr><td class="host">tls12-key-exchange-not-observed.golden.example:443</td><td class="mono">native_group_probe:timeout</td></tr><tr><td class="host">tls-closed-during-handshake.golden.example:443</td><td class="mono">closed_during_handshake: the server closed the connection during the handshake</td></tr><tr><td class="host">tls-connection-reset.golden.example:443</td><td class="mono">ConnectionResetError: TLS connection failed</td></tr><tr><td class="host">tls-dns-failure.golden.example:443</td><td class="mono">gaierror: [Errno -2] Name or service not known</td></tr><tr><td class="host">tls-connect-timeout.golden.example:443</td><td class="mono">timed out after 10.0s during TCP connect</td></tr><tr><td class="host">ssh-no-kexinit.golden.example:22</td><td class="mono">timed out after 10.0s during SSH key exchange init</td></tr><tr><td class="host">ike-no-response.golden.example:500</td><td class="mono">no IKE response from ike-no-response.golden.example:500 after 10.0s (no responder, or UDP filtered in between)</td></tr><tr><td class="host">domain-partly-observed.golden.example:0</td><td class="mono">DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError: ; could not fetch https://domain-partly-observed.golden.example/ to read security headers</td></tr><tr><td class="host">domain-lookups-failed.golden.example:0</td><td class="mono">DNS domain-lookups-failed.golden.example: TimeoutError: ; could not fetch https://domain-lookups-failed.golden.example/ to read security headers</td></tr><tr><td class="host">domain-no-system-resolver.golden.example:0</td><td class="mono">no system resolver found; use --resolver</td></tr>
+    <tr><td class="host">starttls-refused.golden.example:21</td><td class="mono">the server does not offer AUTH TLS</td></tr><tr><td class="host">tls13-certificate-not-read.golden.example:443</td><td class="mono">the certificate chain could not be read</td></tr><tr><td class="host">tls13-validation-not-observed.golden.example:443</td><td class="mono">strict_verify_error:connection lost</td></tr><tr><td class="host">tls12-key-exchange-not-observed.golden.example:443</td><td class="mono">native_group_probe:timeout</td></tr><tr><td class="host">tls-closed-during-handshake.golden.example:443</td><td class="mono">closed_during_handshake: the server closed the connection during the handshake</td></tr><tr><td class="host">tls-connection-reset.golden.example:443</td><td class="mono">ConnectionResetError: TLS connection failed</td></tr><tr><td class="host">tls-dns-failure.golden.example:443</td><td class="mono">gaierror: [Errno -2] Name or service not known</td></tr><tr><td class="host">tls-connect-timeout.golden.example:443</td><td class="mono">timed out after 10.0s during TCP connect</td></tr><tr><td class="host">ssh-no-kexinit.golden.example:22</td><td class="mono">timed out after 10.0s during SSH key exchange init</td></tr><tr><td class="host">ike-no-response.golden.example:500</td><td class="mono">no IKE response from ike-no-response.golden.example:500 after 10.0s (no responder, or UDP filtered in between)</td></tr><tr><td class="host">domain-partly-observed.golden.example:0</td><td class="mono">DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError: ; could not fetch https://domain-partly-observed.golden.example/ to read security headers</td></tr><tr><td class="host">domain-lookups-failed.golden.example:0</td><td class="mono">DNS domain-lookups-failed.golden.example: TimeoutError: ; could not fetch https://domain-lookups-failed.golden.example/ to read security headers</td></tr><tr><td class="host">domain-no-system-resolver.golden.example:0</td><td class="mono">no system resolver found; use --resolver</td></tr><tr><td class="host">domain-mta-sts-not-observed.golden.example:0</td><td class="mono">DNS _mta-sts.domain-mta-sts-not-observed.golden.example: TimeoutError: </td></tr>
     </tbody>
   </table>
 </div>
@@ -2482,6 +2492,17 @@ dnssec_not_linked (ISM-2231) (+20)
 
   <details>
     <summary>domain-ed448-ds-sha256.golden.example &mdash; confidentiality risk n/a, authentication risk 0</summary>
+    <pre>Confidentiality:
+not measured
+
+Authentication:
+all observed controls met (+0)
+    subtotal 0 x criticality medium 1.0 = 0</pre>
+    
+  </details>
+
+  <details>
+    <summary>domain-mta-sts-not-observed.golden.example &mdash; confidentiality risk n/a, authentication risk 0</summary>
     <pre>Confidentiality:
 not measured
 

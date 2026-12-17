@@ -415,10 +415,10 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
         if "ech" in wanted and "ech" in observation.observed:
             _judge_ech(observation, engine, fail)
         if "dkim" in wanted and not observation.dkim_selector and not no_resolver:
-            # Not a failure. A DKIM record lives at a selector name that only appears in a
-            # signed message header, so it cannot be enumerated: absence of a hit is absence
-            # of evidence, and reporting it as a breach would be wrong.
-            findings.append(engine.cite("dkim_not_found_with_common_selectors", "inconclusive"))
+            # Not a failure, and not a pass either. A DKIM record lives at a selector name that
+            # only appears in a signed message header, so it cannot be enumerated: no key at the
+            # common names is absence of evidence. So DKIM was not observed (Nayef, 2026-12-17).
+            unknown(engine.cite("dkim"), "no key at common selectors")
 
     return HostFinding(
         target=target,

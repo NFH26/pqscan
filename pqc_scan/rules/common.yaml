@@ -293,6 +293,33 @@ domain_rows:
     checked: "email, web and DNS controls"
   one_group:
     legend: "domain row, no PQ verdict"
+  # The words of a row's result, after its name. A row with any check not observed never reads
+  # "ok", under every profile: unknown is neither good nor bad, so it is shown in grey. When
+  # something failed, the failures come first and what was not observed next to them.
+  results:
+    ok: "ok"
+    issue: "issue"
+    issues: "issues"
+    not_observed: "not observed"
+
+# The score each check stands behind, for a row with that check "not observed". Such a row
+# keeps its score, and is left out of that score's "ready" share, its spread and its average,
+# which are over fully observed rows only; the summary counts it as partly observed (Nayef,
+# 2026-12-17). A row whose score is already the worst stays in: a check not observed can only
+# add risk. A check listed nowhere here counts against both scores, so a new "not observed"
+# line never reads as good. {n} is a number of rows.
+#   neither   checks whose absence leaves both scores fully observed. A server is not meant to
+#             send its root, and the intermediate's signature already shows the root's key type.
+partly_observed:
+  confidentiality: ["key_exchange", "post_quantum_support", "accepted_suites", "encrypt_then_mac",
+                    "ssh_key_exchange_strength", "ipsec_dh_group"]
+  authentication: ["certificate", "certificate_validation", "certificate_leaf", "certificate_intermediate",
+                   "leaf_key_type", "intermediate_key_type", "root_key_type",
+                   "ike_peer_authentication", "spf", "dmarc", "dkim", "mta_sts", "hsts", "dnssec", "ech"]
+  neither: ["certificate_root"]
+  words:
+    partly: "{n} partly observed"
+    over: "over {n} rows"
 
 # Certificate key types that are post-quantum signature algorithms. A fact about the
 # algorithm, used to count how many hosts still serve only classical certificates.

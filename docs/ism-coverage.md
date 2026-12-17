@@ -55,7 +55,7 @@ score.
 | ISM-1540 | DMARC configured to **reject** | `_dmarc` TXT. `p=none` and `p=quarantine` both still deliver |
 | ISM-1589 | MTA-STS is enabled | `_mta-sts` TXT plus the policy file, which must be served with a 200 and be in `enforce` mode |
 | ISM-1424 | HSTS in response headers | One HTTPS request |
-| ISM-0861 | DKIM signing is enabled | `<selector>._domainkey` TXT for a list of common selectors. A miss is reported as **inconclusive**, never as a failure: selectors cannot be enumerated |
+| ISM-0861 | DKIM signing is enabled | `<selector>._domainkey` TXT for a list of common selectors. A miss is reported as **not observed: no key at common selectors**, never as a failure: selectors cannot be enumerated |
 | ISM-2017 | DNS traffic encrypted | DNS over TLS on port 853 |
 | ISM-0548 | Secure session initiation protocol | SIP over TLS on port 5061 |
 
@@ -121,9 +121,10 @@ These are named in the rule profile and, for IPsec, printed in the report.
 | ISM-1321 | 802.1X requires being a supplicant on the wire |
 | ISM-2232, ISM-2233 | Whether recursive resolvers validate DNSSEC, and refuse an answer that fails, is a setting of the organisation's own resolvers, which answer only its own network. Reports list both |
 
-DKIM (ISM-0861) is reported as **inconclusive**, never as a failure. A DKIM record lives at a
-selector name that only appears in a signed message header, so it cannot be enumerated: absence
-of a hit is absence of evidence.
+DKIM (ISM-0861) with no key at the common selector names is reported as **not observed**, never
+as a failure. A DKIM record lives at a selector name that only appears in a signed message
+header, so it cannot be enumerated: absence of a hit is absence of evidence. The row then never
+reads "ok".
 
 **RDP has zero ISM controls.** It is not measured, and not for want of trying. DNSSEC had none
 until the December 2026 ISM; ISM-2231 is measured above.

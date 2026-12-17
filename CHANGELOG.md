@@ -16,6 +16,27 @@ without any code changing.
   domain row reads "not observed: no system resolver found; use --resolver", and a row whose
   SPF and DMARC could not be read is "Not measured: No DNS resolver found; use --resolver." The
   HSTS check still runs.
+- **A domain row reads "ok" only when every check was observed.** A row where nothing failed
+  and a check was not observed (a lookup that timed out, a resolver that hides DNSSEC records)
+  read "Email/web/DNS ok" in green. It now reads "Email/web/DNS: 1 not observed" in grey, and a
+  row with failures says what was not observed after them ("1 issue, 3 not observed"). The
+  same under every profile. In the detailed table a long result goes on lines of its own
+  instead of being cut off, which also shows the whole issue count where it was cut before
+  ("email/web/DNS 5 iss..."). Scores do not change.
+- **DKIM with no key at the common selectors is not observed.** It read
+  "dkim_not_found_with_common_selectors (ISM-0861, inconclusive)" and the row could still read
+  "ok". It now reads "dkim (ISM-0861) (not observed: no key at common selectors)", so the row
+  never reads "ok" for it, and the SARIF result is a note. Still never a failure: a selector
+  name cannot be enumerated.
+- **The summary is over fully observed rows.** A row with a check not observed keeps its
+  scores on its own line, and is left out of "Conf ready" or "Auth ready", the spread and the
+  average of the score that check stands behind (`partly_observed` in `common.yaml`). The
+  summary says how many: "Auth ready 8.9% 7 partly observed", "Avg conf/auth 85.8 over 57 rows /
+  64.8 over 45 rows", and in HTML "Average 64.8 over 45 rows; 7 partly observed, left out".
+  Before, a domain row where nothing failed and one lookup timed out scored 0 and counted as
+  ready. A row already at 100 stays in, as not ready: what was not observed can only add risk.
+  A root certificate the server did not send does not count, since servers are not meant to
+  send it; a missing intermediate does.
 
 ### Added
 
@@ -44,10 +65,11 @@ without any code changing.
 - **`--resolver IP`** on `pqc scan` and `pqc selftest` sends PQScan's own DNS queries (the
   domain checks) to that resolver. Never used unless given. Host names of the endpoints are
   still looked up the system's way. A report names the resolver when one was given.
-- **The self-test leaves out a case its resolver cannot serve.** A case that needs DNSSEC
-  records (`needs` in the case) is LEFT OUT when the resolver does not return them, with that
-  line. It counts neither as reached nor as unreachable, and the release floor counts only the
-  cases that were run.
+- **The self-test leaves out a case its resolver cannot serve.** A case that needs DNSSEC or
+  HTTPS records (`needs` in the case) is LEFT OUT when the resolver does not return them, with a
+  line that says what happened: "resolver doesn't return DNSSEC records; DNSSEC cases left out",
+  or "cloudflare.com returned no HTTPS record; HTTPS-record cases left out". It counts neither as
+  reached nor as unreachable, and the release floor counts only the cases that were run.
 
 ### Rule profile: asd_ism 2026.12.3
 

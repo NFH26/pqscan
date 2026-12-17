@@ -40,6 +40,19 @@ HTML readiness percentages. In the terminal and HTML tables they show the result
 and web checks (for example `email/web ok` or `email/web 2 issues`), coloured by their
 authentication risk. The row is named after the domain checks the profile runs: under a
 profile that has no email rules and checks HSTS only, it reads `HSTS ok` or `HSTS 1 issue`.
+A row reads `ok` only when every check was observed. Otherwise it says how many were not, in
+grey when nothing failed (`email/web 1 not observed`) and after the failures when something
+did (`email/web 1 issue, 3 not observed`). The words are `domain_rows.results` in
+`common.yaml`.
+
+The summary ("Conf ready", "Auth ready", the spreads and the averages, and the score charts in
+HTML) is over fully observed rows. A row with a check not observed keeps its scores, and is
+left out of the score that check stands behind, as `partly_observed` in `common.yaml` lists
+them; a check listed nowhere there counts against both. Two exceptions: a row already at the
+worst score, 100, stays in (as not ready), because what was not observed can only add risk;
+and a root certificate the server did not send counts against neither score (`neither`), since
+servers are not meant to send it. The summary says how many rows were left out ("7 partly
+observed") and how many each average is over ("over 45 rows").
 
 ```bash
 jq '.findings[] | select(.pq_readiness == "unknown") | .target.hostname' findings.json
