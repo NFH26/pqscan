@@ -15,8 +15,9 @@ Each stage knows only the shape between it and the next.
 
 ## Why not OpenSSL
 
-PQScan builds its own TLS ClientHello, SSH KEXINIT reader, IKEv2 `IKE_SA_INIT` and DNS TXT
-resolver. That is a deliberate choice, and it was not free.
+PQScan builds its own TLS ClientHello, SSH KEXINIT reader, IKEv2 `IKE_SA_INIT` and DNS
+client, which asks for TXT, DNSSEC and HTTPS records. That is a deliberate choice, and it was
+not free.
 
 OpenSSL is better than this code at everything OpenSSL will do. The problem is that OpenSSL is
 a *security product with opinions*, and a scanner needs a *measuring instrument without any*.
@@ -145,7 +146,9 @@ pqc_scan/
   tls_probe.py      raw ClientHello, group and cipher enumeration
   ssh_probe.py      KEXINIT
   ike_probe.py      IKE_SA_INIT, including the cookie challenge
-  domain_probe.py   DNS resolver, MTA-STS, HSTS
+  domain_probe.py   SPF, DMARC, DKIM, MTA-STS, HSTS, DNSSEC and ECH on a domain
+  dns_client.py     the DNS client: TXT, DNSSEC and HTTPS records, and the system resolver
+  ech.py            the ECH configs in an HTTPS record
   discovery.py      which services a host is running
   scoring.py        scores and the readiness band
   parsers.py        certificate parsing and classification
