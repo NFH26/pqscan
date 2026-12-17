@@ -247,3 +247,17 @@ cases:
       readiness: "not_applicable"
       observed: ["dnssec_algorithms"]
       absent: ["dnssec_not_signed", "dnssec_not_linked", "dnssec ("]
+
+  - name: "ECH config is read (NCS2-3-7-2-1)"
+    host: "crypto.cloudflare.com"
+    port: 0
+    protocol: "domain"
+    # crypto.cloudflare.com publishes an ECH config in its HTTPS record. The case checks that
+    # ECH is seen and its KEM reported, not which KEM: it must not break when Cloudflare moves
+    # to ML-KEM. A resolver that does not return HTTPS records leaves the case out.
+    needs: ["https_records"]
+    expect:
+      service: "domain"
+      readiness: "not_applicable"
+      observed: ["ech_kems"]
+      absent: ["ech ("]

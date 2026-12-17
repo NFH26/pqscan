@@ -78,6 +78,12 @@ and the band stays where the key exchange puts it.
 | NCS2-4-4, NCS2-4-4-1 | Zone signing: ECDSA P-384 with SHA-384 (ECDSAP384SHA384) or Ed448 (ED448), at both levels | The zone is found from its SOA record; then its DS record at the parent, its DNSKEY set and its NSEC3PARAM record are asked for, with the DNSSEC OK bit set. A DS record and a DNSKEY set that comes with its signature read as **signed (signatures not verified by PQScan)**: PQScan reads the records and does not check the signatures. Every DNSKEY algorithm must be on the list. The standard does not ask that a zone be signed, so an unsigned zone is a note, `dnssec_not_signed`, and so is a zone that signs with no DS record at its parent, **signed, but not linked from the parent (no DS record)**, `dnssec_not_linked`; its algorithm is still judged. "No DS" counts only when the parent itself answers so; otherwise it is not observed. A resolver that does not return DNSSEC records (PQScan asks it for the root zone's keys first) makes the row read "not observed", never unsigned; so do a SERVFAIL and a DS with no signed DNSKEY. `--resolver` names another resolver |
 | NCS2-4-1-1, NCS2-2-3 | The hash in DNSSEC DS and NSEC3 records | Every DS digest type at the parent: SHA-256 or SHA-384 at basic, SHA-384 at advanced. The NSEC3 hash: there is only SHA-1, so a zone that uses NSEC3 is a finding and NSEC is the fix. The standard does not name these records, so this rests on 4-1-1 alone; both readings are in R9 |
 
+### ECH (HPKE)
+
+| Section | Requirement | How it is measured |
+|---|---|---|
+| NCS2-3-7, NCS2-3-7-2, NCS2-3-7-2-1 | HPKE with an accepted KEM, KDF and AEAD | The `ech` parameter of the domain's DNS HTTPS record (RFC 9460, RFC 9849), on a target with protocol `domain`. Every config and every KDF and AEAD pair on offer is judged, since a client may use any of them: `hpke_kem_not_accepted`, `hpke_kdf_not_accepted`, `hpke_aead_not_accepted`. The KEMs follow the TLS key exchange table: at each level a KEM is accepted when TLS accepts its group there, no more, and a test fails if the two drift apart. So DHKEM on P-384, P-521 or X448, and MLKEM1024-P384, at both levels. HKDF with SHA-256, SHA-384 or SHA-512, and AES-128-GCM, AES-256-GCM, ChaCha20Poly1305, at basic; HKDF-SHA512 only and no AES-128 at advanced. Both readings marked `verify:` are in the profile. The findings carry no points: ECH hides the site's name and is not authentication. A domain with no ECH config is "not observed". When it returns no HTTPS record at all, PQScan asks for cloudflare.com's, and when that is empty too the line says so. Other uses of HPKE are inside applications and are not seen |
+
 ### IPsec
 
 | Section | Requirement | How it is measured |
@@ -181,12 +187,11 @@ written out. Until then a clean result says nothing about them.
 
 ## Observable, but not checked
 
-The first three are asked for in a request, for version 0.8.0.
+The first two are asked for in a request, for version 0.9.0 and 0.11.0.
 
 | Section | Requirement | Status |
 |---|---|---|
 | NCS2-4-3-2-2 | Every key exchange group a server accepts, such as X25519, P-256 or ffdhe2048 from a client that offers nothing else | Not checked yet: R17. Only the group the server picks, and a better one it also accepts, are judged |
-| NCS2-3-7, NCS2-3-7-2, NCS2-3-7-2-1 | HPKE with an accepted KEM, KDF and AEAD | Not checked yet: R18. A site with Encrypted Client Hello names all three in its DNS HTTPS record. Other uses of HPKE are inside applications |
 | NCS2-4-1-1, NCS2-2-3 | The hashes an IKE gateway allows in signatures | Not checked yet: R19. The gateway lists them in its first answer. It shows what is allowed and not what is used |
 | NCS2-5-1-8 | Certificates and revocation lists follow RFC 5280 | Not checked. PQScan reads certificates and does not test them for conformance |
 | NCS2-6-2-6, NCS2-6-2-6-1, NCS2-6-2-6-2 | Revocation with CRL and OCSP | Not checked. PQScan does not fetch revocation data |

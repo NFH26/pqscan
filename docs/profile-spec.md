@@ -341,6 +341,7 @@ A domain check that is off sends no lookup at all. A family named by
 | `domain.dkim` | `dkim_not_found_with_common_selectors` | none | exists |
 | `domain.mta_sts` | `mta_sts_absent`, `mta_sts_not_enforcing` | none | exists |
 | `domain.hsts` | `hsts_absent` | none | exists |
+| `domain.ech` | `hpke_kem_not_accepted`, `hpke_kdf_not_accepted`, `hpke_aead_not_accepted` | `domain.ech`, with optional `accepted_kems`, `accepted_kdfs`, `accepted_aeads`, named as `common.yaml` `hpke_names` names the IANA HPKE identifiers | exists (0.8.0, R18). Read from the `ech` parameter of the domain's HTTPS record. Every config and suite on offer is judged. No ECH config, a version PQScan does not read, and no HTTPS record for the domain or for cloudflare.com (`resolver_checks.https_records`) are not observed |
 | `domain.dnssec` | `dnssec_not_signed`, `dnssec_not_linked`; `dnssec_algorithm_not_accepted`, `dnssec_ds_digest_not_accepted`, `dnssec_nsec3_hash_not_accepted` | `domain.dnssec.required`; optional `accepted_algorithms`, `accepted_ds_digests`, `accepted_nsec3_hashes`, named as `common.yaml` `dnssec_names` names the IANA numbers | exists (0.8.0). Signed is a DS record at the parent and a signed DNSKEY set, reported as "signed (signatures not verified by PQScan)". Unsigned, and signed but not linked from the parent (no DS record, as the parent itself answered), are each a failure where `required` is true and a note where it is false. A zone that signs is judged on each list the profile has. How each state is worded is `common.yaml` `dnssec_states`. A resolver that does not return DNSSEC records (`common.yaml` `resolver_checks`), a SERVFAIL and a DS with no signed DNSKEY are not observed, never unsigned |
 
 Always on, because they are the measurement itself: classifying the key exchange, the
@@ -548,6 +549,9 @@ Same three blocks as `scoring.yaml` today: `confidentiality`, `authentication`,
   finding keys.
 - `confidentiality.ipsec_encryption` gives a weight per classification for the IKEv2
   encryption transform. Needed when the profile has an `ipsec.encryption` table.
+- `authentication.domain_finding_points` (optional) gives a finding on a domain row points of
+  its own instead of `validation_failure_penalty`. `0` keeps the finding and its advice with
+  no points. Every key must be a finding the profile's `controls` name, or the load stops.
 - `confidentiality.informational` gives a token weight per finding key, for a finding that
   is a note and not a breach. Only a finding that a readiness state raises (section 4.2)
   may be listed; any other key stops the load. The report marks the finding
@@ -579,9 +583,9 @@ its own.
 
 A case may name records it needs the resolver to return: `needs: ["dnssec_records"]`, a key of
 `common.yaml` `resolver_checks`. Before the cases, the self-test asks the resolver once. When it
-does not return them, the case is LEFT OUT with the check's `says` line: it was not run, so it
-is neither reached nor unreachable, and the release floor (`release.live_selftest_min_reached`)
-counts only the cases that were run. When the resolver does not answer at all, the case is
+does not return them, the case is LEFT OUT with the check's `left_out` line (a row reads its
+`says` line instead): it was not run, so it is neither reached nor unreachable, and the
+release floor (`release.live_selftest_min_reached`) counts only the cases that were run. When the resolver does not answer at all, the case is
 unreachable, like any endpoint the network blocks. `--resolver IP` names another resolver; it
 is never used unless given.
 

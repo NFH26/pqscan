@@ -839,7 +839,9 @@ def test_the_ism_runs_every_check_the_engine_has():
     for is marked as no part of the standard, which no report shows."""
     engine = RuleEngine("asd_ism")
     assert engine.checks_off() == []
-    assert engine.checks_not_in_standard() == ["tls.cipher_suites", "tls.encrypt_then_mac", "certificate.validity"]
+    assert engine.checks_not_in_standard() == [
+        "tls.cipher_suites", "tls.encrypt_then_mac", "certificate.validity", "domain.ech",
+    ]
     assert not engine.check_on("tls.cipher_suites")
     # This host is built without a certificate, so it also carries the "not observed" line,
     # which is no check's finding.
@@ -2413,6 +2415,13 @@ def test_verify_and_the_scanner_agree_on_a_finding_by_class(by_class, rules_copy
     assert independent_scores(facts, {"criticality": "medium", "data_lifetime_years": 0}, "asd_ism")[0] == scanner.confidentiality_score
 
 
+def test_points_for_a_finding_no_control_names_stop_the_load(rules_copy):
+    _rewrite(rules_copy / "nca_ncs2.scoring.yaml", '    "hpke_aead_not_accepted": 0\n', '    "made_up_nothing": 0\n')
+    with pytest.raises(profile.ProfileError, match=re.escape(
+            "scoring authentication.domain_finding_points.made_up_nothing: not a finding this profile's controls name")):
+        RuleEngine("nca_ncs2")
+
+
 @pytest.mark.parametrize(("old", "new", "expected"), [
     ('  "ssh.macs":\n', '  "ssh.mac":\n', "class_findings.ssh.mac: not a table findings can be attached to"),
     ('  "ssh.macs":\n    "NOT_APPROVED_AFTER_2030"', '  "ssh.macs":\n    "SEPARATE"', "class_findings.ssh.macs.SEPARATE: not a classification of this profile"),
@@ -2714,7 +2723,11 @@ def test_an_ike_gateway_that_did_not_answer_gets_no_peer_authentication_line(mon
 
 def test_a_domain_row_is_named_after_the_checks_that_run():
     every = profile.domain_row_words(None)
-    assert (every.label, every.lower, every.checked) == ("Email/web/DNS", "email/web/DNS", "email, web and DNS controls")
+    assert (every.label, every.lower, every.checked) == ("Email/web/DNS/ECH", "email/web/DNS/ECH", "email, web and DNS controls")
+    ism = profile.domain_row_words([k for k, v in RuleEngine("asd_ism").rules["checks"].items() if v == "on"])
+    assert ism.label == "Email/web/DNS"
+    ncs2 = profile.domain_row_words([k for k, v in RuleEngine("nca_ncs2").rules["checks"].items() if v == "on"])
+    assert ncs2.label == "HSTS, DNSSEC, ECH"
     only_web = profile.domain_row_words(["domain.hsts", "tls.version"])
     assert (only_web.label, only_web.lower, only_web.checked) == ("HSTS", "HSTS", "HSTS")
     assert only_web.legend == "domain row, no PQ verdict"

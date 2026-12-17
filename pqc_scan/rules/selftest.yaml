@@ -304,6 +304,18 @@ cases:
       observed: ["dnssec_ds_digests"]
       absent: ["dnssec_not_signed", "dnssec_not_linked", "dnssec ("]
 
+  - name: "ECH is not judged under the ISM"
+    host: "crypto.cloudflare.com"
+    port: 0
+    protocol: "domain"
+    # The ISM has no rule for ECH, so its HTTPS record is not read and nothing about it is
+    # reported. The host is NCS-2's ECH case (approved by Nayef on 17 Dec); it is listed here
+    # because this file is the list of hosts PQScan contacts.
+    expect:
+      service: "domain"
+      readiness: "not_applicable"
+      absent: ["hpke_", "ech ("]
+
   - name: "Domain missing every email control"
     host: "badssl.com"
     port: 0

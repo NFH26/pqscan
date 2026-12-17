@@ -79,6 +79,14 @@ authentication:
     "NOT_ACCEPTED": 20
   validation_failure_penalty: 20
   validation_failure_cap: 60
+  # Findings on a domain row that add other points than validation_failure_penalty. ECH hides
+  # the name of the site a client asks for; it is not authentication. With points, a site that
+  # turned ECH on with X25519 would score worse than a site with no ECH at all. The findings
+  # and their advice stay (Nayef, 2026-12-17).
+  domain_finding_points:
+    "hpke_kem_not_accepted": 0
+    "hpke_kdf_not_accepted": 0
+    "hpke_aead_not_accepted": 0
   obsolete_tls_penalty: 40
   # No certificate_outlives: the standard sets no date.
   key_size:

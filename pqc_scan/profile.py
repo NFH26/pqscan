@@ -271,7 +271,20 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
             for name in block.get(key) or []:
                 if name not in dnssec_names[registry].values():
                     problems.append(f"{where}.{key}: {name} is not an IANA name in common.yaml (dnssec_names.{registry})")
+    hpke_names = common()["hpke_names"]
+    ech_blocks = [("domain.ech", (rules.get("domain") or {}).get("ech") or {})]
+    ech_blocks += [(f"levels.{level}.domain.ech", (overlay.get("domain") or {}).get("ech") or {})
+                   for level, overlay in (rules.get("levels") or {}).items()]
+    for where, block in ech_blocks:
+        for kind in ("kems", "kdfs", "aeads"):
+            for name in block.get(f"accepted_{kind}") or []:
+                if name not in hpke_names[kind].values():
+                    problems.append(f"{where}.accepted_{kind}: {name} is not an IANA name in common.yaml (hpke_names.{kind})")
     problems += _class_finding_problems(rules, scoring)
+    controls = rules.get("controls") or {}
+    for key in (scoring.get("authentication") or {}).get("domain_finding_points") or {}:
+        if key not in controls:
+            problems.append(f"scoring authentication.domain_finding_points.{key}: not a finding this profile's controls name")
     role_tables = [("certificates", rules.get("certificates") or {})]
     role_tables += [(f"levels.{level}.certificates", overlay.get("certificates") or {})
                     for level, overlay in (rules.get("levels") or {}).items()]
@@ -647,6 +660,13 @@ def dnssec_name(table: str, number: int) -> str:
     type or an NSEC3 hash. A number the table does not have is "number N", which no profile
     accepts by name."""
     return str(common()["dnssec_names"][table].get(str(number), f"number {number}"))
+
+
+def hpke_name(table: str, number: int) -> str:
+    """The IANA name of an HPKE identifier (common.yaml, hpke_names): a KEM, KDF or AEAD. One the
+    table does not have is "number 0xNNNN", which no profile accepts by name."""
+    code = f"0x{number:04X}"
+    return str(common()["hpke_names"][table].get(code, f"number {code}"))
 
 
 def provisional_references(profile_block: dict[str, Any]) -> dict[str, dict[str, Any]]:

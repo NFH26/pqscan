@@ -134,7 +134,7 @@ cases:
 
 def test_the_ism_cases_are_the_file_the_ism_names():
     cases = load_cases("asd_ism")
-    assert len(cases) == 25
+    assert len(cases) == 26
     assert load_cases() == cases
     # A case that leaves the protocol to the scanner gives none; it is never a YAML null.
     assert sum("protocol" not in case for case in cases) == 2
@@ -143,7 +143,7 @@ def test_the_ism_cases_are_the_file_the_ism_names():
 def test_a_profile_reads_its_own_cases_and_another_profile_is_untouched(rules_copy):
     _second_profile(rules_copy, _ONE_CASE.format(host="cloudflare.com", level="TS", readiness="hybrid_transitional"))
     assert [case["name"] for case in load_cases("second")] == ["TLS hybrid"]
-    assert len(load_cases("asd_ism")) == 25
+    assert len(load_cases("asd_ism")) == 26
 
 
 def test_a_profile_that_names_no_file_has_no_live_cases(rules_copy):
@@ -540,12 +540,14 @@ def test_a_case_the_resolver_cannot_serve_is_left_out_and_not_run(monkeypatch):
     from pqc_scan.selftest import LEFT_OUT, left_out_line
 
     results, asked, probed = _run(monkeypatch, [_dnssec_case()], False, resolver="192.0.2.53")
-    assert [(r.status, r.detail) for r in results] == [(LEFT_OUT, "resolver doesn't return DNSSEC records (192.0.2.53)")]
+    assert [(r.status, r.detail) for r in results] == [
+        (LEFT_OUT, "resolver doesn't return DNSSEC records; DNSSEC cases left out (resolver 192.0.2.53)")
+    ]
     assert probed == []
     assert asked == [("dnssec_records", "192.0.2.53")]
     assert left_out_line(results) == (
-        "1 case(s) left out: resolver doesn't return DNSSEC records (192.0.2.53). They are not counted as "
-        "reached or unreachable. --resolver IP names a resolver that returns these records."
+        "1 case(s) not run. resolver doesn't return DNSSEC records; DNSSEC cases left out (resolver "
+        "192.0.2.53). They count neither as reached nor as unreachable; --resolver IP asks another resolver."
     )
 
 

@@ -233,6 +233,9 @@ _DOMAIN = Struct({}, {
         "accepted_ds_digests": Seq(STR),
         "accepted_nsec3_hashes": Seq(STR),
     }),
+    # domain.ech: the HPKE algorithms an ECH config may offer, named as the IANA HPKE registry
+    # names them (common.yaml, hpke_names). A table left out is not judged.
+    "ech": Struct({}, {"accepted_kems": Seq(STR), "accepted_kdfs": Seq(STR), "accepted_aeads": Seq(STR)}),
 })
 
 # The tables a profile holds, and so the tables a level may replace. Each is optional here;
@@ -393,6 +396,9 @@ SCORING = Struct({
             "criticality_multiplier": _MULTIPLIER,
         },
         optional={
+            # Finding key -> points a domain row's finding adds instead of
+            # validation_failure_penalty. 0 keeps the finding and its advice, with no points.
+            "domain_finding_points": Map(INT),
             # Milestone name -> what a certificate that outlives it is charged.
             "certificate_outlives": Map(Struct({"points": INT, "label": STR})),
             "classification_curve_violation": INT,
@@ -441,11 +447,13 @@ COMMON = Struct({
     "selftest": Map(Struct({"expectations": Seq(STR), "findings": Seq(STR)})),
     "release": Struct({"live_selftest_min_reached": NUM}),
     # Records some resolvers hide, and the question that shows whether a resolver returns them.
-    "resolver_checks": Map(Struct({"name": STR, "type": STR, "says": STR}, {"signed": BOOL})),
+    "resolver_checks": Map(Struct({"name": STR, "type": STR, "says": STR, "left_out": STR}, {"signed": BOOL})),
     # How a report states a zone's DNSSEC, by state.
     "dnssec_states": Struct({"signed": STR, "not_linked": STR, "unsigned": STR}),
     # What a DNS check reads when no resolver was named and none was found.
     "no_system_resolver": STR,
+    # IANA names for HPKE identifiers, by table, "0xNNNN" -> name.
+    "hpke_names": Struct({"kems": Map(STR), "kdfs": Map(STR), "aeads": Map(STR)}),
     # IANA names for the numbers in DNSSEC records, by table, number -> name.
     "dnssec_names": Struct({"algorithms": Map(STR), "ds_digests": Map(STR), "nsec3_hashes": Map(STR)}),
     "simple_view": Struct({
@@ -511,6 +519,8 @@ CHECKS: dict[str, Check] = {
     "domain.hsts": Check(),
     # Whether the zone is signed, and with what (domain.dnssec in the profile).
     "domain.dnssec": Check(("domain.dnssec",)),
+    # The HPKE algorithms in the domain's ECH configs (domain.ech in the profile).
+    "domain.ech": Check(("domain.ech",)),
 }
 # "on": the check runs. "off": the standard has the rule and this profile does not assess it,
 # so reports list it as not assessed. NOT_IN_STANDARD: the standard has no such rule, so there

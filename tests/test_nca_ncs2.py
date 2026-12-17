@@ -95,9 +95,12 @@ def test_the_eight_open_points_are_each_marked_once():
     assert result.ok, result.detail
     text = (RULES / f"{NAME}.yaml").read_text(encoding="utf-8")
     assert sorted(re.findall(r"verify: open point (\d)", text)) == list("12345678")
-    # The ninth is not an open point: R9's reading of DS digests and NSEC3 hashes.
+    # The other three are not open points: R9's reading of DS digests and NSEC3 hashes, and
+    # R18's two readings of the HPKE tables.
     assert len(re.findall(r"verify: the standard does not name DS or NSEC3", text)) == 1
-    assert result.detail.startswith("9 entries")
+    assert len(re.findall(r"verify: a classical DHKEM is accepted, as TLS accepts", text)) == 1
+    assert len(re.findall(r"verify: SHAKE128, SHAKE256 and TurboSHAKE", text)) == 1
+    assert result.detail.startswith("11 entries")
 
 
 def test_the_coverage_page_lists_every_section_of_the_standard():
@@ -770,3 +773,43 @@ def test_key_exchange_advice_covers_both_levels(engine, key):
     entry = remediation["readiness"].get(key) or remediation["findings"][key]
     assert "at basic" in entry["action"] and "at advanced" in entry["action"]
     assert "P-521" in entry["action"]
+
+
+# --- ECH (HPKE) ------------------------------------------------------------------------------
+
+# The TLS group each HPKE KEM uses, or the hybrid TLS group with the same two halves. A KEM with
+# no TLS group (the compact curves, secp256k1) is in NO_TLS_GROUP and is never accepted.
+HPKE_KEM_TLS_GROUP = {
+    "DHKEM(P-256, HKDF-SHA256)": "secp256r1",
+    "DHKEM(P-384, HKDF-SHA384)": "secp384r1",
+    "DHKEM(P-521, HKDF-SHA512)": "p-521",
+    "DHKEM(X25519, HKDF-SHA256)": "x25519",
+    "DHKEM(X25519+Elligator, HKDF-SHA256)": "x25519",
+    "DHKEM(X448, HKDF-SHA512)": "x448",
+    "X25519Kyber768Draft00": "X25519Kyber768Draft00",
+    "ML-KEM-512": "MLKEM512",
+    "ML-KEM-768": "MLKEM768",
+    "ML-KEM-1024": "MLKEM1024",
+    "MLKEM768-P256": "SecP256r1MLKEM768",
+    "MLKEM1024-P384": "SecP384r1MLKEM1024",
+    "X-Wing": "X25519MLKEM768",
+}
+NO_TLS_GROUP = {"DHKEM(CP-256, HKDF-SHA256)", "DHKEM(CP-384, HKDF-SHA384)", "DHKEM(CP-521, HKDF-SHA512)",
+                "DHKEM(secp256k1, HKDF-SHA256)"}
+
+
+def test_every_hpke_kem_is_placed_against_tls():
+    # A KEM the registry adds must be placed here before the tie below can say anything of it.
+    assert set(rule_files.common()["hpke_names"]["kems"].values()) == set(HPKE_KEM_TLS_GROUP) | NO_TLS_GROUP
+
+
+@pytest.mark.parametrize("level", ["basic", "advanced"])
+def test_ech_accepts_exactly_the_kems_whose_tls_group_is_accepted(engine, level):
+    """At each level HPKE accepts what TLS accepts, no more (Nayef, 2026-12-17). TLS accepts a
+    group it classes ACCEPTED or NOT_QUANTUM_SAFE; every other class raises a finding."""
+    rules = engine.at(level).rules
+    groups = rules["key_exchange_groups"]
+    assert not groups.get("OPEN_READING"), "decide whether HPKE follows an open reading before adding one"
+    accepted = {str(name).lower() for cls in ("ACCEPTED", "NOT_QUANTUM_SAFE") for name in groups.get(cls) or []}
+    expected = {kem for kem, group in HPKE_KEM_TLS_GROUP.items() if group.lower() in accepted}
+    assert set(rules["domain"]["ech"]["accepted_kems"]) == expected

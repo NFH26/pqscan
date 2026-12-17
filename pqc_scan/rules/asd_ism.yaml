@@ -809,6 +809,8 @@ checks:
   "domain.mta_sts": "on"              # ISM-1589
   "domain.hsts": "on"                 # ISM-1424
   "domain.dnssec": "on"               # ISM-2231
+  # The ISM has no rule for the algorithms of an ECH config, so the HTTPS record is not read.
+  "domain.ech": "not_in_standard"
 
 # ---------------------------------------------------------------------------
 # Controls

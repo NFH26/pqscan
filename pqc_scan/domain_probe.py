@@ -13,6 +13,7 @@ transport gap no TLS scan of its mail server would reveal.
     ISM-1540  DMARC rejects emails that fail checks        -> _dmarc TXT, p=reject
     ISM-1424  HSTS is specified in response headers        -> Strict-Transport-Security
     ISM-2231  The zone is signed using DNSSEC              -> DS at the parent, signed DNSKEY
+    (NCS-2)   HPKE in an ECH config (NCS2-3-7-2-1)         -> the HTTPS record's ech parameter
 
 DNSSEC is read, not validated: a zone with a DS record at its parent and a signed DNSKEY set is
 reported as "signed (signatures not verified by PQScan)". Many resolvers drop DNSSEC records
@@ -31,12 +32,14 @@ import os
 import re
 import ssl
 import struct
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from pqc_scan import dns_client
 from pqc_scan import profile as rule_files
 from pqc_scan.dns_client import NOERROR, NXDOMAIN, SERVFAIL, TYPES
+from pqc_scan.ech import ECH_PARAM, EchConfig, ech_configs, svc_params
 from pqc_scan.netutil import close_quietly
 
 # Selectors to try for DKIM. There is no way to enumerate them - a DKIM record lives at
@@ -79,6 +82,11 @@ class DomainObservation:
     dnssec_not_observed: str | None = None
     # Why no DNS check was observed at all: no resolver to ask (common.yaml, no_system_resolver).
     dns_not_observed: str | None = None
+    # ECH: the configs read from the HTTPS record, the versions of those PQScan cannot read,
+    # and why ECH was not observed, when it was wanted.
+    ech_configs: list[EchConfig] = field(default_factory=list)
+    ech_versions_skipped: list[int] = field(default_factory=list)
+    ech_not_observed: str | None = None
 
 
 _encode_name = dns_client.encode_name
@@ -267,6 +275,51 @@ async def observe_dnssec(
     return None
 
 
+async def observe_ech(
+    observation: DomainObservation, domain: str, server: str, timeout: float,
+    resolver_returns: Callable[[], Awaitable[bool | None]],
+) -> str | None:
+    """Read the ECH configs the domain publishes in its HTTPS record (RFC 9460, RFC 9849).
+
+    Fills the ech fields and returns the error of a lookup that failed. A domain with no ECH
+    config is not observed: it may not offer ECH, or the resolver may hide HTTPS records, and
+    `resolver_returns` (asked only then) says which, for the line.
+    """
+    def not_observed(why: str, error: str | None = None) -> str | None:
+        observation.ech_not_observed = why
+        return error
+
+    name = domain.lower().rstrip(".")
+    try:
+        answer = await dns_client.query(name, TYPES["HTTPS"], server, timeout)
+    except _LOOKUP_ERRORS as error:
+        return not_observed("DNS lookup failed", f"DNS {name} HTTPS: {type(error).__name__}: {error}")
+    if answer.rcode == SERVFAIL:
+        return not_observed("the resolver returned SERVFAIL")
+    if answer.rcode not in (NOERROR, NXDOMAIN):
+        return not_observed("DNS lookup failed")
+    try:
+        lists = [params[ECH_PARAM] for params in (svc_params(r.data) for r in answer.of(TYPES["HTTPS"]))
+                 if ECH_PARAM in params]
+        for config_list in lists:
+            read, skipped = ech_configs(config_list)
+            observation.ech_configs += read
+            observation.ech_versions_skipped += skipped
+    except ValueError:
+        observation.ech_configs, observation.ech_versions_skipped = [], []
+        return not_observed("the ECH config could not be read")
+    if observation.ech_configs:
+        observation.observed.add("ech")
+        return None
+    if observation.ech_versions_skipped:
+        versions = ", ".join(f"0x{version:04X}" for version in sorted(set(observation.ech_versions_skipped)))
+        return not_observed(f"ECH config version {versions} is not one PQScan reads")
+    # An HTTPS record without ECH answers the question the resolver check asks.
+    if not answer.of(TYPES["HTTPS"]) and await resolver_returns() is False:
+        return not_observed(str(rule_files.resolver_checks()["https_records"]["says"]))
+    return not_observed("no ECH config published")
+
+
 async def _read_http_response(reader: asyncio.StreamReader, limit: int = 65536) -> bytes:
     """Read until the headers are complete.
 
@@ -353,9 +406,9 @@ async def _fetch_hsts(domain: str, timeout: float) -> tuple[str | None, int | No
 
 
 # The domain checks a profile can switch on. Each one costs its own lookups.
-DOMAIN_CHECKS = ("spf", "dmarc", "dkim", "mta_sts", "hsts", "dnssec")
+DOMAIN_CHECKS = ("spf", "dmarc", "dkim", "mta_sts", "hsts", "dnssec", "ech")
 # The ones that are DNS lookups, and so need a resolver.
-DNS_CHECKS = frozenset({"spf", "dmarc", "dkim", "mta_sts", "dnssec"})
+DNS_CHECKS = frozenset({"spf", "dmarc", "dkim", "mta_sts", "dnssec", "ech"})
 
 
 async def probe_domain(
@@ -436,13 +489,23 @@ async def probe_domain(
             observation.dkim_selector = selector
             break
 
-    dnssec_errors: list[str] = []
+    late_errors: list[str] = []
     if "dnssec" in asked and resolver is not None:
         resolver_ok = await cached_resolver_check("dnssec_records", resolver, timeout, resolver_checks)
         error = await observe_dnssec(observation, domain, resolver, timeout, resolver_ok)
-        dnssec_errors += [error] if error else []
+        late_errors += [error] if error else []
     elif "dnssec" in wanted:
         observation.dnssec_not_observed = observation.dns_not_observed
+
+    if "ech" in asked and resolver is not None:
+        async def https_records() -> bool | None:
+            assert resolver is not None
+            return await cached_resolver_check("https_records", resolver, timeout, resolver_checks)
+
+        error = await observe_ech(observation, domain, resolver, timeout, https_records)
+        late_errors += [error] if error else []
+    elif "ech" in wanted:
+        observation.ech_not_observed = observation.dns_not_observed
 
     if "hsts" in wanted:
         hsts, max_age, fetched = await _fetch_hsts(domain, timeout)
@@ -456,14 +519,14 @@ async def probe_domain(
     # the old rule stands: if neither answered and something failed, the domain could not be
     # read. Without them there is no DNS answer to go by, so the test is whether anything at
     # all was observed. Either way an unread domain must never look like a clean one. A failed
-    # DNSSEC lookup does not decide the first test: its own row line says it was not observed.
+    # DNSSEC or ECH lookup does not decide the first test: its own row line says it was not observed.
     # With no resolver at all the reason says so.
     if wanted & {"spf", "dmarc"}:
         if not root and not dmarc and observation.errors:
             observation.not_testable_reason = "no_resolver" if observation.dns_not_observed else "dns_failure"
-        observation.errors += dnssec_errors
+        observation.errors += late_errors
     else:
-        observation.errors += dnssec_errors
+        observation.errors += late_errors
         if observation.errors and not observation.observed:
             observation.not_testable_reason = "no_resolver" if observation.dns_not_observed else "site_unreachable"
     return observation

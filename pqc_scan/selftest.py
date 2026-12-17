@@ -244,8 +244,8 @@ def left_out_line(results: list[CaseResult]) -> str | None:
         return None
     reasons = sorted({result.detail for result in left})
     return (
-        f"{len(left)} case(s) left out: {'; '.join(reasons)}. They are not counted as reached or "
-        "unreachable. --resolver IP names a resolver that returns these records."
+        f"{len(left)} case(s) not run. {' '.join(f'{reason}.' for reason in reasons)} They count "
+        "neither as reached nor as unreachable; --resolver IP asks another resolver."
     )
 
 
@@ -287,8 +287,8 @@ async def run_cases_with_findings(
         endpoint = f"{case['host']}:{case.get('port', 443)}"
         for need in case.get("needs") or []:
             if returns.get(need) is False:
-                says = rule_files.resolver_checks()[need]["says"]
-                return CaseResult(case["name"], endpoint, LEFT_OUT, f"{says} ({server})")
+                left_out = rule_files.resolver_checks()[need]["left_out"]
+                return CaseResult(case["name"], endpoint, LEFT_OUT, f"{left_out} (resolver {server})")
             if returns.get(need) is None:
                 # The resolver did not answer at all, or there is none: like any other
                 # endpoint the network in between does not let us reach.

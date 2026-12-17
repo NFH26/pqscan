@@ -387,10 +387,13 @@ class Scorer:
             finding.authentication_explanation = f"Not measured ({why})."
             return
 
-        points = auth_weights["validation_failure_penalty"]
-        breaches = list(finding.validation_failures)
-        auth_score = len(breaches) * points
-        explanation = [f"{tag} (+{points})" for tag in breaches] or ["all observed controls met (+0)"]
+        # A finding the profile gives points of its own (domain_finding_points) adds those, which
+        # may be none; every other one adds validation_failure_penalty.
+        own_points = auth_weights.get("domain_finding_points") or {}
+        default = auth_weights["validation_failure_penalty"]
+        breaches = [(tag, own_points.get(self._tag(tag), default)) for tag in finding.validation_failures]
+        auth_score = sum(points for _, points in breaches)
+        explanation = [f"{tag} (+{points})" for tag, points in breaches] or ["all observed controls met (+0)"]
         finding.authentication_score = min(auth_weights["cap"], int(auth_score * auth_multiplier))
         finding.authentication_explanation = "\n    ".join(explanation) + (
             f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score}"

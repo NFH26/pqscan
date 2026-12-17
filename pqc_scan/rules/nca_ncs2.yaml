@@ -36,8 +36,9 @@ profile:
   # The second entry is the Arabic country domain. The engine also matches its DNS spelling.
   tld_hints: ["sa", "السعودية"]
   # 2026.12.2, with PQScan 0.8.0: a domain row judges the zone's DNSSEC algorithms, DS digests
-  # and NSEC3 hash (R9 and its change). An unsigned zone is a note: the standard sets the
-  # algorithms of a signed zone and does not ask for one.
+  # and NSEC3 hash (R9 and its change), and the HPKE algorithms of its ECH configs (R18). An
+  # unsigned zone is a note: the standard sets the algorithms of a signed zone and does not ask
+  # for one.
   rules_version: "2026.12.2"
   # The document says only "2026", on the cover and in its version table. The day and month are
   # those of the file that was read, from its name and metadata, and are not a publication date.
@@ -679,6 +680,25 @@ domain:
     # algorithm. Reading one is followed.
     accepted_ds_digests: ["SHA-256", "SHA-384"]           # NCS2-2-3-1-1
     accepted_nsec3_hashes: []                             # SHA-1 is the only one that exists
+  # R18. NCS2-3-7-2-1: HPKE (RFC 9180) only with an accepted KEM, KDF and AEAD. Read from the
+  # `ech` parameter of the domain's HTTPS record; every config and suite on offer is judged,
+  # since a client may use any of them. A domain with no ECH config is "not observed". Names
+  # from the IANA HPKE registry (common.yaml, hpke_names).
+  # The KEMs follow key_exchange_groups: at each level a KEM is accepted when, and only when,
+  # TLS accepts its group there (ACCEPTED or NOT_QUANTUM_SAFE), no more (Nayef, 2026-12-17).
+  # tests/test_nca_ncs2.py fails if the two tables drift apart. So pure ML-KEM is not accepted
+  # (NOT_PAIRED in TLS), and nothing on X25519 or P-256 is (not in NCS2-2-4-3).
+  # verify: a classical DHKEM is accepted, as TLS accepts P-384, P-521 and X448 alone. Reading
+  # two: NCS2-2-5-2 asks for post-quantum in a hybrid, so only MLKEM1024-P384 is accepted.
+  # verify: SHAKE128, SHAKE256 and TurboSHAKE are not KDFs of NCS2-3-5, so they are not accepted.
+  ech:
+    accepted_kems:
+      - "DHKEM(P-384, HKDF-SHA384)"                       # NCS2-2-4-3-1, NCS2-3-5-1
+      - "DHKEM(P-521, HKDF-SHA512)"                       # NCS2-2-4-3-2; a basic target may use advanced items (NCS2-1-2)
+      - "DHKEM(X448, HKDF-SHA512)"                        # NCS2-2-4-3-2
+      - "MLKEM1024-P384"                                  # NCS2-2-5-2, NCS2-2-5-4
+    accepted_kdfs: ["HKDF-SHA256", "HKDF-SHA384", "HKDF-SHA512"]   # NCS2-3-5-1, NCS2-2-3-1
+    accepted_aeads: ["AES-128-GCM", "AES-256-GCM", "ChaCha20Poly1305"]  # NCS2-2-2-1, NCS2-3-2-1, NCS2-3-2-3
 
 # ---------------------------------------------------------------------------
 # The advanced level
@@ -1064,6 +1084,17 @@ levels:
         accepted_algorithms: ["ECDSAP384SHA384", "ED448"]
         accepted_ds_digests: ["SHA-384"]                  # there is no SHA-512 type: NCS2-2-3-1-2 footnote 4
         accepted_nsec3_hashes: []
+      # The KEMs are the advanced TLS groups, P-384 included as TLS has it (NCS2-2-4-3-1
+      # footnote 8). HPKE has HKDF-SHA512, so HKDF-SHA384 is not needed as a suite's KDF here
+      # (NCS2-2-3-1-2 footnote 4).
+      ech:
+        accepted_kems:
+          - "DHKEM(P-384, HKDF-SHA384)"                   # secp384r1, NCS2-2-4-3-1 footnote 8
+          - "DHKEM(P-521, HKDF-SHA512)"                   # p-521
+          - "DHKEM(X448, HKDF-SHA512)"                    # x448
+          - "MLKEM1024-P384"                              # SecP384r1MLKEM1024
+        accepted_kdfs: ["HKDF-SHA512"]
+        accepted_aeads: ["AES-256-GCM", "ChaCha20Poly1305"]
 
     controls:
       "symmetric_not_accepted": "NCS2-4-3-4, NCS2-4-3-6"
@@ -1125,6 +1156,7 @@ checks:
   "domain.mta_sts": "not_in_standard"
   "domain.hsts": "on"                 # NCS2-4-3-2-3
   "domain.dnssec": "on"               # NCS2-4-4-1; NCS2-4-1-1 for DS and NSEC3
+  "domain.ech": "on"                  # NCS2-3-7-2-1 (R18)
 
 # ---------------------------------------------------------------------------
 # Controls: the section shown beside each finding
@@ -1169,6 +1201,9 @@ controls:
   "dnssec_algorithm_not_accepted": "NCS2-4-4-1"
   "dnssec_ds_digest_not_accepted": "NCS2-4-1-1, NCS2-2-3"
   "dnssec_nsec3_hash_not_accepted": "NCS2-4-1-1, NCS2-2-3"
+  "hpke_kem_not_accepted": "NCS2-3-7-2-1"
+  "hpke_kdf_not_accepted": "NCS2-3-7-2-1"
+  "hpke_aead_not_accepted": "NCS2-3-7-2-1"
   # Findings by class (R20).
   "key_exchange_not_paired": "NCS2-2-5-2, NCS2-2-4-3"
   "key_exchange_below_level": "NCS2-2-5-4-2"
@@ -1184,6 +1219,7 @@ controls:
   "ipsec_integrity": "NCS2-4-2"
   "hsts": "NCS2-4-3-2-3"
   "dnssec": "NCS2-4-4"
+  "ech": "NCS2-3-7-2"
 
 # ---------------------------------------------------------------------------
 # Remediation
@@ -1334,6 +1370,21 @@ remediation:
       effort: "config"
       action: "Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1."
       why: "NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1."
+    "hpke_kem_not_accepted":
+      priority: 3
+      effort: "vendor"
+      action: "Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN."
+      why: "NCS2-3-7-2-1 accepts HPKE only with accepted algorithms, and NCS2-2-4-3 does not list X25519 or P-256."
+    "hpke_kdf_not_accepted":
+      priority: 3
+      effort: "vendor"
+      action: "Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced."
+      why: "NCS2-3-7-2-1 with the key derivation functions of NCS2-3-5 and the hashes of NCS2-2-3."
+    "hpke_aead_not_accepted":
+      priority: 3
+      effort: "vendor"
+      action: "Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only."
+      why: "NCS2-3-7-2-1 with the modes of NCS2-3-2 and the AES key sizes of NCS2-2-2-1: AES-128 is basic only."
     "ssh_version_not_approved":
       priority: 1
       effort: "config"
@@ -1535,7 +1586,7 @@ text:
     "certificate_validity_too_long": "lifetime too long"
     "classification_curve_violation": "curve not accepted"
     "incomplete_chain_or_unknown_issuer": "unknown issuer"
-  domain_verdict_meaning: "HSTS and DNSSEC checks, no post-quantum verdict"
+  domain_verdict_meaning: "HSTS, DNSSEC and ECH checks, no post-quantum verdict"
   sarif_tag: "NCA-NCS-2"
   cbom:
     classification_property: "pqscan:ncs2-classification"

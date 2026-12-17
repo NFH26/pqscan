@@ -384,7 +384,9 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
     if "dkim" in wanted and no_resolver:
         unknown(engine.cite("dkim"), no_resolver)
     if "dnssec" in wanted and "dnssec" not in observation.observed:
-        unknown(engine.cite("dnssec"), observation.dnssec_not_observed or "DNS lookup failed")
+        unknown(engine.cite("dnssec"), observation.dnssec_not_observed or no_resolver or "DNS lookup failed")
+    if "ech" in wanted and "ech" not in observation.observed:
+        unknown(engine.cite("ech"), observation.ech_not_observed or no_resolver or "DNS lookup failed")
 
     if observation.not_testable_reason is None:
         if "spf" in observation.observed:
@@ -410,6 +412,8 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
             fail(engine.cite("hsts_absent"))
         if "dnssec" in wanted and "dnssec" in observation.observed:
             _judge_dnssec(observation, engine, fail, findings)
+        if "ech" in wanted and "ech" in observation.observed:
+            _judge_ech(observation, engine, fail)
         if "dkim" in wanted and not observation.dkim_selector and not no_resolver:
             # Not a failure. A DKIM record lives at a selector name that only appears in a
             # signed message header, so it cannot be enumerated: absence of a hit is absence
@@ -430,6 +434,7 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
             "hsts": observation.hsts,
             "hsts_max_age": observation.hsts_max_age,
             **(_dnssec_observations(observation) if "dnssec" in wanted else {}),
+            **(_ech_observations(observation) if "ech" in wanted else {}),
         },
         not_testable_reason=observation.not_testable_reason,
         negotiated_group="n/a",
@@ -469,6 +474,46 @@ def _judge_dnssec(
         rejected = [name for name in (rule_files.dnssec_name(table, n) for n in numbers) if name not in rules[list_name]]
         if rejected:
             fail(f"{engine.cite(key)}: {', '.join(rejected)}")
+
+
+def _judge_ech(observation: DomainObservation, engine: RuleEngine, fail: Callable[[str], None]) -> None:
+    """The ECH configs against domain.ech at the target's level (NCS2-3-7-2-1).
+
+    A client may use any config the site publishes and any of its suites, so every KEM, KDF
+    and AEAD on offer must be on the profile's list. Each table the profile has is one finding,
+    naming what is not on it.
+    """
+    rules = (engine.rules.get("domain") or {}).get("ech") or {}
+    offered = {
+        "kems": [config.kem for config in observation.ech_configs],
+        "kdfs": [kdf for config in observation.ech_configs for kdf, _ in config.suites],
+        "aeads": [aead for config in observation.ech_configs for _, aead in config.suites],
+    }
+    for key, table in (("hpke_kem_not_accepted", "kems"), ("hpke_kdf_not_accepted", "kdfs"),
+                       ("hpke_aead_not_accepted", "aeads")):
+        accepted = rules.get(f"accepted_{table}")
+        if accepted is None:
+            continue
+        names = dict.fromkeys(rule_files.hpke_name(table, number) for number in offered[table])
+        rejected = [name for name in names if name not in accepted]
+        if rejected:
+            fail(f"{engine.cite(key)}: {', '.join(rejected)}")
+
+
+def _ech_observations(observation: DomainObservation) -> dict[str, Any]:
+    """What the row's observations say of ECH: each KEM, each KDF and AEAD pair, and the
+    public names. Nothing when it was not observed."""
+    if "ech" not in observation.observed:
+        return {}
+    configs = observation.ech_configs
+    return {
+        "ech_kems": list(dict.fromkeys(rule_files.hpke_name("kems", config.kem) for config in configs)),
+        "ech_suites": list(dict.fromkeys(
+            f"{rule_files.hpke_name('kdfs', kdf)} with {rule_files.hpke_name('aeads', aead)}"
+            for config in configs for kdf, aead in config.suites
+        )),
+        "ech_public_names": list(dict.fromkeys(config.public_name for config in configs)),
+    }
 
 
 def _dnssec_observations(observation: DomainObservation) -> dict[str, Any]:

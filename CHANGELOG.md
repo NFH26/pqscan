@@ -35,6 +35,12 @@ without any code changing.
   zone's keys: a resolver that does not return DNSSEC records makes the row read "not observed:
   resolver doesn't return DNSSEC records", never unsigned. A SERVFAIL, and a DS record with no
   signed DNSKEY, are not observed too.
+- **ECH configs on domain rows (R18).** Where the profile has the check, a domain target reads
+  the Encrypted Client Hello configs in its DNS HTTPS record and reports each HPKE KEM, KDF and
+  AEAD on offer, named from the IANA HPKE registry. A domain with no ECH config reads "not
+  observed". When the domain returns no HTTPS record at all, PQScan asks for cloudflare.com's,
+  and if that comes back empty too the line says so. The ISM has no such rule, so under the ISM
+  the record is not read.
 - **`--resolver IP`** on `pqc scan` and `pqc selftest` sends PQScan's own DNS queries (the
   domain checks) to that resolver. Never used unless given. Host names of the endpoints are
   still looked up the system's way. A report names the resolver when one was given.
@@ -60,7 +66,17 @@ without any code changing.
   ED448; its DS records SHA-256 or SHA-384 at basic and SHA-384 at advanced; and NSEC rather
   than NSEC3, whose only hash is SHA-1. Each is a finding. The standard does not ask that a zone
   be signed, so an unsigned zone is a note, and so is one not linked from its parent; the
-  algorithm such a zone signs with is still judged. The domain row is now named "HSTS, DNSSEC".
+  algorithm such a zone signs with is still judged.
+- **R18 (NCS2-3-7-2-1).** Every ECH config's HPKE KEM, KDF and AEAD must be accepted. The KEMs
+  follow the TLS key exchange table: at each level a KEM is accepted when TLS accepts its group
+  there, no more. So DHKEM on P-384, P-521 or X448, and MLKEM1024-P384, at both levels. HKDF with
+  SHA-256, SHA-384 or SHA-512, and AES-128-GCM, AES-256-GCM or ChaCha20Poly1305, at basic;
+  HKDF-SHA512 only and no AES-128 at advanced. Sites with ECH today use X25519 and get
+  `hpke_kem_not_accepted`; the advice says this waits on whoever publishes the configs. The
+  three findings carry no points (`domain_finding_points` in the scoring file): ECH hides the
+  name of the site, it is not authentication, and with points a site that turned ECH on would
+  score worse than one without it.
+- The domain row is now named "HSTS, DNSSEC, ECH".
 
 ### Changed
 

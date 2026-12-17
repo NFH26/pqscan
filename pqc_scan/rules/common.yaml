@@ -278,6 +278,7 @@ domain_rows:
     "Email": ["domain.spf", "domain.dmarc", "domain.dkim", "domain.mta_sts"]
     "web": ["domain.hsts"]
     "DNS": ["domain.dnssec"]
+    "ECH": ["domain.ech"]
   names:
     "domain.spf": "SPF"
     "domain.dmarc": "DMARC"
@@ -285,6 +286,7 @@ domain_rows:
     "domain.mta_sts": "MTA-STS"
     "domain.hsts": "HSTS"
     "domain.dnssec": "DNSSEC"
+    "domain.ech": "ECH"
   # What the terminal legend and the note under the HTML chart say of these rows.
   several_groups:
     legend: "domain row, DNS and HSTS controls only, no PQ verdict"
@@ -450,13 +452,59 @@ release:
 # never call the zone unsigned.
 #   name, type  the question. The root zone is signed, and its keys are asked for.
 #   signed      true when the signature over the answer must come back as well
-#   says        what a row reads, and a self-test case that is left out
+#   says        what a row reads when the answer did not come back
+#   left_out    what the self-test says of the cases that need it, followed by the resolver
 resolver_checks:
   "dnssec_records":
     name: "."
     type: "DNSKEY"
     signed: true
     says: "resolver doesn't return DNSSEC records"
+    left_out: "resolver doesn't return DNSSEC records; DNSSEC cases left out"
+  # cloudflare.com publishes an HTTPS record. Asked only when a domain returns no HTTPS record at
+  # all, to say why there is no ECH config. The lines say what happened and nothing more: if
+  # cloudflare.com ever stops publishing one, they are still true, and still never a finding.
+  "https_records":
+    name: "cloudflare.com"
+    type: "HTTPS"
+    says: "no HTTPS record returned, and none for cloudflare.com either"
+    left_out: "cloudflare.com returned no HTTPS record; HTTPS-record cases left out"
+
+# The names reports use for HPKE identifiers (RFC 9180) in an ECH config, from the IANA "Hybrid
+# Public Key Encryption (HPKE)" registries, read on 2026-12-17 (last updated 2026-11-10). An
+# identifier that is not here is reported as "number 0xNNNN", which no profile accepts by name.
+hpke_names:
+  kems:
+    "0x0010": "DHKEM(P-256, HKDF-SHA256)"
+    "0x0011": "DHKEM(P-384, HKDF-SHA384)"
+    "0x0012": "DHKEM(P-521, HKDF-SHA512)"
+    "0x0013": "DHKEM(CP-256, HKDF-SHA256)"
+    "0x0014": "DHKEM(CP-384, HKDF-SHA384)"
+    "0x0015": "DHKEM(CP-521, HKDF-SHA512)"
+    "0x0016": "DHKEM(secp256k1, HKDF-SHA256)"
+    "0x0020": "DHKEM(X25519, HKDF-SHA256)"
+    "0x0021": "DHKEM(X448, HKDF-SHA512)"
+    "0x0022": "DHKEM(X25519+Elligator, HKDF-SHA256)"
+    "0x0030": "X25519Kyber768Draft00"
+    "0x0040": "ML-KEM-512"
+    "0x0041": "ML-KEM-768"
+    "0x0042": "ML-KEM-1024"
+    "0x0050": "MLKEM768-P256"
+    "0x0051": "MLKEM1024-P384"
+    "0x647A": "X-Wing"
+  kdfs:
+    "0x0001": "HKDF-SHA256"
+    "0x0002": "HKDF-SHA384"
+    "0x0003": "HKDF-SHA512"
+    "0x0010": "SHAKE128"
+    "0x0011": "SHAKE256"
+    "0x0012": "TurboSHAKE128"
+    "0x0013": "TurboSHAKE256"
+  aeads:
+    "0x0001": "AES-128-GCM"
+    "0x0002": "AES-256-GCM"
+    "0x0003": "ChaCha20Poly1305"
+    "0xFFFF": "Export-only"
 
 # How a report states a zone's DNSSEC. PQScan reads the records and does not verify signatures.
 #   signed      a DS record at the parent and a signed DNSKEY set

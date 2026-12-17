@@ -41,6 +41,7 @@ from pqc_scan import collectors, domain_probe, probes, reporters, tls_probe  # n
 from pqc_scan.cbom import build_cbom  # noqa: E402
 from pqc_scan.collectors import HostObservation  # noqa: E402
 from pqc_scan.domain_probe import DomainObservation  # noqa: E402
+from pqc_scan.ech import EchConfig  # noqa: E402
 from pqc_scan.exporters import write_markdown, write_sarif  # noqa: E402
 from pqc_scan.ike_probe import IKEObservation  # noqa: E402
 from pqc_scan.models import CertificateData, HostFinding, Target  # noqa: E402
@@ -449,6 +450,15 @@ def _domain_samples() -> list[dict[str, Any]]:
         return f"{name}.golden.example"
 
     unread_dns = "no system resolver found; use --resolver"
+    no_ech = "no ECH config published"
+    # 0.8.0, R18: ECH configs. The accepted hybrid with HKDF-SHA384 and AES-256-GCM; X25519, as
+    # sites publish today, with AES-128-GCM and ChaCha20Poly1305; the hybrid with suites that are
+    # basic only, on the advanced sample.
+    hybrid = EchConfig(config_id=1, kem=0x0051, suites=((0x0002, 0x0002),), public_name="public.golden.example")
+    x25519 = EchConfig(config_id=2, kem=0x0020, suites=((0x0001, 0x0001), (0x0001, 0x0003)),
+                       public_name="public.golden.example")
+    basic_suites = EchConfig(config_id=3, kem=0x0051, suites=((0x0001, 0x0001), (0x0003, 0x0002)),
+                             public_name="public.golden.example")
     return [
         {"id": "domain-all-controls-met", "target": {},
          "observation": DomainObservation(
@@ -458,10 +468,11 @@ def _domain_samples() -> list[dict[str, Any]]:
              hsts="max-age=31536000; includeSubDomains", hsts_max_age=31536000,
              dnssec="signed", dnssec_zone=zone("domain-all-controls-met"),
              dnssec_algorithms=[14], dnssec_ds_digests=[4],
-             observed=set(everything))},
+             ech_configs=[hybrid], observed=everything | {"ech"})},
         {"id": "domain-nothing-published", "target": {},
          "observation": DomainObservation(
-             dnssec="unsigned", dnssec_zone=zone("domain-nothing-published"), observed=set(everything))},
+             dnssec="unsigned", dnssec_zone=zone("domain-nothing-published"), ech_not_observed=no_ech,
+             observed=set(everything))},
         {"id": "domain-soft-settings", "target": {"criticality": "high"},
          "observation": DomainObservation(
              spf="v=spf1 include:_spf.golden.example ~all", spf_hard_fail=False,
@@ -470,17 +481,18 @@ def _domain_samples() -> list[dict[str, Any]]:
              hsts="max-age=300", hsts_max_age=300,
              dnssec="signed", dnssec_zone=zone("domain-soft-settings"),
              dnssec_algorithms=[8], dnssec_ds_digests=[1, 2], dnssec_nsec3_hashes=[1],
-             observed=set(everything))},
+             ech_configs=[x25519], observed=everything | {"ech"})},
         {"id": "domain-partly-observed", "target": {},
          "observation": DomainObservation(
              spf="v=spf1 -all", spf_hard_fail=True,
              dnssec_not_observed="resolver doesn't return DNSSEC records",
+             ech_not_observed="no HTTPS record returned, and none for cloudflare.com either",
              observed={"spf", "dmarc"}),
          "errors": [("mta_sts", "DNS _mta-sts.domain-partly-observed.golden.example: TimeoutError: "),
                     ("hsts", "could not fetch https://domain-partly-observed.golden.example/ to read security headers")]},
         {"id": "domain-lookups-failed", "target": {},
          "observation": DomainObservation(
-             dnssec_not_observed="DNS lookup failed",
+             dnssec_not_observed="DNS lookup failed", ech_not_observed="DNS lookup failed",
              not_testable_reason="dns_failure"),
          "errors": [("spf", "DNS domain-lookups-failed.golden.example: TimeoutError: "),
                     ("hsts", "could not fetch https://domain-lookups-failed.golden.example/ to read security headers")]},
@@ -491,7 +503,7 @@ def _domain_samples() -> list[dict[str, Any]]:
              dkim_selector="selector1",
              mta_sts_dns=True, mta_sts_policy_mode="enforce", hsts="max-age=31536000", hsts_max_age=31536000,
              dnssec="not_linked", dnssec_zone=zone("domain-keys-without-ds"), dnssec_algorithms=[13],
-             observed=set(everything))},
+             ech_not_observed=no_ech, observed=set(everything))},
         # 0.8.0: Ed448 with a SHA-256 DS record, at the base level and at NCS-2's advanced level,
         # which accepts only SHA-384 there.
         {"id": "domain-ed448-ds-sha256", "target": {},
@@ -500,19 +512,22 @@ def _domain_samples() -> list[dict[str, Any]]:
              dkim_selector="selector1",
              mta_sts_dns=True, mta_sts_policy_mode="enforce", hsts="max-age=31536000", hsts_max_age=31536000,
              dnssec="signed", dnssec_zone=zone("domain-ed448-ds-sha256"),
-             dnssec_algorithms=[16], dnssec_ds_digests=[2], observed=set(everything))},
+             dnssec_algorithms=[16], dnssec_ds_digests=[2],
+             ech_versions_skipped=[0xFE0A], ech_not_observed="ECH config version 0xFE0A is not one PQScan reads",
+             observed=set(everything))},
         {"id": "domain-ed448-ds-sha256-advanced", "target": {"classification": "advanced"},
          "observation": DomainObservation(
              spf="v=spf1 -all", spf_hard_fail=True, dmarc="v=DMARC1; p=reject", dmarc_policy="reject",
              dkim_selector="selector1",
              mta_sts_dns=True, mta_sts_policy_mode="enforce", hsts="max-age=31536000", hsts_max_age=31536000,
              dnssec="signed", dnssec_zone=zone("domain-ed448-ds-sha256-advanced"),
-             dnssec_algorithms=[16], dnssec_ds_digests=[2], observed=set(everything))},
+             dnssec_algorithms=[16], dnssec_ds_digests=[2],
+             ech_configs=[basic_suites], observed=everything | {"ech"})},
         # 0.8.0: no resolver named and none found. The site itself still answers.
         {"id": "domain-no-system-resolver", "target": {},
          "observation": DomainObservation(
              hsts="max-age=31536000", hsts_max_age=31536000,
-             dns_not_observed=unread_dns, dnssec_not_observed=unread_dns,
+             dns_not_observed=unread_dns, dnssec_not_observed=unread_dns, ech_not_observed=unread_dns,
              not_testable_reason="no_resolver", observed={"hsts"}),
          "errors": [("dns", unread_dns)]},
     ]
@@ -527,6 +542,7 @@ _DOMAIN_FIELDS: dict[str, tuple[str, ...]] = {
     "hsts": ("hsts", "hsts_max_age"),
     "dnssec": ("dnssec", "dnssec_zone", "dnssec_algorithms", "dnssec_ds_digests", "dnssec_nsec3_hashes",
                "dnssec_not_observed"),
+    "ech": ("ech_configs", "ech_versions_skipped", "ech_not_observed"),
 }
 
 
