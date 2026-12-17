@@ -95,12 +95,13 @@ def test_the_eight_open_points_are_each_marked_once():
     assert result.ok, result.detail
     text = (RULES / f"{NAME}.yaml").read_text(encoding="utf-8")
     assert sorted(re.findall(r"verify: open point (\d)", text)) == list("12345678")
-    # The other three are not open points: R9's reading of DS digests and NSEC3 hashes, and
-    # R18's two readings of the HPKE tables.
+    # The other four are not open points: R9's reading of DS digests and NSEC3 hashes, and
+    # R18's three readings of the HPKE tables.
     assert len(re.findall(r"verify: the standard does not name DS or NSEC3", text)) == 1
     assert len(re.findall(r"verify: a classical DHKEM is accepted, as TLS accepts", text)) == 1
+    assert len(re.findall(r"verify: the KDF follows the TLS suites", text)) == 1
     assert len(re.findall(r"verify: SHAKE128, SHAKE256 and TurboSHAKE", text)) == 1
-    assert result.detail.startswith("11 entries")
+    assert result.detail.startswith("12 entries")
 
 
 def test_the_coverage_page_lists_every_section_of_the_standard():
@@ -813,3 +814,48 @@ def test_ech_accepts_exactly_the_kems_whose_tls_group_is_accepted(engine, level)
     accepted = {str(name).lower() for cls in ("ACCEPTED", "NOT_QUANTUM_SAFE") for name in groups.get(cls) or []}
     expected = {kem for kem, group in HPKE_KEM_TLS_GROUP.items() if group.lower() in accepted}
     assert set(rules["domain"]["ech"]["accepted_kems"]) == expected
+
+
+# The hash an HPKE KDF uses, and the cipher of an HPKE AEAD, as TLS cipher suite names spell
+# them. SHAKE and TurboSHAKE are no TLS hash, and Export-only is no cipher.
+HPKE_KDF_TLS_HASH = {"HKDF-SHA256": "SHA256", "HKDF-SHA384": "SHA384", "HKDF-SHA512": "SHA512"}
+NO_TLS_HASH = {"SHAKE128", "SHAKE256", "TurboSHAKE128", "TurboSHAKE256"}
+HPKE_AEAD_TLS_CIPHER = {"AES-128-GCM": "AES_128_GCM", "AES-256-GCM": "AES_256_GCM",
+                        "ChaCha20Poly1305": "CHACHA20_POLY1305"}
+NO_TLS_CIPHER = {"Export-only"}
+TLS_SUITE = re.compile(r"^TLS_(?:ECDHE_(?:ECDSA|RSA)_WITH_)?(?P<cipher>AES_(?:128|256)_(?:GCM|CBC|CCM)|CHACHA20_POLY1305)"
+                       r"(?:_(?P<hash>SHA256|SHA384))?$")
+
+
+def _tls_suite_parts(name):
+    """The cipher and hash of a TLS cipher suite. A CCM suite names no hash: its PRF is SHA-256
+    (RFC 6655, RFC 7251)."""
+    match = TLS_SUITE.match(name)
+    assert match, f"{name}: place this suite before the HPKE tie can say anything of it"
+    return match["cipher"], match["hash"] or "SHA256"
+
+
+def test_every_hpke_kdf_and_aead_is_placed_against_tls():
+    names = rule_files.common()["hpke_names"]
+    assert set(names["kdfs"].values()) == set(HPKE_KDF_TLS_HASH) | NO_TLS_HASH
+    assert set(names["aeads"].values()) == set(HPKE_AEAD_TLS_CIPHER) | NO_TLS_CIPHER
+
+
+@pytest.mark.parametrize("level", ["basic", "advanced"])
+def test_ech_accepts_exactly_the_kdfs_and_aeads_an_accepted_tls_suite_uses(engine, level):
+    """At each level HPKE accepts HKDF with a hash, and an AEAD with a cipher, that a TLS suite
+    accepted there uses, no more (Review, Nayef, 2026-12-18)."""
+    rules = engine.at(level).rules
+    parts = [_tls_suite_parts(name) for suites in rules["tls"]["cipher_suites"].values() for name in suites]
+    hashes = {digest for _, digest in parts}
+    ciphers = {cipher for cipher, _ in parts}
+    ech = rules["domain"]["ech"]
+    assert set(ech["accepted_kdfs"]) == {kdf for kdf, digest in HPKE_KDF_TLS_HASH.items() if digest in hashes}
+    assert set(ech["accepted_aeads"]) == {aead for aead, cipher in HPKE_AEAD_TLS_CIPHER.items() if cipher in ciphers}
+
+
+def test_classical_ech_is_a_note_at_both_levels(engine):
+    # NCS2-2-5-1, as a TLS server on P-384 alone: classical only, no breach (Review, 2026-12-18).
+    for level in ("basic", "advanced"):
+        assert engine.at(level).rules["domain"]["ech"]["post_quantum_required"] is False
+    assert engine.reference("hpke_kem_classical_only") == "NCS2-2-5-1"

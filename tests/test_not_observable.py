@@ -16,10 +16,26 @@ from pqc_scan.reporters import Reporter
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_the_ncs2_block_loads_with_its_four_entries():
+def test_the_ncs2_block_loads_with_its_entries():
+    # NCS2-6-2 by subsection: NCS2-6-2-2-1, NCS2-6-2-2-3, NCS2-6-2-3-4, NCS2-6-2-3-6 and
+    # NCS2-6-2-6 can be seen from outside, so they are not here (Review, 2026-12-18).
     entries = RuleEngine("nca_ncs2").not_observable()
-    assert [ref for ref, _ in entries] == ["NCS2-4-4-2", "NCS2-6-1", "NCS2-6-2", "NCS2-7-1"]
+    assert [ref for ref, _ in entries] == [
+        "NCS2-4-4-2", "NCS2-4-4-3", "NCS2-6-1",
+        "NCS2-6-2-1", "NCS2-6-2-2-2", "NCS2-6-2-3-1", "NCS2-6-2-3-2", "NCS2-6-2-3-3", "NCS2-6-2-3-5",
+        "NCS2-6-2-4", "NCS2-6-2-5", "NCS2-6-2-7", "NCS2-6-2-8", "NCS2-6-2-9", "NCS2-6-2-10",
+        "NCS2-7-1", "NCS2-7-2",
+    ]
     assert all(why for _, why in entries)
+
+
+OBSERVABLE = ["NCS2-6-2", "NCS2-6-2-2-1", "NCS2-6-2-2-3", "NCS2-6-2-3-4", "NCS2-6-2-3-6", "NCS2-6-2-6"]
+
+
+@pytest.mark.parametrize("ref", OBSERVABLE)
+def test_a_section_a_scan_can_see_is_not_listed(ref):
+    refs = [listed for listed, _ in RuleEngine("nca_ncs2").not_observable()]
+    assert ref not in refs
 
 
 @pytest.mark.parametrize("profile", available_profiles())
@@ -95,9 +111,9 @@ def test_a_reason_that_is_not_text_stops_the_load(tmp_path, monkeypatch):
     rule_files.common.cache_clear()
     path = rules / "nca_ncs2.yaml"
     text = path.read_text(encoding="utf-8")
-    old = '"NCS2-6-2": "Key management is an internal process."'
+    old = '"NCS2-6-2-5": "Key storage is internal."'
     assert text.count(old) == 1
-    path.write_text(text.replace(old, '"NCS2-6-2": 7'), encoding="utf-8")
+    path.write_text(text.replace(old, '"NCS2-6-2-5": 7'), encoding="utf-8")
     try:
         with pytest.raises(rule_files.ProfileError, match="not_observable"):
             RuleEngine("nca_ncs2")

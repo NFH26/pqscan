@@ -46,9 +46,13 @@ without any code changing.
 - **Requirements a scan cannot see are listed in the reports.** A profile's top-level
   `not_observable` block names each one with the reason, and the Markdown summary and the
   HTML report list them beside the checks not assessed, so an absent requirement is explained
-  and never read as met (profile spec, section 4.7). The NCS-2 profile lists four: message
-  authentication between DNS servers (NCS2-4-4-2), where a private key is kept (NCS2-6-1), key
-  management (NCS2-6-2) and random number generation (NCS2-7-1). No result changes.
+  and never read as met (profile spec, section 4.7). The NCS-2 profile lists message
+  authentication between DNS servers (NCS2-4-4-2, NCS2-4-4-3), where a private key is kept
+  (NCS2-6-1), the parts of key management done inside the organisation (NCS2-6-2, by
+  subsection: generation, root distribution, key distribution, use, storage, archival,
+  destruction, accounting and recovery) and random number generation (NCS2-7-1, NCS2-7-2). Trusted
+  CAs (NCS2-6-2-2-3) are measured, and keys carried in certificates and revocation (NCS2-6-2-6)
+  can be seen, so they are not on the list. No result changes.
 - **DNSSEC on domain rows.** A domain target now reads whether its zone is signed: a DS record
   at the parent and a DNSKEY set that comes with its signature. PQScan reads these records and
   does not verify the signatures, so a signed zone is reported as "signed (signatures not
@@ -92,15 +96,20 @@ without any code changing.
   than NSEC3, whose only hash is SHA-1. Each is a finding. The standard does not ask that a zone
   be signed, so an unsigned zone is a note, and so is one not linked from its parent; the
   algorithm such a zone signs with is still judged.
-- **R18 (NCS2-3-7-2-1).** Every ECH config's HPKE KEM, KDF and AEAD must be accepted. The KEMs
-  follow the TLS key exchange table: at each level a KEM is accepted when TLS accepts its group
-  there, no more. So DHKEM on P-384, P-521 or X448, and MLKEM1024-P384, at both levels. HKDF with
-  SHA-256, SHA-384 or SHA-512, and AES-128-GCM, AES-256-GCM or ChaCha20Poly1305, at basic;
-  HKDF-SHA512 only and no AES-128 at advanced. Sites with ECH today use X25519 and get
+- **R18 (NCS2-3-7-2-1).** Every ECH config's HPKE KEM, KDF and AEAD must be accepted. All three
+  follow TLS: at each level HPKE accepts a KEM whose group TLS accepts there, and HKDF with a
+  hash, and an AEAD with a cipher, that an accepted TLS suite uses there, no more. So DHKEM on
+  P-384, P-521 or X448, and MLKEM1024-P384, at both levels; HKDF-SHA256 or HKDF-SHA384 at both
+  levels, and no HKDF-SHA512, since no TLS suite uses SHA-512; AES-128-GCM, AES-256-GCM or
+  ChaCha20Poly1305 at basic, and no AES-128 at advanced. Sites with ECH today use X25519 and get
   `hpke_kem_not_accepted`; the advice says this waits on whoever publishes the configs. The
   three findings carry no points (`domain_finding_points` in the scoring file): ECH hides the
   name of the site, it is not authentication, and with points a site that turned ECH on would
   score worse than one without it.
+- **ECH whose KEMs are all classical (NCS2-2-5-1)** is the note `hpke_kem_classical_only`, with
+  the advice to publish MLKEM1024-P384 first, at the priority a TLS server on P-384 alone gets:
+  classical only, no breach and no points. One post-quantum KEM on offer is enough, since a
+  client that has it picks that config.
 - The domain row is now named "HSTS, DNSSEC, ECH".
 
 ### Changed

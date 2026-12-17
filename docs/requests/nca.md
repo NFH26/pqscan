@@ -875,6 +875,12 @@ not_observable:
 Answer to this change: Moved to 0.7.1 by Nayef (Core, 2026-12-15). The block as it now
 reads is the one that will be accepted.
 
+Changed in 0.8.0 after the Review of 2026-12-18 (Core, 2026-12-18): `NCS2-6-2` is listed by
+subsection, since part of it can be seen. NCS2-6-2-2-3 is measured, and NCS2-6-2-2-1,
+NCS2-6-2-3-4, NCS2-6-2-3-6 and NCS2-6-2-6 are on the coverage page as observable but not
+checked. NCS2-4-4-3 and NCS2-7-2 are added. The profile has the block as it now stands; the one
+above is kept as it was asked.
+
 ## R11: Brainpool groups in common.yaml
 Status: answered
 Asked: 2026-12-15, NCA profile

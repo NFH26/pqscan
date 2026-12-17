@@ -701,6 +701,12 @@ def hpke_name(table: str, number: int) -> str:
     return str(common()["hpke_names"][table].get(code, f"number {code}"))
 
 
+def hpke_known(table: str, number: int) -> bool:
+    """Does common.yaml's hpke_names table have this identifier? One it does not have is not
+    known to be anything, classical or post-quantum."""
+    return f"0x{number:04X}" in common()["hpke_names"][table]
+
+
 def provisional_references(profile_block: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """References the standard has published that its machine-readable list does not have yet,
     each with the document and page it is cited from (profile.references.provisional)."""

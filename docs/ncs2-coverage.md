@@ -27,7 +27,7 @@ and the band stays where the key exchange puts it.
 |---|---|---|
 | NCS2-1-2 | The two levels: basic (MODERATE) and advanced (ADVANCED) | Each target is judged at `basic` or `advanced`; a target that names none is judged at basic. A basic target may use advanced items |
 | NCS2-4-1, NCS2-4-1-1 | Protocols use only the algorithms of sections 2 and 3 | The key exchange, cipher, MAC, host key and certificate the endpoint shows |
-| NCS2-4-1-2, NCS2-2-5, NCS2-2-5-1 | Protocols are quantum-safe | The key exchange an ordinary client gets, and every post-quantum group the server accepts |
+| NCS2-4-1-2, NCS2-2-5, NCS2-2-5-1 | Protocols are quantum-safe | The key exchange an ordinary client gets, and every post-quantum group the server accepts. On a domain, the KEMs of its ECH configs: all classical is the note `hpke_kem_classical_only` |
 | NCS2-2-5-2 | PQC in a hybrid with an accepted classical algorithm | The TLS group. X25519MLKEM768, SecP256r1MLKEM768 and ML-KEM alone fall short: band 4, and the finding `key_exchange_not_paired`. The same holds for ML-KEM alone in IKE, and for ML-DSA or SLH-DSA alone in a certificate signature. For SSH methods see open point 1 |
 
 ### Algorithms
@@ -82,7 +82,7 @@ and the band stays where the key exchange puts it.
 
 | Section | Requirement | How it is measured |
 |---|---|---|
-| NCS2-3-7, NCS2-3-7-2, NCS2-3-7-2-1 | HPKE with an accepted KEM, KDF and AEAD | The `ech` parameter of the domain's DNS HTTPS record (RFC 9460, RFC 9849), on a target with protocol `domain`. Every config and every KDF and AEAD pair on offer is judged, since a client may use any of them: `hpke_kem_not_accepted`, `hpke_kdf_not_accepted`, `hpke_aead_not_accepted`. The KEMs follow the TLS key exchange table: at each level a KEM is accepted when TLS accepts its group there, no more, and a test fails if the two drift apart. So DHKEM on P-384, P-521 or X448, and MLKEM1024-P384, at both levels. HKDF with SHA-256, SHA-384 or SHA-512, and AES-128-GCM, AES-256-GCM, ChaCha20Poly1305, at basic; HKDF-SHA512 only and no AES-128 at advanced. Both readings marked `verify:` are in the profile. The findings carry no points: ECH hides the site's name and is not authentication. A domain with no ECH config is "not observed". When it returns no HTTPS record at all, PQScan asks for cloudflare.com's, and when that is empty too the line says so. Other uses of HPKE are inside applications and are not seen |
+| NCS2-3-7, NCS2-3-7-2, NCS2-3-7-2-1 | HPKE with an accepted KEM, KDF and AEAD | The `ech` parameter of the domain's DNS HTTPS record (RFC 9460, RFC 9849), on a target with protocol `domain`. Every config and every KDF and AEAD pair on offer is judged, since a client may use any of them: `hpke_kem_not_accepted`, `hpke_kdf_not_accepted`, `hpke_aead_not_accepted`. The KEMs follow the TLS key exchange table: at each level a KEM is accepted when TLS accepts its group there, no more, and a test fails if the two drift apart. So DHKEM on P-384, P-521 or X448, and MLKEM1024-P384, at both levels. The KDFs and AEADs follow the TLS cipher suites the same way: HKDF with a hash, and an AEAD with a cipher, that an accepted TLS suite uses at that level. So HKDF-SHA256 or HKDF-SHA384 at both levels, and no HKDF-SHA512, since no TLS suite uses SHA-512; AES-128-GCM, AES-256-GCM or ChaCha20Poly1305 at basic, and no AES-128 at advanced. A second test fails if these drift apart. ECH whose KEMs are all classical is the note `hpke_kem_classical_only` (NCS2-2-5-1), with the advice to publish MLKEM1024-P384 first: what a TLS server on P-384 alone gets, classical only and no breach. The readings marked `verify:` are in the profile. The findings carry no points: ECH hides the site's name and is not authentication. A domain with no ECH config is "not observed". When it returns no HTTPS record at all, PQScan asks for cloudflare.com's, and when that is empty too the line says so. Other uses of HPKE are inside applications and are not seen |
 
 ### IPsec
 
@@ -162,7 +162,7 @@ A scan from the network cannot see these. They need a review of the system or it
 | Section | Requirement | Why not |
 |---|---|---|
 | NCS2-6-1, NCS2-6-1-1, NCS2-6-1-1-1, NCS2-6-1-1-2, NCS2-6-1-2, NCS2-6-1-2-1, NCS2-6-1-2-2, NCS2-6-1-3 | Key protection and lifetime | A certificate does not say where its key is kept or how old the key is |
-| NCS2-6-2, NCS2-6-2-1, NCS2-6-2-1-1, NCS2-6-2-2, NCS2-6-2-2-1, NCS2-6-2-2-2, NCS2-6-2-3, NCS2-6-2-3-1, NCS2-6-2-3-2, NCS2-6-2-3-3, NCS2-6-2-3-4, NCS2-6-2-3-5, NCS2-6-2-3-6, NCS2-6-2-4, NCS2-6-2-4-1, NCS2-6-2-4-2, NCS2-6-2-5, NCS2-6-2-5-1, NCS2-6-2-5-2 | Key generation, distribution, use and storage | Internal processes |
+| NCS2-6-2-1, NCS2-6-2-1-1, NCS2-6-2-2-2, NCS2-6-2-3-1, NCS2-6-2-3-2, NCS2-6-2-3-3, NCS2-6-2-3-5, NCS2-6-2-4, NCS2-6-2-4-1, NCS2-6-2-4-2, NCS2-6-2-5, NCS2-6-2-5-1, NCS2-6-2-5-2 | Key generation, root distribution, key distribution, use and storage | Internal processes, or outside any connection a scan sees |
 | NCS2-6-2-7, NCS2-6-2-7-1, NCS2-6-2-7-2, NCS2-6-2-7-3, NCS2-6-2-8, NCS2-6-2-8-1, NCS2-6-2-8-2, NCS2-6-2-9, NCS2-6-2-9-1, NCS2-6-2-9-2, NCS2-6-2-9-3, NCS2-6-2-10, NCS2-6-2-10-1 | Key archival, destruction, accounting and recovery | Internal processes |
 | NCS2-7-1, NCS2-7-1-1, NCS2-7-1-2, NCS2-7-2, NCS2-7-2-1, NCS2-7-2-2, NCS2-7-2-3, NCS2-7-2-4 | Random number generation | Inside the device. Good output cannot be proven from outside |
 | NCS2-8-1, NCS2-8-1-1, NCS2-8-1-1-1, NCS2-8-1-1-2, NCS2-8-2, NCS2-8-2-1, NCS2-8-2-2, NCS2-8-2-3, NCS2-8-2-4, NCS2-8-2-5 | Quantum key distribution | Runs on dedicated links |
@@ -195,6 +195,8 @@ The first two are asked for in a request, for version 0.9.0 and 0.11.0.
 | NCS2-4-1-1, NCS2-2-3 | The hashes an IKE gateway allows in signatures | Not checked yet: R19. The gateway lists them in its first answer. It shows what is allowed and not what is used |
 | NCS2-5-1-8 | Certificates and revocation lists follow RFC 5280 | Not checked. PQScan reads certificates and does not test them for conformance |
 | NCS2-6-2-6, NCS2-6-2-6-1, NCS2-6-2-6-2 | Revocation with CRL and OCSP | Not checked. PQScan does not fetch revocation data |
+| NCS2-6-2-2-1, NCS2-6-2-3-4 | Public keys bound to their owners, and carried, by certificates | Not checked as a rule of its own. A TLS server sends its key in a certificate, and PQScan validates the chain and the host name (NCS2-6-2-2-3) |
+| NCS2-6-2-3-6 | Keys protected by a mechanism at least as strong as the key | Not checked. The chain a server sends shows each key's strength and the key that signed it, and PQScan does not compare the two |
 
 ## Sections that set no requirement
 
@@ -202,6 +204,7 @@ The first two are asked for in a request, for version 0.9.0 and 0.11.0.
 |---|---|---|
 | NCS2-1-1 | Scope | Scope of the standard |
 | NCS2-1-3 | Structure of the document | How the document is organised |
+| NCS2-6-2, NCS2-6-2-2, NCS2-6-2-3 | Key lifecycle management processes, key registration and certification, key distribution and installation | Headings. Their parts are on this page: some can be seen from outside and some cannot |
 
 ## Open points
 

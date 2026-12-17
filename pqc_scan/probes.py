@@ -413,7 +413,7 @@ async def probe_domain_target(target: Target, context: ProbeContext) -> HostFind
         if "dnssec" in wanted and "dnssec" in observation.observed:
             _judge_dnssec(observation, engine, fail, findings)
         if "ech" in wanted and "ech" in observation.observed:
-            _judge_ech(observation, engine, fail)
+            _judge_ech(observation, engine, fail, findings)
         if "dkim" in wanted and not observation.dkim_selector and not no_resolver:
             # Not a failure, and not a pass either. A DKIM record lives at a selector name that
             # only appears in a signed message header, so it cannot be enumerated: no key at the
@@ -476,12 +476,20 @@ def _judge_dnssec(
             fail(f"{engine.cite(key)}: {', '.join(rejected)}")
 
 
-def _judge_ech(observation: DomainObservation, engine: RuleEngine, fail: Callable[[str], None]) -> None:
+def _judge_ech(
+    observation: DomainObservation, engine: RuleEngine, fail: Callable[[str], None], findings: list[str],
+) -> None:
     """The ECH configs against domain.ech at the target's level (NCS2-3-7-2-1).
 
     A client may use any config the site publishes and any of its suites, so every KEM, KDF
     and AEAD on offer must be on the profile's list. Each table the profile has is one finding,
     naming what is not on it.
+
+    Where the profile has `post_quantum_required`, configs whose KEMs are all classical are a
+    failure (true) or a note (false), the way a TLS server with no post-quantum group is
+    classical only. A client that has a post-quantum KEM picks that config, so one post-quantum
+    KEM on offer is enough. A KEM the registry does not name is not known to be classical, so
+    then nothing is said.
     """
     rules = (engine.rules.get("domain") or {}).get("ech") or {}
     offered = {
@@ -498,6 +506,18 @@ def _judge_ech(observation: DomainObservation, engine: RuleEngine, fail: Callabl
         rejected = [name for name in names if name not in accepted]
         if rejected:
             fail(f"{engine.cite(key)}: {', '.join(rejected)}")
+
+    required = rules.get("post_quantum_required")
+    kems = [config.kem for config in observation.ech_configs]
+    if required is None or not kems or not all(rule_files.hpke_known("kems", kem) for kem in kems):
+        return
+    kem_names = list(dict.fromkeys(rule_files.hpke_name("kems", kem) for kem in kems))
+    if any(rule_files.is_post_quantum(name) for name in kem_names):
+        return
+    if required:
+        fail(f"{engine.cite('hpke_kem_classical_only')}: {', '.join(kem_names)}")
+    else:
+        findings.append(f"{engine.cite('hpke_kem_classical_only', 'informational')}: {', '.join(kem_names)}")
 
 
 def _ech_observations(observation: DomainObservation) -> dict[str, Any]:

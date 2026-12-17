@@ -235,7 +235,12 @@ _DOMAIN = Struct({}, {
     }),
     # domain.ech: the HPKE algorithms an ECH config may offer, named as the IANA HPKE registry
     # names them (common.yaml, hpke_names). A table left out is not judged.
-    "ech": Struct({}, {"accepted_kems": Seq(STR), "accepted_kdfs": Seq(STR), "accepted_aeads": Seq(STR)}),
+    # `post_quantum_required`: configs whose KEMs are all classical are a breach (true) or a
+    # note (false). Left out, they are not judged.
+    "ech": Struct({}, {
+        "accepted_kems": Seq(STR), "accepted_kdfs": Seq(STR), "accepted_aeads": Seq(STR),
+        "post_quantum_required": BOOL,
+    }),
 })
 
 # The tables a profile holds, and so the tables a level may replace. Each is optional here;

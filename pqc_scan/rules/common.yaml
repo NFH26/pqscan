@@ -334,6 +334,7 @@ post_quantum_markers:
   - "mlkem"
   - "ml-kem"
   - "kyber"
+  - "x-wing"                                # an HPKE KEM: ML-KEM-768 with X25519
 
 # TLS 1.2 and earlier: the name OpenSSL gives a cipher suite, and its IANA name. A completed
 # handshake reports OpenSSL's name; a standard lists IANA names. A profile writes IANA names

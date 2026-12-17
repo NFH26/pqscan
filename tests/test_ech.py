@@ -211,13 +211,23 @@ def test_ncs2_judges_every_config_on_offer(monkeypatch):
 
 
 def test_ncs2_reads_the_lists_at_the_targets_level(monkeypatch):
-    config = EchConfig(config_id=3, kem=0x0051, suites=((1, 1), (3, 2)), public_name="cdn.example")
+    config = EchConfig(config_id=3, kem=0x0051, suites=((1, 1), (2, 2), (1, 3)), public_name="cdn.example")
     basic, _ = _row(monkeypatch, "nca_ncs2", _seen(config))
     advanced, _ = _row(monkeypatch, "nca_ncs2", _seen(config), level="advanced")
     assert not [item for item in basic.validation_failures if item.startswith("hpke")]
     assert [item for item in advanced.validation_failures if item.startswith("hpke")] == [
-        "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA256",
         "hpke_aead_not_accepted (NCS2-3-7-2-1): AES-128-GCM",
+    ]
+
+
+@pytest.mark.parametrize("level", [None, "advanced"])
+def test_ncs2_takes_the_kdf_hashes_from_the_tls_suites(monkeypatch, level):
+    # verify: HKDF-SHA256 and HKDF-SHA384 at both levels, as TLS has TLS_CHACHA20_POLY1305_SHA256
+    # and TLS_AES_256_GCM_SHA384 at both; no TLS suite uses SHA-512 (Review, 2026-12-18).
+    config = EchConfig(config_id=3, kem=0x0051, suites=((1, 3), (2, 2), (3, 2)), public_name="cdn.example")
+    finding, _ = _row(monkeypatch, "nca_ncs2", _seen(config), level=level)
+    assert [item for item in finding.validation_failures if item.startswith("hpke")] == [
+        "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA512",
     ]
 
 
@@ -240,6 +250,59 @@ def test_hpke_findings_keep_their_advice_and_carry_no_points(monkeypatch):
     assert "hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(X25519, HKDF-SHA256) (+0)" in with_ech.authentication_explanation
     assert "hsts_absent (NCS2-4-3-2-3) (+20)" in with_ech.authentication_explanation
     assert any(item.trigger.startswith("hpke_kem_not_accepted") for item in actions_for(with_ech, engine))
+
+
+CLASSICAL_NOTE = "hpke_kem_classical_only (NCS2-2-5-1, informational)"
+P384 = EchConfig(config_id=5, kem=0x0011, suites=((2, 2),), public_name="cdn.example")
+
+
+@pytest.mark.parametrize(("configs", "note"), [
+    ((P384,), f"{CLASSICAL_NOTE}: DHKEM(P-384, HKDF-SHA384)"),
+    ((X25519,), f"{CLASSICAL_NOTE}: DHKEM(X25519, HKDF-SHA256)"),
+    ((P384, X25519), f"{CLASSICAL_NOTE}: DHKEM(P-384, HKDF-SHA384), DHKEM(X25519, HKDF-SHA256)"),
+    ((HYBRID, P384), None),
+    ((EchConfig(6, 0x647A, ((2, 2),), "cdn.example"),), None),
+    ((EchConfig(4, 0x7777, ((2, 2),), "cdn.example"), P384), None),
+])
+def test_ncs2_notes_ech_whose_kems_are_all_classical(monkeypatch, configs, note):
+    # NCS2-2-5-1. A client that has a post-quantum KEM picks that config, so one is enough; X-Wing
+    # is one. A KEM the registry does not name is not known to be classical (Review, 2026-12-18).
+    for level in (None, "advanced"):
+        finding, _ = _row(monkeypatch, "nca_ncs2", _seen(*configs), level=level)
+        notes = [item for item in finding.rule_findings if item.startswith("hpke_kem_classical_only")]
+        assert notes == ([note] if note else [])
+        assert not [item for item in finding.validation_failures if item.startswith("hpke_kem_classical_only")]
+
+
+def test_classical_ech_gets_what_a_tls_server_on_p384_alone_gets(monkeypatch):
+    # A TLS server on P-384 alone is classical only: no breach, no finding, and the readiness
+    # advice at its priority. ECH on P-384 alone gets the same, no more (Review, 2026-12-18).
+    engine = RuleEngine("nca_ncs2")
+    with_ech, _ = _row(monkeypatch, "nca_ncs2", DomainObservation(
+        domain=DOMAIN, ech_configs=[P384], observed={"ech", "hsts"}, hsts="max-age=1", hsts_max_age=1))
+    Scorer(engine).calculate_scores(with_ech, {}, engine)
+    assert with_ech.validation_failures == []
+    assert with_ech.authentication_score == 0
+    remediation = engine.rules["remediation"]
+    ech_advice = [item for item in actions_for(with_ech, engine) if item.trigger.startswith("hpke_kem_classical_only")]
+    assert [item.priority for item in ech_advice] == [remediation["readiness"]["classical_only"]["priority"]]
+    assert "MLKEM1024-P384" in ech_advice[0].action
+
+
+@pytest.mark.parametrize(("required", "failed"), [(True, True), (False, False), (None, False)])
+def test_post_quantum_required_makes_classical_ech_a_breach_a_note_or_nothing(required, failed):
+    engine = RuleEngine("nca_ncs2")
+    ech = engine.rules["domain"]["ech"]
+    if required is None:
+        ech.pop("post_quantum_required")
+    else:
+        ech["post_quantum_required"] = required
+    failures: list[str] = []
+    findings: list[str] = []
+    probes._judge_ech(_seen(P384), engine, failures.append, findings)
+    named = [item for item in failures + findings if item.startswith("hpke_kem_classical_only")]
+    assert bool([item for item in failures if item in named]) is failed
+    assert len(named) == (0 if required is None else 1)
 
 
 def test_the_left_out_line_says_what_happened():
