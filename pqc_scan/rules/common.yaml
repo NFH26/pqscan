@@ -305,6 +305,8 @@ domain_rows:
     note: "note"
     notes: "notes"
 
+risk_score_legend: "Risk 0 = no risk points under this profile. A row can still list findings worth 0 points; see its findings. 100 is the worst. Lower is better."
+
 # The score each check stands behind, for a row with that check "not observed". Such a row
 # keeps its score, and is left out of that score's "ready" share, its spread and its average,
 # which are over fully observed rows only; the summary counts it as partly observed (Nayef,

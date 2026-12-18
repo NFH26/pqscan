@@ -2,8 +2,8 @@
 
 ## The two scores
 
-Every endpoint gets two scores, each 0–100, where **0 means it already meets the profile** and
-100 is the worst case.
+Every endpoint gets two scores, each 0–100. **Risk 0 = no risk points under this profile. A
+row can still list findings worth 0 points; see its findings. 100 is the worst. Lower is better.**
 
 **Confidentiality** is about what protects the data: the key exchange, the cipher, the protocol
 version, and how long the data must stay secret.
@@ -15,8 +15,8 @@ They are separate because they fail separately and are fixed by different people
 negotiate ML-KEM and still serve a certificate signed with RSA — post-quantum on the wire,
 classical in the chain. One number would hide that.
 
-> Higher is worse. This is a risk score, not a grade. It was chosen so that "0" is the goal and
-> an unmeasured endpoint can be `n/a` rather than an ambiguous zero.
+> Higher is worse. This is a risk score, not a grade. An unmeasured endpoint can be `n/a`
+> rather than an ambiguous zero.
 
 ## The readiness band
 

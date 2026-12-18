@@ -24,6 +24,7 @@ without any code changing.
 
 ### Reports
 
+- Conf/Auth ready counts require a fully observed zero score with no validation failures.
 - Domain-row notes follow issue and not-observed counts without changing row status or colour.
 
 ## [0.8.0] - 2026-12-18

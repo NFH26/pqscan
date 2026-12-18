@@ -180,7 +180,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
 </div>
 
 <h2>Score distribution</h2>
-<p class="prose" style="margin-top:-4px"><b>These are risk scores, so lower is better.</b> 0 means the endpoint already meets the profile for that dimension; 100 is the worst case. Confidentiality risk is about the key exchange protecting traffic in transit; authentication risk is about the certificate chain proving identity.</p>
+<p class="prose" style="margin-top:-4px"><b>{{ risk_score_legend }}</b> Confidentiality risk is about the key exchange protecting traffic in transit; authentication risk is about the certificate chain proving identity.</p>
 <div class="cols">
   {% for chart in summary.distributions %}
   <div class="card">

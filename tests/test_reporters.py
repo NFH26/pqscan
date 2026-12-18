@@ -311,8 +311,11 @@ def test_the_status_key_says_what_each_band_means_and_counts_its_rows(name, caps
         findings.append(unreachable)
     findings.append(_domain_row("example.org", authentication_score=0))
 
-    Reporter(findings, {}, name, wide=True).write_terminal()
-    key = _status_key(capsys.readouterr().out)
+    reporter = Reporter(findings, {}, name, wide=True)
+    reporter.write_terminal()
+    terminal = capsys.readouterr().out
+    key = _status_key(terminal)
+    assert profile.risk_score_legend() in terminal
 
     for band, count in rows_per_band.items():
         assert f"{band} = {legend[band]} ({count})" in key
@@ -330,6 +333,14 @@ def test_a_one_row_table_has_a_one_entry_key(capsys, monkeypatch):
     monkeypatch.setenv("COLUMNS", "200")
     Reporter([_band_row(1, 2, "Sound classical")], {}, "asd_ism", wide=True).write_terminal()
     assert _status_key(capsys.readouterr().out).strip() == "2 = sound classical (1)"
+
+
+@pytest.mark.parametrize("name", profile.available_profiles())
+def test_html_uses_the_common_risk_score_legend(name, tmp_path):
+    reporter = Reporter([_scored("legend.example", 0, 0)], {}, name, engine=RuleEngine(name))
+    path = tmp_path / "report.html"
+    reporter.write_html(str(path))
+    assert profile.risk_score_legend() in path.read_text(encoding="utf-8")
 
 
 def test_the_golden_file_holds_the_status_key_and_its_counts_match_its_rows():
@@ -555,6 +566,44 @@ def test_partly_observed_rows_are_left_out_of_ready_spread_and_average(capsys, t
             charts["Authentication risk"]["partly"]) == ("5.6", "over 9 rows", "1 partly observed")
     reporter.write_html(str(tmp_path / "report.html"))
     assert "Average 5.6 over 9 rows; 1 partly observed, left out." in (tmp_path / "report.html").read_text()
+
+
+def test_zero_point_validation_failures_do_not_count_as_ready(capsys):
+    findings = [_scored(f"clean{index}.example", 0, 0) for index in range(9)]
+    failed = _scored("zero-point-failure.example", 0, 0)
+    failed.validation_failures.append("hpke_kem_not_accepted")
+    findings.append(failed)
+
+    reporter = Reporter(findings, {}, "nca_ncs2")
+    reporter.write_terminal()
+    capsys.readouterr()
+    tiles = _tiles(reporter)
+    assert tiles["Conf ready"] == "90.0%"
+    assert tiles["Auth ready"] == "90.0%"
+
+
+def test_a_zero_score_with_only_notes_still_counts_as_ready(capsys):
+    findings = [_scored(f"clean{index}.example", 0, 0) for index in range(9)]
+    findings.append(_scored("note-only.example", 0, 0, NOTE))
+
+    reporter = Reporter(findings, {}, "asd_ism")
+    reporter.write_terminal()
+    capsys.readouterr()
+    tiles = _tiles(reporter)
+    assert tiles["Conf ready"] == "100.0%"
+    assert tiles["Auth ready"] == "100.0%"
+
+
+def test_a_score_above_zero_never_counts_as_ready(capsys):
+    findings = [_scored(f"clean{index}.example", 0, 0) for index in range(9)]
+    findings.append(_scored("positive-score.example", 1, 1))
+
+    reporter = Reporter(findings, {}, "asd_ism")
+    reporter.write_terminal()
+    capsys.readouterr()
+    tiles = _tiles(reporter)
+    assert tiles["Conf ready"] == "90.0%"
+    assert tiles["Auth ready"] == "90.0%"
 
 
 def test_a_row_already_at_the_worst_score_stays_in_the_summary(capsys):

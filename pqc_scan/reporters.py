@@ -278,6 +278,14 @@ class Reporter:
         style = self.BAND_STYLE.get(finding.readiness_band, "white")
         return f"[{style}]{finding.readiness_band} {finding.readiness_band_name}[/{style}]"
 
+    def _score_is_ready(self, finding: HostFinding, score: str) -> bool:
+        value = getattr(finding, f"{score}_score")
+        return (
+            value == 0
+            and not finding.validation_failures
+            and not rule_files.partly_observed(_not_observed_checks(finding), score)
+        )
+
     def _observed_scores(self, score: str) -> tuple[list[int], int]:
         """The `score` ("confidentiality" or "authentication") of every fully observed row,
         and how many scored rows have it only partly observed. A row with a check behind the
@@ -470,8 +478,8 @@ class Reporter:
         unmeasured = sum(key == "unknown" for key in keys.values())
         conf_scores, conf_partly = self._observed_scores("confidentiality")
         auth_scores, auth_partly = self._observed_scores("authentication")
-        conf_ready = sum(score == 0 for score in conf_scores)
-        auth_ready = sum(score == 0 for score in auth_scores)
+        conf_ready = sum(self._score_is_ready(finding, "confidentiality") for finding in self.findings)
+        auth_ready = sum(self._score_is_ready(finding, "authentication") for finding in self.findings)
         readiness_counts = {
             readiness: sum(key == readiness for key in keys.values())
             for readiness in self.readiness_order
@@ -658,7 +666,7 @@ class Reporter:
                 key_lines[-1] = joined
         console.print(
             "\n".join(key_lines)
-            + "\n[dim]Risk 0 = already meets the profile, 100 = worst. Lower is better.[/dim]"
+            + f"\n[dim]{rule_files.risk_score_legend()}[/dim]"
         )
         if any(
             f.service == "ipsec" and any(item.startswith("ike_peer_authentication") for item in f.rule_findings)
@@ -863,6 +871,7 @@ class Reporter:
             "profile_name": self.profile_name,
             "rules_version": self.metadata.get("rules_version"),
             "text": self.text,
+            "risk_score_legend": rule_files.risk_score_legend(),
             # Checks the scanner has that this profile leaves off. Listed so that a
             # requirement nobody looked at is never read as one that was met.
             "checks_off": self.checks_off,

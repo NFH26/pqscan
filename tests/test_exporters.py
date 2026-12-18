@@ -83,6 +83,7 @@ def test_markdown_has_a_row_for_every_finding(tmp_path):
     text = (tmp_path / "summary.md").read_text()
     for finding in findings:
         assert finding.target.hostname in text
+    assert profile.risk_score_legend() in text
 
 
 def test_markdown_recommendations_name_their_endpoints(tmp_path):

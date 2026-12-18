@@ -89,7 +89,7 @@ def write_markdown(path: Path, findings, certificates, engine, metadata, reporte
             f"| {finding.authentication_score if finding.authentication_score is not None else 'n/a'} "
             f"| {items} |"
         )
-    lines += ["", "Risk 0 means the endpoint already meets the profile, 100 is the worst case.", ""]
+    lines += ["", rule_files.risk_score_legend(), ""]
     checks_off = engine.checks_off() if engine is not None else []
     if checks_off:
         lines += [f"Not assessed under this profile: {', '.join(checks_off)}. A check that did not "

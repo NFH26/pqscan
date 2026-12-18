@@ -512,6 +512,11 @@ def common() -> dict[str, Any]:
     return read_checked(RULES_DIR / "common.yaml", "COMMON")
 
 
+def risk_score_legend() -> str:
+    """The shared explanation of risk scores, for every report format."""
+    return str(common()["risk_score_legend"])
+
+
 @dataclass(frozen=True)
 class DomainRowWords:
     """How reports name a domain row, for the domain checks one profile runs."""

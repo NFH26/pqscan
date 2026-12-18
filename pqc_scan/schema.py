@@ -477,6 +477,7 @@ COMMON = Struct({
         "one_group": Struct({"legend": STR}),
         "results": Struct({"ok": STR, "issue": STR, "issues": STR, "not_observed": STR, "note": STR, "notes": STR}),
     }),
+    "risk_score_legend": STR,
     "partly_observed": Struct({
         "confidentiality": Seq(STR),
         "authentication": Seq(STR),
