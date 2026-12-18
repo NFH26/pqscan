@@ -20,6 +20,7 @@ without any code changing.
 ### Rule profile: nca_ncs2 2026.12.3
 
 - A host that offers no TLS gets only the "Turn on TLS for this service, with TLS 1.3" remediation step.
+- At advanced, HPKE no longer accepts DHKEM(P-384) or HKDF-SHA384 (reading three, still verify).
 
 ### Reports
 

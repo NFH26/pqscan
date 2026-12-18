@@ -872,7 +872,7 @@
    ],
    "priority": 3,
    "trigger": "hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(X25519, HKDF-SHA256)",
-   "why": "NCS2-3-7-2-1 accepts HPKE only with accepted algorithms, and NCS2-2-4-3 does not list X25519 or P-256."
+   "why": "NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply."
   },
   {
    "action": "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.",
@@ -885,14 +885,14 @@
    "why": "NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists."
   },
   {
-   "action": "Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA384 or HKDF-SHA512 at advanced.",
+   "action": "Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.",
    "effort": "vendor",
    "hosts": [
     "domain-ed448-ds-sha256-advanced.golden.example (domain)"
    ],
    "priority": 3,
    "trigger": "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA256",
-   "why": "NCS2-3-7-2-1 with the hashes of NCS2-2-3: SHA-256 is basic only, and NCS2-2-3-1-2 footnote 4 keeps SHA-384 at advanced."
+   "why": "NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply."
   },
   {
    "action": "Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.",
@@ -6124,13 +6124,13 @@
    "   - Why: NCS2-4-5-3 lists this method by name, while NCS2-2-4-3 and NCS2-2-5-2 leave a part of it out. The standard can be read either way, so this is a note and not a breach.",
    "   - Applies to: `ssh-openssh-hybrid.golden.example:22 (ssh)`",
    "31. **Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
-   "   - Why: NCS2-3-7-2-1 accepts HPKE only with accepted algorithms, and NCS2-2-4-3 does not list X25519 or P-256.",
+   "   - Why: NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply.",
    "   - Applies to: `domain-soft-settings.golden.example (domain)`",
    "32. **Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
    "   - Why: NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.",
    "   - Applies to: `domain-soft-settings.golden.example (domain)`",
-   "33. **Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA384 or HKDF-SHA512 at advanced.** (vendor)",
-   "   - Why: NCS2-3-7-2-1 with the hashes of NCS2-2-3: SHA-256 is basic only, and NCS2-2-3-1-2 footnote 4 keeps SHA-384 at advanced.",
+   "33. **Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.** (vendor)",
+   "   - Why: NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply.",
    "   - Applies to: `domain-ed448-ds-sha256-advanced.golden.example (domain)`",
    "34. **Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.** (vendor)",
    "   - Why: NCS2-3-7-2-1 with the AEAD modes of NCS2-3-2-1 and NCS2-3-2-3. AES-128 is basic only (NCS2-2-2-1-1).",
@@ -18070,7 +18070,7 @@
      ],
      "priority": 3,
      "trigger": "hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(X25519, HKDF-SHA256)",
-     "why": "NCS2-3-7-2-1 accepts HPKE only with accepted algorithms, and NCS2-2-4-3 does not list X25519 or P-256."
+     "why": "NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply."
     },
     {
      "action": "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.",
@@ -18454,14 +18454,14 @@
      "why": "NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced."
     },
     {
-     "action": "Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA384 or HKDF-SHA512 at advanced.",
+     "action": "Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.",
      "effort": "vendor",
      "hosts": [
       "domain-ed448-ds-sha256-advanced.golden.example (domain)"
      ],
      "priority": 3,
      "trigger": "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA256",
-     "why": "NCS2-3-7-2-1 with the hashes of NCS2-2-3: SHA-256 is basic only, and NCS2-2-3-1-2 footnote 4 keeps SHA-384 at advanced."
+     "why": "NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply."
     },
     {
      "action": "Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.",

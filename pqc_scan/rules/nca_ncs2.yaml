@@ -703,7 +703,7 @@ domain:
   # footnote 8 would not keep DHKEM(P-384, HKDF-SHA384) either, nor the P-384 half of
   # MLKEM1024-P384. Advanced would then have no accepted post-quantum KEM, against the advanced
   # TLS table, which keeps the same hybrid, SecP384r1MLKEM1024, through footnote 8
-  # (levels.advanced.key_exchange_groups). That is why reading one is used, not reading two.
+  # (levels.advanced.key_exchange_groups). That is why reading two is not used.
   # Reading three: each footnote's own test, "where an advanced one cannot be applied", is made
   # inside HPKE, as the IKE tables already read footnote 4 (PRF_HMAC_SHA2_384 is not accepted at
   # advanced) and footnote 8 (nor is ECP_384). HPKE has HKDF-SHA512, and DHKEM on P-521 and
