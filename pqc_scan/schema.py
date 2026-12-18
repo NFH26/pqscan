@@ -194,6 +194,8 @@ _TLS = Struct({}, {
     "approved_versions": Seq(STR),
     "required_cipher_family": STR,
     "symmetric": TABLE,
+    # TLS 1.2 ServerKeyExchange signature scheme -> profile classification.
+    "signature_schemes": TABLE,
     # TLS version -> the cipher suites accepted on it, by IANA name. A version with no list
     # has no accepted suite. Read by the check tls.cipher_suites.
     "cipher_suites": Map(Seq(STR)),
@@ -433,6 +435,8 @@ SCORING = Struct({
 COMMON = Struct({
     "default_profile": STR,
     "tls_groups": Map(STR),
+    "tls12_signature_schemes": Map(STR),
+    "tls12_signature_scheme_offer": Seq(STR),
     "group_aliases": Map(STR),
     "key_type_aliases": Map(STR),
     "default_client_groups": Seq(STR),
@@ -505,6 +509,9 @@ CHECKS: dict[str, Check] = {
     "tls.symmetric": Check(("tls.symmetric",), ("confidentiality.protocol.no_encryption",)),
     "tls.forward_secrecy": Check((), ("confidentiality.protocol.no_forward_secrecy",)),
     "tls.cipher_suites": Check(("tls.cipher_suites",), ("confidentiality.protocol.cipher_suite_not_accepted",)),
+    "tls.signature_scheme": Check(
+        ("tls.signature_schemes",), ("authentication.validation_failure_penalty",)
+    ),
     # A CBC suite below TLS 1.3 is accepted only with encrypt-then-MAC (RFC 7366).
     "tls.encrypt_then_mac": Check((), ("confidentiality.protocol.cbc_without_encrypt_then_mac",)),
     "tls.accepted_suites": Check(

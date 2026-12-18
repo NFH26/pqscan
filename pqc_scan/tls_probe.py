@@ -94,12 +94,15 @@ def _client_hello(
     key_shares: list[tuple[int, int]] | None = None,
     suites: list[int] | None = None,
     encrypt_then_mac: bool = False,
+    signature_schemes: list[int] | None = None,
 ) -> bytes:
     server_name = host.encode("idna")
+    signature_algorithms = signature_schemes or [0x0403, 0x0804, 0x0401]
+    signature_bytes = b"".join(struct.pack(">H", code) for code in signature_algorithms)
     extensions = [
         _extension(0, struct.pack(">HBH", len(server_name) + 3, 0, len(server_name)) + server_name),
         _extension(10, struct.pack(">H", 2 * len(codes)) + b"".join(struct.pack(">H", code) for code in codes)),
-        _extension(13, struct.pack(">H", 6) + struct.pack(">HHH", 0x0403, 0x0804, 0x0401)),
+        _extension(13, struct.pack(">H", len(signature_bytes)) + signature_bytes),
     ]
     if encrypt_then_mac:
         # RFC 7366: an empty extension. A server that takes it echoes it in its hello.
@@ -295,6 +298,37 @@ def _dh_modulus_bits(server_key_exchange: bytes) -> int:
     return bits
 
 
+def _tls12_server_key_exchange_signature(body: bytes, kind: str) -> int:
+    """Read the selected SignatureScheme from a signed TLS 1.2 ServerKeyExchange."""
+    position = 0
+    if kind == "ecdhe":
+        if len(body) < 4 or body[0] != 3:
+            raise ValueError("malformed_ecdhe_server_key_exchange")
+        point_length = body[3]
+        position = 4 + point_length
+        if point_length == 0 or position > len(body):
+            raise ValueError("truncated_ecdhe_server_key_exchange")
+    elif kind == "dhe":
+        for _ in range(3):
+            if position + 2 > len(body):
+                raise ValueError("truncated_dhe_server_key_exchange")
+            length = int.from_bytes(body[position:position + 2], "big")
+            position += 2
+            if length == 0 or position + length > len(body):
+                raise ValueError("truncated_dhe_server_key_exchange")
+            position += length
+    else:
+        raise ValueError("tls12_server_key_exchange_has_no_signature")
+
+    if position + 4 > len(body):
+        raise ValueError("truncated_tls12_signature")
+    scheme = int.from_bytes(body[position:position + 2], "big")
+    signature_length = int.from_bytes(body[position + 2:position + 4], "big")
+    if signature_length == 0 or position + 4 + signature_length != len(body):
+        raise ValueError("malformed_tls12_signature")
+    return scheme
+
+
 @dataclass(frozen=True)
 class FlightResult:
     """What a server's first TLS 1.2 flight said, read without finishing the handshake."""
@@ -304,6 +338,9 @@ class FlightResult:
     version: str | None = None
     suite: int | None = None
     certificates: tuple[bytes, ...] = ()
+    signature_scheme: int | None = None
+    signature_scheme_status: str | None = None
+    signature_scheme_reason: str | None = None
 
 
 def _certificate_chain(body: bytes) -> tuple[bytes, ...]:
@@ -339,6 +376,8 @@ async def probe_tls12_flight(
     timeout: float = 5.0,
     protocol: str | None = None,
     starttls_prelude: Prelude | None = None,
+    collect_signature: bool = False,
+    signature_kind: str | None = None,
 ) -> FlightResult:
     """Offer the given TLS 1.2 suites and read the server's answer: version, suite and
     certificate chain.
@@ -356,11 +395,17 @@ async def probe_tls12_flight(
                 if protocol and protocol.startswith("starttls:") and starttls_prelude:
                     await starttls_prelude(reader, writer, protocol)
                 offered_groups = [groups[name] for name in default_client_groups() if name in groups]
-                writer.write(_client_hello(host, offered_groups, tls13=False, suites=suites))
+                writer.write(_client_hello(
+                    host, offered_groups, tls13=False, suites=suites,
+                    signature_schemes=profile.tls12_signature_scheme_offer() if collect_signature else None,
+                ))
                 await writer.drain()
                 version: str | None = None
                 suite: int | None = None
                 chain: tuple[bytes, ...] = ()
+                signature_scheme: int | None = None
+                signature_scheme_status: str | None = None
+                signature_scheme_reason: str | None = None
                 async for message_type, body in _handshake_messages(reader):
                     if message_type == 2:
                         number, suite = _server_hello_choice(bytes([2]) + len(body).to_bytes(3, "big") + body)
@@ -371,11 +416,36 @@ async def probe_tls12_flight(
                         if suite is None:
                             raise ValueError("tls12_certificate_before_hello")
                         chain = _certificate_chain(body)
+                    elif message_type == 12 and collect_signature:
+                        if suite is None:
+                            raise ValueError("tls12_server_key_exchange_before_hello")
+                        suite_name = profile.tls12_fallback_suites().get(suite)
+                        exchange = profile.suite_key_exchange(suite_name, "TLSv1.2")
+                        kind = signature_kind or (exchange[0] if exchange else None)
+                        if kind in ("ecdhe", "dhe"):
+                            signature_scheme = _tls12_server_key_exchange_signature(body, kind)
+                            signature_scheme_status = "observed"
+                        else:
+                            signature_scheme_status = "not_applicable"
+                            signature_scheme_reason = "the selected suite has no signed ServerKeyExchange"
                     elif message_type == 14:
                         break
                 if suite is None:
                     return FlightResult("not_supported", "tls12_alert")
-                return FlightResult("supported", "tls12_server_flight", version, suite, chain)
+                if collect_signature and signature_scheme_status is None:
+                    suite_name = profile.tls12_fallback_suites().get(suite)
+                    exchange = profile.suite_key_exchange(suite_name, "TLSv1.2")
+                    kind = signature_kind or (exchange[0] if exchange else None)
+                    if kind in ("ecdhe", "dhe"):
+                        signature_scheme_status = "not_observed"
+                        signature_scheme_reason = "the server sent no ServerKeyExchange"
+                    else:
+                        signature_scheme_status = "not_applicable"
+                        signature_scheme_reason = "the selected suite has no signed ServerKeyExchange"
+                return FlightResult(
+                    "supported", "tls12_server_flight", version, suite, chain,
+                    signature_scheme, signature_scheme_status, signature_scheme_reason,
+                )
             finally:
                 await close_quietly(writer)
     except TimeoutError:

@@ -243,8 +243,8 @@ def _server_context(identity: tuple[str, str], ciphers: str, dh_params: str | No
     return context
 
 
-def _scan(port: int):
-    engine = RuleEngine()
+def _scan(port: int, engine: RuleEngine | None = None):
+    engine = engine or RuleEngine()
 
     async def go():
         context = ProbeContext(engine=engine, timeout=5.0)
@@ -296,6 +296,36 @@ def test_a_static_rsa_only_server_is_scored_not_hidden(server_identity):
     assert finding.confidentiality_score == 100
     assert any(item.startswith("no_forward_secrecy") for item in finding.rule_findings)
     assert finding.readiness_band is not None
+
+
+def test_a_static_rsa_server_has_no_handshake_signature_to_observe(server_identity):
+    context = _server_context(server_identity, "AES256-GCM-SHA384")
+    engine = RuleEngine("nca_ncs2")
+    finding = against(context, lambda port: _scan(port, engine))
+    assert finding.observations["tls_signature_scheme_status"] == "not_applicable"
+    assert not any("tls_signature_scheme (NCS2-2-4-1-7) (not observed" in item for item in finding.rule_findings)
+    assert "tls_signature_not_accepted" not in finding.validation_failures
+
+
+def test_tls12_signature_probe_runs_only_for_profiles_that_check_it(server_identity, monkeypatch):
+    calls = []
+
+    async def signature_flight(host, port, suites, *args, **kwargs):
+        calls.append(kwargs.get("collect_signature", False))
+        return tls_probe.FlightResult(
+            "supported", version="TLSv1.2", suite=suites[0],
+            signature_scheme=0x0804, signature_scheme_status="observed",
+        )
+
+    monkeypatch.setattr(collectors, "probe_tls12_flight", signature_flight)
+    context = _server_context(server_identity, "ECDHE-RSA-AES128-GCM-SHA256")
+    ism = against(context, lambda port: _scan(port, RuleEngine("asd_ism")))
+    assert calls == []
+    assert "tls_signature_scheme_status" not in ism.observations
+
+    ncs2 = against(context, lambda port: _scan(port, RuleEngine("nca_ncs2")))
+    assert calls == [True]
+    assert ncs2.observations["tls_signature_scheme_status"] == "observed"
 
 
 def test_an_ecdhe_server_is_measured_exactly_as_before(server_identity):

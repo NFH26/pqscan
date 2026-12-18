@@ -203,6 +203,33 @@ def _row(score, *labels, service="tls", **extra):
                        rule_findings=list(labels), **extra)
 
 
+def test_markdown_not_observed_items_do_not_hide_real_findings(tmp_path):
+    from pqc_scan.models import HostFinding, Target
+
+    finding = HostFinding(
+        target=Target(hostname="notes.example", port=443, protocol="tls"),
+        service="tls",
+        rule_findings=[
+            "certificate_root (not observed: the server sent no root certificate)",
+            "tls_signature_not_accepted",
+            "key_exchange_not_approved",
+            "certificate_validation (not observed: the connection failed)",
+            "certificate_validity_too_long",
+        ],
+    )
+    engine, reporter = _reporter([finding], {})
+    export(str(tmp_path), "md", [finding], {}, engine, METADATA, reporter)
+
+    row = next(line for line in (tmp_path / "summary.md").read_text().splitlines()
+               if "notes.example" in line)
+    assert "tls_signature_not_accepted" in row
+    assert "key_exchange_not_approved" in row
+    assert "certificate_validity_too_long" in row
+    assert "not observed" not in row
+    assert row.index("tls_signature_not_accepted") < row.index("key_exchange_not_approved")
+    assert row.index("key_exchange_not_approved") < row.index("certificate_validity_too_long")
+
+
 @pytest.mark.parametrize("score", [None, 0, 39, 40, 74, 75, 100])
 def test_a_breach_is_an_error_whatever_the_score(tmp_path, score):
     """It used to take the endpoint's level: a TLS 1.2 finding on a row with no score was a note."""

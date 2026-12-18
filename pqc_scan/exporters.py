@@ -81,7 +81,12 @@ def write_markdown(path: Path, findings, certificates, engine, metadata, reporte
             f"{finding.readiness_band} {finding.readiness_band_name}"
             if finding.readiness_band is not None else "n/a"
         )
-        items = ", ".join(finding.rule_findings[:3]) or "none"
+        ordered_findings = [
+            item for item in finding.rule_findings if "(not observed:" not in item
+        ] + [
+            item for item in finding.rule_findings if "(not observed:" in item
+        ]
+        items = ", ".join(ordered_findings[:3]) or "none"
         lines.append(
             f"| `{finding.target.hostname}:{finding.target.port}` | {finding.service} "
             f"| {finding.negotiated_group} | {finding.pq_readiness} | {band} "

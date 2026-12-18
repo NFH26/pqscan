@@ -37,6 +37,38 @@ tls_groups:
   "X25519MLKEM768": "0x11ec"
   "SecP384r1MLKEM1024": "0x11ed"
 
+# TLS 1.2 signature schemes offered by the ServerKeyExchange probe. Offering both RSA-PSS
+# and RSA PKCS#1 lets a server choose its configured handshake signature; ECDSA schemes keep
+# ECDSA-only servers negotiable. Codepoints from the IANA TLS SignatureScheme registry.
+tls12_signature_schemes:
+  "rsa_pkcs1_sha1": "0x0201"
+  "ecdsa_secp256r1_sha256": "0x0403"
+  "rsa_pkcs1_sha256": "0x0401"
+  "ecdsa_secp384r1_sha384": "0x0503"
+  "rsa_pkcs1_sha384": "0x0501"
+  "ecdsa_secp521r1_sha512": "0x0603"
+  "rsa_pkcs1_sha512": "0x0601"
+  "rsa_pss_rsae_sha256": "0x0804"
+  "rsa_pss_rsae_sha384": "0x0805"
+  "rsa_pss_rsae_sha512": "0x0806"
+  "rsa_pss_pss_sha256": "0x0809"
+  "rsa_pss_pss_sha384": "0x080a"
+  "rsa_pss_pss_sha512": "0x080b"
+tls12_signature_scheme_offer:
+  - "ecdsa_secp256r1_sha256"
+  - "ecdsa_secp384r1_sha384"
+  - "ecdsa_secp521r1_sha512"
+  - "rsa_pss_rsae_sha256"
+  - "rsa_pss_rsae_sha384"
+  - "rsa_pss_rsae_sha512"
+  - "rsa_pss_pss_sha256"
+  - "rsa_pss_pss_sha384"
+  - "rsa_pss_pss_sha512"
+  - "rsa_pkcs1_sha1"
+  - "rsa_pkcs1_sha256"
+  - "rsa_pkcs1_sha384"
+  - "rsa_pkcs1_sha512"
+
 # Lowercase spelling as seen on the wire -> the name profiles use in key_exchange_groups.
 group_aliases:
   "x25519": "x25519"
@@ -320,7 +352,8 @@ partly_observed:
                     "ssh_key_exchange_strength", "ipsec_dh_group"]
   authentication: ["certificate", "certificate_validation", "certificate_leaf", "certificate_intermediate",
                    "leaf_key_type", "intermediate_key_type", "root_key_type",
-                   "ike_peer_authentication", "spf", "dmarc", "dkim", "mta_sts", "hsts", "dnssec", "ech"]
+                   "ike_peer_authentication", "spf", "dmarc", "dkim", "mta_sts", "hsts", "dnssec", "ech",
+                   "tls_signature_scheme"]
   neither: ["certificate_root"]
   words:
     partly: "{n} partly observed"

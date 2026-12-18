@@ -602,6 +602,34 @@ def tls_group_codepoints() -> dict[str, int]:
     return {str(name): int(str(code), 16) for name, code in common()["tls_groups"].items()}
 
 
+def tls12_signature_scheme_codepoints() -> dict[str, int]:
+    """TLS 1.2 signature scheme name -> IANA codepoint, from common.yaml."""
+    return {
+        str(name): int(str(code), 16)
+        for name, code in common()["tls12_signature_schemes"].items()
+    }
+
+
+def tls12_signature_scheme_offer() -> list[int]:
+    """The TLS 1.2 signature schemes the raw ClientHello offers, in common.yaml order."""
+    codes = tls12_signature_scheme_codepoints()
+    names = [str(name) for name in common()["tls12_signature_scheme_offer"]]
+    unknown = sorted(set(names) - set(codes))
+    if unknown:
+        raise ProfileError(
+            "common.yaml tls12_signature_scheme_offer names unknown schemes: " + ", ".join(unknown)
+        )
+    return [codes[name] for name in names]
+
+
+def tls12_signature_scheme_name(codepoint: int) -> str | None:
+    """The common IANA name for a TLS 1.2 signature scheme codepoint, or None if unknown."""
+    return next(
+        (name for name, code in tls12_signature_scheme_codepoints().items() if code == codepoint),
+        None,
+    )
+
+
 def canonical_group(name: str | None) -> str | None:
     """The one name a group or curve goes by, however it was spelled.
 

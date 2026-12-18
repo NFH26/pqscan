@@ -403,6 +403,29 @@ def test_a_ca_signature_that_falls_short_is_a_finding(engine, sig_algo, sig_hash
     assert finding.readiness_band == 5
 
 
+def test_tls12_rsa_pkcs1_handshake_signature_uses_the_validation_penalty(engine):
+    certificate = {
+        "pub_key_algo": "RSA", "pub_key_size": 4096,
+        "sig_algo": "RSASSA-PSS", "sig_hash": "sha384",
+    }
+    clean = _judge(
+        engine, certificate=certificate, tls_version="TLSv1.2",
+        cipher_suite="ECDHE-RSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+        pq_status="not_supported",
+    )
+    rejected = _judge(
+        engine, certificate=certificate, tls_version="TLSv1.2",
+        cipher_suite="ECDHE-RSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+        pq_status="not_supported", validation_failures=["tls_signature_not_accepted"],
+    )
+    assert rejected.authentication_score == clean.authentication_score + 20
+    assert "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-2-4-3)" in rejected.rule_findings
+    assert "tls_signature_not_accepted" not in clean.validation_failures
+    assert "tls.signature_schemes" not in engine.rules.get("class_findings", {})
+    assert engine.classify_tls_signature_scheme("rsa_pss_rsae_sha256") == "ACCEPTED"
+    assert engine.classify_tls_signature_scheme("rsa_pkcs1_sha256") == "NOT_ACCEPTED"
+
+
 def test_a_separate_ssh_mac_is_a_finding(engine):
     finding = _ssh(
         engine, "basic", ["ecdh-sha2-nistp384"], ["ecdsa-sha2-nistp384"], ["aes128-gcm@openssh.com"], ["hmac-sha2-256"],

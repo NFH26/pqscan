@@ -122,18 +122,24 @@ def _tls_samples() -> list[dict[str, Any]]:
         {"id": "tls12-ecdhe-cbc", "target": {"data_lifetime_years": 5},
          "observation": HostObservation(
              pems=_pems("rsa2048-chain"), tls_version="TLSv1.2",
-             cipher_suite="ECDHE-RSA-AES128-SHA256", negotiated_group="secp256r1")},
+             cipher_suite="ECDHE-RSA-AES128-SHA256", negotiated_group="secp256r1",
+             tls_signature_scheme_status="not_observed",
+             tls_signature_scheme_reason="the signature probe timed out")},
         {"id": "tls12-static-rsa", "target": {},
          "observation": HostObservation(
              pems=_pems("rsa2048-chain"), tls_version="TLSv1.2",
-             cipher_suite="AES256-GCM-SHA384", negotiated_group="rsa_kx")},
+             cipher_suite="AES256-GCM-SHA384", negotiated_group="rsa_kx",
+             tls_signature_scheme_status="not_applicable",
+             tls_signature_scheme_reason="the selected suite has no signed ServerKeyExchange")},
         # What the collector returns for RSA key transport on TLS 1.2: no named curve in the
         # handshake, so the group is "unknown". The probe layer names it rsa_kx from the
         # cipher suite, so this sample and the one above must come out the same.
         {"id": "tls12-static-rsa-no-named-curve", "target": {},
          "observation": HostObservation(
              pems=_pems("rsa2048-chain"), tls_version="TLSv1.2",
-             cipher_suite="AES256-GCM-SHA384", negotiated_group="unknown")},
+             cipher_suite="AES256-GCM-SHA384", negotiated_group="unknown",
+             tls_signature_scheme_status="not_applicable",
+             tls_signature_scheme_reason="the selected suite has no signed ServerKeyExchange")},
         {"id": "tls12-weak-suites-accepted", "target": {}, "deep": True,
          "accepted": [
              "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA",
@@ -141,7 +147,21 @@ def _tls_samples() -> list[dict[str, Any]]:
          ],
          "observation": HostObservation(
              pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.2",
-             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1")},
+             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+             tls_signature_scheme="ecdsa_secp384r1_sha384",
+             tls_signature_scheme_status="observed")},
+        {"id": "tls12-signature-rsa-pkcs1", "target": {},
+         "observation": HostObservation(
+             pems=_pems("rsa3072-chain"), tls_version="TLSv1.2",
+             cipher_suite="ECDHE-RSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+             tls_signature_scheme="rsa_pkcs1_sha256",
+             tls_signature_scheme_status="observed")},
+        {"id": "tls12-signature-rsa-pss", "target": {},
+         "observation": HostObservation(
+             pems=_pems("rsa3072-chain"), tls_version="TLSv1.2",
+             cipher_suite="ECDHE-RSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+             tls_signature_scheme="rsa_pss_rsae_sha256",
+             tls_signature_scheme_status="observed")},
         # --deep with one single-suite offer unanswered (a timeout): named, not called refused.
         {"id": "tls12-deep-one-suite-not-answered", "target": {}, "deep": True,
          "accepted": ["TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"],
@@ -149,7 +169,9 @@ def _tls_samples() -> list[dict[str, Any]]:
          "unanswered": ["TLS_RSA_WITH_3DES_EDE_CBC_SHA"],
          "observation": HostObservation(
              pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.2",
-             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1")},
+             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+             tls_signature_scheme="ecdsa_secp384r1_sha384",
+             tls_signature_scheme_status="observed")},
         # --deep with no single-suite offer answered: the whole check is not observed.
         {"id": "tls12-deep-no-suite-answered", "target": {}, "deep": True,
          "unanswered": [
@@ -158,7 +180,9 @@ def _tls_samples() -> list[dict[str, Any]]:
          ],
          "observation": HostObservation(
              pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.2",
-             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1")},
+             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+             tls_signature_scheme="ecdsa_secp384r1_sha384",
+             tls_signature_scheme_status="observed")},
         {"id": "tls10-only-3des", "target": {},
          "observation": HostObservation(
              cipher_suite="TLS_RSA_WITH_3DES_EDE_CBC_SHA", obsolete_tls_only=True,
@@ -166,11 +190,15 @@ def _tls_samples() -> list[dict[str, Any]]:
         {"id": "tls12-null-cipher", "target": {},
          "observation": HostObservation(
              cipher_suite="TLS_RSA_WITH_NULL_SHA256", obsolete_tls_only=True,
-             max_supported_tls="TLSv1.2", validation_failures=["null_or_export_cipher"])},
+             max_supported_tls="TLSv1.2", validation_failures=["null_or_export_cipher"],
+             tls_signature_scheme_status="not_applicable",
+             tls_signature_scheme_reason="the selected suite has no signed ServerKeyExchange")},
         {"id": "tls12-rc4", "target": {},
          "observation": HostObservation(
              cipher_suite="TLS_RSA_WITH_RC4_128_SHA", obsolete_tls_only=True,
-             max_supported_tls="TLSv1.2", validation_failures=["broken_stream_cipher"])},
+             max_supported_tls="TLSv1.2", validation_failures=["broken_stream_cipher"],
+             tls_signature_scheme_status="not_applicable",
+             tls_signature_scheme_reason="the selected suite has no signed ServerKeyExchange")},
         {"id": "starttls-refused", "target": {"port": 21, "protocol": "starttls:ftp"},
          "observation": HostObservation(
              validation_failures=["no_tls_offered"],
@@ -203,7 +231,9 @@ def _tls_samples() -> list[dict[str, Any]]:
          "observation": HostObservation(
              pems=_pems("rsa2048-chain"), tls_version="TLSv1.2",
              cipher_suite="ECDHE-RSA-AES256-GCM-SHA384", negotiated_group="unknown",
-             errors=["native_group_probe:timeout"], key_exchange_not_observed="timed_out")},
+             errors=["native_group_probe:timeout"], key_exchange_not_observed="timed_out",
+             tls_signature_scheme="rsa_pss_rsae_sha256",
+             tls_signature_scheme_status="observed")},
         # The group in use is classical, and the probe for the post-quantum group got no
         # answer: band 2 stays, the row names the probe, and the simple view says post-quantum
         # support could not be checked.
@@ -288,7 +318,9 @@ def _tls_samples() -> list[dict[str, Any]]:
         {"id": "tls12-p384-gcm", "target": {},
          "observation": HostObservation(
              pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.2",
-             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1")},
+             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+             tls_signature_scheme="ecdsa_secp384r1_sha384",
+             tls_signature_scheme_status="observed")},
         # P-384 negotiated by default, a hybrid with P-384 also accepted.
         {"id": "tls13-p384-pq-capable", "target": {},
          "observation": HostObservation(

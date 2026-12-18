@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 from pqc_scan import profile as rule_files
-from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, NativeTLSCollector
+from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, HostObservation, NativeTLSCollector
 from pqc_scan.domain_probe import DOMAIN_CHECKS, DomainObservation, probe_domain
 from pqc_scan.ike_probe import probe_ike
 from pqc_scan.models import CertificateData, HostFinding, Target
@@ -83,13 +83,48 @@ def _best(entries: list[dict], engine: RuleEngine) -> str | None:
     return min(entries, key=lambda item: engine.severity(item["classification"]))["name"]
 
 
+def _tls_signature_scheme_result(
+    observation: HostObservation, engine: RuleEngine,
+) -> tuple[dict[str, str], list[str], list[str]]:
+    """Translate a TLS 1.2 signature observation into report data and any validation failure."""
+    status = observation.tls_signature_scheme_status
+    if not status:
+        return {}, [], []
+
+    details = {"tls_signature_scheme_status": status}
+    if observation.tls_signature_scheme:
+        details["tls_signature_scheme"] = observation.tls_signature_scheme
+    if observation.tls_signature_scheme_reason:
+        details["tls_signature_scheme_reason"] = observation.tls_signature_scheme_reason
+
+    findings: list[str] = []
+    failures: list[str] = []
+    if status == "not_observed":
+        why = observation.tls_signature_scheme_reason or "the server did not answer the signature probe"
+        findings.append(f"{engine.cite('tls_signature_scheme')} (not observed: {why})")
+    elif status == "observed":
+        classification = engine.classify_tls_signature_scheme(observation.tls_signature_scheme or "")
+        details["tls_signature_scheme_classification"] = classification
+        if classification == engine.unknown_class:
+            scheme = observation.tls_signature_scheme or "the selected scheme has no name"
+            findings.append(
+                f"{engine.cite('tls_signature_scheme')} "
+                f"(not observed: the profile has no classification for {scheme})"
+            )
+        elif engine.is_not_accepted(classification):
+            failures.append("tls_signature_not_accepted")
+    return details, findings, failures
+
+
 async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
     # Key exchange is judged at the target's level. Certificates are parsed with the base
     # rules below, because the inventory lists each one once whatever level its hosts are at.
     engine = context.engine.for_target(target)
+    signature_scheme_check = engine.check_on("tls.signature_scheme")
     collector = NativeTLSCollector(
         timeout=context.timeout, no_pq_probe=context.no_pq_probe, verbose=context.verbose,
         groups=engine.probe_groups(),
+        signature_scheme_check=signature_scheme_check,
     )
     observation = await collector.collect_tls(target)
     # On the obsolete-TLS path the handshake never completes, so tls_version is None while
@@ -155,6 +190,15 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         if pq_status == "not_supported" else []
     )
 
+    signature_observations: dict[str, str] = {}
+    signature_findings: list[str] = []
+    signature_failures: list[str] = []
+    if signature_scheme_check:
+        signature_observations, signature_findings, signature_failures = (
+            _tls_signature_scheme_result(observation, engine)
+        )
+    validation_failures = [*observation.validation_failures, *signature_failures]
+
     return HostFinding(
         target=target,
         service="tls",
@@ -167,6 +211,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             "cipher_suite": observation.cipher_suite,
             "negotiated_group": negotiated_group,
             **encrypt_then_mac,
+            **signature_observations,
             # Only present when the validating connection gave no answer, so a finding that
             # was validated looks as it always did.
             **(
@@ -186,6 +231,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
                 if unanswered_suites else {}
             ),
         },
+        rule_findings=signature_findings,
         not_testable_reason=_not_testable(errors, context.no_pq_probe),
         negotiated_group=negotiated_group,
         pq_groups_supported=pq_groups,
@@ -196,7 +242,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         probe_method="native",
         certificate_fingerprints=fingerprints,
         handshake_errors=errors,
-        validation_failures=observation.validation_failures,
+        validation_failures=validation_failures,
         obsolete_tls_only=observation.obsolete_tls_only,
         max_supported_tls=observation.max_supported_tls,
     )

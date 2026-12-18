@@ -8,8 +8,14 @@ from typing import Any, Literal
 
 from pqc_scan.models import Target
 from pqc_scan.netutil import close_quietly
-from pqc_scan.profile import is_post_quantum, suite_key_exchange, tls12_fallback_suites
+from pqc_scan.profile import (
+    is_post_quantum,
+    suite_key_exchange,
+    tls12_fallback_suites,
+    tls12_signature_scheme_name,
+)
 from pqc_scan.tls_probe import (
+    FlightResult,
     enumerate_groups,
     probe_dhe_modulus,
     probe_encrypt_then_mac,
@@ -71,6 +77,9 @@ class HostObservation:
     key_exchange_not_observed: str | None = None
     # The groups whose capability probe got no answer (TLS 1.3). Not "unsupported": unknown.
     groups_not_observed: list[str] = field(default_factory=list)
+    tls_signature_scheme: str | None = None
+    tls_signature_scheme_status: str | None = None
+    tls_signature_scheme_reason: str | None = None
 
 
 # How the collector writes that the server closed the connection during the strict handshake,
@@ -129,6 +138,28 @@ def _suite_code(name: str | None) -> int | None:
     except ssl.SSLError:
         return None
     return next((int(item["id"]) & 0xFFFF for item in context.get_ciphers() if item["name"] == name), None)
+
+
+def _signature_observation(flight: FlightResult) -> tuple[str | None, str, str | None]:
+    if flight.status == "supported" and flight.version == "TLSv1.2":
+        name = (
+            tls12_signature_scheme_name(flight.signature_scheme)
+            if flight.signature_scheme is not None
+            else None
+        )
+        if flight.signature_scheme is not None and name is None:
+            name = f"number 0x{flight.signature_scheme:04x}"
+        return (
+            name,
+            flight.signature_scheme_status or "not_observed",
+            flight.signature_scheme_reason,
+        )
+    reason = flight.reason or flight.status
+    if reason == "timeout":
+        return None, "not_observed", "the signature probe timed out"
+    if reason.startswith("connection:"):
+        return None, "not_observed", "the signature probe got no answer"
+    return None, "not_observed", "the server did not answer the signature probe"
 
 
 class ServiceUnavailable(Exception):
@@ -225,10 +256,11 @@ def _weak_cipher_failures(cipher_suite: str | None, error_text: str) -> list[str
 
 class NativeTLSCollector:
     def __init__(self, timeout: float = 10.0, no_pq_probe: bool = False, verbose: bool = False,
-                 groups: list[str] | None = None):
+                 groups: list[str] | None = None, signature_scheme_check: bool = False):
         self.timeout = timeout
         self.no_pq_probe = no_pq_probe
         self.verbose = verbose
+        self.signature_scheme_check = signature_scheme_check
         # The groups the capability probe tries: the ones the rule profile has a position
         # on. A group no profile in use classifies is not offered, so adding a codepoint for
         # one standard cannot change what a scan under another standard sends.
@@ -334,6 +366,10 @@ class NativeTLSCollector:
         validation_not_observed: str | None = None
         key_exchange_not_observed: str | None = None
         groups_not_observed: list[str] = []
+        tls_signature_scheme: str | None = None
+        tls_signature_scheme_status: str | None = None
+        tls_signature_scheme_reason: str | None = None
+        signature_flight: FlightResult | None = None
         phase_name = "TLS connection"
 
         def observation() -> HostObservation:
@@ -345,6 +381,9 @@ class NativeTLSCollector:
                 validation_not_observed=validation_not_observed,
                 key_exchange_not_observed=key_exchange_not_observed,
                 groups_not_observed=groups_not_observed,
+                tls_signature_scheme=tls_signature_scheme,
+                tls_signature_scheme_status=tls_signature_scheme_status,
+                tls_signature_scheme_reason=tls_signature_scheme_reason,
             )
 
         if target.protocol and target.protocol.startswith("starttls:") and target.protocol not in SUPPORTED_STARTTLS:
@@ -505,7 +544,7 @@ class NativeTLSCollector:
             reached = None
             unheard: str | None = None
             if tls_version is None and "handshake failure" in err_str:
-                reached, unheard = await self._reach_by_raw_hello(target)
+                reached, unheard, signature_flight = await self._reach_by_raw_hello(target)
             if reached is not None:
                 tls_version = "TLSv1.2"
                 cipher_suite, reached_pems = reached
@@ -643,11 +682,58 @@ class NativeTLSCollector:
                 # the certificate was not judged, which is not the same as judged valid.
                 validation_not_observed = "failed"
 
+        if self.signature_scheme_check:
+            signature_version = tls_version or max_supported_tls
+            if (
+                signature_flight and signature_flight.status == "supported"
+                and signature_flight.version == "TLSv1.2"
+            ):
+                (
+                    tls_signature_scheme,
+                    tls_signature_scheme_status,
+                    tls_signature_scheme_reason,
+                ) = _signature_observation(signature_flight)
+            elif signature_version == "TLSv1.2":
+                exchange = suite_key_exchange(cipher_suite, signature_version)
+                if exchange and exchange[0] not in ("ecdhe", "dhe"):
+                    tls_signature_scheme_status = "not_applicable"
+                    tls_signature_scheme_reason = "the selected suite has no signed ServerKeyExchange"
+                else:
+                    suites = tls12_fallback_suites()
+                    selected_suite = _suite_code(cipher_suite)
+                    offered = [selected_suite] if selected_suite is not None else [
+                        code for code, name in suites.items()
+                        if exchange is None
+                        or (
+                            (candidate := suite_key_exchange(name, signature_version))
+                            and candidate[0] == exchange[0]
+                        )
+                    ]
+                    if not offered:
+                        tls_signature_scheme_status = "not_observed"
+                        tls_signature_scheme_reason = "the signature probe had no compatible suite to offer"
+                    else:
+                        try:
+                            signature_flight = await probe_tls12_flight(
+                                target.hostname, target.port, offered, self.timeout, target.protocol,
+                                self._perform_starttls, collect_signature=True,
+                                signature_kind=exchange[0] if exchange else None,
+                            )
+                        except ServiceUnavailable:
+                            tls_signature_scheme_status = "not_observed"
+                            tls_signature_scheme_reason = "the service declined the signature probe"
+                        else:
+                            (
+                                tls_signature_scheme,
+                                tls_signature_scheme_status,
+                                tls_signature_scheme_reason,
+                            ) = _signature_observation(signature_flight)
+
         return observation()
 
     async def _reach_by_raw_hello(
         self, target: Target,
-    ) -> tuple[tuple[str, list[str]] | None, str | None]:
+    ) -> tuple[tuple[str, list[str]] | None, str | None, FlightResult]:
         """Reach a TLS 1.2 server the normal handshake could not: ((suite, certificates), None).
 
         Offers the suites in common.yaml's tls12_fallback_suites, in the order OpenSSL would,
@@ -661,21 +747,26 @@ class NativeTLSCollector:
         """
         suites = tls12_fallback_suites()
         flight = await probe_tls12_flight(
-            target.hostname, target.port, list(suites), self.timeout, target.protocol, self._perform_starttls
+            target.hostname, target.port, list(suites), self.timeout, target.protocol, self._perform_starttls,
+            collect_signature=self.signature_scheme_check,
         )
         if flight.status == "not_testable":
             silence = _no_answer(flight.reason)
             if silence:
-                return None, "timed_out" if silence == "timed_out" else (flight.reason or "").removeprefix("connection:")
+                return (
+                    None,
+                    "timed_out" if silence == "timed_out" else (flight.reason or "").removeprefix("connection:"),
+                    flight,
+                )
         if flight.status != "supported" or flight.version != "TLSv1.2" or flight.suite is None:
-            return None, None
+            return None, None, flight
         if not flight.certificates:
-            return None, None
+            return None, None, flight
         name = suites[flight.suite]
         settled = suite_key_exchange(name, flight.version)
         if not settled or not settled[1]:
-            return None, None
-        return (name, [_pem(der) for der in flight.certificates]), None
+            return None, None, flight
+        return (name, [_pem(der) for der in flight.certificates]), None, flight
 
     async def probe_pq_groups(
         self,

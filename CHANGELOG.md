@@ -21,11 +21,13 @@ without any code changing.
 
 - A host that offers no TLS gets only the "Turn on TLS for this service, with TLS 1.3" remediation step.
 - At advanced, HPKE no longer accepts DHKEM(P-384) or HKDF-SHA384 (reading three, still verify).
+- TLS 1.2 RSA PKCS#1 and ECDSA P-256 handshake signatures are findings; an unanswered probe is not observed.
 
 ### Reports
 
 - Conf/Auth ready counts require a fully observed zero score with no validation failures.
 - Domain-row notes follow issue and not-observed counts without changing row status or colour.
+- Markdown tables show real findings before not-observed items in the three-item summary.
 
 ## [0.8.0] - 2026-12-18
 

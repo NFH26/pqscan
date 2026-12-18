@@ -517,9 +517,9 @@ assert all(len(old) == len(new) for old, new in _RENAMED.items())
 
 
 def test_renaming_every_classification_and_state_changes_nothing_but_the_names(rules_copy):
-    """The proof that names are data. The same 44 observations are scored under a copy of
-    the ISM profile in which every classification and readiness name is a different word.
-    Put the old words back in the output and it must be the ISM golden file, exactly."""
+    """The proof that names are data. The same observations are scored under a copy of the
+    ISM profile in which every classification and readiness name is a different word. Put
+    the old words back in the output and it must match the ISM golden file exactly."""
     import importlib.util
     import sys
     from pathlib import Path
@@ -838,7 +838,8 @@ def test_the_ism_runs_every_check_the_engine_has():
     engine = RuleEngine("asd_ism")
     assert engine.checks_off() == []
     assert engine.checks_not_in_standard() == [
-        "tls.cipher_suites", "tls.encrypt_then_mac", "certificate.validity", "domain.ech",
+        "tls.cipher_suites", "tls.signature_scheme", "tls.encrypt_then_mac",
+        "certificate.validity", "domain.ech",
     ]
     assert not engine.check_on("tls.cipher_suites")
     # This host is built without a certificate, so it also carries the "not observed" line,

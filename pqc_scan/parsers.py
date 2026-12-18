@@ -437,6 +437,16 @@ class RuleEngine:
         _log.warning("Unrecognised signature algorithm: %r. Classified as %s.", sig_name, self.unknown_class)
         return self.unknown_class
 
+    def classify_tls_signature_scheme(self, name: str) -> str:
+        """Classify a TLS 1.2 handshake signature scheme from tls.signature_schemes."""
+        if not name:
+            return self.unknown_class
+        wanted = name.strip().lower()
+        for classification, names in (self.rules.get("tls") or {}).get("signature_schemes", {}).items():
+            if wanted in {str(item).strip().lower() for item in names}:
+                return str(classification)
+        return self.unknown_class
+
     def ssh_ignored(self, name: str) -> bool:
         """Signalling entries that appear in a KEXINIT name-list but are not algorithms."""
         return name.strip().lower() in {

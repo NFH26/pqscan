@@ -4,7 +4,7 @@ This page lists every numbered section of NCS-2:2026, the National Cryptographic
 the Saudi National Cybersecurity Authority (NCA). It says what PQScan measures, what waits for
 a change in the engine, and what a network scan cannot see.
 
-**Rule profile:** `nca_ncs2`, rules version `2026.12.2`
+**Rule profile:** `nca_ncs2`, rules version `2026.12.3`
 **Sections checked against:** the Arabic PDF, page by page
 
 A clean result means the host **meets the NCS-2:2026 items this tool can observe**. It is not a
@@ -38,7 +38,7 @@ and the band stays where the key exchange puts it.
 | NCS2-2-1-3, NCS2-2-1-3-1, NCS2-3-2-3 | ChaCha20 and ChaCha20-Poly1305 | TLS cipher suite, SSH cipher, IKE transform |
 | NCS2-2-3, NCS2-2-3-1, NCS2-2-3-1-1, NCS2-2-3-1-2, NCS2-2-3-2, NCS2-2-3-2-1, NCS2-2-3-2-2 | Accepted hash functions | Certificate signature hash, IKE PRF and integrity transform |
 | NCS2-2-4, NCS2-2-4-1, NCS2-2-4-1-1, NCS2-2-4-1-3 | RSA, at least 3072 bits | Key size of the server certificate |
-| NCS2-2-4-1-7, NCS2-3-8, NCS2-3-8-2, NCS2-3-8-2-1 | PSS for RSA signatures | The signature algorithm of each certificate. PKCS#1 v1.5 from a CA falls short: the finding `ca_signature_not_pss`. The server's own handshake signature is in R8 |
+| NCS2-2-4-1-7, NCS2-3-8, NCS2-3-8-2, NCS2-3-8-2-1 | PSS for RSA signatures | The signature algorithm of each certificate. PKCS#1 v1.5 from a CA falls short: the finding `ca_signature_not_pss`. The TLS 1.2 server's own RSA handshake signature is checked separately; PKCS#1 is a finding when PSS was offered |
 | NCS2-2-4-2, NCS2-2-4-2-1, NCS2-2-4-2-3, NCS2-3-6-2, NCS2-3-6-2-1 | Finite-field DH, at least 3072 bits | The named group, or the size of the prime the server sends. The other half of 2-4-2-3, 256 bits of entropy in the private key, cannot be seen. TLS groups from RFC 7919 are open point 7 |
 | NCS2-2-4-3, NCS2-2-4-3-1, NCS2-2-4-3-2, NCS2-3-6-3, NCS2-3-6-3-1 | Accepted elliptic curves | TLS group, SSH method, IKE group, certificate key. The profile accepts Brainpool key exchange, but the engine does not name it yet: R11 for TLS, R12 for IKE |
 | NCS2-3-6-3-2 | Forward secrecy from ephemeral keys | TLS 1.2 cipher suite; static RSA suites that are only accepted are found with `--deep` |
@@ -61,6 +61,7 @@ and the band stays where the key exchange puts it.
 | NCS2-4-3-2-3 | HSTS header | One HTTPS request, on a target with protocol `domain` |
 | NCS2-4-3-3, NCS2-4-3-4, NCS2-4-3-5, NCS2-4-3-6, NCS2-3-1-2, NCS2-3-2-2-2 | Accepted cipher suites by level; CBC at basic only; CCM tag length | The suite the server picks, by its IANA name, against the list of the target's level. With `--deep`, every suite it accepts below TLS 1.3. A DHE, CCM_8 or SHA-1 suite is on no list |
 | NCS2-4-3-3 (footnote 24) | CBC only with encrypt-then-MAC | Where the server picks a CBC suite below TLS 1.3, one more connection asks for encrypt-then-MAC. No answer is "not observed" |
+| NCS2-2-4-1-7, NCS2-2-4-3 | PSS for RSA and accepted curves for TLS 1.2 handshake signatures | Only when this profile runs the check, one TLS 1.2 connection offers RSA-PSS, RSA PKCS#1 and ECDSA schemes and reads ServerKeyExchange; a fallback flight is reused. An RSA PKCS#1 or P-256 ECDSA choice is a finding; a timeout is not observed. Static RSA has no ServerKeyExchange signature and is not applicable. TLS 1.3 CertificateVerify is encrypted and not observable |
 
 ### Secure Shell
 
@@ -176,7 +177,6 @@ written out. Until then a clean result says nothing about them.
 |---|---|---|---|
 | NCS2-2-4-2-4 | Safe primes in FFDH | R14. The named groups have them; a prime the server makes itself is read for its size only | 0.8.0 |
 | NCS2-5-1-10 | Key strength matches hash strength | R7. The section does not say whose key, and gives no table; both readings are in the request | 0.8.0 |
-| NCS2-2-4-1-7 | PSS in the server's own handshake signature | R8, for TLS 1.2 | 0.8.0 |
 | NCS2-2-2-2, NCS2-2-2-2-1, NCS2-2-2-2-2 | Camellia | R12. Used in IPsec only, and the probe neither offers nor names it | 0.8.0 |
 | NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-4 | CMAC in IKE: key length and tag | R12. The profile accepts `PRF_AES128_CMAC` at basic and does not accept `AUTH_AES_CMAC_96`, whose tag is 96 bits. The engine does not name either yet | 0.8.0 |
 | NCS2-2-5-7, NCS2-2-5-7-1, NCS2-2-5-7-2 | SLH-DSA certificate signatures | R13. The profile has the rule, but the engine does not name the algorithm | 0.8.0 |

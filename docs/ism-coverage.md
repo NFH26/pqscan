@@ -140,6 +140,7 @@ run under this profile and no report mentions them.
 | `certificate.validity` | Compares how long a certificate is valid with a limit for its role (leaf, intermediate, root). The ISM sets no such limit. What it says about time is the 2030 date for the algorithms, and that is measured above |
 | `domain.ech` | Reads the HPKE KEM, KDF and AEAD of the ECH configs in a domain's HTTPS record and judges them against a list. The ISM has no rule for Encrypted Client Hello, so the record is not read |
 | `tls.encrypt_then_mac` | Asks a server that chose a CBC suite whether it uses encrypt-then-MAC (RFC 7366). The ISM accepts no CBC suite for TLS: ISM-1369 asks for AES-GCM, and a CBC suite is already reported as `cipher_not_aes_gcm` |
+| `tls.signature_scheme` | The TLS 1.2 handshake signature scheme. The ISM has no rule for it, so ISM scans don't run this probe. |
 
 ## Observable, but not measured yet
 

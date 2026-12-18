@@ -1,0 +1,161 @@
+import pytest
+
+from pqc_scan import profile, tls_probe
+from pqc_scan.collectors import HostObservation
+from pqc_scan.models import HostFinding, Target
+from pqc_scan.parsers import RuleEngine
+from pqc_scan.probes import _tls_signature_scheme_result
+from pqc_scan.reporters import Reporter
+
+
+def _signature_algorithms_extension(hello: bytes) -> list[int]:
+    position = 5 + 4 + 2 + 32
+    session_length = hello[position]
+    position += 1 + session_length
+    cipher_length = int.from_bytes(hello[position:position + 2], "big")
+    position += 2 + cipher_length
+    compression_length = hello[position]
+    position += 1 + compression_length
+    extensions_length = int.from_bytes(hello[position:position + 2], "big")
+    position += 2
+    end = position + extensions_length
+    while position + 4 <= end:
+        extension_type = int.from_bytes(hello[position:position + 2], "big")
+        extension_length = int.from_bytes(hello[position + 2:position + 4], "big")
+        position += 4
+        extension = hello[position:position + extension_length]
+        position += extension_length
+        if extension_type == 13:
+            length = int.from_bytes(extension[:2], "big")
+            return [
+                int.from_bytes(extension[index:index + 2], "big")
+                for index in range(2, 2 + length, 2)
+            ]
+    raise AssertionError("ClientHello has no signature_algorithms extension")
+
+
+def _ecdhe_server_key_exchange(scheme: int) -> bytes:
+    return b"\x03\x00\x17\x01\x04" + scheme.to_bytes(2, "big") + b"\x00\x01x"
+
+
+def _dhe_server_key_exchange(scheme: int) -> bytes:
+    params = b"\x00\x01p\x00\x01g\x00\x01y"
+    return params + scheme.to_bytes(2, "big") + b"\x00\x01x"
+
+
+def test_tls12_client_hello_offers_rsa_pss_pkcs1_and_ecdsa():
+    signature_schemes = profile.tls12_signature_scheme_offer()
+    offered = set(_signature_algorithms_extension(tls_probe._client_hello(
+        "example.test", [0x0017], tls13=False, signature_schemes=signature_schemes,
+    )))
+    codes = profile.tls12_signature_scheme_codepoints()
+    assert codes["rsa_pss_rsae_sha256"] in offered
+    assert codes["rsa_pkcs1_sha256"] in offered
+    assert codes["ecdsa_secp384r1_sha384"] in offered
+
+
+def test_other_tls12_probes_keep_the_existing_signature_offer():
+    offered = _signature_algorithms_extension(tls_probe._client_hello("example.test", [0x0017], tls13=False))
+    assert offered == [0x0403, 0x0804, 0x0401]
+
+
+@pytest.mark.parametrize("kind", ["ecdhe", "dhe"])
+def test_tls12_server_key_exchange_signature_is_read(kind):
+    parser = tls_probe._tls12_server_key_exchange_signature
+    body = _ecdhe_server_key_exchange(0x0804) if kind == "ecdhe" else _dhe_server_key_exchange(0x0804)
+    assert parser(body, kind) == 0x0804
+
+
+def test_malformed_tls12_server_key_exchange_signature_is_not_accepted_as_observed():
+    body = _ecdhe_server_key_exchange(0x0804)[:-1]
+    with pytest.raises(ValueError, match="malformed_tls12_signature"):
+        tls_probe._tls12_server_key_exchange_signature(body, "ecdhe")
+
+
+def test_ncs2_signature_scheme_table_accepts_pss_and_allowed_curves_only():
+    engine = RuleEngine("nca_ncs2")
+    assert engine.classify_tls_signature_scheme("rsa_pkcs1_sha256") == "NOT_ACCEPTED"
+    assert engine.classify_tls_signature_scheme("rsa_pss_rsae_sha256") == "ACCEPTED"
+    assert engine.classify_tls_signature_scheme("ecdsa_secp384r1_sha384") == "ACCEPTED"
+    assert engine.classify_tls_signature_scheme("ecdsa_secp256r1_sha256") == "NOT_ACCEPTED"
+
+
+def test_unanswered_signature_probe_is_not_observed_and_counts_as_partial_auth():
+    engine = RuleEngine("nca_ncs2")
+    details, findings, failures = _tls_signature_scheme_result(
+        HostObservation(
+            tls_signature_scheme_status="not_observed",
+            tls_signature_scheme_reason="the signature probe timed out",
+        ),
+        engine,
+    )
+    assert details["tls_signature_scheme_status"] == "not_observed"
+    assert findings == [
+        "tls_signature_scheme (NCS2-2-4-1-7, NCS2-2-4-3) "
+        "(not observed: the signature probe timed out)"
+    ]
+    assert failures == []
+    assert profile.partly_observed(["tls_signature_scheme"], "authentication")
+    assert not profile.partly_observed(["tls_signature_scheme"], "confidentiality")
+
+
+def test_static_rsa_signature_status_is_not_a_not_observed_check():
+    engine = RuleEngine("nca_ncs2")
+    details, findings, failures = _tls_signature_scheme_result(
+        HostObservation(tls_signature_scheme_status="not_applicable"),
+        engine,
+    )
+    assert details["tls_signature_scheme_status"] == "not_applicable"
+    assert findings == []
+    assert failures == []
+    assert not profile.partly_observed([], "authentication")
+
+
+def test_tls13_signature_is_global_not_observable_not_partly_observed_per_row():
+    engine = RuleEngine("nca_ncs2")
+    assert "NCS2-2-4-1-7" in engine.rules["not_observable"]
+    details, findings, failures = _tls_signature_scheme_result(HostObservation(), engine)
+    assert details == {} and findings == [] and failures == []
+    assert not profile.partly_observed([], "authentication")
+    row = HostFinding(
+        target=Target(hostname="tls13.example"), service="tls",
+        tls_version="TLSv1.3", authentication_score=0,
+    )
+    reporter = Reporter([row], {}, "nca_ncs2", engine=engine)
+    assert reporter._score_is_ready(row, "authentication")
+    assert reporter._observed_scores("authentication") == ([0], 0)
+
+
+def test_ism_does_not_assess_tls12_signature_schemes():
+    assert RuleEngine("asd_ism").rules["checks"]["tls.signature_scheme"] == "not_in_standard"
+
+
+def test_rsa_pkcs1_handshake_signature_is_a_validation_failure():
+    engine = RuleEngine("nca_ncs2")
+    details, findings, failures = _tls_signature_scheme_result(
+        HostObservation(
+            tls_signature_scheme="rsa_pkcs1_sha256",
+            tls_signature_scheme_status="observed",
+        ),
+        engine,
+    )
+    assert details["tls_signature_scheme_classification"] == "NOT_ACCEPTED"
+    assert findings == []
+    assert failures == ["tls_signature_not_accepted"]
+
+
+def test_p256_ecdsa_handshake_signature_is_not_accepted_by_ncs2():
+    details, findings, failures = _tls_signature_scheme_result(
+        HostObservation(
+            tls_signature_scheme="ecdsa_secp256r1_sha256",
+            tls_signature_scheme_status="observed",
+        ),
+        RuleEngine("nca_ncs2"),
+    )
+    assert details["tls_signature_scheme_classification"] == "NOT_ACCEPTED"
+    assert findings == []
+    assert failures == ["tls_signature_not_accepted"]
+
+
+def test_static_rsa_suite_has_no_server_key_exchange_signature():
+    assert profile.suite_key_exchange("AES256-GCM-SHA384", "TLSv1.2") == ("rsa_key_transport", "rsa_kx")
