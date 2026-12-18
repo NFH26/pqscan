@@ -702,7 +702,13 @@ domain:
   # footnote 8 would not keep DHKEM(P-384, HKDF-SHA384) either, nor the P-384 half of
   # MLKEM1024-P384. Advanced would then have no accepted post-quantum KEM, against the advanced
   # TLS table, which keeps the same hybrid, SecP384r1MLKEM1024, through footnote 8
-  # (levels.advanced.key_exchange_groups). That is why reading one is used.
+  # (levels.advanced.key_exchange_groups). That is why reading one is used, not reading two.
+  # Reading three: each footnote's own test, "where an advanced one cannot be applied", is made
+  # inside HPKE, as the IKE tables already read footnote 4 (PRF_HMAC_SHA2_384 is not accepted at
+  # advanced) and footnote 8 (nor is ECP_384). HPKE has HKDF-SHA512, and DHKEM on P-521 and
+  # X448, so at advanced HKDF-SHA384 and DHKEM(P-384, HKDF-SHA384) fall out. HPKE has no
+  # ML-KEM-1024 hybrid on an advanced curve, so footnote 8 still keeps MLKEM1024-P384, and
+  # advanced keeps a post-quantum KEM. Reading one is followed.
   # verify: SHAKE128, SHAKE256 and TurboSHAKE are not KDFs of NCS2-3-5, so they are not accepted.
   # NCS2-2-5-1: every system is to be quantum-safe. ECH whose KEMs are all classical is a note,
   # as a TLS server on P-384 alone is classical only and no breach (Review, 2026-12-18). Its
