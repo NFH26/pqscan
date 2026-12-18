@@ -214,7 +214,7 @@ cases:
       absent: ["ike_version_not_approved"]
 
   # --- Web transport ------------------------------------------------------------------------------
-  - name: "Only HSTS is checked on a domain (NCS2-4-3-2-3)"
+  - name: "A domain is checked for HSTS, DNSSEC and ECH only"
     host: "badssl.com"
     port: 0
     protocol: "domain"
