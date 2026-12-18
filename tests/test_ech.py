@@ -307,6 +307,17 @@ def test_classical_ech_is_a_note_with_advice_after_the_rows_breaches(monkeypatch
     assert [item.priority for item in ech_advice] == [3]
     assert "MLKEM1024-P384" in ech_advice[0].action
 
+    advanced, _ = _row(monkeypatch, "nca_ncs2", DomainObservation(
+        domain=DOMAIN, ech_configs=[P384], observed={"ech", "hsts"}, hsts="max-age=1", hsts_max_age=1),
+        level="advanced")
+    advanced_advice = [
+        item for item in actions_for(advanced, engine)
+        if item.trigger.startswith("hpke_kem_classical_only")
+    ]
+    assert len(advanced_advice) == 1
+    assert "at advanced, do not keep that classical config." in advanced_advice[0].action
+    assert "MLKEM1024-P384" in advanced_advice[0].action
+
     breaches, _ = _row(monkeypatch, "nca_ncs2", DomainObservation(domain=DOMAIN, ech_configs=[X25519], observed={"ech", "hsts"}))
     triggers = [item.trigger for item in actions_for(breaches, engine)]
     assert triggers[-1].startswith("hpke_kem_classical_only"), triggers

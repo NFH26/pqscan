@@ -269,6 +269,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num">13</td>
       <td><span class="tag">config</span></td>
       <td>
+        <b style="color:#d03b3b">Use RSA-PSS for RSA handshake signatures. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.</b>
+        <div class="sub" style="margin-top:3px">NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms. The ECDSA scheme&#39;s curve label is not the certificate key curve.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">14</td>
+      <td><span class="tag">config</span></td>
+      <td>
         <b style="color:#d03b3b">Remove NULL and EXPORT cipher suites now.</b>
         <div class="sub" style="margin-top:3px">These suites give no real encryption.</div>
       </td>
@@ -276,7 +286,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">14</td>
+      <td class="num">15</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#d03b3b">Turn on TLS for this service, with TLS 1.3.</b>
@@ -286,7 +296,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">15</td>
+      <td class="num">16</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#d03b3b">Disable SSH version 1.</b>
@@ -296,7 +306,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">16</td>
+      <td class="num">17</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#d03b3b">Use ENCR_AES_GCM_16, with a 128-bit or 256-bit key at basic and a 256-bit key at advanced, or add an HMAC-SHA2 integrity transform: SHA-256 or stronger at basic, SHA-512 at advanced.</b>
@@ -306,7 +316,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">17</td>
+      <td class="num">18</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#d03b3b">Move the VPN to IKEv2 and turn IKEv1 off.</b>
@@ -316,7 +326,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">18</td>
+      <td class="num">19</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#d03b3b">Replace the expired certificate.</b>
@@ -326,7 +336,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">19</td>
+      <td class="num">20</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#d03b3b">Reissue with the correct host names, or serve the certificate on the right host.</b>
@@ -336,7 +346,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">20</td>
+      <td class="num">21</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#fab219">Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b>
@@ -346,7 +356,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">21</td>
+      <td class="num">22</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Remove the named transforms from the gateway proposal. At basic: AES-GCM-16 with any key length, HMAC-SHA2, P-384 or larger. At advanced: AES with a 256-bit key, HMAC-SHA2-512, P-521.</b>
@@ -356,7 +366,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">22</td>
+      <td class="num">23</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Roll the zone&#39;s keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.</b>
@@ -366,7 +376,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">23</td>
+      <td class="num">24</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.</b>
@@ -376,7 +386,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">24</td>
+      <td class="num">25</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Send the Strict-Transport-Security header on every HTTPS response.</b>
@@ -386,7 +396,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">25</td>
+      <td class="num">26</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#fab219">Reissue the certificate with an accepted key, at both levels: RSA of at least 3072 bits or P-384. At the advanced level ML-DSA-65 is not accepted.</b>
@@ -396,7 +406,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">26</td>
+      <td class="num">27</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#fab219">Replace with a certificate from a CA the clients trust.</b>
@@ -406,7 +416,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">27</td>
+      <td class="num">28</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b>
@@ -416,7 +426,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">28</td>
+      <td class="num">29</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.</b>
@@ -426,7 +436,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">29</td>
+      <td class="num">30</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.</b>
@@ -436,17 +446,17 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">30</td>
+      <td class="num">31</td>
       <td><span class="tag">vendor</span></td>
       <td>
-        <b style="color:#fab219">Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.</b>
+        <b style="color:#fab219">Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first. At basic, a DHKEM(P-384, HKDF-SHA384) config may follow; at advanced, do not keep that classical config. Where a CDN publishes the configs, this waits on the CDN.</b>
         <div class="sub" style="margin-top:3px">NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.</div>
       </td>
       <td><a class="tag mono" href="#ep-domain-ech-p384-sha384-advanced-golden-example-0-domain">domain-ech-p384-sha384-advanced.golden.example (domain)</a><a class="tag mono" href="#ep-domain-soft-settings-golden-example-0-domain">domain-soft-settings.golden.example (domain)</a></td>
     </tr>
   
     <tr>
-      <td class="num">31</td>
+      <td class="num">32</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.</b>
@@ -456,7 +466,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">32</td>
+      <td class="num">33</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.</b>
@@ -466,7 +476,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">33</td>
+      <td class="num">34</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.</b>
@@ -476,7 +486,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">34</td>
+      <td class="num">35</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.</b>
@@ -486,7 +496,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">35</td>
+      <td class="num">36</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b>
@@ -496,7 +506,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">36</td>
+      <td class="num">37</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.</b>
@@ -506,7 +516,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">37</td>
+      <td class="num">38</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#898781">Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.</b>
@@ -516,7 +526,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">38</td>
+      <td class="num">39</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.</b>
@@ -526,7 +536,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">39</td>
+      <td class="num">40</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA for a certificate whose key is a hybrid that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384, or keep a P-384 or RSA key until it can.</b>
@@ -536,7 +546,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">40</td>
+      <td class="num">41</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.</b>
@@ -645,7 +655,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">60</span></td>
-      <td><span class="tag">tls_signature_scheme (NCS2-2-4-1-7, NCS2-2-4-3) (not observed: the signature probe timed out)</span><span class="tag">encrypt_then_mac (NCS2-4-3-3) (not observed: the server did not answer the question)</span><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1)</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span></td>
+      <td><span class="tag">tls_signature_scheme (NCS2-2-4-1-7, NCS2-3-8) (not observed: the signature probe timed out)</span><span class="tag">encrypt_then_mac (NCS2-4-3-3) (not observed: the server did not answer the question)</span><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1)</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls12-static-rsa-golden-example-443-tls">
@@ -915,7 +925,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#ec835a">70</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span><span class="tag">tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-2-4-3)</span></td>
+      <td><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span><span class="tag">tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls12-signature-rsa-pss-golden-example-443-tls">
@@ -1852,7 +1862,7 @@ weakest signature in chain: sha384WithRSAEncryption on rsa3072.golden.example -&
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
-      <li><b>Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</li><li><b>Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels.</b> <span class="tag">certificate</span><br>NCS2-5-1-4-1 asks for at least 3072 bits.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.</b> <span class="tag">vendor</span><br>NCS2-2-4-1-7 requires PSS for RSA signatures, and NCS2-3-8-2 lists no other RSA signature. The CA chooses the padding.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li>
+      <li><b>Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</li><li><b>Use RSA-PSS for RSA handshake signatures. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.</b> <span class="tag">config</span><br>NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms. The ECDSA scheme&#39;s curve label is not the certificate key curve.</li><li><b>Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels.</b> <span class="tag">certificate</span><br>NCS2-5-1-4-1 asks for at least 3072 bits.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.</b> <span class="tag">vendor</span><br>NCS2-2-4-1-7 requires PSS for RSA signatures, and NCS2-3-8-2 lists no other RSA signature. The CA chooses the padding.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li>
     </ul>
     
   </details>
@@ -2311,7 +2321,7 @@ hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384) (+0)
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
-      <li><b>Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.</b> <span class="tag">vendor</span><br>NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply.</li><li><b>Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.</b> <span class="tag">vendor</span><br>NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply.</li><li><b>Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.</b> <span class="tag">vendor</span><br>NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.</li>
+      <li><b>Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.</b> <span class="tag">vendor</span><br>NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply.</li><li><b>Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.</b> <span class="tag">vendor</span><br>NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply.</li><li><b>Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first. At basic, a DHKEM(P-384, HKDF-SHA384) config may follow; at advanced, do not keep that classical config. Where a CDN publishes the configs, this waits on the CDN.</b> <span class="tag">vendor</span><br>NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.</li>
     </ul>
     
   </details>
@@ -2346,7 +2356,7 @@ dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256 (+20)
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
-      <li><b>Roll the zone&#39;s keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.</b> <span class="tag">config</span><br>NCS2-4-4-1 accepts these two zone signing algorithms, at both levels.</li><li><b>Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced.</li><li><b>Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1.</li><li><b>Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.</b> <span class="tag">vendor</span><br>NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply.</li><li><b>Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.</b> <span class="tag">vendor</span><br>NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.</li>
+      <li><b>Roll the zone&#39;s keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.</b> <span class="tag">config</span><br>NCS2-4-4-1 accepts these two zone signing algorithms, at both levels.</li><li><b>Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced.</li><li><b>Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1.</li><li><b>Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.</b> <span class="tag">vendor</span><br>NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply.</li><li><b>Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first. At basic, a DHKEM(P-384, HKDF-SHA384) config may follow; at advanced, do not keep that classical config. Where a CDN publishes the configs, this waits on the CDN.</b> <span class="tag">vendor</span><br>NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.</li>
     </ul>
     
   </details>
@@ -2677,7 +2687,6 @@ all observed controls met (+0)
   <p><b>Not observable from a network:</b> these requirements of the standard cannot be seen by
   a scan, so this report says nothing about them.</p>
   <ul>
-    <li><b>NCS2-2-4-1-7</b>: TLS 1.3 encrypts CertificateVerify, so a network scan cannot read its handshake signature.</li>
     <li><b>NCS2-4-4-2</b>: Message authentication between DNS servers needs their shared key.</li>
     <li><b>NCS2-4-4-3</b>: The same as NCS2-4-4-2, for the advanced level.</li>
     <li><b>NCS2-6-1</b>: A certificate does not say where its private key is kept.</li>

@@ -55,19 +55,19 @@ tls12_signature_schemes:
   "rsa_pss_pss_sha384": "0x080a"
   "rsa_pss_pss_sha512": "0x080b"
 tls12_signature_scheme_offer:
-  - "ecdsa_secp256r1_sha256"
-  - "ecdsa_secp384r1_sha384"
   - "ecdsa_secp521r1_sha512"
-  - "rsa_pss_rsae_sha256"
-  - "rsa_pss_rsae_sha384"
   - "rsa_pss_rsae_sha512"
-  - "rsa_pss_pss_sha256"
-  - "rsa_pss_pss_sha384"
+  - "ecdsa_secp384r1_sha384"
+  - "rsa_pss_rsae_sha384"
   - "rsa_pss_pss_sha512"
-  - "rsa_pkcs1_sha1"
-  - "rsa_pkcs1_sha256"
-  - "rsa_pkcs1_sha384"
+  - "ecdsa_secp256r1_sha256"
+  - "rsa_pss_rsae_sha256"
+  - "rsa_pss_pss_sha384"
+  - "rsa_pss_pss_sha256"
   - "rsa_pkcs1_sha512"
+  - "rsa_pkcs1_sha384"
+  - "rsa_pkcs1_sha256"
+  - "rsa_pkcs1_sha1"
 
 # Lowercase spelling as seen on the wire -> the name profiles use in key_exchange_groups.
 group_aliases:

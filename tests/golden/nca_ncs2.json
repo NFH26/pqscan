@@ -673,6 +673,16 @@
    "why": "NCS2-4-3-3 and NCS2-4-3-4 do not list them, and they do not use the OAEP padding that NCS2-2-4-1-7 asks for. They also give no forward secrecy."
   },
   {
+   "action": "Use RSA-PSS for RSA handshake signatures. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.",
+   "effort": "config",
+   "hosts": [
+    "tls12-signature-rsa-pkcs1.golden.example:443 (tls)"
+   ],
+   "priority": 1,
+   "trigger": "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)",
+   "why": "NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms. The ECDSA scheme's curve label is not the certificate key curve."
+  },
+  {
    "action": "Remove NULL and EXPORT cipher suites now.",
    "effort": "config",
    "hosts": [
@@ -867,7 +877,7 @@
    "why": "NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply."
   },
   {
-   "action": "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.",
+   "action": "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first. At basic, a DHKEM(P-384, HKDF-SHA384) config may follow; at advanced, do not keep that classical config. Where a CDN publishes the configs, this waits on the CDN.",
    "effort": "vendor",
    "hosts": [
     "domain-ech-p384-sha384-advanced.golden.example (domain)",
@@ -5390,7 +5400,7 @@
     "TLSv1.2",
     "secp256r1",
     "not_supported",
-    "tls_signature_scheme (NCS2-2-4-1-7, NCS2-2-4-3) (not observed: the signature probe timed out), encrypt_then_mac (NCS2-4-3-3) (not observed: the server did not answer the question), key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072",
+    "tls_signature_scheme (NCS2-2-4-1-7, NCS2-3-8) (not observed: the signature probe timed out), encrypt_then_mac (NCS2-4-3-3) (not observed: the server did not answer the question), key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072",
     "100",
     "60",
     "NOT_PSS (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -5438,7 +5448,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-2-4-3)",
+    "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)",
     "70",
     "100",
     "NOT_PSS (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6145,7 +6155,6 @@
    "",
    "Not observable from a network, so this summary says nothing about them:",
    "",
-   "- `NCS2-2-4-1-7`: TLS 1.3 encrypts CertificateVerify, so a network scan cannot read its handshake signature.",
    "- `NCS2-4-4-2`: Message authentication between DNS servers needs their shared key.",
    "- `NCS2-4-4-3`: The same as NCS2-4-4-2, for the advanced level.",
    "- `NCS2-6-1`: A certificate does not say where its private key is kept.",
@@ -6202,88 +6211,91 @@
    "12. **Remove the TLS_RSA_ cipher suites.** (config)",
    "   - Why: NCS2-4-3-3 and NCS2-4-3-4 do not list them, and they do not use the OAEP padding that NCS2-2-4-1-7 asks for. They also give no forward secrecy.",
    "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`",
-   "13. **Remove NULL and EXPORT cipher suites now.** (config)",
+   "13. **Use RSA-PSS for RSA handshake signatures. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.** (config)",
+   "   - Why: NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms. The ECDSA scheme's curve label is not the certificate key curve.",
+   "   - Applies to: `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`",
+   "14. **Remove NULL and EXPORT cipher suites now.** (config)",
    "   - Why: These suites give no real encryption.",
    "   - Applies to: `tls12-null-cipher.golden.example:443 (tls)`",
-   "14. **Turn on TLS for this service, with TLS 1.3.** (config)",
+   "15. **Turn on TLS for this service, with TLS 1.3.** (config)",
    "   - Why: The service sends everything in the clear.",
    "   - Applies to: `starttls-refused.golden.example:21 (starttls:ftp)`",
-   "15. **Disable SSH version 1.** (config)",
+   "16. **Disable SSH version 1.** (config)",
    "   - Why: NCS2-4-5-1 accepts SSH-2.",
    "   - Applies to: `ssh-version-1.golden.example:22 (ssh)`",
-   "16. **Use ENCR_AES_GCM_16, with a 128-bit or 256-bit key at basic and a 256-bit key at advanced, or add an HMAC-SHA2 integrity transform: SHA-256 or stronger at basic, SHA-512 at advanced.** (config)",
+   "17. **Use ENCR_AES_GCM_16, with a 128-bit or 256-bit key at basic and a 256-bit key at advanced, or add an HMAC-SHA2 integrity transform: SHA-256 or stronger at basic, SHA-512 at advanced.** (config)",
    "   - Why: NCS2-4-2-3 pairs this kind of cipher with a message authentication code.",
    "   - Applies to: `ike-cbc-without-integrity.golden.example:500 (ipsec)`",
-   "17. **Move the VPN to IKEv2 and turn IKEv1 off.** (config)",
+   "18. **Move the VPN to IKEv2 and turn IKEv1 off.** (config)",
    "   - Why: NCS2-3-5-3 lists the IKEv2 key derivation and no other version of IKE.",
    "   - Applies to: `ike-version-1.golden.example:500 (ipsec)`",
-   "18. **Replace the expired certificate.** (certificate)",
+   "19. **Replace the expired certificate.** (certificate)",
    "   - Why: Clients will refuse the connection, or users learn to click through warnings.",
    "   - Applies to: `tls13-expired-wrong-host.golden.example:443 (tls)`",
-   "19. **Reissue with the correct host names, or serve the certificate on the right host.** (certificate)",
+   "20. **Reissue with the correct host names, or serve the certificate on the right host.** (certificate)",
    "   - Why: Clients cannot confirm they reached the intended server.",
    "   - Applies to: `tls13-expired-wrong-host.golden.example:443 (tls)`",
-   "20. **Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.** (certificate)",
+   "21. **Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.** (certificate)",
    "   - Why: NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.",
    "   - Applies to: `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
-   "21. **Remove the named transforms from the gateway proposal. At basic: AES-GCM-16 with any key length, HMAC-SHA2, P-384 or larger. At advanced: AES with a 256-bit key, HMAC-SHA2-512, P-521.** (config)",
+   "22. **Remove the named transforms from the gateway proposal. At basic: AES-GCM-16 with any key length, HMAC-SHA2, P-384 or larger. At advanced: AES with a 256-bit key, HMAC-SHA2-512, P-521.** (config)",
    "   - Why: NCS2-4-2 lists the IKE transforms, and sections 2-2 to 2-5 set their sizes by level.",
    "   - Applies to: `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`",
-   "22. **Roll the zone's keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.** (config)",
+   "23. **Roll the zone's keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.** (config)",
    "   - Why: NCS2-4-4-1 accepts these two zone signing algorithms, at both levels.",
    "   - Applies to: `domain-keys-without-ds.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
-   "23. **Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.** (config)",
+   "24. **Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.** (config)",
    "   - Why: NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced.",
    "   - Applies to: `domain-ed448-ds-sha256-advanced.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
-   "24. **Send the Strict-Transport-Security header on every HTTPS response.** (config)",
+   "25. **Send the Strict-Transport-Security header on every HTTPS response.** (config)",
    "   - Why: NCS2-4-3-2-3 asks for HSTS as part of downgrade protection.",
    "   - Applies to: `domain-nothing-published.golden.example (domain)`",
-   "25. **Reissue the certificate with an accepted key, at both levels: RSA of at least 3072 bits or P-384. At the advanced level ML-DSA-65 is not accepted.** (certificate)",
+   "26. **Reissue the certificate with an accepted key, at both levels: RSA of at least 3072 bits or P-384. At the advanced level ML-DSA-65 is not accepted.** (certificate)",
    "   - Why: NCS2-5-1-4 to NCS2-5-1-6 accept RSA, the listed curves and the PQC of section 2-5, and nothing else.",
    "   - Applies to: `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "26. **Replace with a certificate from a CA the clients trust.** (certificate)",
+   "27. **Replace with a certificate from a CA the clients trust.** (certificate)",
    "   - Why: NCS2-6-2-2-3 asks for trusted and approved certificate authorities.",
    "   - Applies to: `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "27. **Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.** (vendor)",
+   "28. **Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.** (vendor)",
    "   - Why: NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers.",
    "   - Applies to: `ike-mlkem1024.golden.example:500 (ipsec)`, `ike-mlkem768.golden.example:500 (ipsec)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`",
-   "28. **Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
+   "29. **Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
    "   - Why: NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply.",
    "   - Applies to: `domain-ech-p384-sha384-advanced.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
-   "29. **Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.** (vendor)",
+   "30. **Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.** (vendor)",
    "   - Why: NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply.",
    "   - Applies to: `domain-ech-p384-sha384-advanced.golden.example (domain)`, `domain-ed448-ds-sha256-advanced.golden.example (domain)`",
-   "30. **Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
+   "31. **Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first. At basic, a DHKEM(P-384, HKDF-SHA384) config may follow; at advanced, do not keep that classical config. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
    "   - Why: NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.",
    "   - Applies to: `domain-ech-p384-sha384-advanced.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
-   "31. **Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.** (config)",
+   "32. **Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.** (config)",
    "   - Why: NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1.",
    "   - Applies to: `domain-soft-settings.golden.example (domain)`",
-   "32. **Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.** (vendor)",
+   "33. **Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.** (vendor)",
    "   - Why: NCS2-5-1-3-1 accepts only advanced PQC algorithms for a root, for a basic target too.",
    "   - Applies to: `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "33. **Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.** (vendor)",
+   "34. **Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.** (vendor)",
    "   - Why: NCS2-4-5-3 lists this method by name, while NCS2-2-4-3 and NCS2-2-5-2 leave a part of it out. The standard can be read either way, so this is a note and not a breach.",
    "   - Applies to: `ssh-openssh-hybrid.golden.example:22 (ssh)`",
-   "34. **Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.** (vendor)",
+   "35. **Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.** (vendor)",
    "   - Why: NCS2-3-7-2-1 with the AEAD modes of NCS2-3-2-1 and NCS2-3-2-3. AES-128 is basic only (NCS2-2-2-1-1).",
    "   - Applies to: `domain-ed448-ds-sha256-advanced.golden.example (domain)`",
-   "35. **Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.** (vendor)",
+   "36. **Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.** (vendor)",
    "   - Why: NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.",
    "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
-   "36. **Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.** (vendor)",
+   "37. **Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.** (vendor)",
    "   - Why: NCS2-2-4-1-7 requires PSS for RSA signatures, and NCS2-3-8-2 lists no other RSA signature. The CA chooses the padding.",
    "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
-   "37. **Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.** (config)",
+   "38. **Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.** (config)",
    "   - Why: NCS2-4-5-4 lists only ciphers that protect integrity themselves. A separate MAC is never used beside them, so this weighs little.",
    "   - Applies to: `ssh-approved-only.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `ssh-p384-gcm.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`",
-   "38. **Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
+   "39. **Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
    "   - Why: NCS2-5-1 accepts PQC in certificates as section 2-5 sets it, and NCS2-2-5-2 asks for a hybrid. ML-DSA or SLH-DSA alone is not one.",
    "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "39. **Ask your CA for a certificate whose key is a hybrid that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384, or keep a P-384 or RSA key until it can.** (vendor)",
+   "40. **Ask your CA for a certificate whose key is a hybrid that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384, or keep a P-384 or RSA key until it can.** (vendor)",
    "   - Why: NCS2-5-1-6-1 accepts PQC keys as section 2-5 sets them, and NCS2-2-5-2 asks for a hybrid. ML-DSA or SLH-DSA alone is not one.",
    "   - Applies to: `direct-slh-dsa-chain.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "40. **The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
+   "41. **The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
    "   - Why: NCS2-5-1-7 asks for a post-quantum CA signature on every certificate, and NCS2-2-5-2 asks for a hybrid. Public CAs may only use RSA and ECDSA today; an internal CA can move sooner.",
    "   - Applies to: `ssh-approved-only.golden.example:22 (ssh)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`"
   ],
@@ -7240,7 +7252,7 @@
         }
        ],
        "message": {
-        "text": "tls12-ecdhe-cbc.golden.example:443 (tls): tls_signature_scheme (NCS2-2-4-1-7, NCS2-2-4-3) (not observed: the signature probe timed out)"
+        "text": "tls12-ecdhe-cbc.golden.example:443 (tls): tls_signature_scheme (NCS2-2-4-1-7, NCS2-3-8) (not observed: the signature probe timed out)"
        },
        "properties": {
         "authentication_score": 60,
@@ -8040,7 +8052,7 @@
         }
        ],
        "message": {
-        "text": "tls12-signature-rsa-pkcs1.golden.example:443 (tls): tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-2-4-3)"
+        "text": "tls12-signature-rsa-pkcs1.golden.example:443 (tls): tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)"
        },
        "properties": {
         "authentication_score": 100,
@@ -12166,7 +12178,7 @@
         },
         {
          "fullDescription": {
-          "text": "tls_signature_scheme (NCS2-2-4-1-7, NCS2-2-4-3) (not observed: the signature probe timed out)"
+          "text": "tls_signature_scheme (NCS2-2-4-1-7, NCS2-3-8) (not observed: the signature probe timed out)"
          },
          "id": "tls_signature_scheme",
          "properties": {
@@ -12262,7 +12274,7 @@
         },
         {
          "fullDescription": {
-          "text": "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-2-4-3)"
+          "text": "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)"
          },
          "id": "tls_signature_not_accepted",
          "properties": {
@@ -13140,8 +13152,7 @@
    " tls12-deep-one-suite-not-answered.golde…   Not ready                                            Enable a post-quantum key exchange in a hybrid.",
    " tls12-ecdhe-cbc.golden.example             Not ready                                            Replace this key exchange.",
    " tls12-p384-gcm.golden.example              Not ready                                            Enable a post-quantum key exchange in a hybrid.",
-   " tls12-signature-rsa-pkcs1.golden.example   Not ready                                            Reissue the certificate with an RSA key of at least 3072 bits",
-   "                                                                                                 (4096 for a root CA), or with a P-384 key, at both levels.",
+   " tls12-signature-rsa-pkcs1.golden.example   Not ready                                            Use RSA-PSS for RSA handshake signatures.",
    " tls12-signature-rsa-pss.golden.example     Not ready                                            Reissue the certificate with an RSA key of at least 3072 bits",
    "                                                                                                 (4096 for a root CA), or with a P-384 key, at both levels.",
    " tls12-static-rsa-no-named-curve.golden.…   Not ready                                            Use ECDHE cipher suites only.",
@@ -14182,7 +14193,7 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "tls_signature_scheme (NCS2-2-4-1-7, NCS2-2-4-3) (not observed: the signature probe timed out)",
+     "tls_signature_scheme (NCS2-2-4-1-7, NCS2-3-8) (not observed: the signature probe timed out)",
      "encrypt_then_mac (NCS2-4-3-3) (not observed: the server did not answer the question)",
      "key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)",
      "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root",
@@ -14634,6 +14645,16 @@
      "why": "NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists."
     },
     {
+     "action": "Use RSA-PSS for RSA handshake signatures. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.",
+     "effort": "config",
+     "hosts": [
+      "tls12-signature-rsa-pkcs1.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)",
+     "why": "NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms. The ECDSA scheme's curve label is not the certificate key curve."
+    },
+    {
      "action": "Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels.",
      "effort": "certificate",
      "hosts": [
@@ -14724,7 +14745,7 @@
      "certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731",
      "key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072",
      "certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
-     "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-2-4-3)"
+     "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)"
     ],
     "service": "tls",
     "target": {
@@ -18799,7 +18820,7 @@
      "why": "NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply."
     },
     {
-     "action": "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.",
+     "action": "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first. At basic, a DHKEM(P-384, HKDF-SHA384) config may follow; at advanced, do not keep that classical config. Where a CDN publishes the configs, this waits on the CDN.",
      "effort": "vendor",
      "hosts": [
       "domain-ech-p384-sha384-advanced.golden.example (domain)"
@@ -19009,7 +19030,7 @@
      "why": "NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply."
     },
     {
-     "action": "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.",
+     "action": "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first. At basic, a DHKEM(P-384, HKDF-SHA384) config may follow; at advanced, do not keep that classical config. Where a CDN publishes the configs, this waits on the CDN.",
      "effort": "vendor",
      "hosts": [
       "domain-soft-settings.golden.example (domain)"

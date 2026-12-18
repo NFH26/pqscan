@@ -21,7 +21,8 @@ without any code changing.
 
 - A host that offers no TLS gets only the "Turn on TLS for this service, with TLS 1.3" remediation step.
 - At advanced, HPKE no longer accepts DHKEM(P-384) or HKDF-SHA384 (reading three, still verify).
-- TLS 1.2 RSA PKCS#1 and ECDSA P-256 handshake signatures are findings; an unanswered probe is not observed.
+- TLS 1.2 RSA signatures must use PSS; advanced also rejects SHA-256 ECDSA and PSS handshake signatures. Unanswered probes remain not observed.
+- Advanced ECH advice no longer recommends a DHKEM(P-384, HKDF-SHA384) config; MLKEM1024-P384 remains accepted.
 
 ### Reports
 

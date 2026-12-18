@@ -438,10 +438,22 @@ class RuleEngine:
         return self.unknown_class
 
     def classify_tls_signature_scheme(self, name: str) -> str:
-        """Classify a TLS 1.2 handshake signature scheme from tls.signature_schemes."""
+        """Classify a TLS 1.2 handshake signature scheme from profile data.
+
+        ECDSA schemes are judged by their hash; their curve component does not identify the
+        certificate key's curve, which is checked separately.
+        """
         if not name:
             return self.unknown_class
         wanted = name.strip().lower()
+        if wanted.startswith("ecdsa_"):
+            digest = re.search(r"_(sha(?:3[_-]?)?\d+(?:[_-]\d+)?|shake\d+)$", wanted)
+            if digest:
+                hash_name = digest.group(1).replace("_", "-")
+                for classification, names in (self.rules.get("hashes") or {}).items():
+                    if hash_name in {str(item).strip().lower() for item in names}:
+                        return str(classification)
+                return self.unknown_class
         for classification, names in (self.rules.get("tls") or {}).get("signature_schemes", {}).items():
             if wanted in {str(item).strip().lower() for item in names}:
                 return str(classification)

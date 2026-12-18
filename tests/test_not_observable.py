@@ -21,7 +21,7 @@ def test_the_ncs2_block_loads_with_its_entries():
     # NCS2-6-2-6 can be seen from outside, so they are not here (Review, 2026-12-18).
     entries = RuleEngine("nca_ncs2").not_observable()
     assert [ref for ref, _ in entries] == [
-        "NCS2-2-4-1-7", "NCS2-4-4-2", "NCS2-4-4-3", "NCS2-6-1",
+        "NCS2-4-4-2", "NCS2-4-4-3", "NCS2-6-1",
         "NCS2-6-2-1", "NCS2-6-2-2-2", "NCS2-6-2-3-1", "NCS2-6-2-3-2", "NCS2-6-2-3-3", "NCS2-6-2-3-5",
         "NCS2-6-2-4", "NCS2-6-2-5", "NCS2-6-2-7", "NCS2-6-2-8", "NCS2-6-2-9", "NCS2-6-2-10",
         "NCS2-7-1", "NCS2-7-2",

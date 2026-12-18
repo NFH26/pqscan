@@ -328,8 +328,8 @@ tls:
   # NCS2-4-3-1: TLS 1.3 is recommended and TLS 1.2 is accepted for legacy systems.
   # NCS2-4-3-2-1: older TLS and SSL versions are disabled.
   approved_versions: ["TLSv1.3", "TLSv1.2"]
-  # NCS2-2-4-1-7: when RSA signs the TLS 1.2 ServerKeyExchange, use PSS rather than PKCS#1 v1.5.
-  # ECDSA schemes use the accepted TLS curves in NCS2-2-4-3; P-256 is not accepted.
+  # RSA signatures use PSS. ECDSA handshake schemes are judged by their hash; the curve in the
+  # scheme name does not identify the certificate key's curve, which is checked separately.
   signature_schemes:
     "ACCEPTED":
       - "rsa_pss_rsae_sha256"
@@ -338,14 +338,11 @@ tls:
       - "rsa_pss_pss_sha256"
       - "rsa_pss_pss_sha384"
       - "rsa_pss_pss_sha512"
-      - "ecdsa_secp384r1_sha384"
-      - "ecdsa_secp521r1_sha512"
     "NOT_ACCEPTED":
       - "rsa_pkcs1_sha1"
       - "rsa_pkcs1_sha256"
       - "rsa_pkcs1_sha384"
       - "rsa_pkcs1_sha512"
-      - "ecdsa_secp256r1_sha256"
   # The exact suites of NCS2-4-3-3 to NCS2-4-3-6, by IANA name, checked against the IANA TLS
   # registry on 2026-12-15. NCS2-1-2 lets a basic target use advanced items, so this list holds
   # both. A CBC suite needs encrypt-then-MAC (NCS2-4-3-3 footnote 24), checked by
@@ -854,6 +851,21 @@ levels:
         - "anon_dh"
 
     tls:
+      # SHA-256 ECDSA schemes are rejected through the advanced hash table above. RSA-PSS
+      # SHA-256 must be listed here because it is accepted by the base signature table.
+      signature_schemes:
+        "ACCEPTED":
+          - "rsa_pss_rsae_sha384"
+          - "rsa_pss_rsae_sha512"
+          - "rsa_pss_pss_sha384"
+          - "rsa_pss_pss_sha512"
+        "NOT_ACCEPTED":
+          - "rsa_pss_rsae_sha256"
+          - "rsa_pss_pss_sha256"
+          - "rsa_pkcs1_sha1"
+          - "rsa_pkcs1_sha256"
+          - "rsa_pkcs1_sha384"
+          - "rsa_pkcs1_sha512"
       cipher_suites:
         "TLSv1.2":                          # NCS2-4-3-4
           - "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
@@ -1211,8 +1223,8 @@ checks:
 # ---------------------------------------------------------------------------
 controls:
   "tls_version_not_approved": "NCS2-4-3-1, NCS2-4-3-2-1"
-  "tls_signature_scheme": "NCS2-2-4-1-7, NCS2-2-4-3"
-  "tls_signature_not_accepted": "NCS2-2-4-1-7, NCS2-2-4-3"
+  "tls_signature_scheme": "NCS2-2-4-1-7, NCS2-3-8"
+  "tls_signature_not_accepted": "NCS2-2-4-1-7, NCS2-3-8"
   "symmetric_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
   "cipher_suite_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
   "cbc_without_encrypt_then_mac": "NCS2-4-3-3"
@@ -1347,6 +1359,11 @@ remediation:
       effort: "config"
       action: "Use ECDHE cipher suites only."
       why: "NCS2-3-6-3-2 asks for forward secrecy from ephemeral keys, and every TLS 1.2 suite the standard lists uses ECDHE."
+    "tls_signature_not_accepted":
+      priority: 1
+      effort: "config"
+      action: "Use RSA-PSS for RSA handshake signatures. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512."
+      why: "NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms. The ECDSA scheme's curve label is not the certificate key curve."
     "static_rsa_key_transport_accepted":
       priority: 1
       effort: "config"
@@ -1440,7 +1457,7 @@ remediation:
     "hpke_kem_classical_only":
       priority: 3
       effort: "vendor"
-      action: "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN."
+      action: "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first. At basic, a DHKEM(P-384, HKDF-SHA384) config may follow; at advanced, do not keep that classical config. Where a CDN publishes the configs, this waits on the CDN."
       why: "NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists."
     "ssh_version_not_approved":
       priority: 1
@@ -1656,7 +1673,6 @@ text:
 # NCS2-6-2-2-3 is measured, and NCS2-6-2-2-1, NCS2-6-2-3-4, NCS2-6-2-3-6 and NCS2-6-2-6 are on
 # the coverage page as observable but not checked.
 not_observable:
-  "NCS2-2-4-1-7": "TLS 1.3 encrypts CertificateVerify, so a network scan cannot read its handshake signature."
   "NCS2-4-4-2": "Message authentication between DNS servers needs their shared key."
   "NCS2-4-4-3": "The same as NCS2-4-4-2, for the advanced level."
   "NCS2-6-1": "A certificate does not say where its private key is kept."
