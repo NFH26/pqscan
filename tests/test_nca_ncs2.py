@@ -804,16 +804,47 @@ def test_every_hpke_kem_is_placed_against_tls():
     assert set(rule_files.common()["hpke_names"]["kems"].values()) == set(HPKE_KEM_TLS_GROUP) | NO_TLS_GROUP
 
 
+# What NCS2-2-4-3-1 footnote 8 and NCS2-2-3-1-2 footnote 4 keep at advanced, "where an advanced
+# one cannot be applied". Reading three makes that test inside HPKE, from the registry.
+KEPT_BY_A_FOOTNOTE = {"DHKEM(P-384, HKDF-SHA384)", "MLKEM1024-P384", "HKDF-SHA384"}
+ADVANCED_CURVES = ("P-521", "X448")
+
+
+def _hpke_has_an_advanced_one(name):
+    """Reading three: does HPKE have an advanced one in place of `name`, which a footnote keeps
+    at advanced? Then the footnote does not apply in HPKE. Read off common.yaml hpke_names."""
+    registry = rule_files.common()["hpke_names"]
+    kems = list(registry["kems"].values())
+    if name == "HKDF-SHA384":                                   # footnote 4
+        return "HKDF-SHA512" in registry["kdfs"].values()
+    if name == "DHKEM(P-384, HKDF-SHA384)":                     # footnote 8, a classical KEM
+        return any(kem.startswith("DHKEM(") and any(curve in kem for curve in ADVANCED_CURVES) for kem in kems)
+    if name == "MLKEM1024-P384":                                # footnote 8, the half of a hybrid
+        return any("MLKEM1024" in kem.replace("-", "") and any(curve in kem for curve in ADVANCED_CURVES)
+                   for kem in kems)
+    raise AssertionError(f"{name} is not kept by a footnote")
+
+
+def _footnote_falls_out(level):
+    return {name for name in KEPT_BY_A_FOOTNOTE if level == "advanced" and _hpke_has_an_advanced_one(name)}
+
+
+def test_reading_three_drops_p384_and_sha384_and_keeps_the_hybrid():
+    assert _footnote_falls_out("advanced") == {"DHKEM(P-384, HKDF-SHA384)", "HKDF-SHA384"}
+    assert _footnote_falls_out("basic") == set()
+
+
 @pytest.mark.parametrize("level", ["basic", "advanced"])
 def test_ech_accepts_exactly_the_kems_whose_tls_group_is_accepted(engine, level):
-    """At each level HPKE accepts what TLS accepts, no more (Nayef, 2026-12-17). TLS accepts a
-    group it classes ACCEPTED or NOT_QUANTUM_SAFE; every other class raises a finding."""
+    """At each level HPKE accepts what TLS accepts, no more (Nayef, 2026-12-17), less what a
+    footnote keeps only where HPKE has an advanced one (reading three). TLS accepts a group it
+    classes ACCEPTED or NOT_QUANTUM_SAFE; every other class raises a finding."""
     rules = engine.at(level).rules
     groups = rules["key_exchange_groups"]
     assert not groups.get("OPEN_READING"), "decide whether HPKE follows an open reading before adding one"
     accepted = {str(name).lower() for cls in ("ACCEPTED", "NOT_QUANTUM_SAFE") for name in groups.get(cls) or []}
     expected = {kem for kem, group in HPKE_KEM_TLS_GROUP.items() if group.lower() in accepted}
-    assert set(rules["domain"]["ech"]["accepted_kems"]) == expected
+    assert set(rules["domain"]["ech"]["accepted_kems"]) == expected - _footnote_falls_out(level)
 
 
 # The hash an HPKE KDF uses, as the profile's `hashes` table names it, and the cipher of an HPKE
@@ -856,12 +887,12 @@ def test_ech_accepts_exactly_the_aeads_an_accepted_tls_suite_uses(engine, level)
 
 @pytest.mark.parametrize("level", ["basic", "advanced"])
 def test_ech_accepts_exactly_the_hkdfs_whose_hash_the_level_accepts(engine, level):
-    """At each level HPKE accepts HKDF with a hash the hash table accepts there, no more: SHA-384
-    stays at advanced by NCS2-2-3-1-2 footnote 4 (Nayef, 2026-12-18)."""
+    """At each level HPKE accepts HKDF with a hash the hash table accepts there, no more (Nayef,
+    2026-12-18), less what footnote 4 keeps only where HPKE has HKDF-SHA512 (reading three)."""
     rules = engine.at(level).rules
     hashes = set(rules["hashes"]["ACCEPTED"])
     expected = {kdf for kdf, digest in HPKE_KDF_HASH.items() if digest in hashes}
-    assert set(rules["domain"]["ech"]["accepted_kdfs"]) == expected
+    assert set(rules["domain"]["ech"]["accepted_kdfs"]) == expected - _footnote_falls_out(level)
 
 
 def test_no_accepted_dhkem_uses_a_hash_its_level_refuses_as_a_kdf(engine):

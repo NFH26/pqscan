@@ -216,20 +216,20 @@ def test_ncs2_reads_the_lists_at_the_targets_level(monkeypatch):
     advanced, _ = _row(monkeypatch, "nca_ncs2", _seen(config), level="advanced")
     assert not [item for item in basic.validation_failures if item.startswith("hpke")]
     assert [item for item in advanced.validation_failures if item.startswith("hpke")] == [
-        "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA256",
+        "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA256, HKDF-SHA384",
         "hpke_aead_not_accepted (NCS2-3-7-2-1): AES-128-GCM",
     ]
 
 
-@pytest.mark.parametrize(("level", "refused"), [(None, []), ("advanced", ["HKDF-SHA256"])])
+@pytest.mark.parametrize(("level", "refused"), [(None, []), ("advanced", ["HKDF-SHA256", "HKDF-SHA384"])])
 def test_ncs2_takes_the_kdf_hashes_from_the_hash_table(monkeypatch, level, refused):
-    # verify: HKDF-SHA256, HKDF-SHA384 and HKDF-SHA512 at basic; HKDF-SHA384 (NCS2-2-3-1-2
-    # footnote 4) and HKDF-SHA512 at advanced (Nayef, 2026-12-18).
+    # verify: HKDF-SHA256, HKDF-SHA384 and HKDF-SHA512 at basic; HKDF-SHA512 alone at advanced,
+    # since HPKE has it and NCS2-2-3-1-2 footnote 4 does not apply (reading three).
     config = EchConfig(config_id=3, kem=0x0051, suites=((1, 3), (2, 2), (3, 2)), public_name="cdn.example")
     finding, _ = _row(monkeypatch, "nca_ncs2", _seen(config), level=level)
-    assert [item for item in finding.validation_failures if item.startswith("hpke")] == [
-        f"hpke_kdf_not_accepted (NCS2-3-7-2-1): {name}" for name in refused
-    ]
+    assert [item for item in finding.validation_failures if item.startswith("hpke")] == (
+        [f"hpke_kdf_not_accepted (NCS2-3-7-2-1): {', '.join(refused)}"] if refused else []
+    )
 
 
 def test_an_identifier_the_registry_does_not_have_is_named_and_not_accepted(monkeypatch):
@@ -255,6 +255,24 @@ def test_hpke_findings_keep_their_advice_and_carry_no_points(monkeypatch):
 
 CLASSICAL_NOTE = "hpke_kem_classical_only (NCS2-2-5-1, informational)"
 P384 = EchConfig(config_id=5, kem=0x0011, suites=((2, 2),), public_name="cdn.example")
+P521 = EchConfig(config_id=7, kem=0x0012, suites=((3, 2),), public_name="cdn.example")
+HYBRID_ADVANCED = EchConfig(config_id=8, kem=0x0051, suites=((3, 2),), public_name="cdn.example")
+
+
+@pytest.mark.parametrize(("configs", "refused"), [
+    ((P384,), {"basic": [], "advanced": ["DHKEM(P-384, HKDF-SHA384)"]}),
+    ((P521,), {"basic": [], "advanced": []}),
+    ((HYBRID_ADVANCED,), {"basic": [], "advanced": []}),
+])
+def test_ncs2_takes_p384_out_of_hpke_at_advanced_and_keeps_the_hybrid(monkeypatch, configs, refused):
+    # Reading three: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not keep
+    # DHKEM(P-384) at advanced; it has no ML-KEM-1024 hybrid on an advanced curve, so the
+    # footnote keeps MLKEM1024-P384.
+    for level in ("basic", "advanced"):
+        finding, _ = _row(monkeypatch, "nca_ncs2", _seen(*configs), level=None if level == "basic" else level)
+        assert [item for item in finding.validation_failures if item.startswith("hpke_kem_not_accepted")] == [
+            f"hpke_kem_not_accepted (NCS2-3-7-2-1): {name}" for name in refused[level]
+        ]
 
 
 @pytest.mark.parametrize(("configs", "note"), [

@@ -685,7 +685,8 @@ domain:
   # since a client may use any of them. A domain with no ECH config is "not observed". Names
   # from the IANA HPKE registry (common.yaml, hpke_names).
   # The KEMs follow key_exchange_groups: at each level a KEM is accepted when, and only when,
-  # TLS accepts its group there (ACCEPTED or NOT_QUANTUM_SAFE), no more (Nayef, 2026-12-17).
+  # TLS accepts its group there (ACCEPTED or NOT_QUANTUM_SAFE), no more (Nayef, 2026-12-17),
+  # less what a footnote keeps in TLS only (reading three below: DHKEM(P-384) at advanced).
   # tests/test_nca_ncs2.py fails if the two tables drift apart. So pure ML-KEM is not accepted
   # (NOT_PAIRED in TLS), and nothing on X25519 or P-256 is (not in NCS2-2-4-3).
   # verify: a classical DHKEM is accepted, as TLS accepts P-384, P-521 and X448 alone. Reading
@@ -708,7 +709,9 @@ domain:
   # advanced) and footnote 8 (nor is ECP_384). HPKE has HKDF-SHA512, and DHKEM on P-521 and
   # X448, so at advanced HKDF-SHA384 and DHKEM(P-384, HKDF-SHA384) fall out. HPKE has no
   # ML-KEM-1024 hybrid on an advanced curve, so footnote 8 still keeps MLKEM1024-P384, and
-  # advanced keeps a post-quantum KEM. Reading one is followed.
+  # advanced keeps a post-quantum KEM. Reading three is followed: at advanced the KEMs are the
+  # TLS groups less DHKEM(P-384), and the KDFs the hash table less what footnote 4 keeps.
+  # tests/test_nca_ncs2.py makes each footnote's test from the HPKE registry.
   # verify: SHAKE128, SHAKE256 and TurboSHAKE are not KDFs of NCS2-3-5, so they are not accepted.
   # NCS2-2-5-1: every system is to be quantum-safe. ECH whose KEMs are all classical is a note,
   # as a TLS server on P-384 alone is classical only and no breach (Review, 2026-12-18). Its
@@ -1107,15 +1110,16 @@ levels:
         accepted_algorithms: ["ECDSAP384SHA384", "ED448"]
         accepted_ds_digests: ["SHA-384"]                  # there is no SHA-512 type: NCS2-2-3-1-2 footnote 4
         accepted_nsec3_hashes: []
-      # The advanced TLS groups (P-384 by NCS2-2-4-3-1 footnote 8), the advanced hashes (SHA-384
-      # by NCS2-2-3-1-2 footnote 4), and no AES-128 (NCS2-2-2-1-1 is basic).
+      # The advanced TLS groups and hashes, each footnote's test made inside HPKE (reading three
+      # above): HPKE has DHKEM on P-521 and X448 and HKDF-SHA512, so footnotes 8 and 4 keep
+      # neither DHKEM(P-384) nor HKDF-SHA384; it has no ML-KEM-1024 hybrid on an advanced curve,
+      # so footnote 8 keeps MLKEM1024-P384. No AES-128 (NCS2-2-2-1-1 is basic).
       ech:
         accepted_kems:
-          - "DHKEM(P-384, HKDF-SHA384)"                   # secp384r1, NCS2-2-4-3-1 footnote 8
-          - "DHKEM(P-521, HKDF-SHA512)"                   # p-521
-          - "DHKEM(X448, HKDF-SHA512)"                    # x448
-          - "MLKEM1024-P384"                              # SecP384r1MLKEM1024
-        accepted_kdfs: ["HKDF-SHA384", "HKDF-SHA512"]     # NCS2-2-3-1-2 and its footnote 4
+          - "DHKEM(P-521, HKDF-SHA512)"                   # p-521, NCS2-2-4-3-2
+          - "DHKEM(X448, HKDF-SHA512)"                    # x448, NCS2-2-4-3-2
+          - "MLKEM1024-P384"                              # SecP384r1MLKEM1024, NCS2-2-4-3-1 footnote 8
+        accepted_kdfs: ["HKDF-SHA512"]                    # NCS2-2-3-1-2
         accepted_aeads: ["AES-256-GCM", "ChaCha20Poly1305"]   # NCS2-3-2-1, NCS2-3-2-3, NCS2-2-2-1-2
         post_quantum_required: false                      # NCS2-2-5-1, a note
 
@@ -1398,12 +1402,12 @@ remediation:
       priority: 3
       effort: "vendor"
       action: "Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN."
-      why: "NCS2-3-7-2-1 accepts HPKE only with accepted algorithms, and NCS2-2-4-3 does not list X25519 or P-256."
+      why: "NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply."
     "hpke_kdf_not_accepted":
       priority: 3
       effort: "vendor"
-      action: "Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA384 or HKDF-SHA512 at advanced."
-      why: "NCS2-3-7-2-1 with the hashes of NCS2-2-3: SHA-256 is basic only, and NCS2-2-3-1-2 footnote 4 keeps SHA-384 at advanced."
+      action: "Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced."
+      why: "NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply."
     "hpke_aead_not_accepted":
       priority: 3
       effort: "vendor"
