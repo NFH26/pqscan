@@ -844,8 +844,9 @@ def test_every_hpke_kdf_and_aead_is_placed_against_tls():
 
 @pytest.mark.parametrize("level", ["basic", "advanced"])
 def test_ech_accepts_exactly_the_aeads_an_accepted_tls_suite_uses(engine, level):
-    """At each level HPKE accepts an AEAD whose cipher a TLS suite accepted there uses, no more
-    (Review, Nayef, 2026-12-18)."""
+    """The AEADs (NCS2-3-2-1, NCS2-3-2-3, AES-128 basic only by NCS2-2-2-1-1) are exactly the
+    ciphers of the TLS suites accepted at each level, so the two tables stay in step (Nayef,
+    2026-12-18)."""
     rules = engine.at(level).rules
     parts = [_tls_suite_parts(name) for suites in rules["tls"]["cipher_suites"].values() for name in suites]
     ciphers = {cipher for cipher, _ in parts}

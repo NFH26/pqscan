@@ -690,15 +690,16 @@ domain:
   # (NOT_PAIRED in TLS), and nothing on X25519 or P-256 is (not in NCS2-2-4-3).
   # verify: a classical DHKEM is accepted, as TLS accepts P-384, P-521 and X448 alone. Reading
   # two: NCS2-2-5-2 asks for post-quantum in a hybrid, so only MLKEM1024-P384 is accepted.
-  # The AEADs follow tls.cipher_suites the same way: at each level HPKE accepts an AEAD whose
-  # cipher a TLS suite accepted there uses, no more. The KDFs follow the hash table: HKDF with a
-  # hash that `hashes` accepts at that level (Nayef, 2026-12-18). tests/test_nca_ncs2.py fails
-  # if either drifts apart.
-  # verify: the KDF follows the hash table of NCS2-2-3, so HKDF-SHA256, HKDF-SHA384 and
-  # HKDF-SHA512 at basic, and HKDF-SHA384 (footnote 4) and HKDF-SHA512 at advanced, the hashes
-  # inside the accepted DHKEMs. Reading two: the KDF follows the TLS suites, which use SHA-256
-  # and SHA-384 only, so HKDF-SHA512 would be refused while DHKEM(P-521, HKDF-SHA512) is
-  # accepted, and HKDF-SHA256 accepted at advanced.
+  # The AEADs are the GCM and ChaCha20-Poly1305 modes of NCS2-3-2-1 and NCS2-3-2-3, with AES-128
+  # at basic only (NCS2-2-2-1-1). The KDFs follow the hash table: HKDF with a hash that `hashes`
+  # accepts at that level (Nayef, 2026-12-18). tests/test_nca_ncs2.py fails if the KDFs drift
+  # from `hashes`, or the AEADs from the ciphers of the TLS suites accepted at each level.
+  # verify: the KDF follows the hash table of NCS2-2-3 with footnotes 4 and 8, so HKDF-SHA256,
+  # HKDF-SHA384 and HKDF-SHA512 at basic, and HKDF-SHA384 and HKDF-SHA512 at advanced: footnote 4
+  # keeps SHA-384 where footnote 8 keeps P-384, so the KDFs are the hashes inside the accepted
+  # DHKEMs. Reading two: footnotes 4 and 8 speak of protocols such as TLS and may not apply to
+  # HPKE at all. Then the plain NCS2-2-3 table applies at advanced too: HKDF-SHA512 only, and
+  # footnote 8 would not keep DHKEM(P-384, HKDF-SHA384) either.
   # verify: SHAKE128, SHAKE256 and TurboSHAKE are not KDFs of NCS2-3-5, so they are not accepted.
   # NCS2-2-5-1: every system is to be quantum-safe. ECH whose KEMs are all classical is a note,
   # as a TLS server on P-384 alone is classical only and no breach (Review, 2026-12-18). Its
@@ -710,7 +711,7 @@ domain:
       - "DHKEM(X448, HKDF-SHA512)"                        # NCS2-2-4-3-2
       - "MLKEM1024-P384"                                  # NCS2-2-5-2, NCS2-2-5-4
     accepted_kdfs: ["HKDF-SHA256", "HKDF-SHA384", "HKDF-SHA512"]   # NCS2-2-3-1-1, NCS2-3-5-1
-    accepted_aeads: ["AES-128-GCM", "AES-256-GCM", "ChaCha20Poly1305"]  # GCM and ChaCha20 suites, NCS2-4-3-3 to NCS2-4-3-6
+    accepted_aeads: ["AES-128-GCM", "AES-256-GCM", "ChaCha20Poly1305"]  # NCS2-3-2-1, NCS2-3-2-3; AES-128 at basic, NCS2-2-2-1-1
     post_quantum_required: false                          # NCS2-2-5-1, a note
 
 # ---------------------------------------------------------------------------
@@ -1097,8 +1098,8 @@ levels:
         accepted_algorithms: ["ECDSAP384SHA384", "ED448"]
         accepted_ds_digests: ["SHA-384"]                  # there is no SHA-512 type: NCS2-2-3-1-2 footnote 4
         accepted_nsec3_hashes: []
-      # The advanced TLS groups and ciphers, as TLS has them (P-384 by NCS2-2-4-3-1 footnote 8),
-      # and the advanced hashes (SHA-384 by NCS2-2-3-1-2 footnote 4).
+      # The advanced TLS groups (P-384 by NCS2-2-4-3-1 footnote 8), the advanced hashes (SHA-384
+      # by NCS2-2-3-1-2 footnote 4), and no AES-128 (NCS2-2-2-1-1 is basic).
       ech:
         accepted_kems:
           - "DHKEM(P-384, HKDF-SHA384)"                   # secp384r1, NCS2-2-4-3-1 footnote 8
@@ -1106,7 +1107,7 @@ levels:
           - "DHKEM(X448, HKDF-SHA512)"                    # x448
           - "MLKEM1024-P384"                              # SecP384r1MLKEM1024
         accepted_kdfs: ["HKDF-SHA384", "HKDF-SHA512"]     # NCS2-2-3-1-2 and its footnote 4
-        accepted_aeads: ["AES-256-GCM", "ChaCha20Poly1305"]
+        accepted_aeads: ["AES-256-GCM", "ChaCha20Poly1305"]   # NCS2-3-2-1, NCS2-3-2-3, NCS2-2-2-1-2
         post_quantum_required: false                      # NCS2-2-5-1, a note
 
     controls:
@@ -1398,7 +1399,7 @@ remediation:
       priority: 3
       effort: "vendor"
       action: "Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only."
-      why: "NCS2-3-7-2-1, with the ciphers the accepted TLS suites use (NCS2-4-3-3 to NCS2-4-3-6): AES-128 is basic only."
+      why: "NCS2-3-7-2-1 with the AEAD modes of NCS2-3-2-1 and NCS2-3-2-3. AES-128 is basic only (NCS2-2-2-1-1)."
     "hpke_kem_classical_only":
       priority: 3
       effort: "vendor"

@@ -99,16 +99,16 @@ without any code changing.
   be signed, so an unsigned zone is a note, and so is one not linked from its parent; the
   algorithm such a zone signs with is still judged.
 - **R18 (NCS2-3-7-2-1).** Every ECH config's HPKE KEM, KDF and AEAD must be accepted. The KEM
-  and the AEAD follow TLS: at each level HPKE accepts a KEM whose group TLS accepts there, and an
-  AEAD whose cipher an accepted TLS suite uses there, no more. The KDF follows the hash table:
-  HKDF with a hash the level accepts. So DHKEM on P-384, P-521 or X448, and MLKEM1024-P384, at
-  both levels; HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 at basic, and HKDF-SHA384 or HKDF-SHA512
-  at advanced, the hashes inside the accepted DHKEMs; AES-128-GCM, AES-256-GCM or
-  ChaCha20Poly1305 at basic, and no AES-128 at advanced. Sites with ECH today use X25519 and get
-  `hpke_kem_not_accepted`; the advice says this waits on whoever publishes the configs. The
-  three findings carry no points (`domain_finding_points` in the scoring file): ECH hides the
-  name of the site, it is not authentication, and with points a site that turned ECH on would
-  score worse than one without it.
+  follows TLS: at each level HPKE accepts a KEM whose group TLS accepts there, no more. The KDF
+  follows the hash table: HKDF with a hash the level accepts. The AEADs are the modes of
+  NCS2-3-2-1 and NCS2-3-2-3, with AES-128 at basic only (NCS2-2-2-1-1). So DHKEM on P-384,
+  P-521 or X448, and MLKEM1024-P384, at both levels; HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 at
+  basic, and HKDF-SHA384 or HKDF-SHA512 at advanced, the hashes inside the accepted DHKEMs;
+  AES-128-GCM, AES-256-GCM or ChaCha20Poly1305 at basic, and no AES-128 at advanced. Sites with
+  ECH today use X25519 and get `hpke_kem_not_accepted`; the advice says this waits on whoever
+  publishes the configs. The three findings carry no points (`domain_finding_points` in the
+  scoring file): ECH hides the name of the site, it is not authentication, and with points a
+  site that turned ECH on would score worse than one without it.
 - **ECH whose KEMs are all classical (NCS2-2-5-1)** is the note `hpke_kem_classical_only`, with
   the advice to publish MLKEM1024-P384 first, at priority 3, after the breaches on the row. Like
   a TLS server on P-384 alone it is classical only: no breach and no points. One post-quantum

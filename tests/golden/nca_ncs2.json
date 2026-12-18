@@ -903,7 +903,7 @@
    ],
    "priority": 3,
    "trigger": "hpke_aead_not_accepted (NCS2-3-7-2-1): AES-128-GCM",
-   "why": "NCS2-3-7-2-1, with the ciphers the accepted TLS suites use (NCS2-4-3-3 to NCS2-4-3-6): AES-128 is basic only."
+   "why": "NCS2-3-7-2-1 with the AEAD modes of NCS2-3-2-1 and NCS2-3-2-3. AES-128 is basic only (NCS2-2-2-1-1)."
   },
   {
    "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
@@ -6134,7 +6134,7 @@
    "   - Why: NCS2-3-7-2-1 with the hashes of NCS2-2-3: SHA-256 is basic only, and NCS2-2-3-1-2 footnote 4 keeps SHA-384 at advanced.",
    "   - Applies to: `domain-ed448-ds-sha256-advanced.golden.example (domain)`",
    "34. **Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.** (vendor)",
-   "   - Why: NCS2-3-7-2-1, with the ciphers the accepted TLS suites use (NCS2-4-3-3 to NCS2-4-3-6): AES-128 is basic only.",
+   "   - Why: NCS2-3-7-2-1 with the AEAD modes of NCS2-3-2-1 and NCS2-3-2-3. AES-128 is basic only (NCS2-2-2-1-1).",
    "   - Applies to: `domain-ed448-ds-sha256-advanced.golden.example (domain)`",
    "35. **Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.** (vendor)",
    "   - Why: NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.",
@@ -18467,7 +18467,7 @@
      ],
      "priority": 3,
      "trigger": "hpke_aead_not_accepted (NCS2-3-7-2-1): AES-128-GCM",
-     "why": "NCS2-3-7-2-1, with the ciphers the accepted TLS suites use (NCS2-4-3-3 to NCS2-4-3-6): AES-128 is basic only."
+     "why": "NCS2-3-7-2-1 with the AEAD modes of NCS2-3-2-1 and NCS2-3-2-3. AES-128 is basic only (NCS2-2-2-1-1)."
     }
    ],
    "finding": {

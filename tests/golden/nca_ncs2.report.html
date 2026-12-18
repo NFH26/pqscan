@@ -480,7 +480,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.</b>
-        <div class="sub" style="margin-top:3px">NCS2-3-7-2-1, with the ciphers the accepted TLS suites use (NCS2-4-3-3 to NCS2-4-3-6): AES-128 is basic only.</div>
+        <div class="sub" style="margin-top:3px">NCS2-3-7-2-1 with the AEAD modes of NCS2-3-2-1 and NCS2-3-2-3. AES-128 is basic only (NCS2-2-2-1-1).</div>
       </td>
       <td><a class="tag mono" href="#ep-domain-ed448-ds-sha256-advanced-golden-example-0-domain">domain-ed448-ds-sha256-advanced.golden.example (domain)</a></td>
     </tr>
@@ -2301,7 +2301,7 @@ dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-256 (+20)
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
-      <li><b>Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced.</li><li><b>Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA384 or HKDF-SHA512 at advanced.</b> <span class="tag">vendor</span><br>NCS2-3-7-2-1 with the hashes of NCS2-2-3: SHA-256 is basic only, and NCS2-2-3-1-2 footnote 4 keeps SHA-384 at advanced.</li><li><b>Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.</b> <span class="tag">vendor</span><br>NCS2-3-7-2-1, with the ciphers the accepted TLS suites use (NCS2-4-3-3 to NCS2-4-3-6): AES-128 is basic only.</li>
+      <li><b>Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced.</li><li><b>Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA384 or HKDF-SHA512 at advanced.</b> <span class="tag">vendor</span><br>NCS2-3-7-2-1 with the hashes of NCS2-2-3: SHA-256 is basic only, and NCS2-2-3-1-2 footnote 4 keeps SHA-384 at advanced.</li><li><b>Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.</b> <span class="tag">vendor</span><br>NCS2-3-7-2-1 with the AEAD modes of NCS2-3-2-1 and NCS2-3-2-3. AES-128 is basic only (NCS2-2-2-1-1).</li>
     </ul>
     
   </details>
