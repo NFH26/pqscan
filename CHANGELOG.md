@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-18
+
 ### Results that change
 
 - **No more silent fallback to 1.1.1.1.** When no resolver is named with `--resolver` and
