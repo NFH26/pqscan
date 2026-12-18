@@ -559,15 +559,18 @@ def domain_result(failures: int, not_observed: int, notes: int = 0) -> tuple[str
     A row with notes and nothing else wrong reads "ok, 1 note": still ok, and the notes are
     not hidden behind the word."""
     words = common()["domain_rows"]["results"]
+    if not failures and not not_observed:
+        if notes:
+            return f"{words['ok']}, {notes} {words['note'] if notes == 1 else words['notes']}", "ok"
+        return str(words["ok"]), "ok"
+
     parts = []
     if failures:
         parts.append(f"{failures} {words['issue'] if failures == 1 else words['issues']}")
     if not_observed:
         parts.append(f"{not_observed} {words['not_observed']}")
-    if not parts:
-        if notes:
-            return f"{words['ok']}, {notes} {words['note'] if notes == 1 else words['notes']}", "ok"
-        return str(words["ok"]), "ok"
+    if notes:
+        parts.append(f"{notes} {words['note'] if notes == 1 else words['notes']}")
     return ", ".join(parts), "issues" if failures else "not_observed"
 
 

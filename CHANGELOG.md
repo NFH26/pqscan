@@ -21,6 +21,10 @@ without any code changing.
 
 - A host that offers no TLS gets only the "Turn on TLS for this service, with TLS 1.3" remediation step.
 
+### Reports
+
+- Domain-row notes follow issue and not-observed counts without changing row status or colour.
+
 ## [0.8.0] - 2026-12-18
 
 ### Results that change

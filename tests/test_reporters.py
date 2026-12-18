@@ -386,22 +386,76 @@ NOTE = "dnssec_not_signed (ISM-2231, informational)"
 
 
 @pytest.mark.parametrize(("profile_name", "name"), [("asd_ism", "Email/web/DNS"), ("nca_ncs2", "HSTS, DNSSEC, ECH")])
-@pytest.mark.parametrize(("rule_findings", "failures", "words", "style"), [
-    ([NOTE], [], "ok, 1 note", "green"),
-    ([NOTE, NOTE.replace("dnssec_not_signed", "hpke_kem_classical_only")], [], "ok, 2 notes", "green"),
-    ([NOTE, NOTE], [], "ok, 1 note", "green"),
-    ([NOTE, FAILED], [FAILED], "1 issue", "yellow"),
-    ([NOTE, UNSEEN], [], "1 not observed", "dim"),
+@pytest.mark.parametrize(("rule_findings", "failures", "words", "kind", "style"), [
+    ([NOTE, NOTE.replace("dnssec_not_signed", "hpke_kem_classical_only")],
+     [], "ok, 2 notes", "ok", "green"),
+    ([NOTE, NOTE], [], "ok, 1 note", "ok", "green"),
+    ([NOTE, FAILED], [FAILED], "1 issue, 1 note", "issues", "yellow"),
+    ([NOTE, UNSEEN], [], "1 not observed, 1 note", "not_observed", "dim"),
 ])
-def test_a_domain_row_with_notes_and_nothing_else_wrong_reads_ok_with_the_notes(
-        profile_name, name, rule_findings, failures, words, style):
-    # "ok, N note(s)", not plain "ok", under every profile (Nayef, 2026-12-18). A row with
-    # something failed or not observed reads as before.
+def test_a_domain_row_shows_notes_after_other_results(
+        profile_name, name, rule_findings, failures, words, kind, style):
     row = _domain_row("example.gov.au", authentication_score=0, rule_findings=rule_findings,
                       validation_failures=failures)
     reporter = Reporter([row], {}, profile_name, engine=RuleEngine(profile_name))
-    assert reporter._verdict(row) == (name, f"{name} {words}" if words.startswith("ok") else f"{name}: {words}", style)
+    assert reporter._domain_result(row) == (words, kind)
+    assert reporter._verdict(row) == (
+        name, f"{name} {words}" if kind == "ok" else f"{name}: {words}", style,
+    )
     assert reporter._email_web_result(row)[0] == f"{reporter.domain.lower} {words}"
+    html_row = next(
+        item for item in reporter._html_context()["rows"] if item["readiness_key"] == "not_applicable"
+    )
+    assert html_row["readiness_label"].endswith(words)
+
+
+@pytest.mark.parametrize(("profile_name", "name"), [
+    ("asd_ism", "Email/web/DNS"),
+    ("nca_ncs2", "HSTS, DNSSEC, ECH"),
+])
+def test_a_domain_row_with_only_notes_keeps_its_existing_wording(profile_name, name):
+    row = _domain_row("example.gov.au", authentication_score=0, rule_findings=[NOTE])
+    reporter = Reporter([row], {}, profile_name, engine=RuleEngine(profile_name))
+
+    assert reporter._domain_result(row) == ("ok, 1 note", "ok")
+    assert reporter._verdict(row) == (name, f"{name} ok, 1 note", "green")
+    html_row = next(
+        item for item in reporter._html_context()["rows"] if item["readiness_key"] == "not_applicable"
+    )
+    assert html_row["readiness_label"] == f"{reporter.domain.lower} ok, 1 note"
+
+
+@pytest.mark.parametrize(("profile_name", "name"), [
+    ("asd_ism", "Email/web/DNS"),
+    ("nca_ncs2", "HSTS, DNSSEC, ECH"),
+])
+@pytest.mark.parametrize(("finding", "failures", "words", "kind", "style"), [
+    (FAILED, [FAILED], "1 issue, 1 note", "issues", "yellow"),
+    (UNSEEN, [], "1 not observed, 1 note", "not_observed", "dim"),
+])
+def test_notes_do_not_change_domain_status_kind_or_colour(
+        profile_name, name, finding, failures, words, kind, style):
+    plain = _domain_row(
+        "example.gov.au", authentication_score=0, rule_findings=[finding], validation_failures=failures,
+    )
+    noted = _domain_row(
+        "example.gov.au", authentication_score=0, rule_findings=[finding, NOTE],
+        validation_failures=failures,
+    )
+    plain_reporter = Reporter([plain], {}, profile_name, engine=RuleEngine(profile_name))
+    noted_reporter = Reporter([noted], {}, profile_name, engine=RuleEngine(profile_name))
+
+    assert noted_reporter._domain_result(noted) == (words, kind)
+    assert noted_reporter._verdict(noted)[0] == plain_reporter._verdict(plain)[0] == name
+    assert noted_reporter._verdict(noted)[2] == plain_reporter._verdict(plain)[2] == style
+    plain_html = next(
+        item for item in plain_reporter._html_context()["rows"] if item["readiness_key"] == "not_applicable"
+    )
+    noted_html = next(
+        item for item in noted_reporter._html_context()["rows"] if item["readiness_key"] == "not_applicable"
+    )
+    assert noted_html["readiness_color"] == plain_html["readiness_color"]
+    assert noted_html["readiness_label"].endswith(words)
 
 
 def test_the_words_come_from_common_yaml():
@@ -411,7 +465,10 @@ def test_the_words_come_from_common_yaml():
     assert profile.domain_result(0, 1) == (f"1 {words['not_observed']}", "not_observed")
     assert profile.domain_result(0, 0, 1) == (f"{words['ok']}, 1 {words['note']}", "ok")
     assert profile.domain_result(0, 0, 3) == (f"{words['ok']}, 3 {words['notes']}", "ok")
-    assert profile.domain_result(2, 0, 1) == (f"2 {words['issues']}", "issues")
+    assert profile.domain_result(2, 0, 0) == (f"2 {words['issues']}", "issues")
+    assert profile.domain_result(2, 0, 1) == (f"2 {words['issues']}, 1 {words['note']}", "issues")
+    assert profile.domain_result(1, 0, 1) == (f"1 {words['issue']}, 1 {words['note']}", "issues")
+    assert profile.domain_result(0, 1, 1) == (f"1 {words['not_observed']}, 1 {words['note']}", "not_observed")
 
 
 def test_the_detailed_table_breaks_ok_with_notes_into_lines(capsys, monkeypatch):
@@ -427,12 +484,15 @@ def test_the_detailed_table_breaks_a_long_result_into_lines_and_never_cuts_it(ca
     monkeypatch.setenv("COLUMNS", "160")
     unseen = [UNSEEN.replace("mta_sts (ISM-1589)", check) for check in ("mta_sts (ISM-1589)", "hsts (ISM-1424)",
                                                                          "dnssec (ISM-2231)")]
-    row = _domain_row("example.gov.au", authentication_score=20, rule_findings=[*unseen, FAILED],
+    row = _domain_row("example.gov.au", authentication_score=20, rule_findings=[*unseen, FAILED, NOTE],
                       validation_failures=[FAILED])
     Reporter([row, _tls_row("web.example", "hybrid_transitional")], {}, "asd_ism").write_terminal()
     output = capsys.readouterr().out
-    assert "1 issue," in output and "3 not observed" in output
-    assert "\u2026" not in "".join(line for line in output.splitlines() if "not observed" in line or "issue" in line)
+    assert "1 issue," in output and "3 not observed," in output and "1 note" in output
+    assert output.index("1 issue,") < output.index("3 not observed,") < output.index("1 note")
+    assert "\u2026" not in "".join(
+        line for line in output.splitlines() if "not observed" in line or "issue" in line or "note" in line
+    )
 
 
 # --------------------------------------------------------------------------------------
