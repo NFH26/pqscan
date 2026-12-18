@@ -459,6 +459,8 @@ def _domain_samples() -> list[dict[str, Any]]:
                        public_name="public.golden.example")
     basic_suites = EchConfig(config_id=3, kem=0x0051, suites=((0x0001, 0x0001), (0x0003, 0x0002)),
                              public_name="public.golden.example")
+    p384_sha384 = EchConfig(config_id=4, kem=0x0011, suites=((0x0002, 0x0002),),
+                            public_name="public.golden.example")
     return [
         {"id": "domain-all-controls-met", "target": {},
          "observation": DomainObservation(
@@ -469,6 +471,15 @@ def _domain_samples() -> list[dict[str, Any]]:
              dnssec="signed", dnssec_zone=zone("domain-all-controls-met"),
              dnssec_algorithms=[14], dnssec_ds_digests=[4],
              ech_configs=[hybrid], observed=everything | {"ech"})},
+        {"id": "domain-ech-p384-sha384-advanced", "target": {"classification": "advanced"},
+         "observation": DomainObservation(
+             spf="v=spf1 include:_spf.golden.example -all", spf_hard_fail=True,
+             dmarc="v=DMARC1; p=reject; rua=mailto:dmarc@golden.example", dmarc_policy="reject",
+             dkim_selector="selector1", mta_sts_dns=True, mta_sts_policy_mode="enforce",
+             hsts="max-age=31536000; includeSubDomains", hsts_max_age=31536000,
+             dnssec="signed", dnssec_zone=zone("domain-ech-p384-sha384-advanced"),
+             dnssec_algorithms=[14], dnssec_ds_digests=[4],
+             ech_configs=[p384_sha384], observed=everything | {"ech"})},
         {"id": "domain-nothing-published", "target": {},
          "observation": DomainObservation(
              dnssec="unsigned", dnssec_zone=zone("domain-nothing-published"), ech_not_observed=no_ech,

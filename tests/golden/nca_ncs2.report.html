@@ -128,7 +128,7 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 
 <h2>Summary</h2>
 <div class="tiles">
-  <div class="tile"><div class="label">Endpoints</div><div class="value">61</div><div class="note">43 scored for confidentiality, 41 for authentication</div></div>
+  <div class="tile"><div class="label">Endpoints</div><div class="value">62</div><div class="note">43 scored for confidentiality, 42 for authentication</div></div>
   <div class="tile"><div class="label">Accepted hybrid today</div><div class="value" style="color:var(--good)">2</div><div class="note">negotiating a hybrid built from accepted algorithms</div></div>
   <div class="tile"><div class="label">Post-quantum, open reading</div><div class="value" style="color:var(--warning)">1</div><div class="note">post-quantum in use; the standard can be read two ways on this method</div></div>
   <div class="tile"><div class="label">Post-quantum, not an accepted hybrid</div><div class="value" style="color:var(--warning)">5</div><div class="note">post-quantum in use, with no accepted classical algorithm beside it</div></div>
@@ -417,6 +417,36 @@ it applies to, with the service each one runs; select an endpoint to jump to its
   
     <tr>
       <td class="num">28</td>
+      <td><span class="tag">vendor</span></td>
+      <td>
+        <b style="color:#fab219">Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.</b>
+        <div class="sub" style="margin-top:3px">NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-domain-ech-p384-sha384-advanced-golden-example-0-domain">domain-ech-p384-sha384-advanced.golden.example (domain)</a><a class="tag mono" href="#ep-domain-soft-settings-golden-example-0-domain">domain-soft-settings.golden.example (domain)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">29</td>
+      <td><span class="tag">vendor</span></td>
+      <td>
+        <b style="color:#fab219">Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.</b>
+        <div class="sub" style="margin-top:3px">NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-domain-ech-p384-sha384-advanced-golden-example-0-domain">domain-ech-p384-sha384-advanced.golden.example (domain)</a><a class="tag mono" href="#ep-domain-ed448-ds-sha256-advanced-golden-example-0-domain">domain-ed448-ds-sha256-advanced.golden.example (domain)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">30</td>
+      <td><span class="tag">vendor</span></td>
+      <td>
+        <b style="color:#fab219">Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.</b>
+        <div class="sub" style="margin-top:3px">NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-domain-ech-p384-sha384-advanced-golden-example-0-domain">domain-ech-p384-sha384-advanced.golden.example (domain)</a><a class="tag mono" href="#ep-domain-soft-settings-golden-example-0-domain">domain-soft-settings.golden.example (domain)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">31</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.</b>
@@ -426,7 +456,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">29</td>
+      <td class="num">32</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.</b>
@@ -436,43 +466,13 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">30</td>
+      <td class="num">33</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.</b>
         <div class="sub" style="margin-top:3px">NCS2-4-5-3 lists this method by name, while NCS2-2-4-3 and NCS2-2-5-2 leave a part of it out. The standard can be read either way, so this is a note and not a breach.</div>
       </td>
       <td><a class="tag mono" href="#ep-ssh-openssh-hybrid-golden-example-22-ssh">ssh-openssh-hybrid.golden.example:22 (ssh)</a></td>
-    </tr>
-  
-    <tr>
-      <td class="num">31</td>
-      <td><span class="tag">vendor</span></td>
-      <td>
-        <b style="color:#fab219">Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.</b>
-        <div class="sub" style="margin-top:3px">NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply.</div>
-      </td>
-      <td><a class="tag mono" href="#ep-domain-soft-settings-golden-example-0-domain">domain-soft-settings.golden.example (domain)</a></td>
-    </tr>
-  
-    <tr>
-      <td class="num">32</td>
-      <td><span class="tag">vendor</span></td>
-      <td>
-        <b style="color:#fab219">Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.</b>
-        <div class="sub" style="margin-top:3px">NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.</div>
-      </td>
-      <td><a class="tag mono" href="#ep-domain-soft-settings-golden-example-0-domain">domain-soft-settings.golden.example (domain)</a></td>
-    </tr>
-  
-    <tr>
-      <td class="num">33</td>
-      <td><span class="tag">vendor</span></td>
-      <td>
-        <b style="color:#fab219">Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.</b>
-        <div class="sub" style="margin-top:3px">NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply.</div>
-      </td>
-      <td><a class="tag mono" href="#ep-domain-ed448-ds-sha256-advanced-golden-example-0-domain">domain-ed448-ds-sha256-advanced.golden.example (domain)</a></td>
     </tr>
   
     <tr>
@@ -558,7 +558,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
   <div class="legend">
     <div><span class="sw" style="background:#0ca30c"></span>Accepted hybrid &mdash; 2 (4%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum (open reading) &mdash; 1 (2%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum (not an accepted hybrid) &mdash; 5 (9%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum, below this level &mdash; 0 (0%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 35 (66%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 10 (19%)</div>
   </div>
-  <p class="sub" style="margin-top:10px">Percentages are of the 53 endpoints with a key exchange. 8 domain row(s) checked only HSTS, DNSSEC, ECH and are not counted.</p>
+  <p class="sub" style="margin-top:10px">Percentages are of the 53 endpoints with a key exchange. 9 domain row(s) checked only HSTS, DNSSEC, ECH and are not counted.</p>
 </div>
 
 <h2>Score distribution</h2>
@@ -594,8 +594,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:56%;background:#0ca30c"></div></div>
-      <div class="num">5</div>
+      <div class="track"><div class="fill" style="width:67%;background:#0ca30c"></div></div>
+      <div class="num">6</div>
       
       <div>26-50</div>
       <div class="track"><div class="fill" style="width:78%;background:#fab219"></div></div>
@@ -610,7 +610,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <div class="num">9</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 57.8 over 30 rows; 11 partly observed, left out.</p>
+    <p class="sub" style="margin-top:10px">Average 55.9 over 31 rows; 11 partly observed, left out.</p>
   </div>
   
 </div>
@@ -1176,6 +1176,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
       <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="not_applicable" id="ep-domain-ech-p384-sha384-advanced-golden-example-0-domain">
+      <td class="host">domain-ech-p384-sha384-advanced.golden.example<br><span class="sub">domain</span></td>
+      <td class="mono">domain</td>
+      <td class="mono">n/a</td>
+      <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>HSTS, DNSSEC, ECH 2 issues, 1 note</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">0</span></td>
+      <td><span class="tag">hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384)</span><span class="tag">hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA384</span><span class="tag">hpke_kem_classical_only (NCS2-2-5-1, informational): DHKEM(P-384, HKDF-SHA384)</span></td>
     </tr>
   
     <tr data-readiness="not_applicable" id="ep-domain-nothing-published-golden-example-0-domain">
@@ -2223,6 +2233,23 @@ not measured
 Authentication:
 all observed controls met (+0)
     subtotal 0 x criticality medium 1.0 = 0</pre>
+    
+  </details>
+
+  <details>
+    <summary>domain-ech-p384-sha384-advanced.golden.example &mdash; confidentiality risk n/a, authentication risk 0</summary>
+    <pre>Confidentiality:
+not measured
+
+Authentication:
+hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384) (+0)
+    hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA384 (+0)
+    subtotal 0 x criticality medium 1.0 = 0</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.</b> <span class="tag">vendor</span><br>NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply.</li><li><b>Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.</b> <span class="tag">vendor</span><br>NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply.</li><li><b>Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.</b> <span class="tag">vendor</span><br>NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.</li>
+    </ul>
     
   </details>
 

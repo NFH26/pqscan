@@ -31,9 +31,10 @@ def test_ncs2_results_match_the_golden_file():
 
 def test_a_sample_is_left_out_only_for_a_level_the_profile_lacks():
     """Under NCS-2 the ISM's S and TS samples are left out, by name and with the reason.
-    Under the ISM only the one sample set at NCS-2's advanced level is."""
+    Under the ISM only the samples set at NCS-2's advanced level are."""
     ism, _ = golden.build("asd_ism")
     assert ism["left_out"] == [
+        {"id": "domain-ech-p384-sha384-advanced", "why": "level advanced is not a level of asd_ism"},
         {"id": "domain-ed448-ds-sha256-advanced", "why": "level advanced is not a level of asd_ism"}
     ]
     ncs2, _ = golden.build("nca_ncs2")

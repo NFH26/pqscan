@@ -835,6 +835,39 @@
    "why": "NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers."
   },
   {
+   "action": "Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.",
+   "effort": "vendor",
+   "hosts": [
+    "domain-ech-p384-sha384-advanced.golden.example (domain)",
+    "domain-soft-settings.golden.example (domain)"
+   ],
+   "priority": 3,
+   "trigger": "hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384)",
+   "why": "NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply."
+  },
+  {
+   "action": "Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.",
+   "effort": "vendor",
+   "hosts": [
+    "domain-ech-p384-sha384-advanced.golden.example (domain)",
+    "domain-ed448-ds-sha256-advanced.golden.example (domain)"
+   ],
+   "priority": 3,
+   "trigger": "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA384",
+   "why": "NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply."
+  },
+  {
+   "action": "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.",
+   "effort": "vendor",
+   "hosts": [
+    "domain-ech-p384-sha384-advanced.golden.example (domain)",
+    "domain-soft-settings.golden.example (domain)"
+   ],
+   "priority": 3,
+   "trigger": "hpke_kem_classical_only (NCS2-2-5-1, informational): DHKEM(P-384, HKDF-SHA384)",
+   "why": "NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists."
+  },
+  {
    "action": "Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.",
    "effort": "config",
    "hosts": [
@@ -863,36 +896,6 @@
    "priority": 3,
    "trigger": "pq_open_reading",
    "why": "NCS2-4-5-3 lists this method by name, while NCS2-2-4-3 and NCS2-2-5-2 leave a part of it out. The standard can be read either way, so this is a note and not a breach."
-  },
-  {
-   "action": "Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.",
-   "effort": "vendor",
-   "hosts": [
-    "domain-soft-settings.golden.example (domain)"
-   ],
-   "priority": 3,
-   "trigger": "hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(X25519, HKDF-SHA256)",
-   "why": "NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply."
-  },
-  {
-   "action": "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.",
-   "effort": "vendor",
-   "hosts": [
-    "domain-soft-settings.golden.example (domain)"
-   ],
-   "priority": 3,
-   "trigger": "hpke_kem_classical_only (NCS2-2-5-1, informational): DHKEM(X25519, HKDF-SHA256)",
-   "why": "NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists."
-  },
-  {
-   "action": "Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.",
-   "effort": "vendor",
-   "hosts": [
-    "domain-ed448-ds-sha256-advanced.golden.example (domain)"
-   ],
-   "priority": 3,
-   "trigger": "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA256",
-   "why": "NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply."
   },
   {
    "action": "Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.",
@@ -5784,6 +5787,18 @@
     "None"
    ],
    [
+    "domain-ech-p384-sha384-advanced.golden.example:0",
+    "domain",
+    "domain",
+    "n/a",
+    "not_determinable",
+    "hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384), hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA384, hpke_kem_classical_only (NCS2-2-5-1, informational): DHKEM(P-384, HKDF-SHA384)",
+    "",
+    "0",
+    "None",
+    "None"
+   ],
+   [
     "domain-nothing-published.golden.example:0",
     "domain",
     "domain",
@@ -5999,6 +6014,7 @@
    "| `ike-no-response.golden.example:500` | ipsec | unknown | unknown | n/a | n/a | n/a | none |",
    "| `ike-unlisted-group.golden.example:500` | ipsec | GROUP_1040 | unknown | n/a | n/a | n/a | ipsec_dh_group (NCS2-2-4, NCS2-2-5) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known), ike_peer_authentication (not observed: it needs credentials) |",
    "| `domain-all-controls-met.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | none |",
+   "| `domain-ech-p384-sha384-advanced.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384), hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA384, hpke_kem_classical_only (NCS2-2-5-1, informational): DHKEM(P-384, HKDF-SHA384) |",
    "| `domain-nothing-published.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 20 | ech (NCS2-3-7-2) (not observed: no ECH config published), hsts_absent (NCS2-4-3-2-3), dnssec_not_signed (NCS2-4-4, informational) |",
    "| `domain-soft-settings.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 78 | dnssec_algorithm_not_accepted (NCS2-4-4-1): RSASHA256, dnssec_ds_digest_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1, dnssec_nsec3_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): SHA-1 |",
    "| `domain-partly-observed.golden.example:0` | domain | n/a | unknown | n/a | n/a | n/a | hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched), dnssec (NCS2-4-4) (not observed: resolver doesn't return DNSSEC records), ech (NCS2-3-7-2) (not observed: no HTTPS record returned, and none for cloudflare.com either) |",
@@ -6114,24 +6130,24 @@
    "27. **Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.** (vendor)",
    "   - Why: NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers.",
    "   - Applies to: `ike-mlkem1024.golden.example:500 (ipsec)`, `ike-mlkem768.golden.example:500 (ipsec)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`",
-   "28. **Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.** (config)",
+   "28. **Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
+   "   - Why: NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply.",
+   "   - Applies to: `domain-ech-p384-sha384-advanced.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
+   "29. **Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.** (vendor)",
+   "   - Why: NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply.",
+   "   - Applies to: `domain-ech-p384-sha384-advanced.golden.example (domain)`, `domain-ed448-ds-sha256-advanced.golden.example (domain)`",
+   "30. **Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
+   "   - Why: NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.",
+   "   - Applies to: `domain-ech-p384-sha384-advanced.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
+   "31. **Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.** (config)",
    "   - Why: NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1.",
    "   - Applies to: `domain-soft-settings.golden.example (domain)`",
-   "29. **Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.** (vendor)",
+   "32. **Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.** (vendor)",
    "   - Why: NCS2-5-1-3-1 accepts only advanced PQC algorithms for a root, for a basic target too.",
    "   - Applies to: `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "30. **Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.** (vendor)",
+   "33. **Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.** (vendor)",
    "   - Why: NCS2-4-5-3 lists this method by name, while NCS2-2-4-3 and NCS2-2-5-2 leave a part of it out. The standard can be read either way, so this is a note and not a breach.",
    "   - Applies to: `ssh-openssh-hybrid.golden.example:22 (ssh)`",
-   "31. **Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
-   "   - Why: NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply.",
-   "   - Applies to: `domain-soft-settings.golden.example (domain)`",
-   "32. **Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
-   "   - Why: NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.",
-   "   - Applies to: `domain-soft-settings.golden.example (domain)`",
-   "33. **Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.** (vendor)",
-   "   - Why: NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply.",
-   "   - Applies to: `domain-ed448-ds-sha256-advanced.golden.example (domain)`",
    "34. **Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.** (vendor)",
    "   - Why: NCS2-3-7-2-1 with the AEAD modes of NCS2-3-2-1 and NCS2-3-2-3. AES-128 is basic only (NCS2-2-2-1-1).",
    "   - Applies to: `domain-ed448-ds-sha256-advanced.golden.example (domain)`",
@@ -10343,6 +10359,81 @@
        "ruleId": "ike_peer_authentication"
       },
       {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-ech-p384-sha384-advanced.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-ech-p384-sha384-advanced.golden.example:0 (domain): hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384)"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": null,
+        "pq_readiness": "not_applicable",
+        "readiness_band": null
+       },
+       "ruleId": "hpke_kem_not_accepted"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-ech-p384-sha384-advanced.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-ech-p384-sha384-advanced.golden.example:0 (domain): hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA384"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": null,
+        "pq_readiness": "not_applicable",
+        "readiness_band": null
+       },
+       "ruleId": "hpke_kdf_not_accepted"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "domain://domain-ech-p384-sha384-advanced.golden.example:0"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "domain-ech-p384-sha384-advanced.golden.example:0 (domain): hpke_kem_classical_only (NCS2-2-5-1, informational): DHKEM(P-384, HKDF-SHA384)"
+       },
+       "properties": {
+        "authentication_score": 0,
+        "confidentiality_score": null,
+        "pq_readiness": "not_applicable",
+        "readiness_band": null
+       },
+       "ruleId": "hpke_kem_classical_only"
+      },
+      {
        "level": "note",
        "locations": [
         {
@@ -12122,6 +12213,54 @@
         },
         {
          "fullDescription": {
+          "text": "hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384)"
+         },
+         "id": "hpke_kem_not_accepted",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "NCA-NCS-2"
+          ]
+         },
+         "shortDescription": {
+          "text": "hpke kem not accepted"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA384"
+         },
+         "id": "hpke_kdf_not_accepted",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "NCA-NCS-2"
+          ]
+         },
+         "shortDescription": {
+          "text": "hpke kdf not accepted"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "hpke_kem_classical_only (NCS2-2-5-1, informational): DHKEM(P-384, HKDF-SHA384)"
+         },
+         "id": "hpke_kem_classical_only",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "NCA-NCS-2"
+          ]
+         },
+         "shortDescription": {
+          "text": "hpke kem classical only"
+         }
+        },
+        {
+         "fullDescription": {
           "text": "ech (NCS2-3-7-2) (not observed: no ECH config published)"
          },
          "id": "ech",
@@ -12218,38 +12357,6 @@
         },
         {
          "fullDescription": {
-          "text": "hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(X25519, HKDF-SHA256)"
-         },
-         "id": "hpke_kem_not_accepted",
-         "properties": {
-          "tags": [
-           "cryptography",
-           "post-quantum",
-           "NCA-NCS-2"
-          ]
-         },
-         "shortDescription": {
-          "text": "hpke kem not accepted"
-         }
-        },
-        {
-         "fullDescription": {
-          "text": "hpke_kem_classical_only (NCS2-2-5-1, informational): DHKEM(X25519, HKDF-SHA256)"
-         },
-         "id": "hpke_kem_classical_only",
-         "properties": {
-          "tags": [
-           "cryptography",
-           "post-quantum",
-           "NCA-NCS-2"
-          ]
-         },
-         "shortDescription": {
-          "text": "hpke kem classical only"
-         }
-        },
-        {
-         "fullDescription": {
           "text": "hsts (NCS2-4-3-2-3) (not observed: the site could not be fetched)"
          },
          "id": "hsts",
@@ -12294,22 +12401,6 @@
          },
          "shortDescription": {
           "text": "dnssec not linked"
-         }
-        },
-        {
-         "fullDescription": {
-          "text": "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA256"
-         },
-         "id": "hpke_kdf_not_accepted",
-         "properties": {
-          "tags": [
-           "cryptography",
-           "post-quantum",
-           "NCA-NCS-2"
-          ]
-         },
-         "shortDescription": {
-          "text": "hpke kdf not accepted"
          }
         },
         {
@@ -12371,12 +12462,12 @@
   "terminal_details": [
    "╭────────────────────────────────────────────────────────────── PQC Readiness  profile nca_ncs2 ───────────────────────────────────────────────────────────────╮",
    "│                                                                                                                                                              │",
-   "│      Endpoints   61 on 61 host(s)                           PQ readiness   CLASSICAL 35  PQ (finding) 5  PQ (note) 1  HYBRID 2  UNKNOWN 10                   │",
-   "│       Services   domain 10  ipsec 10  ssh 7  tls 34                                                                                                          │",
+   "│      Endpoints   62 on 62 host(s)                           PQ readiness   CLASSICAL 35  PQ (finding) 5  PQ (note) 1  HYBRID 2  UNKNOWN 10                   │",
+   "│       Services   domain 11  ipsec 10  ssh 7  tls 34                                                                                                          │",
    "│     Conf ready   2.6%  4 partly observed                     Conf spread   0-25 6  26-50 2  51-75 6  76-100 25                                               │",
-   "│     Auth ready   6.7%  11 partly observed                    Auth spread   0-25 5  26-50 7  51-75 9  76-100 9                                                │",
-   "│  Avg conf/auth   76.4 over 39 rows / 57.8 over 30 rows   Classical certs   21 of 25                                                                          │",
-   "│   Not measured   10 of 61                                                                                                                                    │",
+   "│     Auth ready   9.7%  11 partly observed                    Auth spread   0-25 6  26-50 7  51-75 9  76-100 9                                                │",
+   "│  Avg conf/auth   76.4 over 39 rows / 55.9 over 31 rows   Classical certs   21 of 25                                                                          │",
+   "│   Not measured   10 of 62                                                                                                                                    │",
    "│        Profile   nca_ncs2 2026.12.3                              OpenSSL   golden                                                                            │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
@@ -12442,6 +12533,8 @@
    " domain-lookups-failed.golden.exam…   domain     n/a                                  UNKNOWN                      n/a         n/a   none              native",
    "",
    " domain-all-controls-met.golden.ex…   domain     n/a                                  HSTS, DNSSEC, ECH ok         n/a           0   none              native",
+   " domain-ech-p384-sha384-advanced.g…   domain     n/a                                  HSTS, DNSSEC, ECH            n/a           0   none              native",
+   "                                                                                      2 issues, 1 note",
    " domain-nothing-published.golden.e…   domain     n/a                                  HSTS, DNSSEC, ECH            n/a          20   none              native",
    "                                                                                      1 issue,",
    "                                                                                      1 not observed,",
@@ -12462,7 +12555,7 @@
    "",
    "Status key, endpoints in brackets: 5 = hybrid of accepted algorithms (2)  4 = post-quantum in use, not a clearly accepted hybrid (6)",
    "3 = supports it but does not use it (1)  2 = sound classical (8)  1 = dated (21)  0 = unprotected (5)  UNKNOWN = not measured (10)",
-   "HSTS, DNSSEC, ECH = domain row, no PQ verdict (8)",
+   "HSTS, DNSSEC, ECH = domain row, no PQ verdict (9)",
    "Risk 0 = already meets the profile, 100 = worst. Lower is better.",
    "IKE rows: no Auth risk. Peer authentication is not observed, it needs credentials.",
    "",
@@ -12637,6 +12730,8 @@
    " tls13-post-quantum-probe-not-answered.g…   Post-quantum support could not be checked            Check whether the server supports a post-quantum key exchange;",
    "                                                                                                 if it does not, enable one.",
    " domain-all-controls-met.golden.example …   HSTS, DNSSEC, ECH ok",
+   " domain-ech-p384-sha384-advanced.golden.…   HSTS, DNSSEC, ECH: 2 issues, 1 note                  Publish ECH configs whose HPKE KEM the standard accepts,",
+   "                                                                                                 MLKEM1024-P384 where clients offer it.",
    " domain-ed448-ds-sha256-advanced.golden.…   HSTS, DNSSEC, ECH: 3 issues                          Publish the DS record with a SHA-384 digest (type 4), or",
    "                                                                                                 SHA-256 (type 2) at basic, and remove the others at the",
    "                                                                                                 registrar.",
@@ -12664,7 +12759,7 @@
    " tls-dns-failure.golden.example             Not measured                                         Could not find this host (DNS).",
    " tls12-key-exchange-not-observed.golden.…   Not measured                                         The key exchange probe timed out.",
    "",
-   "61 endpoints checked: 5 unsafe today, 28 not ready, 1 quick fix, 6 almost ready, 2 key exchange done, 1 post-quantum support could not be checked, 8 HSTS,",
+   "62 endpoints checked: 5 unsafe today, 28 not ready, 1 quick fix, 6 almost ready, 2 key exchange done, 1 post-quantum support could not be checked, 9 HSTS,",
    "DNSSEC, ECH, 10 not measured",
    "Unsafe today = weak or no encryption now, before any quantum computer",
    "Not ready = classical crypto only",
@@ -17951,6 +18046,118 @@
     "version": "domain"
    },
    "id": "domain-all-controls-met"
+  },
+  {
+   "actions": [
+    {
+     "action": "Publish ECH configs whose HPKE KEM the standard accepts, MLKEM1024-P384 where clients offer it. Where a CDN publishes the configs, this waits on the CDN.",
+     "effort": "vendor",
+     "hosts": [
+      "domain-ech-p384-sha384-advanced.golden.example (domain)"
+     ],
+     "priority": 3,
+     "trigger": "hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384)",
+     "why": "NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only: HPKE has DHKEM on P-521 and X448, so NCS2-2-4-3-1 footnote 8 does not apply."
+    },
+    {
+     "action": "Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.",
+     "effort": "vendor",
+     "hosts": [
+      "domain-ech-p384-sha384-advanced.golden.example (domain)"
+     ],
+     "priority": 3,
+     "trigger": "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA384",
+     "why": "NCS2-3-7-2-1 with the hashes of NCS2-2-3. SHA-256 and SHA-384 are basic only: HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply."
+    },
+    {
+     "action": "Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first, then the classical one, at both levels. Where a CDN publishes the configs, this waits on the CDN.",
+     "effort": "vendor",
+     "hosts": [
+      "domain-ech-p384-sha384-advanced.golden.example (domain)"
+     ],
+     "priority": 3,
+     "trigger": "hpke_kem_classical_only (NCS2-2-5-1, informational): DHKEM(P-384, HKDF-SHA384)",
+     "why": "NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384) (+0)\n    hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA384 (+0)\n    subtotal 0 x criticality medium 1.0 = 0",
+    "authentication_score": 0,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": null,
+    "confidentiality_explanation": "",
+    "confidentiality_score": null,
+    "groups_supported": [],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "n/a",
+    "not_testable_reason": null,
+    "observations": {
+     "dkim_selector": null,
+     "dmarc": null,
+     "dmarc_policy": null,
+     "dnssec": "signed (signatures not verified by PQScan)",
+     "dnssec_algorithms": [
+      "ECDSAP384SHA384"
+     ],
+     "dnssec_ds_digests": [
+      "SHA-384"
+     ],
+     "dnssec_nsec3_hashes": [],
+     "dnssec_zone": "domain-ech-p384-sha384-advanced.golden.example",
+     "ech_kems": [
+      "DHKEM(P-384, HKDF-SHA384)"
+     ],
+     "ech_public_names": [
+      "public.golden.example"
+     ],
+     "ech_suites": [
+      "HKDF-SHA384 with AES-256-GCM"
+     ],
+     "hsts": "max-age=31536000; includeSubDomains",
+     "hsts_max_age": 31536000,
+     "mta_sts": null,
+     "spf": null,
+     "spf_hard_fail": false
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "not_applicable",
+    "pq_status": "not_determinable",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [
+     "hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384)",
+     "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA384",
+     "hpke_kem_classical_only (NCS2-2-5-1, informational): DHKEM(P-384, HKDF-SHA384)"
+    ],
+    "service": "domain",
+    "target": {
+     "classification": "advanced",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "domain-ech-p384-sha384-advanced.golden.example",
+     "owner": "Unknown",
+     "port": 0,
+     "protocol": "domain",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [
+     "hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384)",
+     "hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA384"
+    ],
+    "version": "domain"
+   },
+   "id": "domain-ech-p384-sha384-advanced"
   },
   {
    "actions": [
