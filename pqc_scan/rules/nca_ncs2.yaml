@@ -699,7 +699,10 @@ domain:
   # keeps SHA-384 where footnote 8 keeps P-384, so the KDFs are the hashes inside the accepted
   # DHKEMs. Reading two: footnotes 4 and 8 speak of protocols such as TLS and may not apply to
   # HPKE at all. Then the plain NCS2-2-3 table applies at advanced too: HKDF-SHA512 only, and
-  # footnote 8 would not keep DHKEM(P-384, HKDF-SHA384) either.
+  # footnote 8 would not keep DHKEM(P-384, HKDF-SHA384) either, nor the P-384 half of
+  # MLKEM1024-P384. Advanced would then have no accepted post-quantum KEM, against the advanced
+  # TLS table, which keeps the same hybrid, SecP384r1MLKEM1024, through footnote 8
+  # (levels.advanced.key_exchange_groups). That is why reading one is used.
   # verify: SHAKE128, SHAKE256 and TurboSHAKE are not KDFs of NCS2-3-5, so they are not accepted.
   # NCS2-2-5-1: every system is to be quantum-safe. ECH whose KEMs are all classical is a note,
   # as a TLS server on P-384 alone is classical only and no breach (Review, 2026-12-18). Its
