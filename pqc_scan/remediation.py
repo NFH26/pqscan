@@ -66,8 +66,16 @@ def actions_for(finding: HostFinding, engine: RuleEngine) -> list[Action]:
     if finding.not_testable_reason:
         return actions
 
+    finding_entries = [
+        (name, _match(name, finding_table)) for name in finding.rule_findings
+    ]
+    replaces_readiness = any(
+        entry and entry.get("replaces_readiness", False)
+        for _, entry in finding_entries
+    )
+
     readiness = readiness_table.get(finding.pq_readiness)
-    if readiness:
+    if readiness and not replaces_readiness:
         actions.append(Action(
             priority=readiness.get("priority", 3), effort=readiness.get("effort", "design"),
             action=readiness["action"], why=readiness.get("why", ""),
@@ -76,8 +84,7 @@ def actions_for(finding: HostFinding, engine: RuleEngine) -> list[Action]:
         # A finding whose advice is the same as the state's is not shown a second time.
         seen.add(readiness["action"])
 
-    for name in finding.rule_findings:
-        entry = _match(name, finding_table)
+    for name, entry in finding_entries:
         if not entry or entry["action"] in seen:
             continue
         seen.add(entry["action"])

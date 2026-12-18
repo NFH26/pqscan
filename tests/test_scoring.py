@@ -342,6 +342,51 @@ def test_remediation_maps_findings_to_actions():
     assert estate.index(tls_action) < len(estate) - 1
 
 
+@pytest.mark.parametrize(
+    "profile, reference",
+    [("asd_ism", "ISM-1139"), ("nca_ncs2", "NCS2-4-3-1")],
+)
+def test_no_tls_advice_replaces_readiness_advice(profile, reference):
+    from pqc_scan.remediation import actions_for
+
+    engine = RuleEngine(profile)
+    finding = HostFinding(
+        target=Target(hostname="ftp.example", port=21, protocol="starttls:ftp"),
+        service="tls",
+        pq_readiness="classical_only",
+        rule_findings=[f"no_tls_offered ({reference})"],
+    )
+
+    actions = actions_for(finding, engine)
+
+    assert len(actions) == 1
+    assert actions[0].trigger == f"no_tls_offered ({reference})"
+    assert actions[0].action.startswith("Turn on TLS")
+
+
+@pytest.mark.parametrize("state", ["not_reached", "not_observed"])
+def test_no_tls_advice_is_not_given_without_an_observed_finding(state):
+    from pqc_scan.remediation import actions_for
+
+    engine = RuleEngine("asd_ism")
+    finding = HostFinding(
+        target=Target(hostname="ftp.example", port=21, protocol="starttls:ftp"),
+        service="tls",
+        rule_findings=(
+            ["no_tls_offered (ISM-1139)"] if state == "not_reached" else []
+        ),
+        **(
+            {"not_testable_reason": "connection_timeout"}
+            if state == "not_reached"
+            else {"pq_readiness": "unknown"}
+        ),
+    )
+
+    actions = actions_for(finding, engine)
+
+    assert not any(action.action.startswith("Turn on TLS") for action in actions)
+
+
 def test_advice_names_the_service_not_just_the_host():
     """An estate can run two VPNs and a dozen SSH hosts.
 

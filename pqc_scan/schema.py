@@ -185,7 +185,10 @@ def check_file(path: Path, schema: Any) -> Report:
 
 # Classification name -> the algorithms in it.
 TABLE = Map(Seq(STR))
-_ADVICE = Struct({"priority": INT, "effort": STR, "action": STR, "why": STR})
+_ADVICE = Struct(
+    {"priority": INT, "effort": STR, "action": STR, "why": STR},
+    {"replaces_readiness": BOOL},
+)
 
 _TLS = Struct({}, {
     "approved_versions": Seq(STR),

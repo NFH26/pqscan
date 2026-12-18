@@ -39,7 +39,7 @@ profile:
   # and NSEC3 hash (R9 and its change), and the HPKE algorithms of its ECH configs (R18). An
   # unsigned zone is a note: the standard sets the algorithms of a signed zone and does not ask
   # for one.
-  rules_version: "2026.12.2"
+  rules_version: "2026.12.3"
   # The document says only "2026", on the cover and in its version table. The day and month are
   # those of the file that was read, from its name and metadata, and are not a publication date.
   source_document: "NCA National Cryptographic Standards, NCS-2:2026 (Arabic PDF, file date 13 December 2026)"
@@ -1293,6 +1293,7 @@ remediation:
       effort: "config"
       action: "Turn on TLS for this service, with TLS 1.3."
       why: "The service sends everything in the clear."
+      replaces_readiness: true
     "symmetric_not_accepted":
       priority: 1
       effort: "config"

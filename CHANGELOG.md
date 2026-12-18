@@ -8,6 +8,19 @@ without any code changing.
 
 ## [Unreleased]
 
+### Advice
+
+- **Enable TLS before post-quantum key exchange.** A measured host that offers no TLS receives
+  only the TLS-enabling step; an unreachable or unobserved host gets no such advice.
+
+### Rule profile: asd_ism 2026.12.4
+
+- A host that offers no TLS gets only the "Turn on TLS, with TLS 1.3" remediation step.
+
+### Rule profile: nca_ncs2 2026.12.3
+
+- A host that offers no TLS gets only the "Turn on TLS for this service, with TLS 1.3" remediation step.
+
 ## [0.8.0] - 2026-12-18
 
 ### Results that change

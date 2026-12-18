@@ -31,7 +31,7 @@ profile:
   # comma aside, in ISM-1321, with no new revision), and none is in ASD's list of December 2026
   # changes. No rule changed, so rules_version did not move; source_document,
   # source_published and last_reviewed did.
-  rules_version: "2026.12.3"
+  rules_version: "2026.12.4"
   source_document: "ASD ISM, Guidelines for cryptography (December 2026)"
   source_url: "https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/ism/cyber-security-guidelines/guidelines-for-cryptography"
   source_published: "December 2026"
@@ -917,6 +917,12 @@ remediation:
       effort: "config"
       action: "Disable TLS 1.0 and 1.1 immediately and enable TLS 1.3."
       why: "These versions are long superseded and cannot be assessed against the profile."
+    "no_tls_offered":
+      priority: 1
+      effort: "config"
+      action: "Turn on TLS, with TLS 1.3."
+      why: "The service sends everything in the clear."
+      replaces_readiness: true
     "unapproved_algorithm_offered":
       priority: 1
       effort: "config"
