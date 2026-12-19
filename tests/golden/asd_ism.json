@@ -639,7 +639,7 @@
    "why": "ISM-0471: only approved algorithms are used. A server that offers one will use it when a client asks."
   },
   {
-   "action": "Turn on TLS, with TLS 1.3.",
+   "action": "Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group.",
    "effort": "config",
    "hosts": [
     "starttls-refused.golden.example:21 (starttls:ftp)"
@@ -6759,7 +6759,7 @@
    "4. **Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms, HostKeyAlgorithms, Ciphers and MACs explicitly rather than relying on defaults.** (config)",
    "   - Why: ISM-0471: only approved algorithms are used. A server that offers one will use it when a client asks.",
    "   - Applies to: `ssh-legacy.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`",
-   "5. **Turn on TLS, with TLS 1.3.** (config)",
+   "5. **Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group.** (config)",
    "   - Why: The service sends everything in the clear.",
    "   - Applies to: `starttls-refused.golden.example:21 (starttls:ftp)`",
    "6. **Disable SSH version 1 (Protocol 2 in sshd_config).** (config)",
@@ -11596,7 +11596,7 @@
    "                                                                                                                  ssh-secret-classical.golden.example:22 (ssh),",
    "                                                                                                                  ssh-top-secret-p256.golden.example:22 (ssh),",
    "                                                                                                                  ssh-unknown-names.golden.example:22 (ssh)",
-   "  5   config        Turn on TLS, with TLS 1.3.                                                                    starttls-refused.golden.example:21",
+   "  5   config        Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group.                       starttls-refused.golden.example:21",
    "                                                                                                                  (starttls:ftp)",
    "",
    "Every affected endpoint, per recommendation, is in the HTML report (-o DIR).",
@@ -11629,7 +11629,7 @@
    " ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
    " ike-cbc-without-integrity.golden.exampl…   Unsafe today                                Enable a post-quantum key exchange.",
    " ike-version-1.golden.example:500 (ipsec)   Unsafe today                                Enable a post-quantum key exchange.",
-   " starttls-refused.golden.example:21 (sta…   Unsafe today                                Turn on TLS, with TLS 1.3.",
+   " starttls-refused.golden.example:21 (sta…   Unsafe today                                Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group.",
    " tls10-only-3des.golden.example             Unsafe today                                Use ephemeral ECDHE key exchange.",
    " tls12-null-cipher.golden.example           Unsafe today                                Use ephemeral ECDHE key exchange.",
    " tls12-rc4.golden.example                   Unsafe today                                Use ephemeral ECDHE key exchange.",
@@ -13446,7 +13446,7 @@
   {
    "actions": [
     {
-     "action": "Turn on TLS, with TLS 1.3.",
+     "action": "Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group.",
      "effort": "config",
      "hosts": [
       "starttls-refused.golden.example:21 (starttls:ftp)"

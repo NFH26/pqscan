@@ -315,8 +315,13 @@ def test_classical_ech_is_a_note_with_advice_after_the_rows_breaches(monkeypatch
         if item.trigger.startswith("hpke_kem_classical_only")
     ]
     assert len(advanced_advice) == 1
-    assert "at advanced, do not keep that classical config." in advanced_advice[0].action
+    assert (
+        "At advanced, drop that config; a classical fallback there must use"
+        in advanced_advice[0].action
+    )
     assert "MLKEM1024-P384" in advanced_advice[0].action
+    assert "DHKEM(P-521, HKDF-SHA512)" in advanced_advice[0].action
+    assert "DHKEM(X448, HKDF-SHA512)" in advanced_advice[0].action
 
     breaches, _ = _row(monkeypatch, "nca_ncs2", DomainObservation(domain=DOMAIN, ech_configs=[X25519], observed={"ech", "hsts"}))
     triggers = [item.trigger for item in actions_for(breaches, engine)]

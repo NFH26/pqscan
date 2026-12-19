@@ -723,7 +723,7 @@ stops the load. The table goes in its own top-level block, `certificate_hash_str
 first answer to R7 said.
 
 ## R8: the signature in the TLS handshake (PSS, 2-4-1-7)
-Status: answered
+Status: done in 0.9.0
 Asked: 2026-12-15, NCA profile
 **Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R8" below differ, the change is right.
 Need: the scheme the server signs its own handshake with. It is in `ServerKeyExchange` in TLS 1.2
@@ -734,17 +734,16 @@ SignatureScheme registry, read on 2026-12-15.
 
 *(A YAML block stood here. It was superseded on 2026-12-15 and removed, so that only one value can be read. The block under "Change to R8" below is the request as it now reads.)*
 
-Answer to the request as first asked (the answer to the change below holds where the two differ): Accepted, now for 0.7.1 (scope set by Nayef on 2026-12-15), for TLS 1.2 (Core, 2026-12-15; plan agreed by Nayef). Not done
-yet.
+Answer to the request as first asked (the answer to the change below holds where the two differ): Implemented in 0.9.0 (Core, commit 851889b; review fixes in ef80434).
 
-- TLS 1.2: the scheme is read from `ServerKeyExchange` in Core's own hello, which offers PSS
-  and PKCS#1 schemes in the order OpenSSL does, so the server chooses as it would for a real
-  client. `tls.signature_schemes`, the check and the finding are as above.
+- TLS 1.2: the scheme is read from `ServerKeyExchange` in Core's own hello, which offers RSA-PSS
+  and ECDSA schemes before PKCS#1, with stronger hashes first in each family, so the server can
+  choose. The chosen scheme is checked against `tls.signature_schemes`.
 - TLS 1.3: `CertificateVerify` is encrypted and Python does not expose the scheme, so it is
-  reported as not observed. It is never assumed.
+  outside this check; it is never assumed.
 
 ### Change to R8: ML-DSA alone in the TLS handshake, and the advanced level (from the inbox, 2026-12-15)
-Status: answered
+Status: done in 0.9.0
 Asked: 2026-12-15, NCA profile
 Need: three changes to R8.
 
@@ -786,10 +785,8 @@ class_findings:                                           # R20
     "NOT_PAIRED": ["tls_signature_not_paired"]
 ```
 
-Answer to this change: Moved to 0.7.1 by Nayef (Core, 2026-12-15). The tables and the
-"config" effort are noted for then. Until R8 is built the engine has no table called
-`tls.signature_schemes`, so leave `"tls.signature_schemes"` out of `class_findings` in 0.7.0:
-a table name the engine does not have stops the load.
+Answer to this change: Implemented in 0.9.0 (Core, commit 851889b; review fixes in ef80434).
+The handshake check is a validation finding, not a class finding.
 
 ## R9: DNSSEC algorithm (N3, 4-4-1)
 Status: answered

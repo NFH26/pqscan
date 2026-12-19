@@ -15,14 +15,15 @@ without any code changing.
 
 ### Rule profile: asd_ism 2026.12.4
 
-- A host that offers no TLS gets only the "Turn on TLS, with TLS 1.3" remediation step.
+- A host that offers no TLS gets only the "Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group" remediation step.
 
 ### Rule profile: nca_ncs2 2026.12.3
 
-- A host that offers no TLS gets only the "Turn on TLS for this service, with TLS 1.3" remediation step.
+- A host that offers no TLS gets only the "Turn on TLS for this service with TLS 1.3 and offer SecP384r1MLKEM1024 as a key exchange group" remediation step.
 - At advanced, HPKE no longer accepts DHKEM(P-384) or HKDF-SHA384 (reading three, still verify).
 - TLS 1.2 RSA signatures must use PSS; advanced also rejects SHA-256 ECDSA and PSS handshake signatures. Unanswered probes remain not observed.
-- Advanced ECH advice no longer recommends a DHKEM(P-384, HKDF-SHA384) config; MLKEM1024-P384 remains accepted.
+- Advanced ECH advice no longer recommends a DHKEM(P-384, HKDF-SHA384) config; MLKEM1024-P384 remains accepted, with DHKEM(P-521, HKDF-SHA512) and DHKEM(X448, HKDF-SHA512) as classical fallbacks.
+- HPKE advice speaks to server-published ECH configs, and the reading-three explanation remains marked for verification.
 
 ### Reports
 

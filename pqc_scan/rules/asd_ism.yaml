@@ -921,7 +921,7 @@ remediation:
     "no_tls_offered":
       priority: 1
       effort: "config"
-      action: "Turn on TLS, with TLS 1.3."
+      action: "Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group."
       why: "The service sends everything in the clear."
       replaces_readiness: true
     "unapproved_algorithm_offered":
