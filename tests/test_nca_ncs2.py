@@ -74,9 +74,22 @@ def _tls(engine: RuleEngine, group: str, level: str = "basic", accepts: str | No
     "brainpoolP384r1tls13",
     "brainpoolP512r1tls13",
 ])
-@pytest.mark.parametrize("level", ["basic", "advanced"])
-def test_brainpool_tls_groups_follow_the_curve_class_at_each_level(engine, group, level):
-    assert engine.at(level).classify_key_exchange(group) == "NOT_QUANTUM_SAFE"
+def test_brainpool_tls_groups_are_not_quantum_safe_at_basic(engine, group):
+    assert engine.at("basic").classify_key_exchange(group) == "NOT_QUANTUM_SAFE"
+
+
+@pytest.mark.parametrize("group", ["brainpoolP384r1", "brainpoolP384r1tls13"])
+def test_brainpool_p384_tls_groups_are_not_accepted_at_advanced(engine, group):
+    assert engine.at("advanced").classify_key_exchange(group) == "NOT_ACCEPTED"
+
+
+@pytest.mark.parametrize("group", ["brainpoolP512r1", "brainpoolP512r1tls13"])
+def test_brainpool_p512_tls_groups_remain_not_quantum_safe_at_advanced(engine, group):
+    assert engine.at("advanced").classify_key_exchange(group) == "NOT_QUANTUM_SAFE"
+
+
+def test_secp384r1_remains_not_quantum_safe_at_advanced(engine):
+    assert engine.at("advanced").classify_key_exchange("secp384r1") == "NOT_QUANTUM_SAFE"
 
 
 def _keys_besides_the_ca_signature(finding: HostFinding) -> set[str]:

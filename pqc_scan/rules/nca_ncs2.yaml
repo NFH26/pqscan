@@ -838,15 +838,15 @@ levels:
         - "secp384r1"                       # NCS2-2-4-3-1 footnote 8: TLS has no advanced curve in common use
         - "p-521"                           # NCS2-2-4-3-2
         - "x448"                            # NCS2-2-4-3-2
-        - "brainpoolP384r1"                 # NCS2-2-4-3-1 footnote 8, TLS 1.2
         - "brainpoolP512r1"                 # NCS2-2-4-3-2, TLS 1.2
-        - "brainpoolP384r1tls13"            # NCS2-2-4-3-1 footnote 8, TLS 1.3
         - "brainpoolP512r1tls13"            # NCS2-2-4-3-2, TLS 1.3
       "REVIEW": []
       "NOT_ACCEPTED":
         - "x25519"
         - "secp256r1"
         - "secp224r1"
+        - "brainpoolP384r1"                 # NCS2-2-4-3-1; footnote 8 covers NIST P-384 only, TLS 1.2
+        - "brainpoolP384r1tls13"            # NCS2-2-4-3-1; footnote 8 covers NIST P-384 only, TLS 1.3
         - "ffdhe2048"                       # no FFDH at advanced, NCS2-2-4-2-2
         - "ffdhe3072"
         - "ffdhe4096"
