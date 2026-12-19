@@ -700,7 +700,7 @@
    ],
    "priority": 1,
    "trigger": "no_tls_offered (NCS2-4-3-1)",
-   "why": "The service sends everything in the clear."
+   "why": "The service sends everything in the clear (NCS2-4-3-1, NCS2-4-1-2)."
   },
   {
    "action": "Disable SSH version 1.",
@@ -6218,7 +6218,7 @@
    "   - Why: These suites give no real encryption.",
    "   - Applies to: `tls12-null-cipher.golden.example:443 (tls)`",
    "15. **Turn on TLS for this service with TLS 1.3 and offer SecP384r1MLKEM1024 as a key exchange group.** (config)",
-   "   - Why: The service sends everything in the clear.",
+   "   - Why: The service sends everything in the clear (NCS2-4-3-1, NCS2-4-1-2).",
    "   - Applies to: `starttls-refused.golden.example:21 (starttls:ftp)`",
    "16. **Disable SSH version 1.** (config)",
    "   - Why: NCS2-4-5-1 accepts SSH-2.",
@@ -15417,7 +15417,7 @@
      ],
      "priority": 1,
      "trigger": "no_tls_offered (NCS2-4-3-1)",
-     "why": "The service sends everything in the clear."
+     "why": "The service sends everything in the clear (NCS2-4-3-1, NCS2-4-1-2)."
     }
    ],
    "finding": {
@@ -20092,6 +20092,10 @@
    "SecP256r1MLKEM768": 4587,
    "SecP384r1MLKEM1024": 4589,
    "X25519MLKEM768": 4588,
+   "brainpoolP384r1": 27,
+   "brainpoolP384r1tls13": 32,
+   "brainpoolP512r1": 28,
+   "brainpoolP512r1tls13": 33,
    "ffdhe2048": 256,
    "ffdhe3072": 257,
    "ffdhe4096": 258,

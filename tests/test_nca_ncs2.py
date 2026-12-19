@@ -68,6 +68,17 @@ def _tls(engine: RuleEngine, group: str, level: str = "basic", accepts: str | No
     return _judge(engine, level, negotiated_group=group, pq_status=status, **observed)
 
 
+@pytest.mark.parametrize("group", [
+    "brainpoolP384r1",
+    "brainpoolP512r1",
+    "brainpoolP384r1tls13",
+    "brainpoolP512r1tls13",
+])
+@pytest.mark.parametrize("level", ["basic", "advanced"])
+def test_brainpool_tls_groups_follow_the_curve_class_at_each_level(engine, group, level):
+    assert engine.at(level).classify_key_exchange(group) == "NOT_QUANTUM_SAFE"
+
+
 def _keys_besides_the_ca_signature(finding: HostFinding) -> set[str]:
     """Every certificate signed with RSA or ECDSA raises ca_signature_not_post_quantum (5-1-7).
     Tests about something else leave it out."""

@@ -906,10 +906,9 @@ group_aliases:
 The profile would add all four names to `key_exchange_groups` under `NOT_QUANTUM_SAFE`. Please
 keep the certificate curve names `brainpoolP384r1` and `brainpoolP512r1` as they are.
 
-Answer: Accepted, now for 0.7.1 (scope set by Nayef on 2026-12-15) (Core, 2026-12-15; plan agreed by Nayef). Not done yet. Core
-checks the four codepoints against the IANA registry before adding them. The TLS 1.2 group
-probe will offer only the groups the profile in use classifies, so adding these does not
-change what a scan under another profile sends. Certificate curve names stay
+Answer: Accepted (scope set by Nayef on 2026-12-15) (Core, 2026-12-15; plan agreed by Nayef).
+Done in 0.9.0. The TLS 1.2 and TLS 1.3 group names use their version-specific IANA codepoints,
+and only profiles that classify a group offer it. Certificate curve names stay
 `brainpoolP384r1` and `brainpoolP512r1`.
 
 ## R12: IKE transforms the probe does not name or offer

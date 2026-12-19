@@ -602,6 +602,15 @@ def tls_group_codepoints() -> dict[str, int]:
     return {str(name): int(str(code), 16) for name, code in common()["tls_groups"].items()}
 
 
+def tls_group_names_for_version(names: Iterable[str], version: str) -> list[str]:
+    """Filter out groups whose registered protocol list excludes this version."""
+    protocols = common().get("tls_group_protocols") or {}
+    return [
+        str(name) for name in names
+        if name not in protocols or version in protocols[name]
+    ]
+
+
 def tls12_signature_scheme_codepoints() -> dict[str, int]:
     """TLS 1.2 signature scheme name -> IANA codepoint, from common.yaml."""
     return {

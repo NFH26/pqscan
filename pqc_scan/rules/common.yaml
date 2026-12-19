@@ -36,6 +36,17 @@ tls_groups:
   "SecP256r1MLKEM768": "0x11eb"
   "X25519MLKEM768": "0x11ec"
   "SecP384r1MLKEM1024": "0x11ed"
+  "brainpoolP384r1": "0x001b"
+  "brainpoolP512r1": "0x001c"
+  "brainpoolP384r1tls13": "0x0020"
+  "brainpoolP512r1tls13": "0x0021"
+
+# Version-specific TLS supported-group codepoints, so a ClientHello never mixes them.
+tls_group_protocols:
+  "brainpoolP384r1": ["TLSv1.2"]
+  "brainpoolP512r1": ["TLSv1.2"]
+  "brainpoolP384r1tls13": ["TLSv1.3"]
+  "brainpoolP512r1tls13": ["TLSv1.3"]
 
 # TLS 1.2 signature schemes offered by the ServerKeyExchange probe. Offering both RSA-PSS
 # and RSA PKCS#1 lets a server choose its configured handshake signature; ECDSA schemes keep
@@ -95,6 +106,10 @@ group_aliases:
   "ffdhe4096": "ffdhe4096"
   "ffdhe6144": "ffdhe6144"
   "ffdhe8192": "ffdhe8192"
+  "brainpoolp384r1": "brainpoolP384r1"
+  "brainpoolp512r1": "brainpoolP512r1"
+  "brainpoolp384r1tls13": "brainpoolP384r1tls13"
+  "brainpoolp512r1tls13": "brainpoolP512r1tls13"
   "rsa_kx": "rsa_kx"
   "anon_dh": "anon_dh"
 

@@ -19,6 +19,7 @@ without any code changing.
 
 ### Rule profile: nca_ncs2 2026.12.3
 
+- The NCS-2 TLS key-exchange check recognizes the Brainpool P-384 and P-512 groups in TLS 1.2 and TLS 1.3; the no-TLS advice cites NCS2-4-3-1 and NCS2-4-1-2.
 - A host that offers no TLS gets only the "Turn on TLS for this service with TLS 1.3 and offer SecP384r1MLKEM1024 as a key exchange group" remediation step.
 - At advanced, HPKE no longer accepts DHKEM(P-384) or HKDF-SHA384 (reading three, still verify).
 - TLS 1.2 RSA signatures must use PSS; advanced also rejects SHA-256 ECDSA and PSS handshake signatures. Unanswered probes remain not observed.

@@ -275,7 +275,8 @@ class NativeTLSCollector:
         if code is None:
             return None
         result = await probe_encrypt_then_mac(
-            target.hostname, target.port, code, self.timeout, target.protocol, self._perform_starttls
+            target.hostname, target.port, code, self.timeout, target.protocol, self._perform_starttls,
+            profile_groups=self.groups,
         )
         return result.accepted
 
@@ -485,7 +486,8 @@ class NativeTLSCollector:
             phase_name = "native group probe"
             phase_started = time.perf_counter()
             probe = await probe_negotiated(
-                target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls
+                target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls,
+                profile_groups=self.groups,
             )
             negotiated_group = probe.group or "unknown"
             if probe.status == "not_testable":
@@ -504,7 +506,8 @@ class NativeTLSCollector:
                 phase_name = "native DHE modulus probe"
                 phase_started = time.perf_counter()
                 modulus = await probe_dhe_modulus(
-                    target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls
+                    target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls,
+                    profile_groups=self.groups,
                 )
                 # On a DHE server the probe above was bound to learn nothing. This one
                 # decides whether the key exchange was heard.
@@ -581,7 +584,8 @@ class NativeTLSCollector:
                     named = suite_key_exchange(cipher_suite, max_supported_tls)
                     if named and named[0] == "dhe":
                         modulus = await probe_dhe_modulus(
-                            target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls
+                            target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls,
+                            profile_groups=self.groups,
                         )
                         if modulus.group:
                             negotiated_group = modulus.group
@@ -718,6 +722,7 @@ class NativeTLSCollector:
                                 target.hostname, target.port, offered, self.timeout, target.protocol,
                                 self._perform_starttls, collect_signature=True,
                                 signature_kind=exchange[0] if exchange else None,
+                                profile_groups=self.groups,
                             )
                         except ServiceUnavailable:
                             tls_signature_scheme_status = "not_observed"
@@ -749,6 +754,7 @@ class NativeTLSCollector:
         flight = await probe_tls12_flight(
             target.hostname, target.port, list(suites), self.timeout, target.protocol, self._perform_starttls,
             collect_signature=self.signature_scheme_check,
+            profile_groups=self.groups,
         )
         if flight.status == "not_testable":
             silence = _no_answer(flight.reason)

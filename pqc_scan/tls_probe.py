@@ -57,6 +57,28 @@ def default_client_groups() -> list[str]:
     return profile.default_client_groups()
 
 
+def _client_hello_group_codes(
+    profile_groups: list[str] | None,
+    version: str,
+    *,
+    include_defaults: bool = True,
+) -> list[int]:
+    groups = tls_groups()
+    if profile_groups is None:
+        names = default_client_groups() if include_defaults else list(groups)
+    elif include_defaults:
+        names = list(default_client_groups())
+        version_specific = profile.common().get("tls_group_protocols") or {}
+        names.extend(
+            name for name in profile_groups
+            if name in version_specific and name not in names
+        )
+    else:
+        names = list(profile_groups)
+    names = profile.tls_group_names_for_version(names, version)
+    return [groups[name] for name in names if name in groups]
+
+
 def tls12_dhe_suites() -> list[int]:
     return profile.tls12_dhe_suites()
 
@@ -193,6 +215,8 @@ async def probe_group(
     groups = tls_groups()
     if group not in groups:
         return ProbeResult(None, "not_testable", "unknown_group")
+    if group not in profile.tls_group_names_for_version([group], "TLSv1.3"):
+        return ProbeResult(group, "not_testable", "group_not_defined_for_tls13")
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(host, port)
@@ -223,18 +247,24 @@ async def probe_group(
 async def _probe_tls12(
     host: str,
     port: int,
-    groups: dict[str, int],
+    profile_groups: list[str] | None,
     timeout: float,
     protocol: str | None,
     starttls_prelude: Prelude | None,
 ) -> ProbeResult:
+    groups = tls_groups()
+    group_codes = _client_hello_group_codes(profile_groups, "TLSv1.2", include_defaults=False)
+    offered = {
+        name: code for name, code in groups.items()
+        if code in group_codes
+    }
     reader, writer = await asyncio.open_connection(host, port)
     try:
         if protocol and protocol.startswith("starttls:") and starttls_prelude:
             await starttls_prelude(reader, writer, protocol)
-        writer.write(_client_hello(host, list(groups.values()), tls13=False))
+        writer.write(_client_hello(host, group_codes, tls13=False))
         await writer.drain()
-        reverse = {code: name for name, code in groups.items()}
+        reverse = {code: name for name, code in offered.items()}
         for _ in range(8):
             record_type, payload = await _read_record(reader)
             if record_type == 0x15:
@@ -378,6 +408,7 @@ async def probe_tls12_flight(
     starttls_prelude: Prelude | None = None,
     collect_signature: bool = False,
     signature_kind: str | None = None,
+    profile_groups: list[str] | None = None,
 ) -> FlightResult:
     """Offer the given TLS 1.2 suites and read the server's answer: version, suite and
     certificate chain.
@@ -387,14 +418,13 @@ async def probe_tls12_flight(
     answer does not. The handshake is never finished: the server's first flight carries
     everything read.
     """
-    groups = tls_groups()
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(host, port)
             try:
                 if protocol and protocol.startswith("starttls:") and starttls_prelude:
                     await starttls_prelude(reader, writer, protocol)
-                offered_groups = [groups[name] for name in default_client_groups() if name in groups]
+                offered_groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
                 writer.write(_client_hello(
                     host, offered_groups, tls13=False, suites=suites,
                     signature_schemes=profile.tls12_signature_scheme_offer() if collect_signature else None,
@@ -462,6 +492,7 @@ async def probe_dhe_modulus(
     timeout: float = 5.0,
     protocol: str | None = None,
     starttls_prelude: Prelude | None = None,
+    profile_groups: list[str] | None = None,
 ) -> ProbeResult:
     """Measure the DH modulus of a server that negotiated finite-field DHE below TLS 1.3.
 
@@ -473,14 +504,13 @@ async def probe_dhe_modulus(
     The result's group is "dhe-<bits>". A profile judges it by size.
     """
     suites = tls12_dhe_suites()
-    groups = tls_groups()
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(host, port)
             try:
                 if protocol and protocol.startswith("starttls:") and starttls_prelude:
                     await starttls_prelude(reader, writer, protocol)
-                offered_groups = [groups[name] for name in default_client_groups() if name in groups]
+                offered_groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
                 writer.write(_client_hello(host, offered_groups, tls13=False, suites=suites))
                 await writer.drain()
                 chosen: int | None = None
@@ -516,6 +546,7 @@ async def probe_negotiated(
     timeout: float = 5.0,
     protocol: str | None = None,
     starttls_prelude: Prelude | None = None,
+    profile_groups: list[str] | None = None,
 ) -> ProbeResult:
     groups = tls_groups()
     default_groups = default_client_groups()
@@ -528,7 +559,7 @@ async def probe_negotiated(
                 writer.write(
                     _client_hello(
                         host,
-                        [groups[group] for group in default_groups],
+                        _client_hello_group_codes(profile_groups, "TLSv1.3"),
                         key_shares=[
                             (groups[name], size)
                             for name, size in CLIENT_KEY_SHARE_SIZES.items()
@@ -540,14 +571,14 @@ async def probe_negotiated(
                 record_type, payload = await _read_record(reader)
                 if record_type == 0x15:
                     await close_quietly(writer)
-                    return await _probe_tls12(host, port, groups, timeout, protocol, starttls_prelude)
+                    return await _probe_tls12(host, port, profile_groups, timeout, protocol, starttls_prelude)
                 if record_type != 0x16:
                     return ProbeResult(None, "not_testable", "unexpected_record")
                 selected, _ = _selected_group(payload)
                 reverse = {code: name for name, code in groups.items()}
                 if selected is None:
                     await close_quietly(writer)
-                    return await _probe_tls12(host, port, groups, timeout, protocol, starttls_prelude)
+                    return await _probe_tls12(host, port, profile_groups, timeout, protocol, starttls_prelude)
                 return ProbeResult(reverse.get(selected), "supported", "server_hello")
             finally:
                 await close_quietly(writer)
@@ -581,7 +612,10 @@ async def enumerate_groups(
         # and the caller needs it to say which probes got no answer.
         return result if result.group else dataclasses.replace(result, group=group)
 
-    wanted = list(tls_groups()) if groups is None else list(groups)
+    wanted = profile.tls_group_names_for_version(
+        list(tls_groups()) if groups is None else list(groups),
+        "TLSv1.3",
+    )
     return list(await asyncio.gather(*(bounded_probe(group) for group in wanted)))
 
 
@@ -705,6 +739,7 @@ async def probe_encrypt_then_mac(
     timeout: float = 5.0,
     protocol: str | None = None,
     starttls_prelude: Prelude | None = None,
+    profile_groups: list[str] | None = None,
 ) -> ExtensionResult:
     """Does the server use encrypt-then-MAC (RFC 7366) with this CBC suite?
 
@@ -712,14 +747,13 @@ async def probe_encrypt_then_mac(
     put in a ClientHello built here: TLS 1.2, this one suite, the extension offered. The
     server's hello carries the answer. The handshake is never finished.
     """
-    groups = tls_groups()
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(host, port)
             try:
                 if protocol and protocol.startswith("starttls:") and starttls_prelude:
                     await starttls_prelude(reader, writer, protocol)
-                offered_groups = [groups[name] for name in default_client_groups() if name in groups]
+                offered_groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
                 writer.write(_client_hello(host, offered_groups, tls13=False, suites=[suite], encrypt_then_mac=True))
                 await writer.drain()
                 async for message_type, body in _handshake_messages(reader):

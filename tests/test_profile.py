@@ -11,7 +11,7 @@ import re
 
 import pytest
 
-from pqc_scan import collectors, profile
+from pqc_scan import collectors, profile, tls_probe
 from pqc_scan.collectors import NativeTLSCollector
 from pqc_scan.models import Target
 from pqc_scan.parsers import RuleEngine
@@ -39,9 +39,118 @@ def test_post_quantum_is_read_from_the_name_not_from_a_profile(name, expected):
     assert profile.is_post_quantum(name) is expected
 
 
-def test_the_ism_probes_every_group_in_the_registry_in_registry_order():
-    """Moving the codepoints out of the ISM profile must not change what an ISM scan sends."""
-    assert RuleEngine("asd_ism").probe_groups() == list(tls_groups())
+@pytest.mark.parametrize(("name", "codepoint", "version"), [
+    ("brainpoolP384r1", 0x001B, "TLSv1.2"),
+    ("brainpoolP512r1", 0x001C, "TLSv1.2"),
+    ("brainpoolP384r1tls13", 0x0020, "TLSv1.3"),
+    ("brainpoolP512r1tls13", 0x0021, "TLSv1.3"),
+])
+def test_brainpool_group_codepoints_aliases_and_versions(name, codepoint, version):
+    assert tls_groups()[name] == codepoint
+    assert profile.canonical_group(name.lower()) == name
+    assert profile.tls_group_names_for_version([name], version) == [name]
+    other_version = "TLSv1.3" if version == "TLSv1.2" else "TLSv1.2"
+    assert profile.tls_group_names_for_version([name], other_version) == []
+
+
+def test_the_ism_probes_every_classified_group_in_registry_order():
+    """Unclassified codepoints are not offered just because they are in the shared registry."""
+    engine = RuleEngine("asd_ism")
+    classified = {
+        str(group).strip().lower()
+        for groups in engine.rules["key_exchange_groups"].values()
+        for group in groups or []
+    }
+    assert engine.probe_groups() == [
+        name for name in tls_groups() if name.lower() in classified
+    ]
+    assert not any(name.startswith("brainpool") for name in engine.probe_groups())
+
+
+def test_ncs2_adds_brainpool_groups_to_the_end_of_each_version_offer():
+    engine = RuleEngine("nca_ncs2")
+    groups = engine.probe_groups()
+    tls12 = tls_probe._client_hello_group_codes(groups, "TLSv1.2")
+    tls13 = tls_probe._client_hello_group_codes(groups, "TLSv1.3")
+
+    assert tls12[-2:] == [0x001B, 0x001C]
+    assert tls13[-2:] == [0x0020, 0x0021]
+    assert not {0x0020, 0x0021} & set(tls12)
+    assert not {0x001B, 0x001C} & set(tls13)
+
+
+def test_ncs2_offer_does_not_change_the_ism_default_offer(monkeypatch):
+    shared_defaults = profile.default_client_groups()
+    assert profile.default_client_groups() is not shared_defaults
+    monkeypatch.setattr(tls_probe, "default_client_groups", lambda: shared_defaults)
+    codes = tls_groups()
+
+    ncs2_groups = RuleEngine("nca_ncs2").probe_groups()
+    ism_groups = RuleEngine("asd_ism").probe_groups()
+    ncs2_offer = tls_probe._client_hello_group_codes(ncs2_groups, "TLSv1.2")
+    ism_offer = tls_probe._client_hello_group_codes(ism_groups, "TLSv1.2")
+
+    assert ncs2_offer[-2:] == [0x001B, 0x001C]
+    assert ism_offer == [codes[name] for name in shared_defaults]
+
+
+@pytest.mark.parametrize(("version", "tls13"), [("TLSv1.2", False), ("TLSv1.3", True)])
+def test_ism_client_hello_is_byte_identical_to_the_pre_brainpool_offer(monkeypatch, version, tls13):
+    monkeypatch.setattr(tls_probe.os, "urandom", lambda length: bytes(length))
+    codes = tls_groups()
+    before = [codes[name] for name in default_client_groups() if name in codes]
+    after = tls_probe._client_hello_group_codes(RuleEngine("asd_ism").probe_groups(), version)
+
+    assert tls_probe._client_hello("example.test", after, tls13=tls13) == tls_probe._client_hello(
+        "example.test", before, tls13=tls13,
+    )
+
+
+def test_ism_tls12_fallback_is_byte_identical_to_the_pre_brainpool_offer(monkeypatch):
+    monkeypatch.setattr(tls_probe.os, "urandom", lambda length: bytes(length))
+    sent: list[bytes] = []
+
+    class Writer:
+        def write(self, data: bytes) -> None:
+            sent.append(data)
+
+        async def drain(self) -> None:
+            return None
+
+    writer = Writer()
+
+    async def fake_open_connection(*args, **kwargs):
+        return object(), writer
+
+    async def fake_read_record(reader):
+        return 0x15, b""
+
+    async def no_close_quietly(_writer):
+        return None
+
+    monkeypatch.setattr(tls_probe.asyncio, "open_connection", fake_open_connection)
+    monkeypatch.setattr(tls_probe, "_read_record", fake_read_record)
+    monkeypatch.setattr(tls_probe, "close_quietly", no_close_quietly)
+
+    codes = tls_groups()
+    brainpool_groups = {
+        "brainpoolP384r1",
+        "brainpoolP512r1",
+        "brainpoolP384r1tls13",
+        "brainpoolP512r1tls13",
+    }
+    pre_brainpool_codes = [
+        code for name, code in codes.items() if name not in brainpool_groups
+    ]
+    expected = tls_probe._client_hello(
+        "example.test", pre_brainpool_codes, tls13=False,
+    )
+
+    asyncio.run(tls_probe._probe_tls12(
+        "example.test", 443, RuleEngine("asd_ism").probe_groups(), 1, None, None,
+    ))
+
+    assert sent == [expected]
 
 
 def test_a_profile_is_only_asked_about_groups_it_classifies():

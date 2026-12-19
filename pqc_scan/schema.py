@@ -435,6 +435,7 @@ SCORING = Struct({
 COMMON = Struct({
     "default_profile": STR,
     "tls_groups": Map(STR),
+    "tls_group_protocols": Map(Seq(STR)),
     "tls12_signature_schemes": Map(STR),
     "tls12_signature_scheme_offer": Seq(STR),
     "group_aliases": Map(STR),
