@@ -1125,7 +1125,7 @@ and for Nayef's word that the profile is final. The SSH case (P-384, AES-GCM, HM
 band 2) is added to the list.
 
 ## R17: report the groups a server accepts, not only the one it picks (4-3-2-2)
-Status: answered
+Status: done in 0.9.0
 Asked: 2026-12-15, NCA profile. For 0.7.1 or later.
 Need: 4-3-2-2 limits the server to accepted algorithms. A server that prefers SecP384r1MLKEM1024
 and still accepts X25519, P-256, ffdhe2048 or MLKEM512 from a client that offers only that group
@@ -1152,7 +1152,7 @@ one by one, it is "not observed". Under the ISM this would be a result change, s
 it first.
 
 ### Change to R17: accepted groups that fall short of NCS2-2-5-2 or the level (from the inbox, 2026-12-15)
-Status: answered
+Status: done in 0.9.0
 Asked: 2026-12-15, NCA profile (Nayef's review of 537a598). For 0.7.1, with R17 and R20.
 Need: R17 judges the groups a server accepts on the class with the role `not_accepted`. Under
 NCS-2 the most common case falls outside it: a server that picks SecP384r1MLKEM1024 and still
@@ -1188,6 +1188,21 @@ Answer to this change: Accepted for 0.7.1, built with R17 (Core, 2026-12-15).
   `blocked_by_findings`. That is Nayef's decision.
 - On TLS 1.2 it is "not observed", as in R17.
 - The ISM has no `class_findings` block, so this part changes no ISM result.
+
+### Built in 0.9.0
+R17 and its change, as answered above, with what Nayef decided on 2026-12-20:
+
+1. Under NCS-2 `unapproved_group_accepted` has 10 points and
+   `post_quantum_group_accepted_below_choice` has 5, once per host. No band rule names them.
+2. Under the ISM `unapproved_group_accepted` is a finding with no points (ISM-0471, and the
+   controls of the level at S and TS). The ISM has no finding for the change.
+3. A server below TLS 1.3 says "not observed" under both profiles. So does a TLS 1.3 server for a
+   group whose probe got no answer, or none that could be read, where accepting the group would be
+   a finding.
+4. All group probes of one host together take at most two probe timeouts, 20 seconds at the
+   default. A group not answered by then is "not observed".
+
+No hello and no number of connections changed.
 
 ## R18: the HPKE algorithms in an ECH config (3-7-2-1)
 Status: answered

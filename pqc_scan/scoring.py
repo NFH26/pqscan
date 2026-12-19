@@ -475,16 +475,34 @@ class Scorer:
         explanation.append(f"{label} (+{points})")
         return int(points)
 
+    ACCEPTED_GROUPS = "tls.accepted_groups"
+
+    @classmethod
+    def _groups_beside_choice(cls, finding: HostFinding, engine: RuleEngine, names: list[str]) -> list[str]:
+        """Those of `names` that are not the group the server picks. None where the check is off."""
+        if not engine.check_on(cls.ACCEPTED_GROUPS):
+            return []
+        choice = canonical_group(finding.negotiated_group)
+        return [name for name in names if canonical_group(name) != choice]
+
     @staticmethod
+    def _below_choice(finding: HostFinding, engine: RuleEngine, name: str) -> bool:
+        """Is this group of a worse class than the one the server picks?"""
+        choice = finding.negotiated_group
+        if choice in (None, "", "unknown"):
+            return False
+        return engine.severity(engine.classify_key_exchange(name)) > engine.severity(engine.classify_key_exchange(choice))
+
     def _class_findings(
-        finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine,
+        self, finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine,
     ) -> dict[str, list[str]]:
         """The findings the profile attaches to classifications, for what this endpoint
         showed: finding key -> what raised it.
 
         A key exchange is judged on the one in use: the negotiated group on TLS, the chosen
         group on IKE, and on SSH the method taken as the key exchange. A certificate
-        signature is judged on every certificate received, and the key type on the leaf. SSH
+        signature is judged on every certificate received, and the key type on the leaf. A TLS
+        group accepted beside the one in use is judged where its class is the worse one. SSH
         host keys, ciphers and MACs are judged on everything the server offers, and IKE
         transforms on the one the responder chose.
         """
@@ -512,6 +530,12 @@ class Scorer:
             group = finding.negotiated_group
             if group and group != "unknown":
                 seen.append(("key_exchange_groups", engine.classify_key_exchange(group), group))
+            # A group accepted beside the one in use, where the one in use is of a better class.
+            seen += [
+                (self.ACCEPTED_GROUPS, engine.classify_key_exchange(name), name)
+                for name in self._groups_beside_choice(finding, engine, finding.groups_supported)
+                if self._below_choice(finding, engine, name)
+            ]
             for index, fingerprint in enumerate(finding.certificate_fingerprints):
                 certificate = certs_map.get(fingerprint)
                 if certificate is None:
@@ -842,6 +866,7 @@ class Scorer:
             note = f"{engine.cite('accepted_versions')} (not observed: {probes} got no answer)"
             if note not in finding.rule_findings:
                 finding.rule_findings.append(note)
+        self._note_groups_not_heard(finding, engine)
         if finding.observations.get("dh_prime_status") == "not_observed":
             why = finding.observations.get("dh_prime_reason") or "the server's prime was not read"
             note = f"{engine.cite('dh_prime')} (not observed: {why})"
@@ -861,6 +886,31 @@ class Scorer:
             note = f"{engine.cite('accepted_suites')} (not observed: {why})"
             if note not in finding.rule_findings:
                 finding.rule_findings.append(note)
+
+    def _note_groups_not_heard(self, finding: HostFinding, engine: RuleEngine) -> None:
+        """Say which groups the server may accept and the scan cannot tell. On TLS 1.3, those
+        whose probe got no answer, or none that could be read, where accepting the group would
+        be a finding. Below it the groups are not asked for one by one."""
+        if not engine.check_on(self.ACCEPTED_GROUPS):
+            return
+        version = finding.tls_version or finding.max_supported_tls
+        if version and version != "TLSv1.3":
+            why = "groups are asked for one by one on TLS 1.3 only"
+        else:
+            unheard = [
+                name for name in self._groups_beside_choice(
+                    finding, engine, finding.observations.get("accepted_groups_unanswered") or [])
+                if engine.is_not_accepted(engine.classify_key_exchange(name)) or (
+                    engine.class_findings(self.ACCEPTED_GROUPS, engine.classify_key_exchange(name))
+                    and self._below_choice(finding, engine, name)
+                )
+            ]
+            if not unheard:
+                return
+            why = f"{self._names(unheard)[0]} got no answer"
+        note = f"{engine.cite('accepted_groups')} (not observed: {why})"
+        if note not in finding.rule_findings:
+            finding.rule_findings.append(note)
 
     def _score(self, finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine) -> None:
         # From here on `engine` is the rules at this target's level, and the target carries
@@ -906,6 +956,19 @@ class Scorer:
             measured = MEASURED_DHE.fullmatch(finding.negotiated_group or "")
             label = engine.cite("dh_prime_not_safe") + (f": {measured[1]}-bit prime" if measured else "")
             confidentiality_findings.append((label, protocol_weights["dh_prime_not_safe"]))
+        # The groups the server accepts beside the one it picks. Points where the scoring file
+        # gives them, once for the host.
+        barred = [
+            name for name in self._groups_beside_choice(finding, engine, finding.groups_supported)
+            if engine.is_not_accepted(engine.classify_key_exchange(name))
+        ]
+        if barred:
+            label = f"{engine.cite('unapproved_group_accepted')}: {', '.join(barred)}"
+            points = protocol_weights.get("unapproved_group_accepted")
+            if points is not None:
+                confidentiality_findings.append((label, points))
+            elif label not in finding.rule_findings:
+                finding.rule_findings.append(label)
         cipher_name = cipher_match_name(finding.cipher_suite)
         symmetric = tls_rules.get("symmetric", {})
         if engine.check_on("tls.cipher_family") and cipher_name and not engine.in_required_family("tls", cipher_name):

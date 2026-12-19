@@ -14,6 +14,14 @@ without any code changing.
   it accepts beside the one it negotiates, and `--deep` lists the TLS 1.2 suites of a server that
   negotiates TLS 1.3, which it skipped before. The version question is up to four more
   connections to each TLS host. One that gets no answer reads "not observed".
+- **The groups a server accepts beside the one it picks.** On TLS 1.3 each group was already asked
+  for in a connection of its own, and the answers are now judged, with no extra connection. On
+  TLS 1.2 this reads "not observed". Such a row is partly observed, so the summary's averages
+  leave it out unless it is already at the worst score.
+- **A server that stalls on the group probes keeps its other results.** All group probes of a host
+  together now take at most two probe timeouts (20 seconds at the default), and the groups not
+  answered by then are "not observed". A malformed alert or part of a hello in reply to a group
+  probe is no answer, not a refusal.
 
 ### Advice
 
@@ -24,6 +32,7 @@ without any code changing.
 
 - A host that offers no TLS gets only the "Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group" remediation step.
 - An accepted version older than TLS 1.3 is a note, `unapproved_tls_version_accepted` (ISM-1139), with no points and no band change. `--deep` can now raise ISM-0471, ISM-1372 and ISM-1453 for a server that negotiates TLS 1.3.
+- An accepted group that is not approved at the target's classification is a finding, `unapproved_group_accepted` (ISM-0471), with no points and no band change.
 
 ### Rule profile: nca_ncs2 2026.12.3
 
@@ -36,6 +45,9 @@ without any code changing.
 - An accepted TLS 1.1, TLS 1.0 or SSLv3 is a finding, `unapproved_tls_version_accepted` (NCS2-4-3-2-1): 20 points, and it keeps a server out of band 2.
 - With `--deep`, TLS 1.2 suites that a TLS 1.3 server accepts are judged by the TLS 1.2 list (NCS2-4-3-2-2).
 - A DH prime that is not a safe prime is a finding, `dh_prime_not_safe` (NCS2-2-4-2-4): 20 points, and it keeps a server out of band 2.
+- An accepted group that the standard does not accept at the target's level is a finding, `unapproved_group_accepted` (NCS2-4-3-2-2, NCS2-2-4-3): 10 points, no band change.
+- A post-quantum group accepted below the one the server picks is a finding, `post_quantum_group_accepted_below_choice` (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): 5 points, no band change.
+- At advanced, the Brainpool P-384 groups are not accepted: footnote 8 covers NIST P-384 only.
 
 ### Reports
 

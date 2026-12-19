@@ -14,6 +14,7 @@ with an error list.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import dataclasses
 import os
 import struct
@@ -46,6 +47,7 @@ class ExtensionResult:
     reason: str | None = None
 
 
+WARNING_ALERT, FATAL_ALERT = 1, 2
 HRR_RANDOM = bytes.fromhex("cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c")
 Prelude = Callable[[asyncio.StreamReader, asyncio.StreamWriter, str], Awaitable[None]]
 
@@ -229,9 +231,14 @@ async def probe_group(
                 await writer.drain()
                 record_type, payload = await _read_record(reader)
                 if record_type == 0x15:
+                    if len(payload) != 2 or payload[0] not in (WARNING_ALERT, FATAL_ALERT):
+                        return ProbeResult(None, "not_testable", "malformed_alert")
                     return ProbeResult(group, "not_supported", "tls_alert")
                 if record_type != 0x16:
                     return ProbeResult(None, "not_testable", "unexpected_record")
+                if len(payload) < 4 + int.from_bytes(payload[1:4], "big"):
+                    # Part of a hello is not an answer, even where the part names a group.
+                    return ProbeResult(None, "not_testable", "truncated_server_hello")
                 selected, _ = _selected_group(payload)
                 if selected is None:
                     return ProbeResult(None, "not_supported", "no_key_share")
@@ -599,6 +606,11 @@ async def probe_negotiated(
         return ProbeResult(None, "not_testable", f"connection:{error}")
 
 
+# All the group probes of one host together may take this many probe timeouts: 20 seconds at
+# the default of 10. A server that stalls on every one used to take most of the host's budget.
+GROUP_PROBES_TIMEOUTS = 2
+
+
 async def enumerate_groups(
     host: str,
     port: int,
@@ -610,22 +622,27 @@ async def enumerate_groups(
     """Ask the server about each group in turn.
 
     `groups` is the list to try, normally the groups the rule profile has a position on. With
-    none given every known group is tried.
+    none given every known group is tried. A group whose probe is not done when the time for
+    all of them is up comes back like one that timed out.
     """
     semaphore = asyncio.Semaphore(4)
+    done: dict[str, ProbeResult] = {}
 
-    async def bounded_probe(group: str) -> ProbeResult:
+    async def bounded_probe(group: str) -> None:
         async with semaphore:
             result = await probe_group(host, port, group, timeout, protocol, starttls_prelude)
         # A probe that failed names no group of its own. Which group was asked is known here,
         # and the caller needs it to say which probes got no answer.
-        return result if result.group else dataclasses.replace(result, group=group)
+        done[group] = result if result.group else dataclasses.replace(result, group=group)
 
     wanted = profile.tls_group_names_for_version(
         list(tls_groups()) if groups is None else list(groups),
         "TLSv1.3",
     )
-    return list(await asyncio.gather(*(bounded_probe(group) for group in wanted)))
+    with contextlib.suppress(TimeoutError):
+        async with asyncio.timeout(GROUP_PROBES_TIMEOUTS * timeout):
+            await asyncio.gather(*(bounded_probe(group) for group in wanted))
+    return [done.get(group) or ProbeResult(group, "not_testable", "timeout") for group in wanted]
 
 
 # Legacy cipher suites we offer in the raw fallback probe.
@@ -901,7 +918,6 @@ OLDER_VERSIONS: dict[str, int] = {"TLSv1.2": 0x0303, "TLSv1.1": 0x0302, "TLSv1":
 _VERSION_PROBE_SUITES = (
     0xCCA9, 0xCCA8, 0xC024, 0xC028, 0xC023, 0xC027, 0xC0AD, 0xC0AC, 0xC0AF, 0xC0AE,
 )
-WARNING_ALERT, FATAL_ALERT = 1, 2
 
 
 def older_versions(than: str | None, approved: list[str]) -> list[str]:

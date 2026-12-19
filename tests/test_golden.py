@@ -34,6 +34,7 @@ def test_a_sample_is_left_out_only_for_a_level_the_profile_lacks():
     Under the ISM only the samples set at NCS-2's advanced level are."""
     ism, _ = golden.build("asd_ism")
     assert ism["left_out"] == [
+        {"id": "tls13-best-hybrid-weaker-groups-accepted-advanced", "why": "level advanced is not a level of asd_ism"},
         {"id": "domain-ech-p384-sha384-advanced", "why": "level advanced is not a level of asd_ism"},
         {"id": "domain-ed448-ds-sha256-advanced", "why": "level advanced is not a level of asd_ism"}
     ]

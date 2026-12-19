@@ -83,6 +83,8 @@ class HostObservation:
     key_exchange_not_observed: str | None = None
     # The groups whose capability probe got no answer (TLS 1.3). Not "unsupported": unknown.
     groups_not_observed: list[str] = field(default_factory=list)
+    # Those, and the groups whose probe got an answer that could not be read (TLS 1.3).
+    groups_unanswered: list[str] = field(default_factory=list)
     tls_signature_scheme: str | None = None
     tls_signature_scheme_status: str | None = None
     tls_signature_scheme_reason: str | None = None
@@ -421,6 +423,7 @@ class NativeTLSCollector:
         validation_not_observed: str | None = None
         key_exchange_not_observed: str | None = None
         groups_not_observed: list[str] = []
+        groups_unanswered: list[str] = []
         tls_signature_scheme: str | None = None
         tls_signature_scheme_status: str | None = None
         tls_signature_scheme_reason: str | None = None
@@ -440,6 +443,7 @@ class NativeTLSCollector:
                 validation_not_observed=validation_not_observed,
                 key_exchange_not_observed=key_exchange_not_observed,
                 groups_not_observed=groups_not_observed,
+                groups_unanswered=groups_unanswered,
                 tls_signature_scheme=tls_signature_scheme,
                 tls_signature_scheme_status=tls_signature_scheme_status,
                 tls_signature_scheme_reason=tls_signature_scheme_reason,
@@ -542,6 +546,9 @@ class NativeTLSCollector:
             groups_not_observed = [
                 result.group for result in capability_results
                 if result.status == "not_testable" and result.group and _no_answer(result.reason)
+            ]
+            groups_unanswered = [
+                result.group for result in capability_results if result.status == "not_testable" and result.group
             ]
 
             phase_name = "native group probe"

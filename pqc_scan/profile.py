@@ -820,6 +820,8 @@ def tls12_fallback_suites() -> dict[int, str]:
 
 def _classes_used(rules: dict[str, Any], table: str) -> set[str]:
     """The classifications a table puts at least one algorithm in, at the base or any level."""
+    # The groups a TLS server accepts are judged by the table of the group it picks.
+    table = "key_exchange_groups" if table == "tls.accepted_groups" else table
     used: set[str] = set()
     for view in [rules, *(rules.get("levels") or {}).values()]:
         node: Any = view

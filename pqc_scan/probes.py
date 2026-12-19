@@ -222,6 +222,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             ("older_versions_not_observed", observation.older_versions_not_observed),
         ) if names
     }
+    groups_unanswered = observation.groups_unanswered if engine.check_on("tls.accepted_groups") else []
     prime_observations: dict[str, str] = {}
     if engine.check_on("tls.dh_safe_prime") and observation.dh_prime_status:
         prime_observations["dh_prime_status"] = observation.dh_prime_status
@@ -245,6 +246,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             # whose server refused every older version, looks as it always did.
             **older_version_observations,
             **prime_observations,
+            **({"accepted_groups_unanswered": groups_unanswered} if groups_unanswered else {}),
             **({"accepted_suites_tls12_not_observed": True} if tls12_unheard else {}),
             # Only present when the validating connection gave no answer, so a finding that
             # was validated looks as it always did.

@@ -128,9 +128,9 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 
 <h2>Summary</h2>
 <div class="tiles">
-  <div class="tile"><div class="label">Endpoints</div><div class="value">82</div><div class="note">64 scored for confidentiality, 59 for authentication</div></div>
+  <div class="tile"><div class="label">Endpoints</div><div class="value">85</div><div class="note">67 scored for confidentiality, 62 for authentication</div></div>
   <div class="tile"><div class="label">Post-quantum today</div><div class="value" style="color:var(--good)">2</div><div class="note">negotiating a pure approved group</div></div>
-  <div class="tile"><div class="label">Hybrid, transitional</div><div class="value" style="color:var(--warning)">7</div><div class="note">approved now, not beyond 2030</div></div>
+  <div class="tile"><div class="label">Hybrid, transitional</div><div class="value" style="color:var(--warning)">10</div><div class="note">approved now, not beyond 2030</div></div>
   <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">55</div><div class="note">no post-quantum key exchange</div></div>
 </div>
 
@@ -275,6 +275,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
   
     <tr>
       <td class="num">14</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#fab219">Take the listed groups out of the server&#39;s TLS group list.</b>
+        <div class="sub" style="margin-top:3px">ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls13-mlkem512-accepted-golden-example-443-tls">tls13-mlkem512-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-p384-golden-example-443-tls">tls13-secret-p384.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">15</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#fab219">Replace with a certificate from a CA the relying clients trust.</b>
@@ -284,17 +294,17 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">15</td>
+      <td class="num">16</td>
       <td><span class="tag">design</span></td>
       <td>
         <b style="color:#fab219">Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b>
         <div class="sub" style="margin-top:3px">ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</div>
       </td>
-      <td><a class="tag mono" href="#ep-ike-mlkem768-golden-example-500-ipsec">ike-mlkem768.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-approved-only-golden-example-22-ssh">ssh-approved-only.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-openssh-hybrid-golden-example-22-ssh">ssh-openssh-hybrid.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secp384r1mlkem1024-mldsa65-golden-example-443-tls">tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-hybrid-golden-example-443-tls">tls13-secret-hybrid.golden.example:443 (tls)</a></td>
+      <td><a class="tag mono" href="#ep-ike-mlkem768-golden-example-500-ipsec">ike-mlkem768.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-approved-only-golden-example-22-ssh">ssh-approved-only.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-openssh-hybrid-golden-example-22-ssh">ssh-openssh-hybrid.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-tls13-accepted-group-probes-not-answered-golden-example-443-tls">tls13-accepted-group-probes-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-best-hybrid-weaker-groups-accepted-golden-example-443-tls">tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-accepted-golden-example-443-tls">tls13-mlkem512-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secp384r1mlkem1024-mldsa65-golden-example-443-tls">tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-hybrid-golden-example-443-tls">tls13-secret-hybrid.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
-      <td class="num">16</td>
+      <td class="num">17</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Disable the listed older TLS versions once every client speaks TLS 1.3.</b>
@@ -304,7 +314,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">17</td>
+      <td class="num">18</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Prefer AES-256 over AES-128 in the cipher order.</b>
@@ -314,7 +324,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">18</td>
+      <td class="num">19</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#898781">At next renewal, move RSA keys to 3072 bits.</b>
@@ -324,7 +334,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">19</td>
+      <td class="num">20</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#898781">At next renewal, move to the P-384 curve.</b>
@@ -334,7 +344,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">20</td>
+      <td class="num">21</td>
       <td><span class="tag">design</span></td>
       <td>
         <b style="color:#898781">Key exchange meets the profile. Certificates are the remaining work.</b>
@@ -351,12 +361,12 @@ it applies to, with the service each one runs; select an endpoint to jump to its
 <h2>Readiness mix</h2>
 <div class="card">
   <div class="stack">
-    <div class="seg" style="width:3%;background:#0ca30c" title="Post-quantum: 2 of 75"></div><div class="seg" style="width:9%;background:#fab219" title="Hybrid (transitional): 7 of 75"></div><div class="seg" style="width:73%;background:#d03b3b" title="Classical only: 55 of 75"></div><div class="seg" style="width:15%;background:#898781" title="Not determined: 11 of 75"></div>
+    <div class="seg" style="width:3%;background:#0ca30c" title="Post-quantum: 2 of 78"></div><div class="seg" style="width:13%;background:#fab219" title="Hybrid (transitional): 10 of 78"></div><div class="seg" style="width:71%;background:#d03b3b" title="Classical only: 55 of 78"></div><div class="seg" style="width:14%;background:#898781" title="Not determined: 11 of 78"></div>
   </div>
   <div class="legend">
-    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (3%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 7 (9%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 55 (73%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 11 (15%)</div>
+    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (3%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 10 (13%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 55 (71%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 11 (14%)</div>
   </div>
-  <p class="sub" style="margin-top:10px">Percentages are of the 75 endpoints with a key exchange. 7 domain row(s) checked only email, web and DNS controls and are not counted.</p>
+  <p class="sub" style="margin-top:10px">Percentages are of the 78 endpoints with a key exchange. 7 domain row(s) checked only email, web and DNS controls and are not counted.</p>
 </div>
 
 <h2>Score distribution</h2>
@@ -368,8 +378,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:11%;background:#0ca30c"></div></div>
-      <div class="num">6</div>
+      <div class="track"><div class="fill" style="width:15%;background:#0ca30c"></div></div>
+      <div class="num">8</div>
       
       <div>26-50</div>
       <div class="track"><div class="fill" style="width:6%;background:#fab219"></div></div>
@@ -384,7 +394,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <div class="num">53</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 87.3 over 64 rows.</p>
+    <p class="sub" style="margin-top:10px">Average 85.3 over 66 rows; 1 partly observed, left out.</p>
   </div>
   
   <div class="card">
@@ -392,23 +402,23 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:22%;background:#0ca30c"></div></div>
+      <div class="track"><div class="fill" style="width:20%;background:#0ca30c"></div></div>
       <div class="num">6</div>
       
       <div>26-50</div>
-      <div class="track"><div class="fill" style="width:26%;background:#fab219"></div></div>
+      <div class="track"><div class="fill" style="width:23%;background:#fab219"></div></div>
       <div class="num">7</div>
       
       <div>51-75</div>
       <div class="track"><div class="fill" style="width:100%;background:#ec835a"></div></div>
-      <div class="num">27</div>
+      <div class="num">30</div>
       
       <div>76-100</div>
-      <div class="track"><div class="fill" style="width:44%;background:#d03b3b"></div></div>
+      <div class="track"><div class="fill" style="width:40%;background:#d03b3b"></div></div>
       <div class="num">12</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 65.0 over 52 rows; 7 partly observed, left out.</p>
+    <p class="sub" style="margin-top:10px">Average 65.2 over 55 rows; 7 partly observed, left out.</p>
   </div>
   
 </div>
@@ -463,7 +473,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">65</span></td>
-      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved_after_2030</span><span class="tag">key_size_below_preferred (informational)</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved_after_2030</span><span class="tag">key_size_below_preferred (informational)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls12-static-rsa-golden-example-443-tls">
@@ -473,7 +483,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">65</span></td>
-      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">key_exchange_not_approved (ISM-0471)</span><span class="tag">key_size_below_preferred (informational)</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">key_exchange_not_approved (ISM-0471)</span><span class="tag">key_size_below_preferred (informational)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">
@@ -483,7 +493,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">65</span></td>
-      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">key_exchange_not_approved (ISM-0471)</span><span class="tag">key_size_below_preferred (informational)</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">key_exchange_not_approved (ISM-0471)</span><span class="tag">key_size_below_preferred (informational)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls12-weak-suites-accepted-golden-example-443-tls">
@@ -493,7 +503,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">70</span></td>
-      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">unapproved_cipher_accepted (ISM-0471): 2 suite(s)</span><span class="tag">static_rsa_key_transport_accepted (ISM-1372, ISM-1453)</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">unapproved_cipher_accepted (ISM-0471): 2 suite(s)</span><span class="tag">static_rsa_key_transport_accepted (ISM-1372, ISM-1453)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">
@@ -503,7 +513,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">60</span></td>
-      <td><span class="tag">tls_version_not_approved (ISM-1139)</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls12-signature-rsa-pss-golden-example-443-tls">
@@ -513,7 +523,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">60</span></td>
-      <td><span class="tag">tls_version_not_approved (ISM-1139)</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls12-deep-one-suite-not-answered-golden-example-443-tls">
@@ -523,7 +533,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">70</span></td>
-      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer)</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span><span class="tag">accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls12-deep-no-suite-answered-golden-example-443-tls">
@@ -533,7 +543,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">70</span></td>
-      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">accepted_suites (not observed: no single-suite probe got an answer)</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span><span class="tag">accepted_suites (not observed: no single-suite probe got an answer)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls10-only-3des-golden-example-443-tls">
@@ -543,7 +553,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#fab219">40</span></td>
-      <td><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">certificate (not observed: no certificate was read)</span><span class="tag">obsolete_cipher</span><span class="tag">obsolete_tls (TLSv1)</span></td>
+      <td><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">certificate (not observed: no certificate was read)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span><span class="tag">obsolete_cipher</span><span class="tag">obsolete_tls (TLSv1)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls12-null-cipher-golden-example-443-tls">
@@ -553,7 +563,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#fab219">40</span></td>
-      <td><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved</span><span class="tag">no_encryption (ISM-0469, ISM-1369)</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">certificate (not observed: no certificate was read)</span><span class="tag">null_or_export_cipher</span><span class="tag">obsolete_tls (TLSv1.2)</span></td>
+      <td><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved</span><span class="tag">no_encryption (ISM-0469, ISM-1369)</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">certificate (not observed: no certificate was read)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span><span class="tag">null_or_export_cipher</span><span class="tag">obsolete_tls (TLSv1.2)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls12-rc4-golden-example-443-tls">
@@ -563,7 +573,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#fab219">40</span></td>
-      <td><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">certificate (not observed: no certificate was read)</span><span class="tag">broken_stream_cipher</span><span class="tag">obsolete_tls (TLSv1.2)</span></td>
+      <td><span class="tag">cipher_not_aes_gcm (ISM-1369)</span><span class="tag">symmetric_not_approved</span><span class="tag">no_forward_secrecy (ISM-1372, ISM-1453)</span><span class="tag">certificate (not observed: no certificate was read)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span><span class="tag">broken_stream_cipher</span><span class="tag">obsolete_tls (TLSv1.2)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-starttls-refused-golden-example-21-tls">
@@ -643,7 +653,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">70</span></td>
-      <td><span class="empty">none</span></td>
+      <td><span class="tag">unapproved_group_accepted (ISM-0471, ISM-1759, ISM-1761): x25519</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls13-top-secret-p256-golden-example-443-tls">
@@ -713,7 +723,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">70</span></td>
-      <td><span class="tag">tls_version_not_approved (ISM-1139)</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls13-accepts-tls12-and-tls10-golden-example-443-tls">
@@ -763,7 +773,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#ec835a">60</span></td>
-      <td><span class="tag">tls_version_not_approved (ISM-1139)</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ssh-legacy-golden-example-22-ssh">
@@ -1056,6 +1066,36 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="empty">none</span></td>
     </tr>
   
+    <tr data-readiness="hybrid_transitional" id="ep-tls13-best-hybrid-weaker-groups-accepted-golden-example-443-tls">
+      <td class="host">tls13-best-hybrid-weaker-groups-accepted.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">SecP384r1MLKEM1024</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
+      <td><span class="empty">none</span></td>
+    </tr>
+  
+    <tr data-readiness="hybrid_transitional" id="ep-tls13-mlkem512-accepted-golden-example-443-tls">
+      <td class="host">tls13-mlkem512-accepted.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">SecP384r1MLKEM1024</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
+      <td><span class="tag">unapproved_group_accepted (ISM-0471): MLKEM512</span></td>
+    </tr>
+  
+    <tr data-readiness="hybrid_transitional" id="ep-tls13-accepted-group-probes-not-answered-golden-example-443-tls">
+      <td class="host">tls13-accepted-group-probes-not-answered.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">SecP384r1MLKEM1024</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
+      <td><span class="tag">accepted_groups (ISM-0471) (not observed: the probe for MLKEM512 got no answer)</span></td>
+    </tr>
+  
     <tr data-readiness="pure_pq_approved" id="ep-tls13-pure-mlkem1024-mldsa87-golden-example-443-tls">
       <td class="host">tls13-pure-mlkem1024-mldsa87.golden.example:443<br><span class="sub">tls</span></td>
       <td class="mono">TLSv1.3</td>
@@ -1083,7 +1123,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#ec835a">65</span></td>
-      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">key_exchange (not observed: the key exchange probe timed out)</span><span class="tag">key_size_below_preferred (informational)</span></td>
+      <td><span class="tag">tls_version_not_approved (ISM-1139)</span><span class="tag">key_exchange (not observed: the key exchange probe timed out)</span><span class="tag">key_size_below_preferred (informational)</span><span class="tag">accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)</span></td>
     </tr>
   
     <tr data-readiness="unknown" id="ep-tls-closed-during-handshake-golden-example-443-tls">
@@ -1707,7 +1747,7 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_A
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
-      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li><li><b>Take the listed groups out of the server&#39;s TLS group list.</b> <span class="tag">config</span><br>ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</li>
     </ul>
     
   </details>
@@ -2506,6 +2546,63 @@ weakest signature in chain: ML-DSA-65 on mldsa65.golden.example -&gt; TRANSITION
   </details>
 
   <details>
+    <summary>tls13-best-hybrid-weaker-groups-accepted.golden.example:443 &mdash; confidentiality risk 20, authentication risk 70</summary>
+    <pre>Confidentiality:
+key exchange SecP384r1MLKEM1024 -&gt; TRANSITIONAL (+20)
+    subtotal 20 x criticality medium 1.0 = 20
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: APPROVED (+0)
+    notAfter &gt; 2030 (+20)
+    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-mlkem512-accepted.golden.example:443 &mdash; confidentiality risk 20, authentication risk 70</summary>
+    <pre>Confidentiality:
+key exchange SecP384r1MLKEM1024 -&gt; TRANSITIONAL (+20)
+    subtotal 20 x criticality medium 1.0 = 20
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: APPROVED (+0)
+    notAfter &gt; 2030 (+20)
+    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Take the listed groups out of the server&#39;s TLS group list.</b> <span class="tag">config</span><br>ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</li><li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-accepted-group-probes-not-answered.golden.example:443 &mdash; confidentiality risk 20, authentication risk 70</summary>
+    <pre>Confidentiality:
+key exchange SecP384r1MLKEM1024 -&gt; TRANSITIONAL (+20)
+    subtotal 20 x criticality medium 1.0 = 20
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: APPROVED (+0)
+    notAfter &gt; 2030 (+20)
+    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
+    </ul>
+    
+  </details>
+
+  <details>
     <summary>tls13-pure-mlkem1024-mldsa87.golden.example:443 &mdash; confidentiality risk 0, authentication risk 0</summary>
     <pre>Confidentiality:
 key exchange MLKEM1024 -&gt; APPROVED (+0)
@@ -2815,7 +2912,7 @@ all observed controls met (+0)
       <td class="mono">ECDSA 384</td>
       <td class="mono">ecdsa-with-SHA384</td>
       <td class="mono">2035-06-01 00:00:00+00:00</td>
-      <td><span class="tag mono">tls13-classical-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls12-weak-suites-accepted.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-no-suite-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-validation-not-observed.golden.example:443 (tls)</span><span class="tag mono">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-p384.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-x25519.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-ffdhe2048.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-hybrid.golden.example:443 (tls)</span><span class="tag mono">tls13-top-secret-p256-group.golden.example:443 (tls)</span><span class="tag mono">tls12-p384-gcm.golden.example:443 (tls)</span><span class="tag mono">tls13-p384-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls13-accepts-tls12-and-tls10.golden.example:443 (tls)</span><span class="tag mono">tls13-old-version-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</span><span class="tag mono">tls13-deep-sound-tls12-suites.golden.example:443 (tls)</span></td>
+      <td><span class="tag mono">tls13-classical-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls12-weak-suites-accepted.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-no-suite-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-validation-not-observed.golden.example:443 (tls)</span><span class="tag mono">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-p384.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-x25519.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-ffdhe2048.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-hybrid.golden.example:443 (tls)</span><span class="tag mono">tls13-top-secret-p256-group.golden.example:443 (tls)</span><span class="tag mono">tls12-p384-gcm.golden.example:443 (tls)</span><span class="tag mono">tls13-p384-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls13-accepts-tls12-and-tls10.golden.example:443 (tls)</span><span class="tag mono">tls13-old-version-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</span><span class="tag mono">tls13-deep-sound-tls12-suites.golden.example:443 (tls)</span><span class="tag mono">tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)</span><span class="tag mono">tls13-mlkem512-accepted.golden.example:443 (tls)</span><span class="tag mono">tls13-accepted-group-probes-not-answered.golden.example:443 (tls)</span></td>
     </tr>
   
     <tr>
@@ -2941,7 +3038,7 @@ all observed controls met (+0)
       <td class="mono">ECDSA 384</td>
       <td class="mono">ecdsa-with-SHA384</td>
       <td class="mono">2032-06-01 00:00:00+00:00</td>
-      <td><span class="tag mono">tls13-classical-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls12-weak-suites-accepted.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-no-suite-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-validation-not-observed.golden.example:443 (tls)</span><span class="tag mono">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-p384.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-x25519.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-ffdhe2048.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-hybrid.golden.example:443 (tls)</span><span class="tag mono">tls13-top-secret-p256-group.golden.example:443 (tls)</span><span class="tag mono">tls12-p384-gcm.golden.example:443 (tls)</span><span class="tag mono">tls13-p384-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls13-accepts-tls12-and-tls10.golden.example:443 (tls)</span><span class="tag mono">tls13-old-version-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</span><span class="tag mono">tls13-deep-sound-tls12-suites.golden.example:443 (tls)</span></td>
+      <td><span class="tag mono">tls13-classical-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls12-weak-suites-accepted.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-no-suite-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-validation-not-observed.golden.example:443 (tls)</span><span class="tag mono">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-p384.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-x25519.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-ffdhe2048.golden.example:443 (tls)</span><span class="tag mono">tls13-secret-hybrid.golden.example:443 (tls)</span><span class="tag mono">tls13-top-secret-p256-group.golden.example:443 (tls)</span><span class="tag mono">tls12-p384-gcm.golden.example:443 (tls)</span><span class="tag mono">tls13-p384-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls13-accepts-tls12-and-tls10.golden.example:443 (tls)</span><span class="tag mono">tls13-old-version-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</span><span class="tag mono">tls13-deep-sound-tls12-suites.golden.example:443 (tls)</span><span class="tag mono">tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)</span><span class="tag mono">tls13-mlkem512-accepted.golden.example:443 (tls)</span><span class="tag mono">tls13-accepted-group-probes-not-answered.golden.example:443 (tls)</span></td>
     </tr>
   
     <tr>

@@ -59,7 +59,7 @@ and the band stays where the key exchange puts it.
 |---|---|---|
 | NCS2-4-3, NCS2-4-3-1 | TLS 1.3 recommended, TLS 1.2 accepted for legacy | The version the server negotiates |
 | NCS2-4-3-2, NCS2-4-3-2-1 | Older TLS and SSL disabled | The version the server negotiates, and then TLS 1.1, TLS 1.0 and SSLv3, each asked for in a connection that offers nothing newer. An accepted one is `unapproved_tls_version_accepted`. No answer is "not observed". SSLv2 has a hello of another shape and is not asked about |
-| NCS2-4-3-2-2 | Only accepted algorithms | The chosen suite. With `--deep`, also the suites the server accepts on TLS 1.2 or older, whether or not it negotiates TLS 1.3, out of the 24 that PQScan offers. DHE suites with AES, the AES-CCM and ChaCha20 suites and the ECDHE CBC suites with SHA-256 or SHA-384 are not among the 24, so one that is only accepted is not listed. Groups that the server accepts but does not choose are not judged yet (R17) |
+| NCS2-4-3-2-2 | Only accepted algorithms | The chosen suite. With `--deep`, also the suites the server accepts on TLS 1.2 or older, whether or not it negotiates TLS 1.3, out of the 24 that PQScan offers. DHE suites with AES, the AES-CCM and ChaCha20 suites and the ECDHE CBC suites with SHA-256 or SHA-384 are not among the 24, so one that is only accepted is not listed. The groups the server accepts beside the one it picks, on TLS 1.3, where each is asked for in a connection of its own: one that is not accepted at the target's level is `unapproved_group_accepted`, and a post-quantum one of a worse class than the group it picks, such as X25519MLKEM768 beside SecP384r1MLKEM1024, is `post_quantum_group_accepted_below_choice`. Both have a few points and no band change. A group whose probe got no answer is "not observed", and so are all of them on a server that negotiates TLS 1.2. The groups a TLS 1.3 server takes from a TLS 1.2 client are not asked for |
 | NCS2-4-3-2-3 | HSTS header | One HTTPS request, on a target with protocol `domain` |
 | NCS2-4-3-3, NCS2-4-3-4, NCS2-4-3-5, NCS2-4-3-6, NCS2-3-1-2, NCS2-3-2-2-2 | Accepted cipher suites by level; CBC at basic only; CCM tag length | The suite the server picks, by its IANA name, against the list of the target's level. With `--deep`, also those of PQScan's 24 listed suites that it accepts below TLS 1.3. A DHE, CCM_8 or SHA-1 suite is on no list |
 | NCS2-2-4-2-4 | Safe primes in FFDH | The prime a TLS 1.2 DHE server sends, when DHE is what it picks. The primes of RFC 3526 and RFC 7919 are recognised; any other is tested up to 4096 bits, and a bigger one, or one whose test does not end within the probe timeout, is "not observed". One that is not safe is `dh_prime_not_safe`, with its size. The generator is not checked: the standard also asks for one of large order, which for a safe prime means a generator that is not 0, 1 or p - 1. DHE that a server only accepts beside its choice is not looked for. On TLS 1.3 the groups have names, and their primes are safe |
@@ -183,16 +183,15 @@ written out. Until then a clean result says nothing about them.
 | NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-4 | CMAC in IKE: key length and tag | R12. The profile accepts `PRF_AES128_CMAC` at basic and does not accept `AUTH_AES_CMAC_96`, whose tag is 96 bits. The engine does not name either yet | 0.11.0 |
 | NCS2-2-5-7, NCS2-2-5-7-1, NCS2-2-5-7-2 | SLH-DSA certificate signatures | R13. The profile has the rule, but the engine does not name the algorithm | 0.10.0 |
 | NCS2-2-5-2, NCS2-5-1-7 | Certificate signatures that are a hybrid, such as ML-DSA-87 with ECDSA P-384 | R13. The only signatures that can meet both sections. Until the engine names them they are marked for review | 0.10.0 |
-| NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2 | A TLS group the server accepts that falls short, such as X25519MLKEM768 beside SecP384r1MLKEM1024 | R17 and its change | 0.9.0 |
 | NCS2-2-5-2, NCS2-2-5-4-2, NCS2-4-2 | IKE hybrids by additional key exchange (RFC 9370) | R22. Observable in IKE_SA_INIT (RFC 9370 section 2.1 and 2.2.1), but the probe offers no ADDKE transform. Until then a gateway with P-384 and ML-KEM-768 as ADDKE1 reads as P-384 alone, classical only | 0.11.0 |
 
 ## Observable, but not checked
 
-The first two are asked for in a request, for version 0.9.0 and 0.11.0.
+The second is asked for in a request, for version 0.11.0.
 
 | Section | Requirement | Status |
 |---|---|---|
-| NCS2-4-3-2-2 | Every key exchange group a server accepts, such as X25519, P-256 or ffdhe2048 from a client that offers nothing else | Not checked yet: R17. Only the group the server picks, and a better one it also accepts, are judged |
+| NCS2-4-3-2-2 | The key exchange groups a server accepts on TLS 1.2, such as X25519 or P-256 from a client that offers nothing else | Not checked. Only the group it picks is judged. A server that negotiates TLS 1.2 says "not observed" beside the host; one that negotiates TLS 1.3 and also accepts TLS 1.2 is judged on its TLS 1.3 groups |
 | NCS2-4-1-1, NCS2-2-3 | The hashes an IKE gateway allows in signatures | Not checked yet: R19. The gateway lists them in its first answer. It shows what is allowed and not what is used |
 | NCS2-4-3-2-1 | SSLv2 disabled | Not checked. SSLv2 has a hello of another shape, which PQScan does not send. A row with no older-version finding says nothing about SSLv2 |
 | NCS2-5-1-8 | Certificates and revocation lists follow RFC 5280 | Not checked. PQScan reads certificates and does not test them for conformance |

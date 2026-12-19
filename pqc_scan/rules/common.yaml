@@ -380,7 +380,8 @@ risk_score_legend: "Risk 0 = no risk points under this profile. A row can still 
 #             send its root, and the intermediate's signature already shows the root's key type.
 partly_observed:
   confidentiality: ["key_exchange", "post_quantum_support", "accepted_suites", "encrypt_then_mac",
-                    "ssh_key_exchange_strength", "ipsec_dh_group", "accepted_versions", "dh_prime"]
+                    "ssh_key_exchange_strength", "ipsec_dh_group", "accepted_versions", "dh_prime",
+                    "accepted_groups"]
   authentication: ["certificate", "certificate_validation", "certificate_leaf", "certificate_intermediate",
                    "leaf_key_type", "intermediate_key_type", "root_key_type",
                    "ike_peer_authentication", "spf", "dmarc", "dkim", "mta_sts", "hsts", "dnssec", "ech",

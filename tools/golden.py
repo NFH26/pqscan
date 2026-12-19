@@ -366,6 +366,31 @@ def _tls_samples() -> list[dict[str, Any]]:
              cipher_suite="DHE-RSA-AES256-GCM-SHA384", negotiated_group="dhe-3072",
              tls_signature_scheme="rsa_pss_rsae_sha256",
              tls_signature_scheme_status="observed", dh_prime_status="not_safe")},
+        # 0.9.0, R17: what a server accepts beside the group it picks. The best hybrid, with
+        # X25519MLKEM768 and X25519 kept for browsers, at the base level and at advanced.
+        {"id": "tls13-best-hybrid-weaker-groups-accepted", "target": {},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="SecP384r1MLKEM1024",
+             supported_groups=["x25519", "secp384r1", "X25519MLKEM768", "SecP384r1MLKEM1024"])},
+        {"id": "tls13-best-hybrid-weaker-groups-accepted-advanced", "target": {"classification": "advanced"},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="SecP384r1MLKEM1024",
+             supported_groups=["x25519", "secp384r1", "X25519MLKEM768", "SecP384r1MLKEM1024"])},
+        # ML-KEM-512 is approved by neither standard.
+        {"id": "tls13-mlkem512-accepted", "target": {},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="SecP384r1MLKEM1024",
+             supported_groups=["secp384r1", "MLKEM512", "SecP384r1MLKEM1024"])},
+        {"id": "tls13-accepted-group-probes-not-answered", "target": {},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="SecP384r1MLKEM1024",
+             supported_groups=["secp384r1", "SecP384r1MLKEM1024"],
+             groups_not_observed=["x25519", "MLKEM512"],
+             groups_unanswered=["x25519", "MLKEM512"])},
     ]
 
 

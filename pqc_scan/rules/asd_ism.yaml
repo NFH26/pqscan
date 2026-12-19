@@ -387,6 +387,7 @@ levels:
     controls:
       "key_size_below_minimum": "ISM-1759, ISM-1765"
       "key_exchange_not_approved": "ISM-0471, ISM-1759, ISM-1761"
+      "unapproved_group_accepted": "ISM-0471, ISM-1759, ISM-1761"
       "ssh_key_exchange_strength": "ISM-1759"
       "ipsec_dh_group": "ISM-0999, ISM-1759, ISM-1761"
       "signature_not_approved": "ISM-0471, ISM-1767"
@@ -523,6 +524,7 @@ levels:
     controls:
       "key_size_below_minimum": "ISM-1759, ISM-1765"
       "key_exchange_not_approved": "ISM-0471, ISM-1759, ISM-1762"
+      "unapproved_group_accepted": "ISM-0471, ISM-1759, ISM-1762"
       "ssh_key_exchange_strength": "ISM-1759"
       "ipsec_dh_group": "ISM-0999, ISM-1759, ISM-1762"
       "signature_not_approved": "ISM-0471, ISM-1768"
@@ -798,6 +800,9 @@ checks:
   "tls.accepted_versions": "on"
   # The ISM names no safe primes for TLS, so a server's own prime is judged by its size alone.
   "tls.dh_safe_prime": "not_in_standard"
+  # ISM-0471, for the groups a TLS 1.3 server accepts beside the one it picks. A finding with no
+  # points and no band change (Nayef, 2026-12-20).
+  "tls.accepted_groups": "on"
   "tls.capability": "on"              # supports a stronger group than it negotiates
   "certificate.key_size": "on"        # ISM-0472, ISM-0474, ISM-0475, ISM-0476
   "certificate.key_type": "on"        # ISM-0471: the type of the certificate's own key
@@ -837,6 +842,8 @@ controls:
   "no_tls_offered": "ISM-1139"
   "unapproved_tls_version_accepted": "ISM-1139"
   "accepted_versions": "ISM-1139"
+  "unapproved_group_accepted": "ISM-0471"
+  "accepted_groups": "ISM-0471"
   "key_exchange_not_approved": "ISM-0471"
   "key_exchange_transitional": "ISM-1995"
   "signature_not_approved": "ISM-0471"
@@ -925,6 +932,11 @@ remediation:
       effort: "config"
       action: "Disable the listed older TLS versions once every client speaks TLS 1.3."
       why: "ISM-1139 asks for only the latest version of TLS. The server negotiates TLS 1.3 or 1.2 with a current client and still accepts an older version from others."
+    "unapproved_group_accepted":
+      priority: 2
+      effort: "config"
+      action: "Take the listed groups out of the server's TLS group list."
+      why: "ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     "obsolete_tls":
       priority: 1
       effort: "config"
@@ -1066,6 +1078,7 @@ text:
     "capability_exceeds_default_negotiation": "stronger group available"
     "tls_version_not_approved": "TLS not 1.3"
     "unapproved_tls_version_accepted": "older TLS accepted"
+    "unapproved_group_accepted": "weak group accepted"
     "symmetric_not_approved_after_2030": "AES-128"
     "key_size_below_preferred": "key < preferred"
     "curve_below_preferred": "curve < preferred"

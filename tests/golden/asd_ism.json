@@ -76,7 +76,10 @@
     "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)",
     "tls13-old-version-probe-not-answered.golden.example:443 (tls)",
     "tls13-deep-weak-tls12-suites.golden.example:443 (tls)",
-    "tls13-deep-sound-tls12-suites.golden.example:443 (tls)"
+    "tls13-deep-sound-tls12-suites.golden.example:443 (tls)",
+    "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)",
+    "tls13-mlkem512-accepted.golden.example:443 (tls)",
+    "tls13-accepted-group-probes-not-answered.golden.example:443 (tls)"
    ]
   },
   "2222222222222222222222222222222222222222222222222222222222222222": {
@@ -397,7 +400,10 @@
     "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)",
     "tls13-old-version-probe-not-answered.golden.example:443 (tls)",
     "tls13-deep-weak-tls12-suites.golden.example:443 (tls)",
-    "tls13-deep-sound-tls12-suites.golden.example:443 (tls)"
+    "tls13-deep-sound-tls12-suites.golden.example:443 (tls)",
+    "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)",
+    "tls13-mlkem512-accepted.golden.example:443 (tls)",
+    "tls13-accepted-group-probes-not-answered.golden.example:443 (tls)"
    ]
   },
   "cb82f40a68ec849685889a7e5595ee67ef9ee3e4539a7ca476038982ed77ab7e": {
@@ -757,6 +763,17 @@
    "why": "ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it."
   },
   {
+   "action": "Take the listed groups out of the server's TLS group list.",
+   "effort": "config",
+   "hosts": [
+    "tls13-mlkem512-accepted.golden.example:443 (tls)",
+    "tls13-secret-p384.golden.example:443 (tls)"
+   ],
+   "priority": 2,
+   "trigger": "unapproved_group_accepted (ISM-0471, ISM-1759, ISM-1761): x25519",
+   "why": "ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
+  },
+  {
    "action": "Replace with a certificate from a CA the relying clients trust.",
    "effort": "certificate",
    "hosts": [
@@ -773,8 +790,11 @@
     "ike-mlkem768.golden.example:500 (ipsec)",
     "ssh-approved-only.golden.example:22 (ssh)",
     "ssh-openssh-hybrid.golden.example:22 (ssh)",
+    "tls13-accepted-group-probes-not-answered.golden.example:443 (tls)",
+    "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)",
     "tls13-hybrid-rsa-chain.golden.example:443 (tls)",
     "tls13-hybrid-stronger-group-available.golden.example:443 (tls)",
+    "tls13-mlkem512-accepted.golden.example:443 (tls)",
     "tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)",
     "tls13-secret-hybrid.golden.example:443 (tls)"
    ],
@@ -860,6 +880,10 @@
   ]
  },
  "left_out": [
+  {
+   "id": "tls13-best-hybrid-weaker-groups-accepted-advanced",
+   "why": "level advanced is not a level of asd_ism"
+  },
   {
    "id": "domain-ech-p384-sha384-advanced",
    "why": "level advanced is not a level of asd_ism"
@@ -2529,6 +2553,96 @@
       {
        "name": "pqscan:observed",
        "value": "negotiated"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/tls13-best-hybrid-weaker-groups-accepted.golden.example/443/TLSv1.3",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "tls",
+       "version": "TLSv1.3"
+      }
+     },
+     "name": "TLSv1.3 on tls13-best-hybrid-weaker-groups-accepted.golden.example:443",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "tls13-best-hybrid-weaker-groups-accepted.golden.example:443"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "hybrid_transitional"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "OS"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/tls13-mlkem512-accepted.golden.example/443/TLSv1.3",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "tls",
+       "version": "TLSv1.3"
+      }
+     },
+     "name": "TLSv1.3 on tls13-mlkem512-accepted.golden.example:443",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "tls13-mlkem512-accepted.golden.example:443"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "hybrid_transitional"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "OS"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/tls13-accepted-group-probes-not-answered.golden.example/443/TLSv1.3",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "tls",
+       "version": "TLSv1.3"
+      }
+     },
+     "name": "TLSv1.3 on tls13-accepted-group-probes-not-answered.golden.example:443",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "tls13-accepted-group-probes-not-answered.golden.example:443"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "hybrid_transitional"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "OS"
       }
      ],
      "type": "cryptographic-asset"
@@ -5373,6 +5487,18 @@
       {
        "name": "pqscan:used-by",
        "value": "tls13-deep-sound-tls12-suites.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-mlkem512-accepted.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-accepted-group-probes-not-answered.golden.example:443 (tls)"
       }
      ],
      "type": "cryptographic-asset"
@@ -5472,6 +5598,18 @@
       {
        "name": "pqscan:used-by",
        "value": "tls13-deep-sound-tls12-suites.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-mlkem512-accepted.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-accepted-group-probes-not-answered.golden.example:443 (tls)"
       }
      ],
      "type": "cryptographic-asset"
@@ -6088,7 +6226,7 @@
     "TLSv1.2",
     "secp256r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), cipher_not_aes_gcm (ISM-1369), symmetric_not_approved_after_2030, key_size_below_preferred (informational)",
+    "tls_version_not_approved (ISM-1139), cipher_not_aes_gcm (ISM-1369), symmetric_not_approved_after_2030, key_size_below_preferred (informational), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
     "100",
     "65",
     "NOT_APPROVED_AFTER_2030 (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6100,7 +6238,7 @@
     "TLSv1.2",
     "rsa_kx",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471), key_size_below_preferred (informational)",
+    "tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471), key_size_below_preferred (informational), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
     "100",
     "65",
     "NOT_APPROVED_AFTER_2030 (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6112,7 +6250,7 @@
     "TLSv1.2",
     "rsa_kx",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471), key_size_below_preferred (informational)",
+    "tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471), key_size_below_preferred (informational), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
     "100",
     "65",
     "NOT_APPROVED_AFTER_2030 (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6124,7 +6262,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 2 suite(s), static_rsa_key_transport_accepted (ISM-1372, ISM-1453)",
+    "tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 2 suite(s), static_rsa_key_transport_accepted (ISM-1372, ISM-1453), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
     "100",
     "70",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6136,7 +6274,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139)",
+    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
     "100",
     "60",
     "NOT_APPROVED_AFTER_2030 (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6148,7 +6286,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139)",
+    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
     "100",
     "60",
     "NOT_APPROVED_AFTER_2030 (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6160,7 +6298,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer)",
+    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer)",
     "100",
     "70",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6172,7 +6310,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), accepted_suites (not observed: no single-suite probe got an answer)",
+    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), accepted_suites (not observed: no single-suite probe got an answer)",
     "100",
     "70",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6184,7 +6322,7 @@
     "TLSv1",
     "Obsolete TLS",
     "not_supported",
-    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), obsolete_cipher, obsolete_tls (TLSv1)",
+    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), obsolete_cipher, obsolete_tls (TLSv1)",
     "100",
     "40",
     "REVIEW (obsolete_tls (TLSv1))",
@@ -6196,7 +6334,7 @@
     "TLSv1.2",
     "Obsolete TLS",
     "not_supported",
-    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_encryption (ISM-0469, ISM-1369), no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), null_or_export_cipher, obsolete_tls (TLSv1.2)",
+    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_encryption (ISM-0469, ISM-1369), no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), null_or_export_cipher, obsolete_tls (TLSv1.2)",
     "100",
     "40",
     "REVIEW (obsolete_tls (TLSv1.2))",
@@ -6208,7 +6346,7 @@
     "TLSv1.2",
     "Obsolete TLS",
     "not_supported",
-    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), broken_stream_cipher, obsolete_tls (TLSv1.2)",
+    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), broken_stream_cipher, obsolete_tls (TLSv1.2)",
     "100",
     "40",
     "REVIEW (obsolete_tls (TLSv1.2))",
@@ -6268,7 +6406,7 @@
     "TLSv1.2",
     "unknown",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), key_exchange (not observed: the key exchange probe timed out), key_size_below_preferred (informational)",
+    "tls_version_not_approved (ISM-1139), key_exchange (not observed: the key exchange probe timed out), key_size_below_preferred (informational), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
     "",
     "65",
     "NOT_APPROVED_AFTER_2030 (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6328,7 +6466,7 @@
     "TLSv1.3",
     "secp384r1",
     "not_supported",
-    "None",
+    "unapproved_group_accepted (ISM-0471, ISM-1759, ISM-1761): x25519",
     "100",
     "70",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6460,7 +6598,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139)",
+    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
     "100",
     "70",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6532,10 +6670,46 @@
     "TLSv1.2",
     "dhe-3072",
     "not_supported",
-    "tls_version_not_approved (ISM-1139)",
+    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
     "100",
     "60",
     "NOT_APPROVED_AFTER_2030 (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
+    "None"
+   ],
+   [
+    "tls13-best-hybrid-weaker-groups-accepted.golden.example:443",
+    "tls",
+    "TLSv1.3",
+    "SecP384r1MLKEM1024",
+    "supported",
+    "None",
+    "20",
+    "70",
+    "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
+    "None"
+   ],
+   [
+    "tls13-mlkem512-accepted.golden.example:443",
+    "tls",
+    "TLSv1.3",
+    "SecP384r1MLKEM1024",
+    "supported",
+    "unapproved_group_accepted (ISM-0471): MLKEM512",
+    "20",
+    "70",
+    "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
+    "None"
+   ],
+   [
+    "tls13-accepted-group-probes-not-answered.golden.example:443",
+    "tls",
+    "TLSv1.3",
+    "SecP384r1MLKEM1024",
+    "supported",
+    "accepted_groups (ISM-0471) (not observed: the probe for MLKEM512 got no answer)",
+    "20",
+    "70",
+    "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
     "None"
    ],
    [
@@ -6996,10 +7170,10 @@
    "| `tls12-static-rsa.golden.example:443` | tls | rsa_kx | classical_only | 1 Dated | 100 | 65 | tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471) |",
    "| `tls12-static-rsa-no-named-curve.golden.example:443` | tls | rsa_kx | classical_only | 1 Dated | 100 | 65 | tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471) |",
    "| `tls12-weak-suites-accepted.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 2 suite(s), static_rsa_key_transport_accepted (ISM-1372, ISM-1453) |",
-   "| `tls12-signature-rsa-pkcs1.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139) |",
-   "| `tls12-signature-rsa-pss.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139) |",
-   "| `tls12-deep-one-suite-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer) |",
-   "| `tls12-deep-no-suite-answered.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_suites (not observed: no single-suite probe got an answer) |",
+   "| `tls12-signature-rsa-pkcs1.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
+   "| `tls12-signature-rsa-pss.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
+   "| `tls12-deep-one-suite-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer) |",
+   "| `tls12-deep-no-suite-answered.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), accepted_suites (not observed: no single-suite probe got an answer) |",
    "| `tls10-only-3des.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453) |",
    "| `tls12-null-cipher.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_encryption (ISM-0469, ISM-1369) |",
    "| `tls12-rc4.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453) |",
@@ -7010,19 +7184,19 @@
    "| `tls13-post-quantum-probe-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer) |",
    "| `tls13-band-1-post-quantum-probe-not-answered.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 42 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer) |",
    "| `tls13-self-signed-ed25519.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), certificate_key_not_accepted (ISM-0471): Ed25519, self_signed |",
-   "| `tls13-secret-p384.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | none |",
+   "| `tls13-secret-p384.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | unapproved_group_accepted (ISM-0471, ISM-1759, ISM-1761): x25519 |",
    "| `tls13-top-secret-p256.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471, ISM-1768), curve_below_preferred (informational), classification_curve_violation (ISM-1761/1762/1763/1764) |",
    "| `tls13-secret-x25519.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 70 | capability_exceeds_default_negotiation, key_exchange_not_approved (ISM-0471, ISM-1759, ISM-1761) |",
    "| `tls13-secret-ffdhe2048.golden.example:443` | tls | ffdhe2048 | classical_only | 1 Dated | 100 | 70 | key_exchange_not_approved (ISM-0471, ISM-1759, ISM-1761) |",
    "| `tls13-secret-sha256.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 60 | none |",
    "| `tls13-top-secret-sha256.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471, ISM-1768) |",
    "| `tls13-top-secret-p256-group.golden.example:443` | tls | secp256r1 | classical_only | 1 Dated | 100 | 70 | capability_exceeds_default_negotiation, key_exchange_not_approved (ISM-0471, ISM-1759, ISM-1762) |",
-   "| `tls12-p384-gcm.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139) |",
+   "| `tls12-p384-gcm.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
    "| `tls13-accepts-tls12-and-tls10.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2, TLSv1 |",
    "| `tls13-old-version-probe-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | accepted_versions (ISM-1139) (not observed: the probe for TLSv1.1 got no answer) |",
    "| `tls13-deep-weak-tls12-suites.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | unapproved_cipher_accepted (ISM-0471): 1 suite(s), static_rsa_key_transport_accepted (ISM-1372, ISM-1453), unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2 |",
    "| `tls13-deep-sound-tls12-suites.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2 |",
-   "| `tls12-dhe-prime-not-safe.golden.example:443` | tls | dhe-3072 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139) |",
+   "| `tls12-dhe-prime-not-safe.golden.example:443` | tls | dhe-3072 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
    "| `ssh-legacy.golden.example:22` | ssh | ecdh-sha2-nistp256 | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (ISM-0471): diffie-hellman-group14-sha1, diffie-hellman-group1-sha1, 3des-cbc, hmac-sha1, hmac-md5, unapproved_algorithm_offered (ISM-0471): ssh-rsa, ssh-dss |",
    "| `ssh-version-1.golden.example:22` | ssh | diffie-hellman-group14-sha256 | classical_only | 1 Dated | 100 | 70 | ssh_version_not_approved (ISM-1506) |",
    "| `ssh-secret-classical.golden.example:22` | ssh | ecdh-sha2-nistp384 | classical_only | 1 Dated | 100 | 50 | unapproved_algorithm_offered (ISM-0471): curve25519-sha256, diffie-hellman-group14-sha256, ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs) |",
@@ -7052,6 +7226,9 @@
    "| `tls13-secret-hybrid.golden.example:443` | tls | X25519MLKEM768 | hybrid_transitional | 4 PQ in use | 25 | 70 | key_exchange_transitional (ISM-1995, informational) |",
    "| `ike-mlkem768.golden.example:500` | ipsec | ML_KEM_768 | hybrid_transitional | 4 PQ in use | 25 | n/a | key_exchange_transitional (ISM-1995, informational), ike_peer_authentication (not observed: it needs credentials) |",
    "| `tls13-secp384r1mlkem1024-mldsa65.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_transitional | 4 PQ in use | 20 | 20 | none |",
+   "| `tls13-best-hybrid-weaker-groups-accepted.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_transitional | 4 PQ in use | 20 | 70 | none |",
+   "| `tls13-mlkem512-accepted.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_transitional | 4 PQ in use | 20 | 70 | unapproved_group_accepted (ISM-0471): MLKEM512 |",
+   "| `tls13-accepted-group-probes-not-answered.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_transitional | 4 PQ in use | 20 | 70 | accepted_groups (ISM-0471) (not observed: the probe for MLKEM512 got no answer) |",
    "| `tls13-pure-mlkem1024-mldsa87.golden.example:443` | tls | MLKEM1024 | pure_pq_approved | 5 PQ approved | 0 | 0 | none |",
    "| `tls12-key-exchange-not-observed.golden.example:443` | tls | unknown | unknown | n/a | n/a | 65 | tls_version_not_approved (ISM-1139), key_size_below_preferred (informational), key_exchange (not observed: the key exchange probe timed out) |",
    "| `tls-closed-during-handshake.golden.example:443` | tls | unknown | unknown | n/a | n/a | n/a | none |",
@@ -7121,25 +7298,28 @@
    "13. **Remove diffie-hellman-group-exchange-sha256 from KexAlgorithms, or keep only moduli of 3072 bits or more in the server's moduli file and check it by hand.** (config)",
    "   - Why: ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it.",
    "   - Applies to: `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange-only.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`",
-   "14. **Replace with a certificate from a CA the relying clients trust.** (certificate)",
+   "14. **Take the listed groups out of the server's TLS group list.** (config)",
+   "   - Why: ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.",
+   "   - Applies to: `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`",
+   "15. **Replace with a certificate from a CA the relying clients trust.** (certificate)",
    "   - Why: A self-signed certificate provides no third-party identity assurance.",
    "   - Applies to: `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "15. **Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.** (design)",
+   "16. **Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.** (design)",
    "   - Why: ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.",
-   "   - Applies to: `ike-mlkem768.golden.example:500 (ipsec)`, `ssh-approved-only.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`, `tls13-secret-hybrid.golden.example:443 (tls)`",
-   "16. **Disable the listed older TLS versions once every client speaks TLS 1.3.** (config)",
+   "   - Applies to: `ike-mlkem768.golden.example:500 (ipsec)`, `ssh-approved-only.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `tls13-accepted-group-probes-not-answered.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`, `tls13-secret-hybrid.golden.example:443 (tls)`",
+   "17. **Disable the listed older TLS versions once every client speaks TLS 1.3.** (config)",
    "   - Why: ISM-1139 asks for only the latest version of TLS. The server negotiates TLS 1.3 or 1.2 with a current client and still accepts an older version from others.",
    "   - Applies to: `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
-   "17. **Prefer AES-256 over AES-128 in the cipher order.** (config)",
+   "18. **Prefer AES-256 over AES-128 in the cipher order.** (config)",
    "   - Why: AES-128 and AES-192 are not approved beyond 2030; ISM-1917 requires AES-256 support by then.",
    "   - Applies to: `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`",
-   "18. **At next renewal, move RSA keys to 3072 bits.** (certificate)",
+   "19. **At next renewal, move RSA keys to 3072 bits.** (certificate)",
    "   - Why: ISM-0476 prefers 3072 bits. This is a preference, not a breach.",
    "   - Applies to: `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
-   "19. **At next renewal, move to the P-384 curve.** (certificate)",
+   "20. **At next renewal, move to the P-384 curve.** (certificate)",
    "   - Why: ISM-0474 and ISM-0475 prefer P-384. This is a preference, not a breach.",
    "   - Applies to: `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`",
-   "20. **Key exchange meets the profile. Certificates are the remaining work.** (design)",
+   "21. **Key exchange meets the profile. Certificates are the remaining work.** (design)",
    "   - Why: ISM-1917 also requires ML-DSA-87 support by 2030; no public CA issues ML-DSA certificates yet.",
    "   - Applies to: `ike-mlkem1024.golden.example:500 (ipsec)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`"
   ],
@@ -7554,6 +7734,31 @@
        "ruleId": "key_size_below_preferred"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-ecdhe-cbc.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-ecdhe-cbc.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 65,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "accepted_groups"
+      },
+      {
        "level": "error",
        "locations": [
         {
@@ -7652,6 +7857,31 @@
         "readiness_band": 1
        },
        "ruleId": "key_size_below_preferred"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-static-rsa.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-static-rsa.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 65,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "accepted_groups"
       },
       {
        "level": "error",
@@ -7754,6 +7984,31 @@
        "ruleId": "key_size_below_preferred"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-static-rsa-no-named-curve.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-static-rsa-no-named-curve.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 65,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "accepted_groups"
+      },
+      {
        "level": "error",
        "locations": [
         {
@@ -7829,6 +8084,31 @@
        "ruleId": "static_rsa_key_transport_accepted"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-weak-suites-accepted.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-weak-suites-accepted.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 70,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "accepted_groups"
+      },
+      {
        "level": "error",
        "locations": [
         {
@@ -7852,6 +8132,31 @@
         "readiness_band": 1
        },
        "ruleId": "tls_version_not_approved"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-signature-rsa-pkcs1.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-signature-rsa-pkcs1.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 60,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "accepted_groups"
       },
       {
        "level": "error",
@@ -7879,6 +8184,31 @@
        "ruleId": "tls_version_not_approved"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-signature-rsa-pss.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-signature-rsa-pss.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 60,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "accepted_groups"
+      },
+      {
        "level": "error",
        "locations": [
         {
@@ -7902,6 +8232,31 @@
         "readiness_band": 1
        },
        "ruleId": "tls_version_not_approved"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-deep-one-suite-not-answered.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-deep-one-suite-not-answered.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 70,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "accepted_groups"
       },
       {
        "level": "note",
@@ -7952,6 +8307,31 @@
         "readiness_band": 1
        },
        "ruleId": "tls_version_not_approved"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-deep-no-suite-answered.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-deep-no-suite-answered.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 70,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "accepted_groups"
       },
       {
        "level": "note",
@@ -8077,6 +8457,31 @@
         "readiness_band": 0
        },
        "ruleId": "certificate"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls10-only-3des.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls10-only-3des.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 0
+       },
+       "ruleId": "accepted_groups"
       },
       {
        "level": "error",
@@ -8229,6 +8634,31 @@
        "ruleId": "certificate"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-null-cipher.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-null-cipher.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 0
+       },
+       "ruleId": "accepted_groups"
+      },
+      {
        "level": "error",
        "locations": [
         {
@@ -8352,6 +8782,31 @@
         "readiness_band": 0
        },
        "ruleId": "certificate"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-rc4.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-rc4.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 0
+       },
+       "ruleId": "accepted_groups"
       },
       {
        "level": "error",
@@ -8609,6 +9064,31 @@
         {
          "physicalLocation": {
           "artifactLocation": {
+           "uri": "tls://tls12-key-exchange-not-observed.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-key-exchange-not-observed.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 65,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "accepted_groups"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
            "uri": "tls://tls13-post-quantum-probe-not-answered.golden.example:443"
           },
           "region": {
@@ -8777,6 +9257,31 @@
         "readiness_band": 1
        },
        "ruleId": "self_signed"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-secret-p384.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-secret-p384.golden.example:443 (tls): unapproved_group_accepted (ISM-0471, ISM-1759, ISM-1761): x25519"
+       },
+       "properties": {
+        "authentication_score": 70,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "unapproved_group_accepted"
       },
       {
        "level": "error",
@@ -9054,6 +9559,31 @@
        "ruleId": "tls_version_not_approved"
       },
       {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-p384-gcm.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-p384-gcm.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 70,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "accepted_groups"
+      },
+      {
        "level": "warning",
        "locations": [
         {
@@ -9252,6 +9782,81 @@
         "readiness_band": 1
        },
        "ruleId": "tls_version_not_approved"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-dhe-prime-not-safe.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+       },
+       "properties": {
+        "authentication_score": 60,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "accepted_groups"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-mlkem512-accepted.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-mlkem512-accepted.golden.example:443 (tls): unapproved_group_accepted (ISM-0471): MLKEM512"
+       },
+       "properties": {
+        "authentication_score": 70,
+        "confidentiality_score": 20,
+        "pq_readiness": "hybrid_transitional",
+        "readiness_band": 4
+       },
+       "ruleId": "unapproved_group_accepted"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-accepted-group-probes-not-answered.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-accepted-group-probes-not-answered.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: the probe for MLKEM512 got no answer)"
+       },
+       "properties": {
+        "authentication_score": 70,
+        "confidentiality_score": 20,
+        "pq_readiness": "hybrid_transitional",
+        "readiness_band": 4
+       },
+       "ruleId": "accepted_groups"
       },
       {
        "level": "error",
@@ -11205,6 +11810,22 @@
         },
         {
          "fullDescription": {
+          "text": "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+         },
+         "id": "accepted_groups",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "accepted groups"
+         }
+        },
+        {
+         "fullDescription": {
           "text": "no_forward_secrecy (ISM-1372, ISM-1453)"
          },
          "id": "no_forward_secrecy",
@@ -11489,6 +12110,22 @@
          },
          "shortDescription": {
           "text": "self signed"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "unapproved_group_accepted (ISM-0471, ISM-1759, ISM-1761): x25519"
+         },
+         "id": "unapproved_group_accepted",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "unapproved group accepted"
          }
         },
         {
@@ -11982,12 +12619,12 @@
   "terminal_details": [
    "╭─────────────────────────────────────────────────────────────── PQC Readiness  profile asd_ism ───────────────────────────────────────────────────────────────╮",
    "│                                                                                                                                                              │",
-   "│      Endpoints   82 on 82 host(s)                           PQ readiness   CLASSICAL 55  HYBRID 7  PQ 2  UNKNOWN 11                                          │",
-   "│       Services   domain 9  ipsec 13  ssh 11  tls 49                                                                                                          │",
-   "│     Conf ready   3.1%                                        Conf spread   0-25 6  26-50 3  51-75 2  76-100 53                                               │",
-   "│     Auth ready   7.7%  7 partly observed                     Auth spread   0-25 6  26-50 7  51-75 27  76-100 12                                              │",
-   "│  Avg conf/auth   87.3 over 64 rows / 65.0 over 52 rows   Classical certs   36 of 40                                                                          │",
-   "│   Not measured   11 of 82                                                                                                                                    │",
+   "│      Endpoints   85 on 85 host(s)                           PQ readiness   CLASSICAL 55  HYBRID 10  PQ 2  UNKNOWN 11                                         │",
+   "│       Services   domain 9  ipsec 13  ssh 11  tls 52                                                                                                          │",
+   "│     Conf ready   3.0%  1 partly observed                     Conf spread   0-25 8  26-50 3  51-75 2  76-100 53                                               │",
+   "│     Auth ready   7.3%  7 partly observed                     Auth spread   0-25 6  26-50 7  51-75 30  76-100 12                                              │",
+   "│  Avg conf/auth   85.3 over 66 rows / 65.2 over 55 rows   Classical certs   39 of 43                                                                          │",
+   "│   Not measured   11 of 85                                                                                                                                    │",
    "│        Profile   asd_ism 2026.12.4                               OpenSSL   golden                                                                            │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
@@ -12057,6 +12694,9 @@
    " tls13-secret-hybrid.golden.examp…   TLSv1.3   X25519MLKEM768                      4 PQ in use                   25          70   NOT_APPROVED_AFTER_20…   nat…",
    " ike-mlkem768.golden.example:500 …   IKEv2     ML_KEM_768                          4 PQ in use                   25         n/a   none                     nat…",
    " tls13-secp384r1mlkem1024-mldsa65…   TLSv1.3   SecP384r1MLKEM1024                  4 PQ in use                   20          20   TRANSITIONAL             nat…",
+   " tls13-best-hybrid-weaker-groups-…   TLSv1.3   SecP384r1MLKEM1024                  4 PQ in use                   20          70   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-mlkem512-accepted.golden.e…   TLSv1.3   SecP384r1MLKEM1024                  4 PQ in use                   20          70   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-accepted-group-probes-not-…   TLSv1.3   SecP384r1MLKEM1024                  4 PQ in use                   20          70   NOT_APPROVED_AFTER_20…   nat…",
    "",
    " tls13-pure-mlkem1024-mldsa87.gol…   TLSv1.3   MLKEM1024                           5 PQ approved                  0           0   APPROVED                 nat…",
    " ike-mlkem1024.golden.example:500…   IKEv2     ML_KEM_1024                         5 PQ approved                  0         n/a   none                     nat…",
@@ -12089,7 +12729,7 @@
    " domain-mta-sts-not-observed.gold…   domain    n/a                                 email/web/DNS                n/a           0   none                     nat…",
    "                                                                                   1 not observed",
    "",
-   "Status key, endpoints in brackets: 5 = pure post-quantum, ASD-approved beyond 2030 (2)  4 = post-quantum in use (7)  3 = supports it but does not use it (2)",
+   "Status key, endpoints in brackets: 5 = pure post-quantum, ASD-approved beyond 2030 (2)  4 = post-quantum in use (10)  3 = supports it but does not use it (2)",
    "2 = sound classical (13)  1 = dated (34)  0 = unprotected (6)  UNKNOWN = not measured (11)",
    "email/web/DNS = domain row, DNS and HSTS controls only, no PQ verdict (7)",
    "Risk 0 = no risk points under this profile. A row can still list findings worth 0 points; see its findings. 100 is the worst. Lower is better.",
@@ -12239,11 +12879,15 @@
    " ssh-approved-only.golden.example:22 (ss…   Almost ready                                Plan the move to pure ML-KEM-1024 (depends on client support).",
    " ssh-openssh-hybrid.golden.example:22 (s…   Almost ready                                1. Plan the move to pure ML-KEM-1024 (depends on client support).",
    "                                                                                        2. Remove the listed algorithms from the service configuration.",
+   " tls13-accepted-group-probes-not-answere…   Almost ready                                Plan the move to pure ML-KEM-1024 (depends on client support).",
+   " tls13-best-hybrid-weaker-groups-accepte…   Almost ready                                Plan the move to pure ML-KEM-1024 (depends on client support).",
    " tls13-hybrid-rsa-chain.golden.example      Almost ready                                1. Plan the move to pure ML-KEM-1024 (depends on client support).",
    "                                                                                        2. At next renewal, move RSA keys to 3072 bits.",
    " tls13-hybrid-stronger-group-available.g…   Almost ready                                1. Reorder the server's group preference so the stronger group is",
    "                                                                                        negotiated by default (depends on client support).",
    "                                                                                        2. Prefer AES-256 over AES-128 in the cipher order.",
+   " tls13-mlkem512-accepted.golden.example     Almost ready                                1. Plan the move to pure ML-KEM-1024 (depends on client support).",
+   "                                                                                        2. Take the listed groups out of the server's TLS group list.",
    " tls13-secp384r1mlkem1024-mldsa65.golden…   Almost ready                                Plan the move to pure ML-KEM-1024 (depends on client support).",
    " tls13-secret-hybrid.golden.example         Almost ready                                Plan the move to pure ML-KEM-1024 (depends on client support).",
    " ike-mlkem1024.golden.example:500 (ipsec)   Ready                                       Key exchange meets the profile.",
@@ -12272,7 +12916,7 @@
    " tls-dns-failure.golden.example             Not measured                                Could not find this host (DNS).",
    " tls12-key-exchange-not-observed.golden.…   Not measured                                The key exchange probe timed out.",
    "",
-   "82 endpoints checked: 6 unsafe today, 46 not ready, 2 quick fix, 7 almost ready, 2 ready, 1 post-quantum support could not be checked, 7 email/web/DNS, 11 not",
+   "85 endpoints checked: 6 unsafe today, 46 not ready, 2 quick fix, 10 almost ready, 2 ready, 1 post-quantum support could not be checked, 7 email/web/DNS, 11 not",
    "measured",
    "Unsafe today = weak or no encryption now, before any quantum computer",
    "Not ready = classical crypto only",
@@ -13030,7 +13674,8 @@
      "tls_version_not_approved (ISM-1139)",
      "cipher_not_aes_gcm (ISM-1369)",
      "symmetric_not_approved_after_2030",
-     "key_size_below_preferred (informational)"
+     "key_size_below_preferred (informational)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
     ],
     "service": "tls",
     "target": {
@@ -13138,7 +13783,8 @@
      "tls_version_not_approved (ISM-1139)",
      "no_forward_secrecy (ISM-1372, ISM-1453)",
      "key_exchange_not_approved (ISM-0471)",
-     "key_size_below_preferred (informational)"
+     "key_size_below_preferred (informational)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
     ],
     "service": "tls",
     "target": {
@@ -13246,7 +13892,8 @@
      "tls_version_not_approved (ISM-1139)",
      "no_forward_secrecy (ISM-1372, ISM-1453)",
      "key_exchange_not_approved (ISM-0471)",
-     "key_size_below_preferred (informational)"
+     "key_size_below_preferred (informational)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
     ],
     "service": "tls",
     "target": {
@@ -13338,7 +13985,8 @@
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
      "unapproved_cipher_accepted (ISM-0471): 2 suite(s)",
-     "static_rsa_key_transport_accepted (ISM-1372, ISM-1453)"
+     "static_rsa_key_transport_accepted (ISM-1372, ISM-1453)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
     ],
     "service": "tls",
     "target": {
@@ -13422,7 +14070,8 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "tls_version_not_approved (ISM-1139)"
+     "tls_version_not_approved (ISM-1139)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
     ],
     "service": "tls",
     "target": {
@@ -13506,7 +14155,8 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "tls_version_not_approved (ISM-1139)"
+     "tls_version_not_approved (ISM-1139)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
     ],
     "service": "tls",
     "target": {
@@ -13597,6 +14247,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
      "accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer)"
     ],
     "service": "tls",
@@ -13689,6 +14340,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
      "accepted_suites (not observed: no single-suite probe got an answer)"
     ],
     "service": "tls",
@@ -13784,6 +14436,7 @@
      "symmetric_not_approved",
      "no_forward_secrecy (ISM-1372, ISM-1453)",
      "certificate (not observed: no certificate was read)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
      "obsolete_cipher"
     ],
     "service": "tls",
@@ -13882,6 +14535,7 @@
      "no_encryption (ISM-0469, ISM-1369)",
      "no_forward_secrecy (ISM-1372, ISM-1453)",
      "certificate (not observed: no certificate was read)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
      "null_or_export_cipher"
     ],
     "service": "tls",
@@ -13979,6 +14633,7 @@
      "symmetric_not_approved",
      "no_forward_secrecy (ISM-1372, ISM-1453)",
      "certificate (not observed: no certificate was read)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
      "broken_stream_cipher"
     ],
     "service": "tls",
@@ -14417,7 +15072,8 @@
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
      "key_exchange (not observed: the key exchange probe timed out)",
-     "key_size_below_preferred (informational)"
+     "key_size_below_preferred (informational)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
     ],
     "service": "tls",
     "target": {
@@ -14770,6 +15426,16 @@
      "priority": 1,
      "trigger": "classical_only",
      "why": "No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists."
+    },
+    {
+     "action": "Take the listed groups out of the server's TLS group list.",
+     "effort": "config",
+     "hosts": [
+      "tls13-secret-p384.golden.example:443 (tls)"
+     ],
+     "priority": 2,
+     "trigger": "unapproved_group_accepted (ISM-0471, ISM-1759, ISM-1761): x25519",
+     "why": "ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     }
    ],
    "finding": {
@@ -14816,7 +15482,9 @@
     "probe_method": "native",
     "readiness_band": 2,
     "readiness_band_name": "Sound classical",
-    "rule_findings": [],
+    "rule_findings": [
+     "unapproved_group_accepted (ISM-0471, ISM-1759, ISM-1761): x25519"
+    ],
     "service": "tls",
     "target": {
      "classification": "S",
@@ -15658,7 +16326,8 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "tls_version_not_approved (ISM-1139)"
+     "tls_version_not_approved (ISM-1139)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
     ],
     "service": "tls",
     "target": {
@@ -16186,7 +16855,8 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "tls_version_not_approved (ISM-1139)"
+     "tls_version_not_approved (ISM-1139)",
+     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
     ],
     "service": "tls",
     "target": {
@@ -16204,6 +16874,258 @@
     "version": "TLSv1.2"
    },
    "id": "tls12-dhe-prime-not-safe"
+  },
+  {
+   "actions": [
+    {
+     "action": "Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.",
+     "effort": "design",
+     "hosts": [
+      "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)"
+     ],
+     "priority": 3,
+     "trigger": "hybrid_transitional",
+     "why": "ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -> NOT_APPROVED_AFTER_2030 (+50)\n    worst hash in chain: APPROVED (+0)\n    notAfter > 2030 (+20)\n    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)",
+    "authentication_score": 70,
+    "best_supported_group": "SecP384r1MLKEM1024",
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [
+     "2096e1c1e2e21825de216c51b76f4b8835e871ca87078a505238acd6c5f18b1b",
+     "bce58d0f0f702f0b96ead8964491bafe457dfd92bcf7b0f8c9ec446b3935e80b"
+    ],
+    "chain_classification": "NOT_APPROVED_AFTER_2030",
+    "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
+    "cipher_suite": "TLS_AES_256_GCM_SHA384",
+    "confidentiality_explanation": "key exchange SecP384r1MLKEM1024 -> TRANSITIONAL (+20)\n    subtotal 20 x criticality medium 1.0 = 20",
+    "confidentiality_score": 20,
+    "groups_supported": [
+     "x25519",
+     "secp384r1",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "SecP384r1MLKEM1024",
+    "not_testable_reason": null,
+    "observations": {
+     "cipher_suite": "TLS_AES_256_GCM_SHA384",
+     "negotiated_group": "SecP384r1MLKEM1024",
+     "tls_version": "TLSv1.3"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "SecP256r1MLKEM768",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_groups_supported": [
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_readiness": "hybrid_transitional",
+    "pq_status": "supported",
+    "probe_method": "native",
+    "readiness_band": 4,
+    "readiness_band_name": "PQ in use",
+    "rule_findings": [],
+    "service": "tls",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "tls13-best-hybrid-weaker-groups-accepted.golden.example",
+     "owner": "Unknown",
+     "port": 443,
+     "protocol": "tls",
+     "system_name": "Unknown"
+    },
+    "tls_version": "TLSv1.3",
+    "validation_failures": [],
+    "version": "TLSv1.3"
+   },
+   "id": "tls13-best-hybrid-weaker-groups-accepted"
+  },
+  {
+   "actions": [
+    {
+     "action": "Take the listed groups out of the server's TLS group list.",
+     "effort": "config",
+     "hosts": [
+      "tls13-mlkem512-accepted.golden.example:443 (tls)"
+     ],
+     "priority": 2,
+     "trigger": "unapproved_group_accepted (ISM-0471): MLKEM512",
+     "why": "ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
+    },
+    {
+     "action": "Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.",
+     "effort": "design",
+     "hosts": [
+      "tls13-mlkem512-accepted.golden.example:443 (tls)"
+     ],
+     "priority": 3,
+     "trigger": "hybrid_transitional",
+     "why": "ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -> NOT_APPROVED_AFTER_2030 (+50)\n    worst hash in chain: APPROVED (+0)\n    notAfter > 2030 (+20)\n    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)",
+    "authentication_score": 70,
+    "best_supported_group": "SecP384r1MLKEM1024",
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [
+     "2096e1c1e2e21825de216c51b76f4b8835e871ca87078a505238acd6c5f18b1b",
+     "bce58d0f0f702f0b96ead8964491bafe457dfd92bcf7b0f8c9ec446b3935e80b"
+    ],
+    "chain_classification": "NOT_APPROVED_AFTER_2030",
+    "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
+    "cipher_suite": "TLS_AES_256_GCM_SHA384",
+    "confidentiality_explanation": "key exchange SecP384r1MLKEM1024 -> TRANSITIONAL (+20)\n    subtotal 20 x criticality medium 1.0 = 20",
+    "confidentiality_score": 20,
+    "groups_supported": [
+     "secp384r1",
+     "MLKEM512",
+     "SecP384r1MLKEM1024"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "SecP384r1MLKEM1024",
+    "not_testable_reason": null,
+    "observations": {
+     "cipher_suite": "TLS_AES_256_GCM_SHA384",
+     "negotiated_group": "SecP384r1MLKEM1024",
+     "tls_version": "TLSv1.3"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "SecP256r1MLKEM768",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_groups_supported": [
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_readiness": "hybrid_transitional",
+    "pq_status": "supported",
+    "probe_method": "native",
+    "readiness_band": 4,
+    "readiness_band_name": "PQ in use",
+    "rule_findings": [
+     "unapproved_group_accepted (ISM-0471): MLKEM512"
+    ],
+    "service": "tls",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "tls13-mlkem512-accepted.golden.example",
+     "owner": "Unknown",
+     "port": 443,
+     "protocol": "tls",
+     "system_name": "Unknown"
+    },
+    "tls_version": "TLSv1.3",
+    "validation_failures": [],
+    "version": "TLSv1.3"
+   },
+   "id": "tls13-mlkem512-accepted"
+  },
+  {
+   "actions": [
+    {
+     "action": "Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.",
+     "effort": "design",
+     "hosts": [
+      "tls13-accepted-group-probes-not-answered.golden.example:443 (tls)"
+     ],
+     "priority": 3,
+     "trigger": "hybrid_transitional",
+     "why": "ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -> NOT_APPROVED_AFTER_2030 (+50)\n    worst hash in chain: APPROVED (+0)\n    notAfter > 2030 (+20)\n    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)",
+    "authentication_score": 70,
+    "best_supported_group": "SecP384r1MLKEM1024",
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [
+     "2096e1c1e2e21825de216c51b76f4b8835e871ca87078a505238acd6c5f18b1b",
+     "bce58d0f0f702f0b96ead8964491bafe457dfd92bcf7b0f8c9ec446b3935e80b"
+    ],
+    "chain_classification": "NOT_APPROVED_AFTER_2030",
+    "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
+    "cipher_suite": "TLS_AES_256_GCM_SHA384",
+    "confidentiality_explanation": "key exchange SecP384r1MLKEM1024 -> TRANSITIONAL (+20)\n    subtotal 20 x criticality medium 1.0 = 20",
+    "confidentiality_score": 20,
+    "groups_supported": [
+     "secp384r1",
+     "SecP384r1MLKEM1024"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "SecP384r1MLKEM1024",
+    "not_testable_reason": null,
+    "observations": {
+     "accepted_groups_unanswered": [
+      "x25519",
+      "MLKEM512"
+     ],
+     "cipher_suite": "TLS_AES_256_GCM_SHA384",
+     "negotiated_group": "SecP384r1MLKEM1024",
+     "tls_version": "TLSv1.3"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "SecP256r1MLKEM768",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_groups_supported": [
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_readiness": "hybrid_transitional",
+    "pq_status": "supported",
+    "probe_method": "native",
+    "readiness_band": 4,
+    "readiness_band_name": "PQ in use",
+    "rule_findings": [
+     "accepted_groups (ISM-0471) (not observed: the probe for MLKEM512 got no answer)"
+    ],
+    "service": "tls",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "tls13-accepted-group-probes-not-answered.golden.example",
+     "owner": "Unknown",
+     "port": 443,
+     "protocol": "tls",
+     "system_name": "Unknown"
+    },
+    "tls_version": "TLSv1.3",
+    "validation_failures": [],
+    "version": "TLSv1.3"
+   },
+   "id": "tls13-accepted-group-probes-not-answered"
   },
   {
    "actions": [

@@ -1176,7 +1176,10 @@ def test_a_level_keeps_the_key_sizes_and_references_it_does_not_replace():
     assert secret["key_sizes"]["ECDH"] == base["key_sizes"]["ECDH"]
     assert secret["key_sizes"]["RSA"] == {"minimum_bits": 3072, "preferred_bits": 3072}
     changed = {key for key in base["controls"] if base["controls"][key] != secret["controls"][key]}
-    assert changed == {"key_size_below_minimum", "key_exchange_not_approved", "ipsec_dh_group", "signature_not_approved"}
+    assert changed == {
+        "key_size_below_minimum", "key_exchange_not_approved", "unapproved_group_accepted", "ipsec_dh_group",
+        "signature_not_approved",
+    }
     assert "certificate_key_not_accepted" in base["controls"]
     # One reference exists at S and TS only: what an SSH group exchange could not show.
     assert set(secret["controls"]) - set(base["controls"]) == {"ssh_key_exchange_strength"}

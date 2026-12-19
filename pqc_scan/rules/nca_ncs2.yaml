@@ -1178,6 +1178,10 @@ class_findings:
   "key_exchange_groups":
     "NOT_PAIRED": ["key_exchange_not_paired"]         # NCS2-2-5-2
     "BELOW_LEVEL": ["key_exchange_below_level"]       # NCS2-2-5-4-2
+  # A group the server accepts beside a better one it picks (the change to R17).
+  "tls.accepted_groups":
+    "NOT_PAIRED": ["post_quantum_group_accepted_below_choice"]    # NCS2-4-3-2-2, NCS2-2-5-2
+    "BELOW_LEVEL": ["post_quantum_group_accepted_below_choice"]   # NCS2-4-3-2-2, NCS2-2-5-4-2
   "ssh.key_exchange":
     "BELOW_LEVEL": ["key_exchange_below_level"]       # NCS2-2-5-4-2, NCS2-4-5-3-2
   "ipsec.dh_groups":
@@ -1208,6 +1212,7 @@ checks:
   "tls.accepted_suites": "on"         # NCS2-4-3-2-2
   "tls.accepted_versions": "on"       # NCS2-4-3-2-1 (R14)
   "tls.dh_safe_prime": "on"           # NCS2-2-4-2-4 (R14)
+  "tls.accepted_groups": "on"         # NCS2-4-3-2-2 (R17), TLS 1.3 only
   "tls.capability": "on"              # accepts a better group than it uses
   "certificate.key_size": "on"        # NCS2-5-1-4-1
   "certificate.curves": "on"          # NCS2-5-1-5-1
@@ -1251,6 +1256,9 @@ controls:
   "accepted_versions": "NCS2-4-3-2-1"
   "dh_prime_not_safe": "NCS2-2-4-2-4"
   "dh_prime": "NCS2-2-4-2-4"
+  "unapproved_group_accepted": "NCS2-4-3-2-2, NCS2-2-4-3"
+  "post_quantum_group_accepted_below_choice": "NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2"
+  "accepted_groups": "NCS2-4-3-2-2"
   "null_or_export_cipher": "NCS2-4-3-2-2"
   "broken_stream_cipher": "NCS2-4-3-2-2"
   "obsolete_cipher": "NCS2-4-3-2-2"
@@ -1350,6 +1358,16 @@ remediation:
       effort: "config"
       action: "Remove the DHE cipher suites. NCS2-4-3 lists none at either level; until they are gone, use a group of RFC 7919 or RFC 3526 of at least 3072 bits at basic."
       why: "NCS2-2-4-2-4 asks for a safe prime, and the prime this server sends is not one."
+    "unapproved_group_accepted":
+      priority: 2
+      effort: "config"
+      action: "Take the listed groups out of the server's TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical."
+      why: "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
+    "post_quantum_group_accepted_below_choice":
+      priority: 3
+      effort: "config"
+      action: "Take the listed post-quantum groups out of the server's TLS group list once your clients support SecP384r1MLKEM1024."
+      why: "NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. The server picks a better group and still accepts these. Most browsers offer only X25519MLKEM768, so removing it moves them to a classical group."
     "obsolete_tls":
       priority: 1
       effort: "config"
@@ -1665,6 +1683,8 @@ text:
     "unapproved_cipher_accepted": "weak suite accepted"
     "unapproved_tls_version_accepted": "old TLS accepted"
     "dh_prime_not_safe": "DH prime not safe"
+    "unapproved_group_accepted": "weak group accepted"
+    "post_quantum_group_accepted_below_choice": "weaker PQ group accepted"
     "static_rsa_key_transport_accepted": "static RSA accepted"
     "key_exchange_not_paired": "not an accepted hybrid"
     "key_exchange_below_level": "ML-KEM-768 at advanced"

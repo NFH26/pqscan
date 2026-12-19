@@ -525,6 +525,9 @@ CHECKS: dict[str, Check] = {
     "tls.accepted_versions": Check(("tls.approved_versions",)),
     # Whether the prime a TLS 1.2 DHE server makes itself is a safe prime.
     "tls.dh_safe_prime": Check((), ("confidentiality.protocol.dh_prime_not_safe",)),
+    # The groups a TLS 1.3 server accepts beside the one it picks. The points are optional:
+    # confidentiality.protocol.unapproved_group_accepted.
+    "tls.accepted_groups": Check(("key_exchange_groups",)),
     "tls.capability": Check(),
     "certificate.key_size": Check(("key_sizes",)),
     # The type of the leaf key, by public_key_algorithms at the target's level, and the key
@@ -564,7 +567,7 @@ CERTIFICATE_ROLES = ("leaf", "intermediate", "root")
 # The tables a profile may attach findings to by classification, and what the scan sees of
 # each: the one algorithm in use, or every algorithm on offer.
 CLASS_FINDING_TABLES = (
-    "key_exchange_groups", "signature_patterns", "public_key_algorithms",
+    "key_exchange_groups", "tls.accepted_groups", "signature_patterns", "public_key_algorithms",
     "ssh.key_exchange", "ssh.host_keys", "ssh.ciphers", "ssh.macs",
     "ipsec.dh_groups", "ipsec.encryption", "ipsec.prf", "ipsec.integrity",
 )
