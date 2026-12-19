@@ -793,6 +793,11 @@ checks:
   # The ISM takes no CBC suite at all (ISM-1369), so it has no rule about how one is protected.
   "tls.encrypt_then_mac": "not_in_standard"
   "tls.accepted_suites": "on"         # ISM-0471
+  # ISM-1139, for what a server accepts beside TLS 1.3. The scoring file gives it no weight, so
+  # it is a note: no points and no band change (Nayef, 2026-12-15).
+  "tls.accepted_versions": "on"
+  # The ISM names no safe primes for TLS, so a server's own prime is judged by its size alone.
+  "tls.dh_safe_prime": "not_in_standard"
   "tls.capability": "on"              # supports a stronger group than it negotiates
   "certificate.key_size": "on"        # ISM-0472, ISM-0474, ISM-0475, ISM-0476
   "certificate.key_type": "on"        # ISM-0471: the type of the certificate's own key
@@ -830,6 +835,8 @@ controls:
   "static_rsa_key_transport_accepted": "ISM-1372, ISM-1453"
   "unapproved_cipher_accepted": "ISM-0471"
   "no_tls_offered": "ISM-1139"
+  "unapproved_tls_version_accepted": "ISM-1139"
+  "accepted_versions": "ISM-1139"
   "key_exchange_not_approved": "ISM-0471"
   "key_exchange_transitional": "ISM-1995"
   "signature_not_approved": "ISM-0471"
@@ -913,6 +920,11 @@ remediation:
       effort: "config"
       action: "Enable TLS 1.3 and disable TLS 1.2 and earlier."
       why: "ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange."
+    "unapproved_tls_version_accepted":
+      priority: 3
+      effort: "config"
+      action: "Disable the listed older TLS versions once every client speaks TLS 1.3."
+      why: "ISM-1139 asks for only the latest version of TLS. The server negotiates TLS 1.3 or 1.2 with a current client and still accepts an older version from others."
     "obsolete_tls":
       priority: 1
       effort: "config"
@@ -1053,6 +1065,7 @@ text:
   short_findings:
     "capability_exceeds_default_negotiation": "stronger group available"
     "tls_version_not_approved": "TLS not 1.3"
+    "unapproved_tls_version_accepted": "older TLS accepted"
     "symmetric_not_approved_after_2030": "AES-128"
     "key_size_below_preferred": "key < preferred"
     "curve_below_preferred": "curve < preferred"

@@ -125,6 +125,10 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         timeout=context.timeout, no_pq_probe=context.no_pq_probe, verbose=context.verbose,
         groups=engine.probe_groups(),
         signature_scheme_check=signature_scheme_check,
+        approved_versions=(
+            list(engine.rules["tls"]["approved_versions"]) if engine.check_on("tls.accepted_versions") else None
+        ),
+        safe_prime_check=engine.check_on("tls.dh_safe_prime"),
     )
     observation = await collector.collect_tls(target)
     # On the obsolete-TLS path the handshake never completes, so tls_version is None while
@@ -173,10 +177,24 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
     accepted_suites: list[str] = []
     unanswered_suites: list[str] = []
     none_answered = False
-    if context.enumerate_ciphers and observation.tls_version != "TLSv1.3":
-        # TLS 1.3 has five suites, all approved, and negotiates them separately from the
-        # legacy list, so enumerating there tells you nothing. Below 1.3 it tells you
-        # everything: which weak suites survive in the config behind a strong default.
+    tls12_unheard = False
+    enumerate_suites = context.enumerate_ciphers
+    if enumerate_suites and observation.tls_version == "TLSv1.3":
+        # TLS 1.3 negotiates its own few suites. What is worth listing is the TLS 1.2 suites
+        # the server still takes from a client with nothing newer. One question first: a
+        # server that refuses TLS 1.2 has none, and one that does not answer is not asked
+        # about each suite in turn.
+        if "TLSv1.2" in observation.older_versions_accepted:
+            takes_tls12: bool | None = True
+        elif "TLSv1.2" in observation.older_versions_not_observed:
+            takes_tls12 = None
+        else:
+            takes_tls12 = await collector.accepts_version(target, "TLSv1.2")
+        tls12_unheard = takes_tls12 is None
+        enumerate_suites = bool(takes_tls12)
+    if enumerate_suites:
+        # Below 1.3 this tells you everything: which weak suites survive in the config behind
+        # a strong default.
         accepted_suites, refused, unanswered_suites = await enumerate_cipher_suites(
             target.hostname, target.port, timeout=context.timeout,
             protocol=target.protocol, starttls_prelude=collector._perform_starttls,
@@ -198,6 +216,17 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             _tls_signature_scheme_result(observation, engine)
         )
     validation_failures = [*observation.validation_failures, *signature_failures]
+    older_version_observations = {
+        key: names for key, names in (
+            ("older_versions_accepted", observation.older_versions_accepted),
+            ("older_versions_not_observed", observation.older_versions_not_observed),
+        ) if names
+    }
+    prime_observations: dict[str, str] = {}
+    if engine.check_on("tls.dh_safe_prime") and observation.dh_prime_status:
+        prime_observations["dh_prime_status"] = observation.dh_prime_status
+        if observation.dh_prime_reason:
+            prime_observations["dh_prime_reason"] = observation.dh_prime_reason
 
     return HostFinding(
         target=target,
@@ -212,6 +241,11 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             "negotiated_group": negotiated_group,
             **encrypt_then_mac,
             **signature_observations,
+            # Only present when there is something to say, so a row that was not asked, or
+            # whose server refused every older version, looks as it always did.
+            **older_version_observations,
+            **prime_observations,
+            **({"accepted_suites_tls12_not_observed": True} if tls12_unheard else {}),
             # Only present when the validating connection gave no answer, so a finding that
             # was validated looks as it always did.
             **(

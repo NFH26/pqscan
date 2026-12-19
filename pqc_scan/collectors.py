@@ -2,7 +2,9 @@ import asyncio
 import base64
 import logging
 import ssl
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -14,14 +16,18 @@ from pqc_scan.profile import (
     tls12_fallback_suites,
     tls12_signature_scheme_name,
 )
+from pqc_scan.safe_primes import is_safe_prime
 from pqc_scan.tls_probe import (
     FlightResult,
+    ProbeResult,
     enumerate_groups,
+    older_versions,
     probe_dhe_modulus,
     probe_encrypt_then_mac,
     probe_legacy_cipher,
     probe_negotiated,
     probe_tls12_flight,
+    probe_tls_version,
     tls_groups,
 )
 
@@ -80,6 +86,13 @@ class HostObservation:
     tls_signature_scheme: str | None = None
     tls_signature_scheme_status: str | None = None
     tls_signature_scheme_reason: str | None = None
+    # The older TLS versions asked about that the server accepted, and those it did not answer.
+    older_versions_accepted: list[str] = field(default_factory=list)
+    older_versions_not_observed: list[str] = field(default_factory=list)
+    # "safe", "not_safe" or "not_observed", where the server sent a DH prime of its own and the
+    # profile asks about it.
+    dh_prime_status: str | None = None
+    dh_prime_reason: str | None = None
 
 
 # How the collector writes that the server closed the connection during the strict handshake,
@@ -254,13 +267,23 @@ def _weak_cipher_failures(cipher_suite: str | None, error_text: str) -> list[str
         failures.append("obsolete_cipher")
     return failures
 
+# One prime is tested at a time. Each step of the test holds the interpreter, so several at once
+# would stop every other host of the scan for seconds and run their timeouts out.
+_PRIME_TESTS = ThreadPoolExecutor(max_workers=1, thread_name_prefix="safe-prime")
+
+
 class NativeTLSCollector:
     def __init__(self, timeout: float = 10.0, no_pq_probe: bool = False, verbose: bool = False,
-                 groups: list[str] | None = None, signature_scheme_check: bool = False):
+                 groups: list[str] | None = None, signature_scheme_check: bool = False,
+                 approved_versions: list[str] | None = None, safe_prime_check: bool = False):
         self.timeout = timeout
         self.no_pq_probe = no_pq_probe
         self.verbose = verbose
         self.signature_scheme_check = signature_scheme_check
+        # The versions the profile approves, for the check that asks about every older one.
+        # None means the check is off and nothing is asked.
+        self.approved_versions = approved_versions
+        self.safe_prime_check = safe_prime_check
         # The groups the capability probe tries: the ones the rule profile has a position
         # on. A group no profile in use classifies is not offered, so adding a codepoint for
         # one standard cannot change what a scan under another standard sends.
@@ -279,6 +302,37 @@ class NativeTLSCollector:
             profile_groups=self.groups,
         )
         return result.accepted
+
+    async def accepts_version(self, target: Target, version: str) -> bool | None:
+        """Does the server accept this TLS version from a client with nothing newer? None when
+        the question got no answer."""
+        result = await probe_tls_version(
+            target.hostname, target.port, version, self.timeout, target.protocol, self._perform_starttls,
+            profile_groups=self.groups,
+        )
+        return result.accepted
+
+    async def _judge_prime(self, modulus: ProbeResult) -> tuple[str | None, str | None]:
+        """(status, reason) for the prime a DHE server sent. Nothing when the profile does not
+        ask. In a thread, so a large prime does not hold up the other hosts of the scan, and for
+        no longer than one probe may take: after that the prime is not observed."""
+        if not self.safe_prime_check:
+            return None, None
+        if modulus.dh_prime is None:
+            return "not_observed", "the server's prime was not read"
+        stop = threading.Event()
+        try:
+            async with asyncio.timeout(self.timeout):
+                safe = await asyncio.get_running_loop().run_in_executor(
+                    _PRIME_TESTS, is_safe_prime, modulus.dh_prime, stop)
+        except TimeoutError:
+            return "not_observed", f"the test of a {modulus.dh_prime.bit_length()}-bit prime did not end in {self.timeout}s"
+        finally:
+            # Here too when the host's time is up: this coroutine is cancelled, its thread is not.
+            stop.set()
+        if safe is None:
+            return "not_observed", f"a {modulus.dh_prime.bit_length()}-bit prime of no known group is too big to test"
+        return ("safe" if safe else "not_safe"), None
 
     def _debug_phase(self, phase: str, started: float) -> None:
         if self.verbose:
@@ -370,6 +424,10 @@ class NativeTLSCollector:
         tls_signature_scheme: str | None = None
         tls_signature_scheme_status: str | None = None
         tls_signature_scheme_reason: str | None = None
+        older_accepted: list[str] = []
+        older_not_observed: list[str] = []
+        dh_prime_status: str | None = None
+        dh_prime_reason: str | None = None
         signature_flight: FlightResult | None = None
         phase_name = "TLS connection"
 
@@ -385,6 +443,9 @@ class NativeTLSCollector:
                 tls_signature_scheme=tls_signature_scheme,
                 tls_signature_scheme_status=tls_signature_scheme_status,
                 tls_signature_scheme_reason=tls_signature_scheme_reason,
+                older_versions_accepted=older_accepted,
+                older_versions_not_observed=older_not_observed,
+                dh_prime_status=dh_prime_status, dh_prime_reason=dh_prime_reason,
             )
 
         if target.protocol and target.protocol.startswith("starttls:") and target.protocol not in SUPPORTED_STARTTLS:
@@ -509,6 +570,7 @@ class NativeTLSCollector:
                     target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls,
                     profile_groups=self.groups,
                 )
+                dh_prime_status, dh_prime_reason = await self._judge_prime(modulus)
                 # On a DHE server the probe above was bound to learn nothing. This one
                 # decides whether the key exchange was heard.
                 if modulus.group:
@@ -587,6 +649,7 @@ class NativeTLSCollector:
                             target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls,
                             profile_groups=self.groups,
                         )
+                        dh_prime_status, dh_prime_reason = await self._judge_prime(modulus)
                         if modulus.group:
                             negotiated_group = modulus.group
                 except TimeoutError:
@@ -733,6 +796,14 @@ class NativeTLSCollector:
                                 tls_signature_scheme_status,
                                 tls_signature_scheme_reason,
                             ) = _signature_observation(signature_flight)
+
+        # Last, so the extra connections cannot disturb anything measured above. Together, so
+        # versions a firewall drops in silence cost the host about one timeout and not four.
+        if self.approved_versions is not None:
+            asked = older_versions(tls_version, self.approved_versions)
+            answers = await asyncio.gather(*(self.accepts_version(target, version) for version in asked))
+            older_accepted = [version for version, answer in zip(asked, answers, strict=True) if answer]
+            older_not_observed = [version for version, answer in zip(asked, answers, strict=True) if answer is None]
 
         return observation()
 

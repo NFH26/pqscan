@@ -325,7 +325,9 @@ A domain check that is off sends no lookup at all. A family named by
 | `tls.encrypt_then_mac` | `cbc_without_encrypt_then_mac`; `encrypt_then_mac (...) (not observed: ...)` when the server gave no answer | none. Weight `confidentiality.protocol.cbc_without_encrypt_then_mac` | exists (0.7.0). Asked only of a server that chose a CBC suite below TLS 1.3, in one more connection: a TLS 1.2 hello with that one suite and the RFC 7366 extension. The handshake is not finished. No answer costs nothing and moves no band |
 | `tls.symmetric` | `symmetric_<classification>`, `no_encryption` | `tls.symmetric` | exists |
 | `tls.forward_secrecy` | `no_forward_secrecy`, `static_rsa_key_transport_accepted` | none | exists |
-| `tls.accepted_suites` | `unapproved_cipher_accepted` | `tls.symmetric` or `tls.cipher_suites` | exists (`--deep`) |
+| `tls.accepted_suites` | `unapproved_cipher_accepted` | `tls.symmetric` or `tls.cipher_suites` | exists (`--deep`). Judged by the TLS 1.2 list on a server that negotiates TLS 1.3 (0.9.0) |
+| `tls.accepted_versions` | `unapproved_tls_version_accepted: <versions>`; `accepted_versions (...) (not observed: ...)` for a version whose probe got no answer | `tls.approved_versions`. Optional weight `confidentiality.protocol.unapproved_tls_version_accepted` | exists (0.9.0, R14). Each version below the negotiated one that is not approved is asked for in one connection that offers nothing newer. Without the weight it is a note: marked informational, no points, and no band rule may name it |
+| `tls.dh_safe_prime` | `dh_prime_not_safe`; `dh_prime (...) (not observed: ...)` for a prime that was not read, is too big to test, or whose test did not end within the probe timeout | none. Weight `confidentiality.protocol.dh_prime_not_safe` | exists (0.9.0, R14). The prime the DHE probe already reads. `common.yaml` `safe_primes` holds the digests of the RFC 3526 and RFC 7919 primes; any other is tested up to 4096 bits |
 | `tls.capability` | `capability_exceeds_default_negotiation` | none | exists |
 | `certificate.key_size` | `key_size_below_minimum`, `key_size_below_preferred`, `curve_below_preferred` | `key_sizes`, with `by_role` for a role's own minimum | exists; by role since 0.7.0 |
 | `certificate.curves` | `classification_curve_violation` | `certificates.<role>.allowed_curves` | exists; every role since 0.7.0 |
@@ -445,6 +447,8 @@ moves no band, and each takes a reference from `controls` if the profile gives i
   timeout is no answer: the suite is named here, and is neither accepted nor refused. A reset
   or a close right after the hello is how some servers refuse, so it is asked once more and
   then counts as refused. When no offer got an answer, the whole check is not observed.
+  On a server that negotiates TLS 1.3, TLS 1.2 is asked for once first. If that gets no answer,
+  no suite is offered and the line reads `... the TLS 1.2 probe got no answer`.
 - A server that closes the connection during the strict handshake is asked once more. If it
   closes it again, the row is not measured and says why: "the server closed the connection
   during the handshake" (`closed_during_handshake`). A reset is not a close.

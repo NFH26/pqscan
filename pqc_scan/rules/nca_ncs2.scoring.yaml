@@ -39,6 +39,8 @@ confidentiality:
     "cbc_without_encrypt_then_mac": 40      # NCS2-4-3-3 footnote 24
     "no_encryption": 100                    # reaches the cap alone
     "unapproved_cipher_accepted": 35        # NCS2-4-3-2-2
+    "unapproved_tls_version_accepted": 20   # NCS2-4-3-2-1, as tls_version_not_approved
+    "dh_prime_not_safe": 20                 # NCS2-2-4-2-4
     "no_forward_secrecy": 40                # NCS2-3-6-3-2
   ipsec_encryption:                         # NCS2-4-2-3, NCS2-4-2-4
     "ACCEPTED": 0
@@ -157,6 +159,8 @@ readiness_band:
         - "no_forward_secrecy"                  # NCS2-3-6-3-2
         - "static_rsa_key_transport_accepted"   # NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7
         - "unapproved_cipher_accepted"          # NCS2-4-3-2-2
+        - "unapproved_tls_version_accepted"     # NCS2-4-3-2-1
+        - "dh_prime_not_safe"                   # NCS2-2-4-2-4
         - "unapproved_algorithm_offered"        # NCS2-4-5
         - "key_exchange_not_approved"           # NCS2-4-1-1
         - "signature_not_approved"              # NCS2-5-1-9, NCS2-3-8, NCS2-2-4-3

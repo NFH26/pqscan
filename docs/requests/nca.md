@@ -1036,7 +1036,7 @@ OID against the published RFC and the IANA registry before a name goes into `com
 and has not done that yet. Until then these signatures read `REVIEW`, as you say.
 
 ## R14: what a TLS 1.3 server still accepts below TLS 1.3, and safe primes
-Status: answered
+Status: done in 0.9.0
 Asked: 2026-12-15, NCA profile
 Need: three gaps in how far the probe looks. No profile change is needed for any of them.
 
@@ -1048,16 +1048,23 @@ Need: three gaps in how far the probe looks. No profile change is needed for any
 3. 2-4-2-4 asks for safe primes in FFDH. The named groups have them. For a prime the server makes
    itself, the probe has the value and reads only its size.
 
-Answer: 1, 2 and 3 accepted, all now for 0.7.1 (Core, 2026-12-15; scope set by Nayef). Not
-done yet.
+Answer: Built in 0.9.0 (Core, 2026-12-19).
 
-1. A new check, `tls.accepted_versions`: Core asks the server for each older version in turn
-   and raises `unapproved_tls_version_accepted` for one it accepts that is not in
-   `tls.approved_versions`. Your profile approves TLS 1.2, so only TLS 1.0, TLS 1.1 and SSL
-   count, as 4-3-1 has it. Whether it carries points is your scoring file's choice. (Under
-   the ISM it is a note with no points.)
-2. `--deep` will list the TLS 1.2 suites of a server that prefers TLS 1.3.
-3. Safe primes: 0.7.1. It needs a primality test on the server's value.
+1. The check `tls.accepted_versions`. Each version below the one the server negotiates that is not
+   in `tls.approved_versions` is asked for in a connection that offers nothing newer. For this
+   profile that is TLS 1.1, TLS 1.0 and SSLv3, as 4-3-1 has it, on a server that negotiates
+   TLS 1.3 or TLS 1.2. An accepted one is `unapproved_tls_version_accepted` (4-3-2-1). Silence is
+   "not observed". SSLv2 is not asked about. (Under the ISM it is a note with no points.)
+2. `--deep` lists the TLS 1.2 suites of a server that negotiates TLS 1.3, judged by the TLS 1.2
+   list (4-3-2-2). It offers the same 24 suites as before. Suites outside those 24, such as DHE
+   with AES, are not found unless the server picks one.
+3. The check `tls.dh_safe_prime`, finding `dh_prime_not_safe` (2-4-2-4), for the prime of a
+   server that picks DHE on TLS 1.2. The RFC 3526 and RFC 7919 primes are recognised. Any other
+   is tested up to 4096 bits, and a bigger one is "not observed". Primes are tested one at a time,
+   each for no longer than the probe timeout, so a server's prime cannot hold up a scan.
+
+Scoring, set by Nayef on 2026-12-19: 20 points for each finding, and both are named in band 2's
+`blocked_by_findings`.
 
 ## R15: show an open reading beside the host it applies to
 Status: answered

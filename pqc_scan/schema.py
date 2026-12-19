@@ -449,6 +449,7 @@ COMMON = Struct({
     "tls12_dhe_suites": Seq(STR),
     "tls12_fallback_suites": Seq(Struct({"code": STR, "name": STR})),
     "finite_field_group_bits": Map(INT),
+    "safe_primes": Map(STR),
     "tls_suite_names": Map(STR),
     "tls13_suites": Seq(STR),
     # How reports name a domain row, from the domain checks a profile runs.
@@ -519,6 +520,11 @@ CHECKS: dict[str, Check] = {
         ("tls.symmetric",),
         ("confidentiality.protocol.unapproved_cipher_accepted", "confidentiality.protocol.no_forward_secrecy"),
     ),
+    # The older TLS versions a server still accepts. A finding with the points of
+    # confidentiality.protocol.unapproved_tls_version_accepted, or a note without them.
+    "tls.accepted_versions": Check(("tls.approved_versions",)),
+    # Whether the prime a TLS 1.2 DHE server makes itself is a safe prime.
+    "tls.dh_safe_prime": Check((), ("confidentiality.protocol.dh_prime_not_safe",)),
     "tls.capability": Check(),
     "certificate.key_size": Check(("key_sizes",)),
     # The type of the leaf key, by public_key_algorithms at the target's level, and the key

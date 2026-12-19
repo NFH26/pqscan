@@ -67,7 +67,11 @@
     "tls13-validation-not-observed.golden.example:443 (tls)",
     "tls13-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls12-p384-gcm.golden.example:443 (tls)",
-    "tls13-p384-pq-capable.golden.example:443 (tls)"
+    "tls13-p384-pq-capable.golden.example:443 (tls)",
+    "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)",
+    "tls13-old-version-probe-not-answered.golden.example:443 (tls)",
+    "tls13-deep-weak-tls12-suites.golden.example:443 (tls)",
+    "tls13-deep-sound-tls12-suites.golden.example:443 (tls)"
    ]
   },
   "2222222222222222222222222222222222222222222222222222222222222222": {
@@ -264,7 +268,8 @@
     "tls13-classical-chacha20.golden.example:443 (tls)",
     "tls12-signature-rsa-pkcs1.golden.example:443 (tls)",
     "tls12-signature-rsa-pss.golden.example:443 (tls)",
-    "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)"
+    "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)",
+    "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
    ]
   },
   "8888888888888888888888888888888888888888888888888888888888888888": {
@@ -325,7 +330,8 @@
     "tls13-classical-chacha20.golden.example:443 (tls)",
     "tls12-signature-rsa-pkcs1.golden.example:443 (tls)",
     "tls12-signature-rsa-pss.golden.example:443 (tls)",
-    "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)"
+    "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)",
+    "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
    ]
   },
   "bce58d0f0f702f0b96ead8964491bafe457dfd92bcf7b0f8c9ec446b3935e80b": {
@@ -352,7 +358,11 @@
     "tls13-validation-not-observed.golden.example:443 (tls)",
     "tls13-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls12-p384-gcm.golden.example:443 (tls)",
-    "tls13-p384-pq-capable.golden.example:443 (tls)"
+    "tls13-p384-pq-capable.golden.example:443 (tls)",
+    "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)",
+    "tls13-old-version-probe-not-answered.golden.example:443 (tls)",
+    "tls13-deep-weak-tls12-suites.golden.example:443 (tls)",
+    "tls13-deep-sound-tls12-suites.golden.example:443 (tls)"
    ]
   },
   "d3a831812aabcd79eadfaa366cc759873e167e445ab2e4e563a5ee3a44aa442b": {
@@ -498,6 +508,7 @@
     "tls10-only-3des.golden.example:443 (tls)",
     "tls12-deep-no-suite-answered.golden.example:443 (tls)",
     "tls12-deep-one-suite-not-answered.golden.example:443 (tls)",
+    "tls12-dhe-prime-not-safe.golden.example:443 (tls)",
     "tls12-ecdhe-cbc.golden.example:443 (tls)",
     "tls12-null-cipher.golden.example:443 (tls)",
     "tls12-p384-gcm.golden.example:443 (tls)",
@@ -507,12 +518,16 @@
     "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
     "tls12-static-rsa.golden.example:443 (tls)",
     "tls12-weak-suites-accepted.golden.example:443 (tls)",
+    "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)",
     "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls13-certificate-not-read.golden.example:443 (tls)",
     "tls13-classical-chacha20.golden.example:443 (tls)",
     "tls13-classical-pq-capable.golden.example:443 (tls)",
+    "tls13-deep-sound-tls12-suites.golden.example:443 (tls)",
+    "tls13-deep-weak-tls12-suites.golden.example:443 (tls)",
     "tls13-expired-wrong-host.golden.example:443 (tls)",
     "tls13-mlkem512.golden.example:443 (tls)",
+    "tls13-old-version-probe-not-answered.golden.example:443 (tls)",
     "tls13-p384-pq-capable.golden.example:443 (tls)",
     "tls13-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls13-self-signed-ed25519.golden.example:443 (tls)",
@@ -521,6 +536,29 @@
    "priority": 1,
    "trigger": "classical_only",
    "why": "NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists."
+  },
+  {
+   "action": "Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels.",
+   "effort": "certificate",
+   "hosts": [
+    "direct-rsa1024-leaf.golden.example:443 (tls)",
+    "direct-sha1-intermediate.golden.example:443 (tls)",
+    "tls12-dhe-prime-not-safe.golden.example:443 (tls)",
+    "tls12-ecdhe-cbc.golden.example:443 (tls)",
+    "tls12-key-exchange-not-observed.golden.example:443 (tls)",
+    "tls12-signature-rsa-pkcs1.golden.example:443 (tls)",
+    "tls12-signature-rsa-pss.golden.example:443 (tls)",
+    "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
+    "tls12-static-rsa.golden.example:443 (tls)",
+    "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)",
+    "tls13-classical-chacha20.golden.example:443 (tls)",
+    "tls13-expired-wrong-host.golden.example:443 (tls)",
+    "tls13-hybrid-rsa-chain.golden.example:443 (tls)",
+    "tls13-mlkem512.golden.example:443 (tls)"
+   ],
+   "priority": 1,
+   "trigger": "key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1)",
+   "why": "NCS2-5-1-4-1 asks for at least 3072 bits."
   },
   {
    "action": "Replace this key exchange. On TLS use SecP384r1MLKEM1024, with P-384 for clients that are still classical, at both levels. On SSH use mlkem1024nistp384-sha384, with P-384 at basic and P-521 at advanced. On IKEv2 use P-384 at basic and P-521 at advanced, with ML-KEM as an additional key exchange. P-256 and X25519 are not accepted, alone or inside a hybrid. Finite-field DH needs at least 3072 bits at basic and is not accepted at advanced.",
@@ -543,28 +581,6 @@
    "priority": 1,
    "trigger": "key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)",
    "why": "NCS2-4-1-1 limits protocols to the algorithms in sections 2 and 3, and NCS2-2-4-3 lists P-384, P-521, Curve448 and two Brainpool curves. Chrome and Firefox both offer P-384."
-  },
-  {
-   "action": "Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels.",
-   "effort": "certificate",
-   "hosts": [
-    "direct-rsa1024-leaf.golden.example:443 (tls)",
-    "direct-sha1-intermediate.golden.example:443 (tls)",
-    "tls12-ecdhe-cbc.golden.example:443 (tls)",
-    "tls12-key-exchange-not-observed.golden.example:443 (tls)",
-    "tls12-signature-rsa-pkcs1.golden.example:443 (tls)",
-    "tls12-signature-rsa-pss.golden.example:443 (tls)",
-    "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
-    "tls12-static-rsa.golden.example:443 (tls)",
-    "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)",
-    "tls13-classical-chacha20.golden.example:443 (tls)",
-    "tls13-expired-wrong-host.golden.example:443 (tls)",
-    "tls13-hybrid-rsa-chain.golden.example:443 (tls)",
-    "tls13-mlkem512.golden.example:443 (tls)"
-   ],
-   "priority": 1,
-   "trigger": "key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1)",
-   "why": "NCS2-5-1-4-1 asks for at least 3072 bits."
   },
   {
    "action": "This server already accepts a better group than the one it uses. Put that group first in the server group order, and SecP384r1MLKEM1024 ahead of it where the server has it.",
@@ -608,6 +624,18 @@
    "why": "They are not in the lists of NCS2-4-5. A server that offers an algorithm will use it when a client asks."
   },
   {
+   "action": "Allow only the suites of NCS-2 4-3: on TLS 1.3 TLS_AES_256_GCM_SHA384 and TLS_CHACHA20_POLY1305_SHA256 (and TLS_AES_128_GCM_SHA256 at the basic level); on TLS 1.2 the ECDHE suites with AES-GCM, AES-CCM, ChaCha20-Poly1305 or AES-CBC with SHA-256 or SHA-384.",
+   "effort": "config",
+   "hosts": [
+    "tls12-dhe-prime-not-safe.golden.example:443 (tls)",
+    "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
+    "tls12-static-rsa.golden.example:443 (tls)"
+   ],
+   "priority": 1,
+   "trigger": "cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_RSA_WITH_AES_256_GCM_SHA384",
+   "why": "NCS2-4-3-3 to NCS2-4-3-6 list the accepted suites by name. A DHE suite, a CCM_8 suite or a suite with a SHA-1 MAC is not on them."
+  },
+  {
    "action": "Limit the cipher list to the suites in NCS2-4-3-3 to NCS2-4-3-6. At the advanced level that leaves AES-256 and ChaCha20-Poly1305.",
    "effort": "config",
    "hosts": [
@@ -620,15 +648,26 @@
    "why": "The cipher this host chose is in none of the suites the standard lists for its level."
   },
   {
-   "action": "Allow only the suites of NCS-2 4-3: on TLS 1.3 TLS_AES_256_GCM_SHA384 and TLS_CHACHA20_POLY1305_SHA256 (and TLS_AES_128_GCM_SHA256 at the basic level); on TLS 1.2 the ECDHE suites with AES-GCM, AES-CCM, ChaCha20-Poly1305 or AES-CBC with SHA-256 or SHA-384.",
+   "action": "Remove the cipher suites that are not in NCS2-4-3-3 to NCS2-4-3-6, even if no client uses them.",
    "effort": "config",
    "hosts": [
-    "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
-    "tls12-static-rsa.golden.example:443 (tls)"
+    "tls12-weak-suites-accepted.golden.example:443 (tls)",
+    "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
    ],
    "priority": 1,
-   "trigger": "cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_RSA_WITH_AES_256_GCM_SHA384",
-   "why": "NCS2-4-3-3 to NCS2-4-3-6 list the accepted suites by name. A DHE suite, a CCM_8 suite or a suite with a SHA-1 MAC is not on them."
+   "trigger": "unapproved_cipher_accepted (NCS2-4-3-2-2): 4 suite(s)",
+   "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. A downgrade attack picks the weakest suite the server still accepts."
+  },
+  {
+   "action": "Remove the TLS_RSA_ cipher suites.",
+   "effort": "config",
+   "hosts": [
+    "tls12-weak-suites-accepted.golden.example:443 (tls)",
+    "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+   ],
+   "priority": 1,
+   "trigger": "static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7)",
+   "why": "NCS2-4-3-3 and NCS2-4-3-4 do not list them, and they do not use the OAEP padding that NCS2-2-4-1-7 asks for. They also give no forward secrecy."
   },
   {
    "action": "Reissue the certificate with a P-384 key. Public CAs issue P-384 certificates and browsers accept them.",
@@ -651,26 +690,6 @@
    "priority": 1,
    "trigger": "signature_not_approved (NCS2-5-1-9, NCS2-2-3, NCS2-3-8, NCS2-3-8-1-1, NCS2-2-4-3, NCS2-2-5-6)",
    "why": "NCS2-5-1-9 limits certificates to the hash functions of section 2. NCS2-3-8 does not list DSA, NCS2-2-4-3 does not list Curve25519, and NCS2-2-5-6 allows ML-DSA-44 only on constrained systems, which a scan cannot see."
-  },
-  {
-   "action": "Remove the cipher suites that are not in NCS2-4-3-3 to NCS2-4-3-6, even if no client uses them.",
-   "effort": "config",
-   "hosts": [
-    "tls12-weak-suites-accepted.golden.example:443 (tls)"
-   ],
-   "priority": 1,
-   "trigger": "unapproved_cipher_accepted (NCS2-4-3-2-2): 4 suite(s)",
-   "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. A downgrade attack picks the weakest suite the server still accepts."
-  },
-  {
-   "action": "Remove the TLS_RSA_ cipher suites.",
-   "effort": "config",
-   "hosts": [
-    "tls12-weak-suites-accepted.golden.example:443 (tls)"
-   ],
-   "priority": 1,
-   "trigger": "static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7)",
-   "why": "NCS2-4-3-3 and NCS2-4-3-4 do not list them, and they do not use the OAEP padding that NCS2-2-4-1-7 asks for. They also give no forward secrecy."
   },
   {
    "action": "Use RSA-PSS for RSA handshake signatures. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.",
@@ -701,6 +720,26 @@
    "priority": 1,
    "trigger": "no_tls_offered (NCS2-4-3-1)",
    "why": "The service sends everything in the clear (NCS2-4-3-1, NCS2-4-1-2)."
+  },
+  {
+   "action": "Disable TLS 1.1, TLS 1.0 and SSL on this server.",
+   "effort": "config",
+   "hosts": [
+    "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)"
+   ],
+   "priority": 1,
+   "trigger": "unapproved_tls_version_accepted (NCS2-4-3-2-1): TLSv1",
+   "why": "NCS2-4-3-2-1 disables older TLS and SSL versions. The server still accepts one from a client that offers nothing newer, which is what a downgrade attack asks for."
+  },
+  {
+   "action": "Remove the DHE cipher suites. NCS2-4-3 lists none at either level; until they are gone, use a group of RFC 7919 or RFC 3526 of at least 3072 bits at basic.",
+   "effort": "config",
+   "hosts": [
+    "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
+   ],
+   "priority": 1,
+   "trigger": "dh_prime_not_safe (NCS2-2-4-2-4)",
+   "why": "NCS2-2-4-2-4 asks for a safe prime, and the prime this server sends is not one."
   },
   {
    "action": "Disable SSH version 1.",
@@ -758,14 +797,19 @@
    "hosts": [
     "tls12-deep-no-suite-answered.golden.example:443 (tls)",
     "tls12-deep-one-suite-not-answered.golden.example:443 (tls)",
+    "tls12-dhe-prime-not-safe.golden.example:443 (tls)",
     "tls12-p384-gcm.golden.example:443 (tls)",
     "tls12-signature-rsa-pkcs1.golden.example:443 (tls)",
     "tls12-signature-rsa-pss.golden.example:443 (tls)",
     "tls12-weak-suites-accepted.golden.example:443 (tls)",
+    "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)",
     "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls13-classical-chacha20.golden.example:443 (tls)",
     "tls13-classical-pq-capable.golden.example:443 (tls)",
+    "tls13-deep-sound-tls12-suites.golden.example:443 (tls)",
+    "tls13-deep-weak-tls12-suites.golden.example:443 (tls)",
     "tls13-hybrid-stronger-group-available.golden.example:443 (tls)",
+    "tls13-old-version-probe-not-answered.golden.example:443 (tls)",
     "tls13-p384-pq-capable.golden.example:443 (tls)",
     "tls13-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls13-validation-not-observed.golden.example:443 (tls)"
@@ -935,6 +979,7 @@
     "direct-sha1-intermediate.golden.example:443 (tls)",
     "tls12-deep-no-suite-answered.golden.example:443 (tls)",
     "tls12-deep-one-suite-not-answered.golden.example:443 (tls)",
+    "tls12-dhe-prime-not-safe.golden.example:443 (tls)",
     "tls12-ecdhe-cbc.golden.example:443 (tls)",
     "tls12-key-exchange-not-observed.golden.example:443 (tls)",
     "tls12-p384-gcm.golden.example:443 (tls)",
@@ -943,13 +988,17 @@
     "tls12-static-rsa-no-named-curve.golden.example:443 (tls)",
     "tls12-static-rsa.golden.example:443 (tls)",
     "tls12-weak-suites-accepted.golden.example:443 (tls)",
+    "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)",
     "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls13-classical-chacha20.golden.example:443 (tls)",
     "tls13-classical-pq-capable.golden.example:443 (tls)",
+    "tls13-deep-sound-tls12-suites.golden.example:443 (tls)",
+    "tls13-deep-weak-tls12-suites.golden.example:443 (tls)",
     "tls13-expired-wrong-host.golden.example:443 (tls)",
     "tls13-hybrid-rsa-chain.golden.example:443 (tls)",
     "tls13-hybrid-stronger-group-available.golden.example:443 (tls)",
     "tls13-mlkem512.golden.example:443 (tls)",
+    "tls13-old-version-probe-not-answered.golden.example:443 (tls)",
     "tls13-p384-pq-capable.golden.example:443 (tls)",
     "tls13-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls13-validation-not-observed.golden.example:443 (tls)"
@@ -964,6 +1013,7 @@
    "hosts": [
     "direct-rsa1024-leaf.golden.example:443 (tls)",
     "direct-sha1-intermediate.golden.example:443 (tls)",
+    "tls12-dhe-prime-not-safe.golden.example:443 (tls)",
     "tls12-ecdhe-cbc.golden.example:443 (tls)",
     "tls12-key-exchange-not-observed.golden.example:443 (tls)",
     "tls12-signature-rsa-pkcs1.golden.example:443 (tls)",
@@ -2299,6 +2349,208 @@
       {
        "name": "pqscan:classification",
        "value": "basic"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/tls13-accepts-tls12-and-tls10.golden.example/443/TLSv1.3",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "tls",
+       "version": "TLSv1.3"
+      }
+     },
+     "name": "TLSv1.3 on tls13-accepts-tls12-and-tls10.golden.example:443",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "tls13-accepts-tls12-and-tls10.golden.example:443"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "classical_only"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "basic"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/tls13-old-version-probe-not-answered.golden.example/443/TLSv1.3",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "tls",
+       "version": "TLSv1.3"
+      }
+     },
+     "name": "TLSv1.3 on tls13-old-version-probe-not-answered.golden.example:443",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "tls13-old-version-probe-not-answered.golden.example:443"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "classical_only"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "basic"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/tls13-deep-weak-tls12-suites.golden.example/443/TLSv1.3",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "tls",
+       "version": "TLSv1.3"
+      }
+     },
+     "name": "TLSv1.3 on tls13-deep-weak-tls12-suites.golden.example:443",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "tls13-deep-weak-tls12-suites.golden.example:443"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "classical_only"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "basic"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/tls13-deep-sound-tls12-suites.golden.example/443/TLSv1.3",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "tls",
+       "version": "TLSv1.3"
+      }
+     },
+     "name": "TLSv1.3 on tls13-deep-sound-tls12-suites.golden.example:443",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "tls13-deep-sound-tls12-suites.golden.example:443"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "classical_only"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "basic"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/tls12-dhe-prime-not-safe.golden.example/443/TLSv1.2",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "tls",
+       "version": "TLSv1.2"
+      }
+     },
+     "name": "TLSv1.2 on tls12-dhe-prime-not-safe.golden.example:443",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "tls12-dhe-prime-not-safe.golden.example:443"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "classical_only"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "basic"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/algorithm/key_exchange/dhe-3072",
+     "cryptoProperties": {
+      "algorithmProperties": {
+       "cryptoFunctions": [
+        "keygen"
+       ],
+       "executionEnvironment": "unknown",
+       "implementationPlatform": "unknown",
+       "primitive": "kem"
+      },
+      "assetType": "algorithm"
+     },
+     "name": "dhe-3072",
+     "properties": [
+      {
+       "name": "pqscan:ncs2-classification",
+       "value": "REVIEW"
+      },
+      {
+       "name": "pqscan:observed",
+       "value": "negotiated"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/algorithm/cipher/DHE-RSA-AES256-GCM-SHA384",
+     "cryptoProperties": {
+      "algorithmProperties": {
+       "cryptoFunctions": [
+        "encrypt"
+       ],
+       "executionEnvironment": "unknown",
+       "implementationPlatform": "unknown",
+       "primitive": "ae"
+      },
+      "assetType": "algorithm"
+     },
+     "name": "DHE-RSA-AES256-GCM-SHA384",
+     "properties": [
+      {
+       "name": "pqscan:ncs2-classification",
+       "value": "REVIEW"
+      },
+      {
+       "name": "pqscan:observed",
+       "value": "negotiated"
       }
      ],
      "type": "cryptographic-asset"
@@ -4811,6 +5063,22 @@
       {
        "name": "pqscan:used-by",
        "value": "tls13-p384-pq-capable.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-old-version-probe-not-answered.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-deep-sound-tls12-suites.golden.example:443 (tls)"
       }
      ],
      "type": "cryptographic-asset"
@@ -4874,6 +5142,22 @@
       {
        "name": "pqscan:used-by",
        "value": "tls13-p384-pq-capable.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-old-version-probe-not-answered.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-deep-sound-tls12-suites.golden.example:443 (tls)"
       }
      ],
      "type": "cryptographic-asset"
@@ -4921,6 +5205,10 @@
       {
        "name": "pqscan:used-by",
        "value": "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
       }
      ],
      "type": "cryptographic-asset"
@@ -4968,6 +5256,10 @@
       {
        "name": "pqscan:used-by",
        "value": "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
       }
      ],
      "type": "cryptographic-asset"
@@ -5695,6 +5987,66 @@
     "None"
    ],
    [
+    "tls13-accepts-tls12-and-tls10.golden.example:443",
+    "tls",
+    "TLSv1.3",
+    "secp384r1",
+    "not_supported",
+    "unapproved_tls_version_accepted (NCS2-4-3-2-1): TLSv1, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+    "90",
+    "40",
+    "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
+    "None"
+   ],
+   [
+    "tls13-old-version-probe-not-answered.golden.example:443",
+    "tls",
+    "TLSv1.3",
+    "secp384r1",
+    "not_supported",
+    "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), accepted_versions (NCS2-4-3-2-1) (not observed: the probe for TLSv1.1 got no answer)",
+    "70",
+    "40",
+    "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
+    "None"
+   ],
+   [
+    "tls13-deep-weak-tls12-suites.golden.example:443",
+    "tls",
+    "TLSv1.3",
+    "secp384r1",
+    "not_supported",
+    "unapproved_cipher_accepted (NCS2-4-3-2-2): 2 suite(s), static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+    "100",
+    "40",
+    "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
+    "None"
+   ],
+   [
+    "tls13-deep-sound-tls12-suites.golden.example:443",
+    "tls",
+    "TLSv1.3",
+    "secp384r1",
+    "not_supported",
+    "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+    "70",
+    "40",
+    "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
+    "None"
+   ],
+   [
+    "tls12-dhe-prime-not-safe.golden.example:443",
+    "tls",
+    "TLSv1.2",
+    "dhe-3072",
+    "not_supported",
+    "dh_prime_not_safe (NCS2-2-4-2-4), cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+    "100",
+    "80",
+    "NOT_PSS (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
+    "None"
+   ],
+   [
     "ssh-openssh-hybrid.golden.example:22",
     "ssh",
     "SSH-2.0",
@@ -6096,6 +6448,8 @@
    "| `starttls-refused.golden.example:21` | tls | unknown | classical_only | 0 Unprotected | 100 | n/a | no_tls_offered (NCS2-4-3-1) |",
    "| `tls13-expired-wrong-host.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root |",
    "| `tls13-self-signed-ed25519.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), signature_not_approved (NCS2-5-1-9, NCS2-2-3, NCS2-3-8, NCS2-3-8-1-1, NCS2-2-4-3, NCS2-2-5-6), certificate_key_not_accepted (NCS2-5-1-4, NCS2-5-1-5, NCS2-5-1-6): Ed25519 |",
+   "| `tls13-deep-weak-tls12-suites.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 40 | unapproved_cipher_accepted (NCS2-4-3-2-2): 2 suite(s), static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA |",
+   "| `tls12-dhe-prime-not-safe.golden.example:443` | tls | dhe-3072 | classical_only | 1 Dated | 100 | 80 | dh_prime_not_safe (NCS2-2-4-2-4), cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA |",
    "| `ssh-legacy.golden.example:22` | ssh | diffie-hellman-group14-sha1 | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (NCS2-4-5): diffie-hellman-group14-sha1, diffie-hellman-group1-sha1, ecdh-sha2-nistp256, aes128-cbc, 3des-cbc, aes128-ctr, hmac-sha1, hmac-md5, unapproved_algorithm_offered (NCS2-4-5): ssh-rsa, ssh-dss |",
    "| `ssh-version-1.golden.example:22` | ssh | diffie-hellman-group14-sha256 | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (NCS2-4-5): diffie-hellman-group14-sha256, aes256-ctr, ssh_separate_mac_offered (NCS2-4-5-4): hmac-sha2-256, unapproved_algorithm_offered (NCS2-4-5): rsa-sha2-256 |",
    "| `ssh-unknown-names.golden.example:22` | ssh | new-kex@example.org | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (NCS2-4-5): curve25519-sha256, aes256-ctr, ssh_separate_mac_offered (NCS2-4-5-4): hmac-sha2-512, unapproved_algorithm_offered (NCS2-4-5): ssh-ed25519-cert-v01@openssh.com |",
@@ -6108,6 +6462,7 @@
    "| `direct-rsa1024-leaf.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 60 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on direct-rsa1024-leaf.golden.example, sha384WithRSAEncryption on Small CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on direct-rsa1024-leaf.golden.example, sha384WithRSAEncryption on Small CA |",
    "| `direct-slh-dsa-chain.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 10 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_paired (NCS2-2-5-2, NCS2-5-1-3-1, NCS2-5-1-6-1, NCS2-5-1-7): SLH-DSA-SHA2-128s on direct-slh-dsa-chain.golden.example, SLH-DSA-SHA2-128s on Hash CA, certificate_key_not_paired (NCS2-2-5-2, NCS2-5-1-6-1): SLH-DSA key of direct-slh-dsa-chain.golden.example |",
    "| `direct-mldsa-parameter-set-not-read.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | n/a | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_paired (NCS2-2-5-2, NCS2-5-1-3-1, NCS2-5-1-6-1, NCS2-5-1-7): ML-DSA-87 on direct-mldsa-parameter-set-not-read.golden.example, ML-DSA-87 on Lattice CA, leaf_key_type (not observed: ML-DSA key of direct-mldsa-parameter-set-not-read.golden.example, its parameter set was not read) |",
+   "| `tls13-accepts-tls12-and-tls10.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 90 | 40 | unapproved_tls_version_accepted (NCS2-4-3-2-1): TLSv1, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 |",
    "| `tls13-classical-chacha20.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 84 | 56 | capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA |",
    "| `tls13-band-1-post-quantum-probe-not-answered.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 84 | 56 | capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA |",
    "| `tls13-classical-pq-capable.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 80 | 40 | capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA |",
@@ -6121,6 +6476,8 @@
    "| `tls13-validation-not-observed.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 70 | 40 | ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827 |",
    "| `tls13-post-quantum-probe-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 70 | 40 | ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827 |",
    "| `tls12-p384-gcm.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 70 | 40 | ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827 |",
+   "| `tls13-old-version-probe-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 70 | 40 | ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827 |",
+   "| `tls13-deep-sound-tls12-suites.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 70 | 40 | ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827 |",
    "| `ike-ecp384-gcm.golden.example:500` | ipsec | ECP_384 | classical_only | 2 Sound classical | 70 | n/a | ike_peer_authentication (not observed: it needs credentials) |",
    "| `ssh-openssh-hybrid.golden.example:22` | ssh | mlkem768x25519-sha256 | pq_open_reading | 4 PQ in use | 60 | 100 | unapproved_algorithm_offered (NCS2-4-5): sntrup761x25519-sha512, sntrup761x25519-sha512@openssh.com, curve25519-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256, aes256-ctr, aes192-ctr, aes128-ctr, umac-128-etm@openssh.com, ssh_separate_mac_offered (NCS2-4-5-4): hmac-sha2-256-etm@openssh.com, hmac-sha2-512-etm@openssh.com, hmac-sha2-512, unapproved_algorithm_offered (NCS2-4-5): rsa-sha2-512, rsa-sha2-256, ecdsa-sha2-nistp256, ssh-ed25519 |",
    "| `tls13-p384-pq-capable.golden.example:443` | tls | secp384r1 | classical_only | 3 PQ capable | 50 | 40 | capability_exceeds_default_negotiation, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 |",
@@ -6177,13 +6534,13 @@
    "",
    "1. **Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.** (config)",
    "   - Why: NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.",
-   "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-ecp384-gcm.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`, `ssh-legacy.golden.example:22 (ssh)`, `ssh-p384-gcm.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`, `tls10-only-3des.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-certificate-not-read.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
-   "2. **Replace this key exchange. On TLS use SecP384r1MLKEM1024, with P-384 for clients that are still classical, at both levels. On SSH use mlkem1024nistp384-sha384, with P-384 at basic and P-521 at advanced. On IKEv2 use P-384 at basic and P-521 at advanced, with ML-KEM as an additional key exchange. P-256 and X25519 are not accepted, alone or inside a hybrid. Finite-field DH needs at least 3072 bits at basic and is not accepted at advanced.** (config)",
+   "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-ecp384-gcm.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`, `ssh-legacy.golden.example:22 (ssh)`, `ssh-p384-gcm.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`, `tls10-only-3des.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-certificate-not-read.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-old-version-probe-not-answered.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
+   "2. **Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels.** (certificate)",
+   "   - Why: NCS2-5-1-4-1 asks for at least 3072 bits.",
+   "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
+   "3. **Replace this key exchange. On TLS use SecP384r1MLKEM1024, with P-384 for clients that are still classical, at both levels. On SSH use mlkem1024nistp384-sha384, with P-384 at basic and P-521 at advanced. On IKEv2 use P-384 at basic and P-521 at advanced, with ML-KEM as an additional key exchange. P-256 and X25519 are not accepted, alone or inside a hybrid. Finite-field DH needs at least 3072 bits at basic and is not accepted at advanced.** (config)",
    "   - Why: NCS2-4-1-1 limits protocols to the algorithms in sections 2 and 3, and NCS2-2-4-3 lists P-384, P-521, Curve448 and two Brainpool curves. Chrome and Firefox both offer P-384.",
    "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "3. **Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels.** (certificate)",
-   "   - Why: NCS2-5-1-4-1 asks for at least 3072 bits.",
-   "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
    "4. **This server already accepts a better group than the one it uses. Put that group first in the server group order, and SecP384r1MLKEM1024 ahead of it where the server has it.** (config)",
    "   - Why: Support does not help until the server chooses it for ordinary clients.",
    "   - Applies to: `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`",
@@ -6193,24 +6550,24 @@
    "6. **Remove the listed algorithms from the SSH configuration. On OpenSSH set KexAlgorithms, HostKeyAlgorithms, Ciphers and MACs explicitly instead of relying on the defaults.** (config)",
    "   - Why: They are not in the lists of NCS2-4-5. A server that offers an algorithm will use it when a client asks.",
    "   - Applies to: `ssh-legacy.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`",
-   "7. **Limit the cipher list to the suites in NCS2-4-3-3 to NCS2-4-3-6. At the advanced level that leaves AES-256 and ChaCha20-Poly1305.** (config)",
+   "7. **Allow only the suites of NCS-2 4-3: on TLS 1.3 TLS_AES_256_GCM_SHA384 and TLS_CHACHA20_POLY1305_SHA256 (and TLS_AES_128_GCM_SHA256 at the basic level); on TLS 1.2 the ECDHE suites with AES-GCM, AES-CCM, ChaCha20-Poly1305 or AES-CBC with SHA-256 or SHA-384.** (config)",
+   "   - Why: NCS2-4-3-3 to NCS2-4-3-6 list the accepted suites by name. A DHE suite, a CCM_8 suite or a suite with a SHA-1 MAC is not on them.",
+   "   - Applies to: `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`",
+   "8. **Limit the cipher list to the suites in NCS2-4-3-3 to NCS2-4-3-6. At the advanced level that leaves AES-256 and ChaCha20-Poly1305.** (config)",
    "   - Why: The cipher this host chose is in none of the suites the standard lists for its level.",
    "   - Applies to: `tls10-only-3des.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`",
-   "8. **Allow only the suites of NCS-2 4-3: on TLS 1.3 TLS_AES_256_GCM_SHA384 and TLS_CHACHA20_POLY1305_SHA256 (and TLS_AES_128_GCM_SHA256 at the basic level); on TLS 1.2 the ECDHE suites with AES-GCM, AES-CCM, ChaCha20-Poly1305 or AES-CBC with SHA-256 or SHA-384.** (config)",
-   "   - Why: NCS2-4-3-3 to NCS2-4-3-6 list the accepted suites by name. A DHE suite, a CCM_8 suite or a suite with a SHA-1 MAC is not on them.",
-   "   - Applies to: `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`",
-   "9. **Reissue the certificate with a P-384 key. Public CAs issue P-384 certificates and browsers accept them.** (certificate)",
+   "9. **Remove the cipher suites that are not in NCS2-4-3-3 to NCS2-4-3-6, even if no client uses them.** (config)",
+   "   - Why: NCS2-4-3-2-2 limits the server to accepted algorithms. A downgrade attack picks the weakest suite the server still accepts.",
+   "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
+   "10. **Remove the TLS_RSA_ cipher suites.** (config)",
+   "   - Why: NCS2-4-3-3 and NCS2-4-3-4 do not list them, and they do not use the OAEP padding that NCS2-2-4-1-7 asks for. They also give no forward secrecy.",
+   "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
+   "11. **Reissue the certificate with a P-384 key. Public CAs issue P-384 certificates and browsers accept them.** (certificate)",
    "   - Why: NCS2-5-1-5-1 lists P-384, P-521, Curve448, BrainpoolP384r1 and BrainpoolP512r1. P-256 and Ed25519 are not on it.",
    "   - Applies to: `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "10. **Reissue the certificate chain with an accepted signature: RSA-PSS, or ECDSA on P-384, with SHA-256 or stronger at basic and SHA-384 or SHA-512 at advanced.** (certificate)",
+   "12. **Reissue the certificate chain with an accepted signature: RSA-PSS, or ECDSA on P-384, with SHA-256 or stronger at basic and SHA-384 or SHA-512 at advanced.** (certificate)",
    "   - Why: NCS2-5-1-9 limits certificates to the hash functions of section 2. NCS2-3-8 does not list DSA, NCS2-2-4-3 does not list Curve25519, and NCS2-2-5-6 allows ML-DSA-44 only on constrained systems, which a scan cannot see.",
    "   - Applies to: `direct-sha1-intermediate.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "11. **Remove the cipher suites that are not in NCS2-4-3-3 to NCS2-4-3-6, even if no client uses them.** (config)",
-   "   - Why: NCS2-4-3-2-2 limits the server to accepted algorithms. A downgrade attack picks the weakest suite the server still accepts.",
-   "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`",
-   "12. **Remove the TLS_RSA_ cipher suites.** (config)",
-   "   - Why: NCS2-4-3-3 and NCS2-4-3-4 do not list them, and they do not use the OAEP padding that NCS2-2-4-1-7 asks for. They also give no forward secrecy.",
-   "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`",
    "13. **Use RSA-PSS for RSA handshake signatures. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.** (config)",
    "   - Why: NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms. The ECDSA scheme's curve label is not the certificate key curve.",
    "   - Applies to: `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`",
@@ -6220,82 +6577,88 @@
    "15. **Turn on TLS for this service with TLS 1.3 and offer SecP384r1MLKEM1024 as a key exchange group.** (config)",
    "   - Why: The service sends everything in the clear (NCS2-4-3-1, NCS2-4-1-2).",
    "   - Applies to: `starttls-refused.golden.example:21 (starttls:ftp)`",
-   "16. **Disable SSH version 1.** (config)",
+   "16. **Disable TLS 1.1, TLS 1.0 and SSL on this server.** (config)",
+   "   - Why: NCS2-4-3-2-1 disables older TLS and SSL versions. The server still accepts one from a client that offers nothing newer, which is what a downgrade attack asks for.",
+   "   - Applies to: `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`",
+   "17. **Remove the DHE cipher suites. NCS2-4-3 lists none at either level; until they are gone, use a group of RFC 7919 or RFC 3526 of at least 3072 bits at basic.** (config)",
+   "   - Why: NCS2-2-4-2-4 asks for a safe prime, and the prime this server sends is not one.",
+   "   - Applies to: `tls12-dhe-prime-not-safe.golden.example:443 (tls)`",
+   "18. **Disable SSH version 1.** (config)",
    "   - Why: NCS2-4-5-1 accepts SSH-2.",
    "   - Applies to: `ssh-version-1.golden.example:22 (ssh)`",
-   "17. **Use ENCR_AES_GCM_16, with a 128-bit or 256-bit key at basic and a 256-bit key at advanced, or add an HMAC-SHA2 integrity transform: SHA-256 or stronger at basic, SHA-512 at advanced.** (config)",
+   "19. **Use ENCR_AES_GCM_16, with a 128-bit or 256-bit key at basic and a 256-bit key at advanced, or add an HMAC-SHA2 integrity transform: SHA-256 or stronger at basic, SHA-512 at advanced.** (config)",
    "   - Why: NCS2-4-2-3 pairs this kind of cipher with a message authentication code.",
    "   - Applies to: `ike-cbc-without-integrity.golden.example:500 (ipsec)`",
-   "18. **Move the VPN to IKEv2 and turn IKEv1 off.** (config)",
+   "20. **Move the VPN to IKEv2 and turn IKEv1 off.** (config)",
    "   - Why: NCS2-3-5-3 lists the IKEv2 key derivation and no other version of IKE.",
    "   - Applies to: `ike-version-1.golden.example:500 (ipsec)`",
-   "19. **Replace the expired certificate.** (certificate)",
+   "21. **Replace the expired certificate.** (certificate)",
    "   - Why: Clients will refuse the connection, or users learn to click through warnings.",
    "   - Applies to: `tls13-expired-wrong-host.golden.example:443 (tls)`",
-   "20. **Reissue with the correct host names, or serve the certificate on the right host.** (certificate)",
+   "22. **Reissue with the correct host names, or serve the certificate on the right host.** (certificate)",
    "   - Why: Clients cannot confirm they reached the intended server.",
    "   - Applies to: `tls13-expired-wrong-host.golden.example:443 (tls)`",
-   "21. **Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.** (certificate)",
+   "23. **Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.** (certificate)",
    "   - Why: NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.",
-   "   - Applies to: `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
-   "22. **Remove the named transforms from the gateway proposal. At basic: AES-GCM-16 with any key length, HMAC-SHA2, P-384 or larger. At advanced: AES with a 256-bit key, HMAC-SHA2-512, P-521.** (config)",
+   "   - Applies to: `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-old-version-probe-not-answered.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
+   "24. **Remove the named transforms from the gateway proposal. At basic: AES-GCM-16 with any key length, HMAC-SHA2, P-384 or larger. At advanced: AES with a 256-bit key, HMAC-SHA2-512, P-521.** (config)",
    "   - Why: NCS2-4-2 lists the IKE transforms, and sections 2-2 to 2-5 set their sizes by level.",
    "   - Applies to: `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`",
-   "23. **Roll the zone's keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.** (config)",
+   "25. **Roll the zone's keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.** (config)",
    "   - Why: NCS2-4-4-1 accepts these two zone signing algorithms, at both levels.",
    "   - Applies to: `domain-keys-without-ds.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
-   "24. **Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.** (config)",
+   "26. **Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.** (config)",
    "   - Why: NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1, and SHA-384 alone at advanced.",
    "   - Applies to: `domain-ed448-ds-sha256-advanced.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
-   "25. **Send the Strict-Transport-Security header on every HTTPS response.** (config)",
+   "27. **Send the Strict-Transport-Security header on every HTTPS response.** (config)",
    "   - Why: NCS2-4-3-2-3 asks for HSTS as part of downgrade protection.",
    "   - Applies to: `domain-nothing-published.golden.example (domain)`",
-   "26. **Reissue the certificate with an accepted key, at both levels: RSA of at least 3072 bits or P-384. At the advanced level ML-DSA-65 is not accepted.** (certificate)",
+   "28. **Reissue the certificate with an accepted key, at both levels: RSA of at least 3072 bits or P-384. At the advanced level ML-DSA-65 is not accepted.** (certificate)",
    "   - Why: NCS2-5-1-4 to NCS2-5-1-6 accept RSA, the listed curves and the PQC of section 2-5, and nothing else.",
    "   - Applies to: `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "27. **Replace with a certificate from a CA the clients trust.** (certificate)",
+   "29. **Replace with a certificate from a CA the clients trust.** (certificate)",
    "   - Why: NCS2-6-2-2-3 asks for trusted and approved certificate authorities.",
    "   - Applies to: `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "28. **Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.** (vendor)",
+   "30. **Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.** (vendor)",
    "   - Why: NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers.",
    "   - Applies to: `ike-mlkem1024.golden.example:500 (ipsec)`, `ike-mlkem768.golden.example:500 (ipsec)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`",
-   "29. **Publish ECH configs whose HPKE KEM the standard accepts, with MLKEM1024-P384 first. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
+   "31. **Publish ECH configs whose HPKE KEM the standard accepts, with MLKEM1024-P384 first. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
    "   - Why: NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. This profile follows reading three, still marked verify: NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only; DHKEM(P-521) and DHKEM(X448) are accepted, so NCS2-2-4-3-1 footnote 8 does not apply.",
    "   - Applies to: `domain-ech-p384-sha384-advanced.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
-   "30. **Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.** (vendor)",
+   "32. **Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.** (vendor)",
    "   - Why: NCS2-3-7-2-1 with the hashes of NCS2-2-3. This profile follows reading three, still marked verify: SHA-256 and SHA-384 are basic only; HPKE has HKDF-SHA512, so NCS2-2-3-1-2 footnote 4 does not apply.",
    "   - Applies to: `domain-ech-p384-sha384-advanced.golden.example (domain)`, `domain-ed448-ds-sha256-advanced.golden.example (domain)`",
-   "31. **Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first. At basic, a DHKEM(P-384, HKDF-SHA384) config may follow. At advanced, drop that config; a classical fallback there must use DHKEM(P-521, HKDF-SHA512) or DHKEM(X448, HKDF-SHA512). Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
+   "33. **Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first. At basic, a DHKEM(P-384, HKDF-SHA384) config may follow. At advanced, drop that config; a classical fallback there must use DHKEM(P-521, HKDF-SHA512) or DHKEM(X448, HKDF-SHA512). Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
    "   - Why: NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.",
    "   - Applies to: `domain-ech-p384-sha384-advanced.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
-   "32. **Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.** (config)",
+   "34. **Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.** (config)",
    "   - Why: NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1.",
    "   - Applies to: `domain-soft-settings.golden.example (domain)`",
-   "33. **Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.** (vendor)",
+   "35. **Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.** (vendor)",
    "   - Why: NCS2-5-1-3-1 accepts only advanced PQC algorithms for a root, for a basic target too.",
    "   - Applies to: `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "34. **Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.** (vendor)",
+   "36. **Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.** (vendor)",
    "   - Why: NCS2-4-5-3 lists this method by name, while NCS2-2-4-3 and NCS2-2-5-2 leave a part of it out. The standard can be read either way, so this is a note and not a breach.",
    "   - Applies to: `ssh-openssh-hybrid.golden.example:22 (ssh)`",
-   "35. **Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.** (vendor)",
+   "37. **Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.** (vendor)",
    "   - Why: NCS2-3-7-2-1 with the AEAD modes of NCS2-3-2-1 and NCS2-3-2-3. AES-128 is basic only (NCS2-2-2-1-1).",
    "   - Applies to: `domain-ed448-ds-sha256-advanced.golden.example (domain)`",
-   "36. **Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.** (vendor)",
+   "38. **Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.** (vendor)",
    "   - Why: NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.",
-   "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
-   "37. **Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.** (vendor)",
+   "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-old-version-probe-not-answered.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
+   "39. **Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.** (vendor)",
    "   - Why: NCS2-2-4-1-7 requires PSS for RSA signatures, and NCS2-3-8-2 lists no other RSA signature. The CA chooses the padding.",
-   "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
-   "38. **Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.** (config)",
+   "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
+   "40. **Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.** (config)",
    "   - Why: NCS2-4-5-4 lists only ciphers that protect integrity themselves. A separate MAC is never used beside them, so this weighs little.",
    "   - Applies to: `ssh-approved-only.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `ssh-p384-gcm.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`",
-   "39. **Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
+   "41. **Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
    "   - Why: NCS2-5-1 accepts PQC in certificates as section 2-5 sets it, and NCS2-2-5-2 asks for a hybrid. ML-DSA or SLH-DSA alone is not one.",
    "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "40. **Ask your CA for a certificate whose key is a hybrid that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384, or keep a P-384 or RSA key until it can.** (vendor)",
+   "42. **Ask your CA for a certificate whose key is a hybrid that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384, or keep a P-384 or RSA key until it can.** (vendor)",
    "   - Why: NCS2-5-1-6-1 accepts PQC keys as section 2-5 sets them, and NCS2-2-5-2 asks for a hybrid. ML-DSA or SLH-DSA alone is not one.",
    "   - Applies to: `direct-slh-dsa-chain.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "41. **The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
+   "43. **The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
    "   - Why: NCS2-5-1-7 asks for a post-quantum CA signature on every certificate, and NCS2-2-5-2 asks for a hybrid. Public CAs may only use RSA and ECDSA today; an internal CA can move sooner.",
    "   - Applies to: `ssh-approved-only.golden.example:22 (ssh)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`"
   ],
@@ -9968,6 +10331,681 @@
         {
          "physicalLocation": {
           "artifactLocation": {
+           "uri": "tls://tls13-accepts-tls12-and-tls10.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-accepts-tls12-and-tls10.golden.example:443 (tls): unapproved_tls_version_accepted (NCS2-4-3-2-1): TLSv1"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 90,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "unapproved_tls_version_accepted"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-accepts-tls12-and-tls10.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-accepts-tls12-and-tls10.golden.example:443 (tls): ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 90,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ca_signature_not_post_quantum"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-accepts-tls12-and-tls10.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-accepts-tls12-and-tls10.golden.example:443 (tls): certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 90,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "certificate_validity_too_long"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-accepts-tls12-and-tls10.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-accepts-tls12-and-tls10.golden.example:443 (tls): certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 90,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "certificate_validity_too_long"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-accepts-tls12-and-tls10.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-accepts-tls12-and-tls10.golden.example:443 (tls): certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 90,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "certificate_root"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-old-version-probe-not-answered.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-old-version-probe-not-answered.golden.example:443 (tls): ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 70,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "ca_signature_not_post_quantum"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-old-version-probe-not-answered.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-old-version-probe-not-answered.golden.example:443 (tls): certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 70,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "certificate_validity_too_long"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-old-version-probe-not-answered.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-old-version-probe-not-answered.golden.example:443 (tls): certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 70,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "certificate_validity_too_long"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-old-version-probe-not-answered.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-old-version-probe-not-answered.golden.example:443 (tls): certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 70,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "certificate_root"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-old-version-probe-not-answered.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-old-version-probe-not-answered.golden.example:443 (tls): accepted_versions (NCS2-4-3-2-1) (not observed: the probe for TLSv1.1 got no answer)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 70,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "accepted_versions"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-deep-weak-tls12-suites.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-deep-weak-tls12-suites.golden.example:443 (tls): unapproved_cipher_accepted (NCS2-4-3-2-2): 2 suite(s)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "unapproved_cipher_accepted"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-deep-weak-tls12-suites.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-deep-weak-tls12-suites.golden.example:443 (tls): static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "static_rsa_key_transport_accepted"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-deep-weak-tls12-suites.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-deep-weak-tls12-suites.golden.example:443 (tls): ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ca_signature_not_post_quantum"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-deep-weak-tls12-suites.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-deep-weak-tls12-suites.golden.example:443 (tls): certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "certificate_validity_too_long"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-deep-weak-tls12-suites.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-deep-weak-tls12-suites.golden.example:443 (tls): certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "certificate_validity_too_long"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-deep-weak-tls12-suites.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-deep-weak-tls12-suites.golden.example:443 (tls): certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "certificate_root"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-deep-sound-tls12-suites.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-deep-sound-tls12-suites.golden.example:443 (tls): ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 70,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "ca_signature_not_post_quantum"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-deep-sound-tls12-suites.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-deep-sound-tls12-suites.golden.example:443 (tls): certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 70,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "certificate_validity_too_long"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-deep-sound-tls12-suites.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-deep-sound-tls12-suites.golden.example:443 (tls): certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 70,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "certificate_validity_too_long"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-deep-sound-tls12-suites.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-deep-sound-tls12-suites.golden.example:443 (tls): certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 70,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "certificate_root"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-dhe-prime-not-safe.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): dh_prime_not_safe (NCS2-2-4-2-4)"
+       },
+       "properties": {
+        "authentication_score": 80,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "dh_prime_not_safe"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-dhe-prime-not-safe.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384"
+       },
+       "properties": {
+        "authentication_score": 80,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "cipher_suite_not_accepted"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-dhe-prime-not-safe.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA"
+       },
+       "properties": {
+        "authentication_score": 80,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ca_signature_not_pss"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-dhe-prime-not-safe.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA"
+       },
+       "properties": {
+        "authentication_score": 80,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ca_signature_not_post_quantum"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-dhe-prime-not-safe.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731"
+       },
+       "properties": {
+        "authentication_score": 80,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "certificate_validity_too_long"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-dhe-prime-not-safe.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072"
+       },
+       "properties": {
+        "authentication_score": 80,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "key_size_below_minimum"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-dhe-prime-not-safe.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)"
+       },
+       "properties": {
+        "authentication_score": 80,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "certificate_root"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
            "uri": "ssh://ssh-openssh-hybrid.golden.example:22"
           },
           "region": {
@@ -12546,6 +13584,54 @@
         },
         {
          "fullDescription": {
+          "text": "unapproved_tls_version_accepted (NCS2-4-3-2-1): TLSv1"
+         },
+         "id": "unapproved_tls_version_accepted",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "NCA-NCS-2"
+          ]
+         },
+         "shortDescription": {
+          "text": "unapproved tls version accepted"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "accepted_versions (NCS2-4-3-2-1) (not observed: the probe for TLSv1.1 got no answer)"
+         },
+         "id": "accepted_versions",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "NCA-NCS-2"
+          ]
+         },
+         "shortDescription": {
+          "text": "accepted versions"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "dh_prime_not_safe (NCS2-2-4-2-4)"
+         },
+         "id": "dh_prime_not_safe",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "NCA-NCS-2"
+          ]
+         },
+         "shortDescription": {
+          "text": "dh prime not safe"
+         }
+        },
+        {
+         "fullDescription": {
           "text": "unapproved_algorithm_offered (NCS2-4-5): sntrup761x25519-sha512, sntrup761x25519-sha512@openssh.com, curve25519-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256, aes256-ctr, aes192-ctr, aes128-ctr, umac-128-etm@openssh.com"
          },
          "id": "unapproved_algorithm_offered",
@@ -12923,12 +14009,12 @@
   "terminal_details": [
    "╭────────────────────────────────────────────────────────────── PQC Readiness  profile nca_ncs2 ───────────────────────────────────────────────────────────────╮",
    "│                                                                                                                                                              │",
-   "│      Endpoints   64 on 64 host(s)                           PQ readiness   CLASSICAL 37  PQ (finding) 5  PQ (note) 1  HYBRID 2  UNKNOWN 10                   │",
-   "│       Services   domain 11  ipsec 10  ssh 7  tls 36                                                                                                          │",
-   "│     Conf ready   2.4%  4 partly observed                     Conf spread   0-25 6  26-50 2  51-75 8  76-100 25                                               │",
-   "│     Auth ready   6.2%  12 partly observed                    Auth spread   0-25 6  26-50 7  51-75 8  76-100 11                                               │",
-   "│  Avg conf/auth   76.1 over 41 rows / 57.9 over 32 rows   Classical certs   23 of 27                                                                          │",
-   "│   Not measured   10 of 64                                                                                                                                    │",
+   "│      Endpoints   69 on 69 host(s)                           PQ readiness   CLASSICAL 42  PQ (finding) 5  PQ (note) 1  HYBRID 2  UNKNOWN 10                   │",
+   "│       Services   domain 11  ipsec 10  ssh 7  tls 41                                                                                                          │",
+   "│     Conf ready   2.2%  5 partly observed                     Conf spread   0-25 6  26-50 2  51-75 9  76-100 28                                               │",
+   "│     Auth ready   5.4%  12 partly observed                    Auth spread   0-25 6  26-50 11  51-75 8  76-100 12                                              │",
+   "│  Avg conf/auth   77.4 over 45 rows / 56.6 over 37 rows   Classical certs   28 of 32                                                                          │",
+   "│   Not measured   10 of 69                                                                                                                                    │",
    "│        Profile   nca_ncs2 2026.12.3                              OpenSSL   golden                                                                            │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
@@ -12945,6 +14031,8 @@
    " starttls-refused.golden.example:2…   n/a        unknown                              0 Unprotected                100         n/a   none              native",
    " tls13-expired-wrong-host.golden.e…   TLSv1.3    x25519                               1 Dated                      100         100   NOT_PSS           native",
    " tls13-self-signed-ed25519.golden.…   TLSv1.3    x25519                               1 Dated                      100         100   REVIEW            native",
+   " tls13-deep-weak-tls12-suites.gold…   TLSv1.3    secp384r1                            1 Dated                      100          40   NOT_QUANTUM_SA…   native",
+   " tls12-dhe-prime-not-safe.golden.e…   TLSv1.2    dhe-3072                             1 Dated                      100          80   NOT_PSS           native",
    " ssh-legacy.golden.example:22 ssh     SSH-2.0    diffie-hellman-group14-sha1          1 Dated                      100         100   none              native",
    " ssh-version-1.golden.example:22 s…   SSH-1.99   diffie-hellman-group14-sha256        1 Dated                      100         100   none              native",
    " ssh-unknown-names.golden.example:…   SSH-2.0    new-kex@example.org                  1 Dated                      100         100   none              native",
@@ -12957,6 +14045,7 @@
    " direct-rsa1024-leaf.golden.exampl…   TLSv1.3    x25519                               1 Dated                      100          60   NOT_PSS           native",
    " direct-slh-dsa-chain.golden.examp…   TLSv1.3    x25519                               1 Dated                      100          10   NOT_PAIRED        native",
    " direct-mldsa-parameter-set-not-re…   TLSv1.3    x25519                               1 Dated                      100         n/a   NOT_PAIRED        native",
+   " tls13-accepts-tls12-and-tls10.gol…   TLSv1.3    secp384r1                            1 Dated                       90          40   NOT_QUANTUM_SA…   native",
    " tls13-classical-chacha20.golden.e…   TLSv1.3    x25519 (can: secp384r1)              1 Dated                       84          56   NOT_PSS           native",
    " tls13-band-1-post-quantum-probe-n…   TLSv1.3    x25519 (can: secp384r1)              1 Dated                       84          56   NOT_PSS           native",
    " tls13-classical-pq-capable.golden…   TLSv1.3    x25519 (can: X25519MLKEM768)         1 Dated                       80          40   NOT_QUANTUM_SA…   native",
@@ -12970,6 +14059,8 @@
    " tls13-validation-not-observed.gol…   TLSv1.3    secp384r1                            2 Sound classical             70          40   NOT_QUANTUM_SA…   native",
    " tls13-post-quantum-probe-not-answ…   TLSv1.3    secp384r1                            2 Sound classical             70          40   NOT_QUANTUM_SA…   native",
    " tls12-p384-gcm.golden.example:443…   TLSv1.2    secp384r1                            2 Sound classical             70          40   NOT_QUANTUM_SA…   native",
+   " tls13-old-version-probe-not-answe…   TLSv1.3    secp384r1                            2 Sound classical             70          40   NOT_QUANTUM_SA…   native",
+   " tls13-deep-sound-tls12-suites.gol…   TLSv1.3    secp384r1                            2 Sound classical             70          40   NOT_QUANTUM_SA…   native",
    " ike-ecp384-gcm.golden.example:500…   IKEv2      ECP_384                              2 Sound classical             70         n/a   none              native",
    " tls13-p384-pq-capable.golden.exam…   TLSv1.3    secp384r1 (can: SecP384r1MLKEM102…   3 PQ capable                  50          40   NOT_QUANTUM_SA…   native",
    "",
@@ -13017,7 +14108,7 @@
    " domain-mta-sts-not-observed.golde…   domain     n/a                                  HSTS, DNSSEC, ECH ok         n/a           0   none              native",
    "",
    "Status key, endpoints in brackets: 5 = hybrid of accepted algorithms (2)  4 = post-quantum in use, not a clearly accepted hybrid (6)",
-   "3 = supports it but does not use it (1)  2 = sound classical (8)  1 = dated (23)  0 = unprotected (5)  UNKNOWN = not measured (10)",
+   "3 = supports it but does not use it (1)  2 = sound classical (10)  1 = dated (26)  0 = unprotected (5)  UNKNOWN = not measured (10)",
    "HSTS, DNSSEC, ECH = domain row, no PQ verdict (9)",
    "Risk 0 = no risk points under this profile. A row can still list findings worth 0 points; see its findings. 100 is the worst. Lower is better.",
    "IKE rows: no Auth risk. Peer authentication is not observed, it needs credentials.",
@@ -13040,9 +14131,30 @@
    "                                                                                                                  (ipsec), ike-modp2048-cbc.golden.example:500",
    "                                                                                                                  (ipsec), ike-version-1.golden.example:500",
    "                                                                                                                  (ipsec), ssh-legacy.golden.example:22 (ssh),",
-   "                                                                                                                  ssh-p384-gcm.golden.example:22 (ssh) +24 more",
+   "                                                                                                                  ssh-p384-gcm.golden.example:22 (ssh) +29 more",
    "                                                                                                                  in the report",
-   "  2   config        Replace this key exchange. On TLS use SecP384r1MLKEM1024, with P-384 for clients that are …   direct-mldsa-parameter-set-not-read.golden.ex",
+   "  2   certificate   Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or wit…   direct-rsa1024-leaf.golden.example:443 (tls),",
+   "                                                                                                                  direct-sha1-intermediate.golden.example:443",
+   "                                                                                                                  (tls),",
+   "                                                                                                                  tls12-dhe-prime-not-safe.golden.example:443",
+   "                                                                                                                  (tls), tls12-ecdhe-cbc.golden.example:443",
+   "                                                                                                                  (tls),",
+   "                                                                                                                  tls12-key-exchange-not-observed.golden.exampl",
+   "                                                                                                                  e:443 (tls),",
+   "                                                                                                                  tls12-signature-rsa-pkcs1.golden.example:443",
+   "                                                                                                                  (tls),",
+   "                                                                                                                  tls12-signature-rsa-pss.golden.example:443",
+   "                                                                                                                  (tls),",
+   "                                                                                                                  tls12-static-rsa-no-named-curve.golden.exampl",
+   "                                                                                                                  e:443 (tls),",
+   "                                                                                                                  tls12-static-rsa.golden.example:443 (tls),",
+   "                                                                                                                  tls13-band-1-post-quantum-probe-not-answered.",
+   "                                                                                                                  golden.example:443 (tls),",
+   "                                                                                                                  tls13-classical-chacha20.golden.example:443",
+   "                                                                                                                  (tls),",
+   "                                                                                                                  tls13-expired-wrong-host.golden.example:443",
+   "                                                                                                                  (tls) +2 more in the report",
+   "  3   config        Replace this key exchange. On TLS use SecP384r1MLKEM1024, with P-384 for clients that are …   direct-mldsa-parameter-set-not-read.golden.ex",
    "                                                                                                                  ample:443 (tls),",
    "                                                                                                                  direct-rsa1024-leaf.golden.example:443 (tls),",
    "                                                                                                                  direct-sha1-intermediate.golden.example:443",
@@ -13061,27 +14173,6 @@
    "                                                                                                                  (tls),",
    "                                                                                                                  tls13-expired-wrong-host.golden.example:443",
    "                                                                                                                  (tls), tls13-mlkem512.golden.example:443",
-   "                                                                                                                  (tls) +1 more in the report",
-   "  3   certificate   Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or wit…   direct-rsa1024-leaf.golden.example:443 (tls),",
-   "                                                                                                                  direct-sha1-intermediate.golden.example:443",
-   "                                                                                                                  (tls), tls12-ecdhe-cbc.golden.example:443",
-   "                                                                                                                  (tls),",
-   "                                                                                                                  tls12-key-exchange-not-observed.golden.exampl",
-   "                                                                                                                  e:443 (tls),",
-   "                                                                                                                  tls12-signature-rsa-pkcs1.golden.example:443",
-   "                                                                                                                  (tls),",
-   "                                                                                                                  tls12-signature-rsa-pss.golden.example:443",
-   "                                                                                                                  (tls),",
-   "                                                                                                                  tls12-static-rsa-no-named-curve.golden.exampl",
-   "                                                                                                                  e:443 (tls),",
-   "                                                                                                                  tls12-static-rsa.golden.example:443 (tls),",
-   "                                                                                                                  tls13-band-1-post-quantum-probe-not-answered.",
-   "                                                                                                                  golden.example:443 (tls),",
-   "                                                                                                                  tls13-classical-chacha20.golden.example:443",
-   "                                                                                                                  (tls),",
-   "                                                                                                                  tls13-expired-wrong-host.golden.example:443",
-   "                                                                                                                  (tls),",
-   "                                                                                                                  tls13-hybrid-rsa-chain.golden.example:443",
    "                                                                                                                  (tls) +1 more in the report",
    "  4   config        This server already accepts a better group than the one it uses. Put that group first in t…   tls13-band-1-post-quantum-probe-not-answered.",
    "                                                                                                                  golden.example:443 (tls),",
@@ -13151,6 +14242,7 @@
    " ssh-version-1.golden.example:22 (ssh)      Not ready                                            Remove the listed algorithms from the SSH configuration.",
    " tls12-deep-no-suite-answered.golden.exa…   Not ready                                            Enable a post-quantum key exchange in a hybrid.",
    " tls12-deep-one-suite-not-answered.golde…   Not ready                                            Enable a post-quantum key exchange in a hybrid.",
+   " tls12-dhe-prime-not-safe.golden.example    Not ready                                            Remove the DHE cipher suites.",
    " tls12-ecdhe-cbc.golden.example             Not ready                                            Replace this key exchange.",
    " tls12-p384-gcm.golden.example              Not ready                                            Enable a post-quantum key exchange in a hybrid.",
    " tls12-signature-rsa-pkcs1.golden.example   Not ready                                            Use RSA-PSS for RSA handshake signatures.",
@@ -13160,6 +14252,7 @@
    " tls12-static-rsa.golden.example            Not ready                                            Use ECDHE cipher suites only.",
    " tls12-weak-suites-accepted.golden.examp…   Not ready                                            Remove the cipher suites that are not in NCS2-4-3-3 to",
    "                                                                                                 NCS2-4-3-6, even if no client uses them.",
+   " tls13-accepts-tls12-and-tls10.golden.ex…   Not ready                                            Disable TLS 1.1, TLS 1.0 and SSL on this server.",
    " tls13-band-1-post-quantum-probe-not-ans…   Not ready                                            This server already accepts a better group than the one it",
    "                                                                                                 uses.",
    " tls13-certificate-not-read.golden.examp…   Not ready                                            Enable a post-quantum key exchange in a hybrid.",
@@ -13167,8 +14260,12 @@
    "                                                                                                 uses.",
    " tls13-classical-pq-capable.golden.examp…   Not ready                                            This server already accepts a better group than the one it",
    "                                                                                                 uses.",
+   " tls13-deep-sound-tls12-suites.golden.ex…   Not ready                                            Enable a post-quantum key exchange in a hybrid.",
+   " tls13-deep-weak-tls12-suites.golden.exa…   Not ready                                            Remove the cipher suites that are not in NCS2-4-3-3 to",
+   "                                                                                                 NCS2-4-3-6, even if no client uses them.",
    " tls13-expired-wrong-host.golden.example    Not ready                                            Replace this key exchange.",
    " tls13-mlkem512.golden.example              Not ready                                            Replace this key exchange.",
+   " tls13-old-version-probe-not-answered.go…   Not ready                                            Enable a post-quantum key exchange in a hybrid.",
    " tls13-self-signed-ed25519.golden.example   Not ready                                            Replace this key exchange.",
    " tls13-validation-not-observed.golden.ex…   Not ready                                            Enable a post-quantum key exchange in a hybrid.",
    " tls13-p384-pq-capable.golden.example       Quick fix                                            This server already accepts a better group than the one it",
@@ -13229,7 +14326,7 @@
    " tls-dns-failure.golden.example             Not measured                                         Could not find this host (DNS).",
    " tls12-key-exchange-not-observed.golden.…   Not measured                                         The key exchange probe timed out.",
    "",
-   "64 endpoints checked: 5 unsafe today, 30 not ready, 1 quick fix, 6 almost ready, 2 key exchange done, 1 post-quantum support could not be checked, 9 HSTS,",
+   "69 endpoints checked: 5 unsafe today, 35 not ready, 1 quick fix, 6 almost ready, 2 key exchange done, 1 post-quantum support could not be checked, 9 HSTS,",
    "DNSSEC, ECH, 10 not measured",
    "Unsafe today = weak or no encryption now, before any quantum computer",
    "Not ready = classical crypto only",
@@ -16754,6 +17851,592 @@
     "version": "TLSv1.3"
    },
    "id": "tls13-p384-pq-capable"
+  },
+  {
+   "actions": [
+    {
+     "action": "Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.",
+     "effort": "config",
+     "hosts": [
+      "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "classical_only",
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists."
+    },
+    {
+     "action": "Disable TLS 1.1, TLS 1.0 and SSL on this server.",
+     "effort": "config",
+     "hosts": [
+      "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "unapproved_tls_version_accepted (NCS2-4-3-2-1): TLSv1",
+     "why": "NCS2-4-3-2-1 disables older TLS and SSL versions. The server still accepts one from a client that offers nothing newer, which is what a downgrade attack asks for."
+    },
+    {
+     "action": "Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.",
+     "effort": "certificate",
+     "hosts": [
+      "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)"
+     ],
+     "priority": 2,
+     "trigger": "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
+     "why": "NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less."
+    },
+    {
+     "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
+     "effort": "vendor",
+     "hosts": [
+      "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)"
+     ],
+     "priority": 4,
+     "trigger": "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
+     "why": "NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -> NOT_QUANTUM_SAFE (+20)\n    worst hash in chain: ACCEPTED (+0)\n    certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 (+20)\n    subtotal 40 x criticality medium 1.0 = 40 (capped at 100)",
+    "authentication_score": 40,
+    "best_supported_group": "secp384r1",
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [
+     "2096e1c1e2e21825de216c51b76f4b8835e871ca87078a505238acd6c5f18b1b",
+     "bce58d0f0f702f0b96ead8964491bafe457dfd92bcf7b0f8c9ec446b3935e80b"
+    ],
+    "chain_classification": "NOT_QUANTUM_SAFE",
+    "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
+    "cipher_suite": "TLS_AES_256_GCM_SHA384",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    unapproved_tls_version_accepted (NCS2-4-3-2-1): TLSv1 (+20)\n    pq_state not_supported (+20)\n    subtotal 90 x criticality medium 1.0 = 90",
+    "confidentiality_score": 90,
+    "groups_supported": [
+     "secp384r1"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "secp384r1",
+    "not_testable_reason": null,
+    "observations": {
+     "cipher_suite": "TLS_AES_256_GCM_SHA384",
+     "negotiated_group": "secp384r1",
+     "older_versions_accepted": [
+      "TLSv1"
+     ],
+     "tls_version": "TLSv1.3"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "SecP256r1MLKEM768",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_groups_supported": [],
+    "pq_readiness": "classical_only",
+    "pq_status": "not_supported",
+    "probe_method": "native",
+    "readiness_band": 1,
+    "readiness_band_name": "Dated",
+    "rule_findings": [
+     "unapproved_tls_version_accepted (NCS2-4-3-2-1): TLSv1",
+     "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
+     "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
+     "certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827",
+     "certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)"
+    ],
+    "service": "tls",
+    "target": {
+     "classification": "basic",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "tls13-accepts-tls12-and-tls10.golden.example",
+     "owner": "Unknown",
+     "port": 443,
+     "protocol": "tls",
+     "system_name": "Unknown"
+    },
+    "tls_version": "TLSv1.3",
+    "validation_failures": [],
+    "version": "TLSv1.3"
+   },
+   "id": "tls13-accepts-tls12-and-tls10"
+  },
+  {
+   "actions": [
+    {
+     "action": "Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.",
+     "effort": "config",
+     "hosts": [
+      "tls13-old-version-probe-not-answered.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "classical_only",
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists."
+    },
+    {
+     "action": "Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.",
+     "effort": "certificate",
+     "hosts": [
+      "tls13-old-version-probe-not-answered.golden.example:443 (tls)"
+     ],
+     "priority": 2,
+     "trigger": "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
+     "why": "NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less."
+    },
+    {
+     "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
+     "effort": "vendor",
+     "hosts": [
+      "tls13-old-version-probe-not-answered.golden.example:443 (tls)"
+     ],
+     "priority": 4,
+     "trigger": "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
+     "why": "NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -> NOT_QUANTUM_SAFE (+20)\n    worst hash in chain: ACCEPTED (+0)\n    certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 (+20)\n    subtotal 40 x criticality medium 1.0 = 40 (capped at 100)",
+    "authentication_score": 40,
+    "best_supported_group": "secp384r1",
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [
+     "2096e1c1e2e21825de216c51b76f4b8835e871ca87078a505238acd6c5f18b1b",
+     "bce58d0f0f702f0b96ead8964491bafe457dfd92bcf7b0f8c9ec446b3935e80b"
+    ],
+    "chain_classification": "NOT_QUANTUM_SAFE",
+    "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
+    "cipher_suite": "TLS_AES_256_GCM_SHA384",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    pq_state not_supported (+20)\n    subtotal 70 x criticality medium 1.0 = 70",
+    "confidentiality_score": 70,
+    "groups_supported": [
+     "secp384r1"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "secp384r1",
+    "not_testable_reason": null,
+    "observations": {
+     "cipher_suite": "TLS_AES_256_GCM_SHA384",
+     "negotiated_group": "secp384r1",
+     "older_versions_not_observed": [
+      "TLSv1.1"
+     ],
+     "tls_version": "TLSv1.3"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "SecP256r1MLKEM768",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_groups_supported": [],
+    "pq_readiness": "classical_only",
+    "pq_status": "not_supported",
+    "probe_method": "native",
+    "readiness_band": 2,
+    "readiness_band_name": "Sound classical",
+    "rule_findings": [
+     "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
+     "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
+     "certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827",
+     "certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+     "accepted_versions (NCS2-4-3-2-1) (not observed: the probe for TLSv1.1 got no answer)"
+    ],
+    "service": "tls",
+    "target": {
+     "classification": "basic",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "tls13-old-version-probe-not-answered.golden.example",
+     "owner": "Unknown",
+     "port": 443,
+     "protocol": "tls",
+     "system_name": "Unknown"
+    },
+    "tls_version": "TLSv1.3",
+    "validation_failures": [],
+    "version": "TLSv1.3"
+   },
+   "id": "tls13-old-version-probe-not-answered"
+  },
+  {
+   "actions": [
+    {
+     "action": "Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.",
+     "effort": "config",
+     "hosts": [
+      "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "classical_only",
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists."
+    },
+    {
+     "action": "Remove the cipher suites that are not in NCS2-4-3-3 to NCS2-4-3-6, even if no client uses them.",
+     "effort": "config",
+     "hosts": [
+      "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "unapproved_cipher_accepted (NCS2-4-3-2-2): 2 suite(s)",
+     "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. A downgrade attack picks the weakest suite the server still accepts."
+    },
+    {
+     "action": "Remove the TLS_RSA_ cipher suites.",
+     "effort": "config",
+     "hosts": [
+      "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7)",
+     "why": "NCS2-4-3-3 and NCS2-4-3-4 do not list them, and they do not use the OAEP padding that NCS2-2-4-1-7 asks for. They also give no forward secrecy."
+    },
+    {
+     "action": "Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.",
+     "effort": "certificate",
+     "hosts": [
+      "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+     ],
+     "priority": 2,
+     "trigger": "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
+     "why": "NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less."
+    },
+    {
+     "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
+     "effort": "vendor",
+     "hosts": [
+      "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+     ],
+     "priority": 4,
+     "trigger": "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
+     "why": "NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [
+     "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+     "TLS_RSA_WITH_AES_128_CBC_SHA",
+     "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
+    ],
+    "algorithms": {},
+    "authentication_explanation": "weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -> NOT_QUANTUM_SAFE (+20)\n    worst hash in chain: ACCEPTED (+0)\n    certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 (+20)\n    subtotal 40 x criticality medium 1.0 = 40 (capped at 100)",
+    "authentication_score": 40,
+    "best_supported_group": "secp384r1",
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [
+     "2096e1c1e2e21825de216c51b76f4b8835e871ca87078a505238acd6c5f18b1b",
+     "bce58d0f0f702f0b96ead8964491bafe457dfd92bcf7b0f8c9ec446b3935e80b"
+    ],
+    "chain_classification": "NOT_QUANTUM_SAFE",
+    "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
+    "cipher_suite": "TLS_AES_256_GCM_SHA384",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    unapproved_cipher_accepted (NCS2-4-3-2-2): 2 suite(s) (+35)\n    static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7) (+40)\n    pq_state not_supported (+20)\n    subtotal 145 x criticality medium 1.0 = 100",
+    "confidentiality_score": 100,
+    "groups_supported": [
+     "secp384r1"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "secp384r1",
+    "not_testable_reason": null,
+    "observations": {
+     "cipher_suite": "TLS_AES_256_GCM_SHA384",
+     "negotiated_group": "secp384r1",
+     "tls_version": "TLSv1.3"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "SecP256r1MLKEM768",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_groups_supported": [],
+    "pq_readiness": "classical_only",
+    "pq_status": "not_supported",
+    "probe_method": "native",
+    "readiness_band": 1,
+    "readiness_band_name": "Dated",
+    "rule_findings": [
+     "unapproved_cipher_accepted (NCS2-4-3-2-2): 2 suite(s)",
+     "static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7)",
+     "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
+     "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
+     "certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827",
+     "certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)"
+    ],
+    "service": "tls",
+    "target": {
+     "classification": "basic",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "tls13-deep-weak-tls12-suites.golden.example",
+     "owner": "Unknown",
+     "port": 443,
+     "protocol": "tls",
+     "system_name": "Unknown"
+    },
+    "tls_version": "TLSv1.3",
+    "validation_failures": [],
+    "version": "TLSv1.3"
+   },
+   "id": "tls13-deep-weak-tls12-suites"
+  },
+  {
+   "actions": [
+    {
+     "action": "Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.",
+     "effort": "config",
+     "hosts": [
+      "tls13-deep-sound-tls12-suites.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "classical_only",
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists."
+    },
+    {
+     "action": "Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.",
+     "effort": "certificate",
+     "hosts": [
+      "tls13-deep-sound-tls12-suites.golden.example:443 (tls)"
+     ],
+     "priority": 2,
+     "trigger": "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
+     "why": "NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less."
+    },
+    {
+     "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
+     "effort": "vendor",
+     "hosts": [
+      "tls13-deep-sound-tls12-suites.golden.example:443 (tls)"
+     ],
+     "priority": 4,
+     "trigger": "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
+     "why": "NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [
+     "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+    ],
+    "algorithms": {},
+    "authentication_explanation": "weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -> NOT_QUANTUM_SAFE (+20)\n    worst hash in chain: ACCEPTED (+0)\n    certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 (+20)\n    subtotal 40 x criticality medium 1.0 = 40 (capped at 100)",
+    "authentication_score": 40,
+    "best_supported_group": "secp384r1",
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [
+     "2096e1c1e2e21825de216c51b76f4b8835e871ca87078a505238acd6c5f18b1b",
+     "bce58d0f0f702f0b96ead8964491bafe457dfd92bcf7b0f8c9ec446b3935e80b"
+    ],
+    "chain_classification": "NOT_QUANTUM_SAFE",
+    "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
+    "cipher_suite": "TLS_AES_256_GCM_SHA384",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    pq_state not_supported (+20)\n    subtotal 70 x criticality medium 1.0 = 70",
+    "confidentiality_score": 70,
+    "groups_supported": [
+     "secp384r1"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "secp384r1",
+    "not_testable_reason": null,
+    "observations": {
+     "cipher_suite": "TLS_AES_256_GCM_SHA384",
+     "negotiated_group": "secp384r1",
+     "tls_version": "TLSv1.3"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "SecP256r1MLKEM768",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_groups_supported": [],
+    "pq_readiness": "classical_only",
+    "pq_status": "not_supported",
+    "probe_method": "native",
+    "readiness_band": 2,
+    "readiness_band_name": "Sound classical",
+    "rule_findings": [
+     "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
+     "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
+     "certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827",
+     "certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)"
+    ],
+    "service": "tls",
+    "target": {
+     "classification": "basic",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "tls13-deep-sound-tls12-suites.golden.example",
+     "owner": "Unknown",
+     "port": 443,
+     "protocol": "tls",
+     "system_name": "Unknown"
+    },
+    "tls_version": "TLSv1.3",
+    "validation_failures": [],
+    "version": "TLSv1.3"
+   },
+   "id": "tls13-deep-sound-tls12-suites"
+  },
+  {
+   "actions": [
+    {
+     "action": "Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.",
+     "effort": "config",
+     "hosts": [
+      "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "classical_only",
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists."
+    },
+    {
+     "action": "Remove the DHE cipher suites. NCS2-4-3 lists none at either level; until they are gone, use a group of RFC 7919 or RFC 3526 of at least 3072 bits at basic.",
+     "effort": "config",
+     "hosts": [
+      "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "dh_prime_not_safe (NCS2-2-4-2-4)",
+     "why": "NCS2-2-4-2-4 asks for a safe prime, and the prime this server sends is not one."
+    },
+    {
+     "action": "Allow only the suites of NCS-2 4-3: on TLS 1.3 TLS_AES_256_GCM_SHA384 and TLS_CHACHA20_POLY1305_SHA256 (and TLS_AES_128_GCM_SHA256 at the basic level); on TLS 1.2 the ECDHE suites with AES-GCM, AES-CCM, ChaCha20-Poly1305 or AES-CBC with SHA-256 or SHA-384.",
+     "effort": "config",
+     "hosts": [
+      "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384",
+     "why": "NCS2-4-3-3 to NCS2-4-3-6 list the accepted suites by name. A DHE suite, a CCM_8 suite or a suite with a SHA-1 MAC is not on them."
+    },
+    {
+     "action": "Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels.",
+     "effort": "certificate",
+     "hosts": [
+      "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072",
+     "why": "NCS2-5-1-4-1 asks for at least 3072 bits."
+    },
+    {
+     "action": "Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.",
+     "effort": "certificate",
+     "hosts": [
+      "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
+     ],
+     "priority": 2,
+     "trigger": "certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731",
+     "why": "NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less."
+    },
+    {
+     "action": "Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.",
+     "effort": "vendor",
+     "hosts": [
+      "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
+     ],
+     "priority": 4,
+     "trigger": "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA",
+     "why": "NCS2-2-4-1-7 requires PSS for RSA signatures, and NCS2-3-8-2 lists no other RSA signature. The CA chooses the padding."
+    },
+    {
+     "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
+     "effort": "vendor",
+     "hosts": [
+      "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
+     ],
+     "priority": 4,
+     "trigger": "ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA",
+     "why": "NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "weakest signature in chain: sha384WithRSAEncryption on rsa3072.golden.example -> NOT_PSS (+20)\n    worst hash in chain: ACCEPTED (+0)\n    certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731 (+20)\n    key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072 (+40)\n    subtotal 80 x criticality medium 1.0 = 80 (capped at 100)",
+    "authentication_score": 80,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [
+     "823ff15b9689d68947ff63f50f7a63af70490d2bf4510bb58be29ab6bd5940a0",
+     "9ae6857a6779d7b642546c0e4b39ed2dab723be5932765df303572ba4119ea86"
+    ],
+    "chain_classification": "NOT_PSS",
+    "chain_classification_reason": "sha384WithRSAEncryption intermediate: Golden RSA Issuing CA",
+    "cipher_suite": "DHE-RSA-AES256-GCM-SHA384",
+    "confidentiality_explanation": "key exchange dhe-3072 -> NOT_QUANTUM_SAFE (+50)\n    dh_prime_not_safe (NCS2-2-4-2-4) (+20)\n    cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384 (+40)\n    pq_state not_supported (+20)\n    subtotal 130 x criticality medium 1.0 = 100",
+    "confidentiality_score": 100,
+    "groups_supported": [],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "dhe-3072",
+    "not_testable_reason": null,
+    "observations": {
+     "cipher_suite": "DHE-RSA-AES256-GCM-SHA384",
+     "dh_prime_status": "not_safe",
+     "negotiated_group": "dhe-3072",
+     "tls_signature_scheme": "rsa_pss_rsae_sha256",
+     "tls_signature_scheme_classification": "ACCEPTED",
+     "tls_signature_scheme_status": "observed",
+     "tls_version": "TLSv1.2"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "SecP256r1MLKEM768",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_groups_supported": [],
+    "pq_readiness": "classical_only",
+    "pq_status": "not_supported",
+    "probe_method": "native",
+    "readiness_band": 1,
+    "readiness_band_name": "Dated",
+    "rule_findings": [
+     "dh_prime_not_safe (NCS2-2-4-2-4)",
+     "cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384",
+     "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA",
+     "ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA",
+     "certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731",
+     "key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072",
+     "certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)"
+    ],
+    "service": "tls",
+    "target": {
+     "classification": "basic",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "tls12-dhe-prime-not-safe.golden.example",
+     "owner": "Unknown",
+     "port": 443,
+     "protocol": "tls",
+     "system_name": "Unknown"
+    },
+    "tls_version": "TLSv1.2",
+    "validation_failures": [],
+    "version": "TLSv1.2"
+   },
+   "id": "tls12-dhe-prime-not-safe"
   },
   {
    "actions": [

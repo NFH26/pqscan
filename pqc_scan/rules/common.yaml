@@ -211,6 +211,22 @@ finite_field_group_bits:
   "ffdhe6144": 6144
   "ffdhe8192": 8192
 
+# The primes of RFC 3526 (modp) and RFC 7919 (ffdhe), each the SHA-256 of the prime as a
+# big-endian number. All are safe primes. A server that sends one is recognised by its digest
+# and not tested. Worked out from the formulas in the two RFCs, and each tested as a safe prime.
+safe_primes:
+  "modp_1536": "64fcc83ec403930bf18393dbc883ccaa1fbb08ac876f77f7aa99748ca945019b"
+  "modp_2048": "d66436f79bbd6b2e38c0ffbd079be904d2641415e2e67140e09448be9a60890e"
+  "modp_3072": "48cf8b092fbce4359d9871abf74f98e25b6163379eaa15cd9087e800c6d1c55c"
+  "modp_4096": "4ee95187682bcb230ad26a95205f6920e84708f6251b3894329b09ec23919e33"
+  "modp_6144": "d1bfe6d0925ce7e4da262b62861514a7755e35831e429f343e7b864848657efd"
+  "modp_8192": "39ab4feab950a3128fb71accb9fc3965d857012e081998a85996e3ea8b3c3bcf"
+  "ffdhe2048": "9cd3b7f336872f46c09428d1bbc19877a4d440512cda8d1c1cf0cd6e33698966"
+  "ffdhe3072": "0eaf67db3a839156d5013494a5318a772b5697d270d721f37f092efc69ea5a17"
+  "ffdhe4096": "4648414224ac881b3d0dc59b466f96d06a558278776807797ecf1f66ff397b3e"
+  "ffdhe6144": "227ac9066b3ddd9e193670cda2388fa884f65ba0cf98b742d1fe77a6687c79c7"
+  "ffdhe8192": "770b14efaf6f049929c523113b3fa99a8d11dab1b18af3609590122075d19833"
+
 # What makes a cipher belong to a family, by protocol: the name contains every token listed.
 # A profile requires a family by name (tls.required_cipher_family); what the family means
 # on the wire is the same for all of them.
@@ -364,7 +380,7 @@ risk_score_legend: "Risk 0 = no risk points under this profile. A row can still 
 #             send its root, and the intermediate's signature already shows the root's key type.
 partly_observed:
   confidentiality: ["key_exchange", "post_quantum_support", "accepted_suites", "encrypt_then_mac",
-                    "ssh_key_exchange_strength", "ipsec_dh_group"]
+                    "ssh_key_exchange_strength", "ipsec_dh_group", "accepted_versions", "dh_prime"]
   authentication: ["certificate", "certificate_validation", "certificate_leaf", "certificate_intermediate",
                    "leaf_key_type", "intermediate_key_type", "root_key_type",
                    "ike_peer_authentication", "spf", "dmarc", "dkim", "mta_sts", "hsts", "dnssec", "ech",

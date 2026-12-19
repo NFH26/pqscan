@@ -281,6 +281,7 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
                 if name not in hpke_names[kind].values():
                     problems.append(f"{where}.accepted_{kind}: {name} is not an IANA name in common.yaml (hpke_names.{kind})")
     problems += _class_finding_problems(rules, scoring)
+    problems += _version_note_problems(scoring)
     controls = rules.get("controls") or {}
     for key in (scoring.get("authentication") or {}).get("domain_finding_points") or {}:
         if key not in controls:
@@ -877,6 +878,20 @@ def _class_finding_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> l
     return problems
 
 
+def _version_note_problems(scoring: dict[str, Any]) -> list[str]:
+    """An accepted older TLS version with no weight is a note, and a note moves no band."""
+    key = "unapproved_tls_version_accepted"
+    if key in scoring["confidentiality"]["protocol"]:
+        return []
+    band = scoring.get("readiness_band") or {}
+    named = {str(item) for item in band.get("disqualifiers") or []}
+    for level in (band.get("levels") or {}).values():
+        named |= {str(item) for item in (level or {}).get("blocked_by_findings") or []}
+    if key not in named:
+        return []
+    return [f"{key}: without a weight under confidentiality.protocol it is a note, and readiness_band names it"]
+
+
 def suite_iana_name(suite: str | None) -> str | None:
     """The IANA name of a cipher suite, whichever way it was reported, or None when the name
     is not one this tool knows.
@@ -913,6 +928,11 @@ def known_suite_names() -> set[str]:
 def finite_field_group_bits() -> dict[str, int]:
     """Named finite-field DH group, in lower case, to its modulus size in bits."""
     return {str(name).lower(): int(bits) for name, bits in common()["finite_field_group_bits"].items()}
+
+
+def safe_prime_digests() -> frozenset[str]:
+    """SHA-256 digests of the named DH groups' primes, all of them safe primes."""
+    return frozenset(str(digest) for digest in common()["safe_primes"].values())
 
 
 # How a finite-field DH group with no name is written: the server's own prime, by its size.

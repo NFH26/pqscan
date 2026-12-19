@@ -21,6 +21,7 @@ import argparse
 import asyncio
 import contextlib
 import csv
+import dataclasses
 import datetime
 import difflib
 import io
@@ -327,6 +328,44 @@ def _tls_samples() -> list[dict[str, Any]]:
              pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
              cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
              supported_groups=["secp384r1", "SecP384r1MLKEM1024"])},
+        # 0.9.0, R14. `versions` is what the server does with each TLS version older than the one
+        # it negotiates: True accepted, None no answer, left out refused. The run hands over only
+        # the versions the profile asks about.
+        {"id": "tls13-accepts-tls12-and-tls10", "target": {},
+         "versions": {"TLSv1.2": True, "TLSv1": True},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1"])},
+        {"id": "tls13-old-version-probe-not-answered", "target": {},
+         "versions": {"TLSv1.1": None},
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1"])},
+        # --deep on a server that negotiates TLS 1.3: its TLS 1.2 suites, weak and sound.
+        {"id": "tls13-deep-weak-tls12-suites", "target": {}, "deep": True,
+         "versions": {"TLSv1.2": True},
+         "accepted": ["TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384", "TLS_RSA_WITH_AES_128_CBC_SHA",
+                      "TLS_RSA_WITH_3DES_EDE_CBC_SHA"],
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1"])},
+        {"id": "tls13-deep-sound-tls12-suites", "target": {}, "deep": True,
+         "versions": {"TLSv1.2": True},
+         "accepted": ["TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"],
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1"])},
+        # A prime the server made itself, big enough and not a safe prime.
+        {"id": "tls12-dhe-prime-not-safe", "target": {},
+         "observation": HostObservation(
+             pems=_pems("rsa3072-chain"), tls_version="TLSv1.2",
+             cipher_suite="DHE-RSA-AES256-GCM-SHA384", negotiated_group="dhe-3072",
+             tls_signature_scheme="rsa_pss_rsae_sha256",
+             tls_signature_scheme_status="observed", dh_prime_status="not_safe")},
     ]
 
 
@@ -750,7 +789,18 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
     by_host: dict[str, dict[str, Any]] = {}
 
     async def collect_tls(self: Any, target: Target) -> HostObservation:
-        return by_host[target.hostname]["observation"]
+        sample = by_host[target.hostname]
+        if "versions" not in sample or self.approved_versions is None:
+            return sample["observation"]
+        asked = tls_probe.older_versions(sample["observation"].tls_version, self.approved_versions)
+        return dataclasses.replace(
+            sample["observation"],
+            older_versions_accepted=[name for name in asked if sample["versions"].get(name, False)],
+            older_versions_not_observed=[name for name in asked if sample["versions"].get(name, False) is None],
+        )
+
+    async def accepts_version(self: Any, target: Target, version: str) -> bool | None:
+        return by_host[target.hostname].get("versions", {}).get(version, False)
 
     async def enumerate_suites(hostname: str, *args: Any, **kwargs: Any) -> tuple[list[str], list[str], list[str]]:
         sample = by_host[hostname]
@@ -772,6 +822,7 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
     with (
         _replaced(collectors.NativeTLSCollector, "collect_tls", collect_tls),
         _replaced(collectors.NativeTLSCollector, "encrypt_then_mac", encrypt_then_mac),
+        _replaced(collectors.NativeTLSCollector, "accepts_version", accepts_version),
         _replaced(probes, "enumerate_cipher_suites", enumerate_suites),
         _replaced(probes, "probe_ssh", observe_ssh),
         _replaced(probes, "probe_ike", observe_ike),

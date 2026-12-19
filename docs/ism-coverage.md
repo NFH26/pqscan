@@ -17,9 +17,9 @@ a new ISM lands.
 
 | Control | Requirement | How it is measured |
 |---|---|---|
-| ISM-1139 | Only the latest version of TLS is used | Negotiated version |
+| ISM-1139 | Only the latest version of TLS is used | Negotiated version. Each older version (TLS 1.2, 1.1, 1.0 and SSLv3) is then asked for on its own, and one the server still accepts is the note `unapproved_tls_version_accepted`, with no points and no band change. SSLv2 is not asked about |
 | ISM-1369 | AES-GCM is used for encryption | Negotiated cipher suite |
-| ISM-1372 | Ephemeral DH or ECDH for key establishment | Cipher suite; static RSA key transport detected with `--deep` |
+| ISM-1372 | Ephemeral DH or ECDH for key establishment | Cipher suite; static RSA key transport detected with `--deep`, also on a server that negotiates TLS 1.3 |
 | ISM-1374 | SHA-2 based certificates | Certificate signature algorithm |
 | ISM-1453 | Perfect Forward Secrecy | Cipher suite and key exchange |
 
@@ -140,6 +140,7 @@ run under this profile and no report mentions them.
 | `certificate.validity` | Compares how long a certificate is valid with a limit for its role (leaf, intermediate, root). The ISM sets no such limit. What it says about time is the 2030 date for the algorithms, and that is measured above |
 | `domain.ech` | Reads the HPKE KEM, KDF and AEAD of the ECH configs in a domain's HTTPS record and judges them against a list. The ISM has no rule for Encrypted Client Hello, so the record is not read |
 | `tls.encrypt_then_mac` | Asks a server that chose a CBC suite whether it uses encrypt-then-MAC (RFC 7366). The ISM accepts no CBC suite for TLS: ISM-1369 asks for AES-GCM, and a CBC suite is already reported as `cipher_not_aes_gcm` |
+| `tls.dh_safe_prime` | Whether the prime a TLS 1.2 DHE server sends is a safe prime. The ISM sets the size of a DH modulus (ISM-0472, ISM-1759), which is measured above, and names no safe primes. ISM-1629 refers to NIST SP 800-56A for the parameters and this profile does not assess it |
 | `tls.signature_scheme` | The TLS 1.2 handshake signature scheme. The ISM has no rule for it, so ISM scans don't run this probe. |
 
 ## Observable, but not measured yet

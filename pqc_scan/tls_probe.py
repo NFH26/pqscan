@@ -18,7 +18,7 @@ import dataclasses
 import os
 import struct
 from collections.abc import AsyncIterator, Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from pqc_scan import profile
 from pqc_scan.netutil import close_quietly
@@ -29,6 +29,8 @@ class ProbeResult:
     group: str | None
     status: str
     reason: str | None = None
+    # The prime a DHE server sent, for a profile that asks whether it is a safe one.
+    dh_prime: int | None = field(default=None, repr=False)
 
 
 ENCRYPT_THEN_MAC = 22  # the extension number, RFC 7366
@@ -314,18 +316,23 @@ async def _handshake_messages(reader: asyncio.StreamReader) -> AsyncIterator[tup
     raise ValueError("tls12_flight_too_long")
 
 
-def _dh_modulus_bits(server_key_exchange: bytes) -> int:
-    """The size of the prime in a DHE ServerKeyExchange: a two-byte length, then dh_p."""
+def _dh_prime(server_key_exchange: bytes) -> int:
+    """The prime in a DHE ServerKeyExchange: a two-byte length, then dh_p."""
     if len(server_key_exchange) < 2:
         raise ValueError("truncated_server_key_exchange")
     length = int.from_bytes(server_key_exchange[0:2], "big")
     prime = server_key_exchange[2:2 + length]
     if length == 0 or len(prime) < length:
         raise ValueError("truncated_dh_prime")
-    bits = int.from_bytes(prime, "big").bit_length()
-    if bits == 0:
+    number = int.from_bytes(prime, "big")
+    if number == 0:
         raise ValueError("empty_dh_prime")
-    return bits
+    return number
+
+
+def _dh_modulus_bits(server_key_exchange: bytes) -> int:
+    """The size of the prime in a DHE ServerKeyExchange."""
+    return _dh_prime(server_key_exchange).bit_length()
 
 
 def _tls12_server_key_exchange_signature(body: bytes, kind: str) -> int:
@@ -522,8 +529,10 @@ async def probe_dhe_modulus(
                     elif message_type == 12:
                         if chosen is None:
                             raise ValueError("tls12_key_exchange_before_hello")
+                        prime = _dh_prime(body)
                         return ProbeResult(
-                            measured_dhe_name(_dh_modulus_bits(body)), "supported", "tls12_server_key_exchange"
+                            measured_dhe_name(prime.bit_length()), "supported", "tls12_server_key_exchange",
+                            dh_prime=prime,
                         )
                     elif message_type == 14:
                         break
@@ -878,3 +887,150 @@ async def enumerate_cipher_suites(
                 outcome = "rejected"
         {"accepted": accepted, "rejected": rejected, "unanswered": unanswered}[outcome].append(name)
     return accepted, rejected, unanswered
+
+
+# --------------------------------------------------------------------------------------
+# Older TLS versions a server still accepts
+# --------------------------------------------------------------------------------------
+
+# Newest first. SSLv2 is not here: it has a hello of another shape, which nothing here builds.
+OLDER_VERSIONS: dict[str, int] = {"TLSv1.2": 0x0303, "TLSv1.1": 0x0302, "TLSv1": 0x0301, "SSLv3": 0x0300}
+
+# Suites offered beside the ones above, so a server is not read as refusing a version when it
+# only refused the suites: ECDHE with CBC-SHA2, ChaCha20-Poly1305 and CCM, by codepoint.
+_VERSION_PROBE_SUITES = (
+    0xCCA9, 0xCCA8, 0xC024, 0xC028, 0xC023, 0xC027, 0xC0AD, 0xC0AC, 0xC0AF, 0xC0AE,
+)
+WARNING_ALERT, FATAL_ALERT = 1, 2
+
+
+def older_versions(than: str | None, approved: list[str]) -> list[str]:
+    """The versions below `than` that are not approved: the ones to ask a server about."""
+    names = list(OLDER_VERSIONS)
+    if than == "TLSv1.3":
+        below = names
+    elif than in OLDER_VERSIONS:
+        below = names[names.index(than) + 1:]
+    else:
+        return []
+    return [name for name in below if name not in approved]
+
+
+def _version_client_hello(host: str, version: str, groups: list[int]) -> bytes:
+    """A hello whose highest version is `version`. Built apart from the other hellos, so no
+    probe that was here before sends anything different because of it."""
+    code = OLDER_VERSIONS[version]
+    suites = list(dict.fromkeys((
+        *(suite for suite in LEGACY_CIPHER_SUITES if suite >= 0xC02B),
+        *_VERSION_PROBE_SUITES, *tls12_dhe_suites(), *profile.tls12_fallback_suites(), *LEGACY_CIPHER_SUITES,
+    )))
+    body = (
+        struct.pack(">H", code) + os.urandom(32) + bytes([0])
+        + struct.pack(">H", 2 * len(suites)) + b"".join(struct.pack(">H", suite) for suite in suites)
+        + bytes([1, 0])
+    )
+    if version != "SSLv3":                  # SSLv3 has no extensions
+        server_name = host.encode("idna")
+        extensions = (
+            _extension(0, struct.pack(">HBH", len(server_name) + 3, 0, len(server_name)) + server_name)
+            + _extension(10, struct.pack(">H", 2 * len(groups)) + b"".join(struct.pack(">H", item) for item in groups))
+            + _extension(11, bytes([1, 0]))
+        )
+        if version == "TLSv1.2":
+            schemes = profile.tls12_signature_scheme_offer()
+            extensions += _extension(
+                13, struct.pack(">H", 2 * len(schemes)) + b"".join(struct.pack(">H", item) for item in schemes)
+            )
+        body += struct.pack(">H", len(extensions)) + extensions
+    handshake = bytes([1]) + len(body).to_bytes(3, "big") + body
+    return bytes([0x16]) + struct.pack(">HH", min(code, 0x0301), len(handshake)) + handshake
+
+
+async def _answered_version(reader: asyncio.StreamReader) -> int | None:
+    """The version in the server's hello, or None for an alert that ends the handshake. An
+    older server may send a warning first (a name it does not know) and then go on."""
+    pending = b""
+    for _ in range(MAX_FLIGHT_RECORDS):
+        # A close before any answer is the caller's to read. One in the middle of a record is an
+        # answer that cannot be read, such as plain HTTP taken for a record header.
+        header = await reader.readexactly(1)
+        try:
+            header += await reader.readexactly(4)
+            record_type, payload = header[0], await reader.readexactly(int.from_bytes(header[3:5], "big"))
+        except asyncio.IncompleteReadError as error:
+            raise ValueError("truncated_record") from error
+        if header[1] != 3:                  # every version from SSLv3 on
+            raise ValueError("unexpected_record")
+        if record_type == 0x15:
+            if len(payload) != 2 or payload[0] not in (WARNING_ALERT, FATAL_ALERT):
+                raise ValueError("malformed_alert")
+            if payload[0] == WARNING_ALERT and payload[1] != 0:
+                continue
+            return None
+        if record_type != 0x16:
+            raise ValueError("unexpected_record")
+        pending += payload
+        if len(pending) >= 4:
+            length = int.from_bytes(pending[1:4], "big")
+            if length > MAX_FLIGHT_BYTES:
+                raise ValueError("server_hello_too_large")
+            if len(pending) >= 4 + length:
+                answered = _server_hello_choice(pending[:4 + length])[0]
+                if answered not in OLDER_VERSIONS.values():
+                    raise ValueError("unknown_version")
+                return answered
+    raise ValueError("no_server_hello")
+
+
+async def probe_tls_version(
+    host: str,
+    port: int,
+    version: str,
+    timeout: float = 5.0,
+    protocol: str | None = None,
+    starttls_prelude: Prelude | None = None,
+    profile_groups: list[str] | None = None,
+) -> ExtensionResult:
+    """Does the server accept this TLS version from a client that offers nothing newer?
+
+    Accepted means its hello names this version. An alert is a refusal, and so is a reset or a
+    close right after the hello that happens twice. Silence, a connection that could not be
+    made and an answer that cannot be read say nothing: `accepted` is None.
+    """
+    async def ask() -> ExtensionResult:
+        sent = False
+        try:
+            async with asyncio.timeout(timeout):
+                reader, writer = await asyncio.open_connection(host, port)
+                try:
+                    if protocol and protocol.startswith("starttls:") and starttls_prelude:
+                        await starttls_prelude(reader, writer, protocol)
+                    groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
+                    writer.write(_version_client_hello(host, version, groups))
+                    sent = True
+                    await writer.drain()
+                    answered = await _answered_version(reader)
+                    if answered is None:
+                        return ExtensionResult(False, "not_supported", "tls_alert")
+                    if answered == OLDER_VERSIONS[version]:
+                        return ExtensionResult(True, "supported", "server_hello")
+                    return ExtensionResult(False, "not_supported", f"selected_0x{answered:04x}")
+                finally:
+                    await close_quietly(writer)
+        except TimeoutError:
+            return ExtensionResult(None, "not_testable", "timeout")
+        except (OSError, asyncio.IncompleteReadError) as error:
+            return ExtensionResult(None, "not_testable", "cut" if sent else f"connection:{error}")
+        except Exception as error:
+            # The prelude raises its own errors when a service declines STARTTLS this time.
+            # Before the hello is sent nothing was asked; after it, only a bad answer is left.
+            if sent and not isinstance(error, (ValueError, struct.error)):
+                raise
+            return ExtensionResult(None, "not_testable", str(error) or type(error).__name__)
+
+    result = await ask()
+    if result.reason == "cut":
+        result = await ask()
+        if result.reason == "cut":
+            return ExtensionResult(False, "not_supported", "cut")
+    return result

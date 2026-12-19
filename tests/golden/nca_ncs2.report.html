@@ -128,12 +128,12 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 
 <h2>Summary</h2>
 <div class="tiles">
-  <div class="tile"><div class="label">Endpoints</div><div class="value">64</div><div class="note">45 scored for confidentiality, 44 for authentication</div></div>
+  <div class="tile"><div class="label">Endpoints</div><div class="value">69</div><div class="note">50 scored for confidentiality, 49 for authentication</div></div>
   <div class="tile"><div class="label">Accepted hybrid today</div><div class="value" style="color:var(--good)">2</div><div class="note">negotiating a hybrid built from accepted algorithms</div></div>
   <div class="tile"><div class="label">Post-quantum, open reading</div><div class="value" style="color:var(--warning)">1</div><div class="note">post-quantum in use; the standard can be read two ways on this method</div></div>
   <div class="tile"><div class="label">Post-quantum, not an accepted hybrid</div><div class="value" style="color:var(--warning)">5</div><div class="note">post-quantum in use, with no accepted classical algorithm beside it</div></div>
   <div class="tile"><div class="label">Post-quantum, below the level</div><div class="value" style="color:var(--warning)">0</div><div class="note">post-quantum in use, with a parameter set the advanced level does not accept</div></div>
-  <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">37</div><div class="note">no accepted post-quantum key exchange in use</div></div>
+  <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">42</div><div class="note">no accepted post-quantum key exchange in use</div></div>
 </div>
 
 
@@ -152,27 +152,27 @@ it applies to, with the service each one runs; select an endpoint to jump to its
         <b style="color:#d03b3b">Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b>
         <div class="sub" style="margin-top:3px">NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</div>
       </td>
-      <td><a class="tag mono" href="#ep-direct-mldsa-parameter-set-not-read-golden-example-443-tls">direct-mldsa-parameter-set-not-read.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-slh-dsa-chain-golden-example-443-tls">direct-slh-dsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-ike-cbc-without-integrity-golden-example-500-ipsec">ike-cbc-without-integrity.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-ecp384-gcm-golden-example-500-ipsec">ike-ecp384-gcm.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-mlkem512-golden-example-500-ipsec">ike-mlkem512.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp1024-3des-golden-example-500-ipsec">ike-modp1024-3des.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp2048-cbc-golden-example-500-ipsec">ike-modp2048-cbc.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-version-1-golden-example-500-ipsec">ike-version-1.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-legacy-golden-example-22-ssh">ssh-legacy.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-p384-gcm-golden-example-22-ssh">ssh-p384-gcm.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-unknown-names-golden-example-22-ssh">ssh-unknown-names.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-version-1-golden-example-22-ssh">ssh-version-1.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-tls10-only-3des-golden-example-443-tls">tls10-only-3des.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-no-suite-answered-golden-example-443-tls">tls12-deep-no-suite-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-one-suite-not-answered-golden-example-443-tls">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-null-cipher-golden-example-443-tls">tls12-null-cipher.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-p384-gcm-golden-example-443-tls">tls12-p384-gcm.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-rc4-golden-example-443-tls">tls12-rc4.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pss-golden-example-443-tls">tls12-signature-rsa-pss.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-certificate-not-read-golden-example-443-tls">tls13-certificate-not-read.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-p384-pq-capable-golden-example-443-tls">tls13-p384-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-post-quantum-probe-not-answered-golden-example-443-tls">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-self-signed-ed25519-golden-example-443-tls">tls13-self-signed-ed25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-validation-not-observed-golden-example-443-tls">tls13-validation-not-observed.golden.example:443 (tls)</a></td>
+      <td><a class="tag mono" href="#ep-direct-mldsa-parameter-set-not-read-golden-example-443-tls">direct-mldsa-parameter-set-not-read.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-slh-dsa-chain-golden-example-443-tls">direct-slh-dsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-ike-cbc-without-integrity-golden-example-500-ipsec">ike-cbc-without-integrity.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-ecp384-gcm-golden-example-500-ipsec">ike-ecp384-gcm.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-mlkem512-golden-example-500-ipsec">ike-mlkem512.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp1024-3des-golden-example-500-ipsec">ike-modp1024-3des.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp2048-cbc-golden-example-500-ipsec">ike-modp2048-cbc.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-version-1-golden-example-500-ipsec">ike-version-1.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-legacy-golden-example-22-ssh">ssh-legacy.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-p384-gcm-golden-example-22-ssh">ssh-p384-gcm.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-unknown-names-golden-example-22-ssh">ssh-unknown-names.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-version-1-golden-example-22-ssh">ssh-version-1.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-tls10-only-3des-golden-example-443-tls">tls10-only-3des.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-no-suite-answered-golden-example-443-tls">tls12-deep-no-suite-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-one-suite-not-answered-golden-example-443-tls">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-dhe-prime-not-safe-golden-example-443-tls">tls12-dhe-prime-not-safe.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-null-cipher-golden-example-443-tls">tls12-null-cipher.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-p384-gcm-golden-example-443-tls">tls12-p384-gcm.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-rc4-golden-example-443-tls">tls12-rc4.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pss-golden-example-443-tls">tls12-signature-rsa-pss.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-accepts-tls12-and-tls10-golden-example-443-tls">tls13-accepts-tls12-and-tls10.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-certificate-not-read-golden-example-443-tls">tls13-certificate-not-read.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-sound-tls12-suites-golden-example-443-tls">tls13-deep-sound-tls12-suites.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-weak-tls12-suites-golden-example-443-tls">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-old-version-probe-not-answered-golden-example-443-tls">tls13-old-version-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-p384-pq-capable-golden-example-443-tls">tls13-p384-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-post-quantum-probe-not-answered-golden-example-443-tls">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-self-signed-ed25519-golden-example-443-tls">tls13-self-signed-ed25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-validation-not-observed-golden-example-443-tls">tls13-validation-not-observed.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
       <td class="num">2</td>
+      <td><span class="tag">certificate</span></td>
+      <td>
+        <b style="color:#d03b3b">Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels.</b>
+        <div class="sub" style="margin-top:3px">NCS2-5-1-4-1 asks for at least 3072 bits.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-dhe-prime-not-safe-golden-example-443-tls">tls12-dhe-prime-not-safe.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-key-exchange-not-observed-golden-example-443-tls">tls12-key-exchange-not-observed.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pss-golden-example-443-tls">tls12-signature-rsa-pss.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">3</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#d03b3b">Replace this key exchange. On TLS use SecP384r1MLKEM1024, with P-384 for clients that are still classical, at both levels. On SSH use mlkem1024nistp384-sha384, with P-384 at basic and P-521 at advanced. On IKEv2 use P-384 at basic and P-521 at advanced, with ML-KEM as an additional key exchange. P-256 and X25519 are not accepted, alone or inside a hybrid. Finite-field DH needs at least 3072 bits at basic and is not accepted at advanced.</b>
         <div class="sub" style="margin-top:3px">NCS2-4-1-1 limits protocols to the algorithms in sections 2 and 3, and NCS2-2-4-3 lists P-384, P-521, Curve448 and two Brainpool curves. Chrome and Firefox both offer P-384.</div>
       </td>
       <td><a class="tag mono" href="#ep-direct-mldsa-parameter-set-not-read-golden-example-443-tls">direct-mldsa-parameter-set-not-read.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-slh-dsa-chain-golden-example-443-tls">direct-slh-dsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-self-signed-ed25519-golden-example-443-tls">tls13-self-signed-ed25519.golden.example:443 (tls)</a></td>
-    </tr>
-  
-    <tr>
-      <td class="num">3</td>
-      <td><span class="tag">certificate</span></td>
-      <td>
-        <b style="color:#d03b3b">Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels.</b>
-        <div class="sub" style="margin-top:3px">NCS2-5-1-4-1 asks for at least 3072 bits.</div>
-      </td>
-      <td><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-key-exchange-not-observed-golden-example-443-tls">tls12-key-exchange-not-observed.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pss-golden-example-443-tls">tls12-signature-rsa-pss.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
@@ -209,6 +209,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num">7</td>
       <td><span class="tag">config</span></td>
       <td>
+        <b style="color:#d03b3b">Allow only the suites of NCS-2 4-3: on TLS 1.3 TLS_AES_256_GCM_SHA384 and TLS_CHACHA20_POLY1305_SHA256 (and TLS_AES_128_GCM_SHA256 at the basic level); on TLS 1.2 the ECDHE suites with AES-GCM, AES-CCM, ChaCha20-Poly1305 or AES-CBC with SHA-256 or SHA-384.</b>
+        <div class="sub" style="margin-top:3px">NCS2-4-3-3 to NCS2-4-3-6 list the accepted suites by name. A DHE suite, a CCM_8 suite or a suite with a SHA-1 MAC is not on them.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls12-dhe-prime-not-safe-golden-example-443-tls">tls12-dhe-prime-not-safe.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">8</td>
+      <td><span class="tag">config</span></td>
+      <td>
         <b style="color:#d03b3b">Limit the cipher list to the suites in NCS2-4-3-3 to NCS2-4-3-6. At the advanced level that leaves AES-256 and ChaCha20-Poly1305.</b>
         <div class="sub" style="margin-top:3px">The cipher this host chose is in none of the suites the standard lists for its level.</div>
       </td>
@@ -216,17 +226,27 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">8</td>
+      <td class="num">9</td>
       <td><span class="tag">config</span></td>
       <td>
-        <b style="color:#d03b3b">Allow only the suites of NCS-2 4-3: on TLS 1.3 TLS_AES_256_GCM_SHA384 and TLS_CHACHA20_POLY1305_SHA256 (and TLS_AES_128_GCM_SHA256 at the basic level); on TLS 1.2 the ECDHE suites with AES-GCM, AES-CCM, ChaCha20-Poly1305 or AES-CBC with SHA-256 or SHA-384.</b>
-        <div class="sub" style="margin-top:3px">NCS2-4-3-3 to NCS2-4-3-6 list the accepted suites by name. A DHE suite, a CCM_8 suite or a suite with a SHA-1 MAC is not on them.</div>
+        <b style="color:#d03b3b">Remove the cipher suites that are not in NCS2-4-3-3 to NCS2-4-3-6, even if no client uses them.</b>
+        <div class="sub" style="margin-top:3px">NCS2-4-3-2-2 limits the server to accepted algorithms. A downgrade attack picks the weakest suite the server still accepts.</div>
       </td>
-      <td><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a></td>
+      <td><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-weak-tls12-suites-golden-example-443-tls">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
-      <td class="num">9</td>
+      <td class="num">10</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#d03b3b">Remove the TLS_RSA_ cipher suites.</b>
+        <div class="sub" style="margin-top:3px">NCS2-4-3-3 and NCS2-4-3-4 do not list them, and they do not use the OAEP padding that NCS2-2-4-1-7 asks for. They also give no forward secrecy.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-weak-tls12-suites-golden-example-443-tls">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">11</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#d03b3b">Reissue the certificate with a P-384 key. Public CAs issue P-384 certificates and browsers accept them.</b>
@@ -236,33 +256,13 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">10</td>
+      <td class="num">12</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#d03b3b">Reissue the certificate chain with an accepted signature: RSA-PSS, or ECDSA on P-384, with SHA-256 or stronger at basic and SHA-384 or SHA-512 at advanced.</b>
         <div class="sub" style="margin-top:3px">NCS2-5-1-9 limits certificates to the hash functions of section 2. NCS2-3-8 does not list DSA, NCS2-2-4-3 does not list Curve25519, and NCS2-2-5-6 allows ML-DSA-44 only on constrained systems, which a scan cannot see.</div>
       </td>
       <td><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-self-signed-ed25519-golden-example-443-tls">tls13-self-signed-ed25519.golden.example:443 (tls)</a></td>
-    </tr>
-  
-    <tr>
-      <td class="num">11</td>
-      <td><span class="tag">config</span></td>
-      <td>
-        <b style="color:#d03b3b">Remove the cipher suites that are not in NCS2-4-3-3 to NCS2-4-3-6, even if no client uses them.</b>
-        <div class="sub" style="margin-top:3px">NCS2-4-3-2-2 limits the server to accepted algorithms. A downgrade attack picks the weakest suite the server still accepts.</div>
-      </td>
-      <td><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a></td>
-    </tr>
-  
-    <tr>
-      <td class="num">12</td>
-      <td><span class="tag">config</span></td>
-      <td>
-        <b style="color:#d03b3b">Remove the TLS_RSA_ cipher suites.</b>
-        <div class="sub" style="margin-top:3px">NCS2-4-3-3 and NCS2-4-3-4 do not list them, and they do not use the OAEP padding that NCS2-2-4-1-7 asks for. They also give no forward secrecy.</div>
-      </td>
-      <td><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
@@ -299,6 +299,26 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num">16</td>
       <td><span class="tag">config</span></td>
       <td>
+        <b style="color:#d03b3b">Disable TLS 1.1, TLS 1.0 and SSL on this server.</b>
+        <div class="sub" style="margin-top:3px">NCS2-4-3-2-1 disables older TLS and SSL versions. The server still accepts one from a client that offers nothing newer, which is what a downgrade attack asks for.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls13-accepts-tls12-and-tls10-golden-example-443-tls">tls13-accepts-tls12-and-tls10.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">17</td>
+      <td><span class="tag">config</span></td>
+      <td>
+        <b style="color:#d03b3b">Remove the DHE cipher suites. NCS2-4-3 lists none at either level; until they are gone, use a group of RFC 7919 or RFC 3526 of at least 3072 bits at basic.</b>
+        <div class="sub" style="margin-top:3px">NCS2-2-4-2-4 asks for a safe prime, and the prime this server sends is not one.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-tls12-dhe-prime-not-safe-golden-example-443-tls">tls12-dhe-prime-not-safe.golden.example:443 (tls)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">18</td>
+      <td><span class="tag">config</span></td>
+      <td>
         <b style="color:#d03b3b">Disable SSH version 1.</b>
         <div class="sub" style="margin-top:3px">NCS2-4-5-1 accepts SSH-2.</div>
       </td>
@@ -306,7 +326,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">17</td>
+      <td class="num">19</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#d03b3b">Use ENCR_AES_GCM_16, with a 128-bit or 256-bit key at basic and a 256-bit key at advanced, or add an HMAC-SHA2 integrity transform: SHA-256 or stronger at basic, SHA-512 at advanced.</b>
@@ -316,7 +336,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">18</td>
+      <td class="num">20</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#d03b3b">Move the VPN to IKEv2 and turn IKEv1 off.</b>
@@ -326,7 +346,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">19</td>
+      <td class="num">21</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#d03b3b">Replace the expired certificate.</b>
@@ -336,7 +356,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">20</td>
+      <td class="num">22</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#d03b3b">Reissue with the correct host names, or serve the certificate on the right host.</b>
@@ -346,17 +366,17 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">21</td>
+      <td class="num">23</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#fab219">Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b>
         <div class="sub" style="margin-top:3px">NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</div>
       </td>
-      <td><a class="tag mono" href="#ep-tls12-deep-no-suite-answered-golden-example-443-tls">tls12-deep-no-suite-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-one-suite-not-answered-golden-example-443-tls">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-p384-gcm-golden-example-443-tls">tls12-p384-gcm.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pss-golden-example-443-tls">tls12-signature-rsa-pss.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-p384-pq-capable-golden-example-443-tls">tls13-p384-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-post-quantum-probe-not-answered-golden-example-443-tls">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-validation-not-observed-golden-example-443-tls">tls13-validation-not-observed.golden.example:443 (tls)</a></td>
+      <td><a class="tag mono" href="#ep-tls12-deep-no-suite-answered-golden-example-443-tls">tls12-deep-no-suite-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-one-suite-not-answered-golden-example-443-tls">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-dhe-prime-not-safe-golden-example-443-tls">tls12-dhe-prime-not-safe.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-p384-gcm-golden-example-443-tls">tls12-p384-gcm.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pss-golden-example-443-tls">tls12-signature-rsa-pss.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-accepts-tls12-and-tls10-golden-example-443-tls">tls13-accepts-tls12-and-tls10.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-sound-tls12-suites-golden-example-443-tls">tls13-deep-sound-tls12-suites.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-weak-tls12-suites-golden-example-443-tls">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-old-version-probe-not-answered-golden-example-443-tls">tls13-old-version-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-p384-pq-capable-golden-example-443-tls">tls13-p384-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-post-quantum-probe-not-answered-golden-example-443-tls">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-validation-not-observed-golden-example-443-tls">tls13-validation-not-observed.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
-      <td class="num">22</td>
+      <td class="num">24</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Remove the named transforms from the gateway proposal. At basic: AES-GCM-16 with any key length, HMAC-SHA2, P-384 or larger. At advanced: AES with a 256-bit key, HMAC-SHA2-512, P-521.</b>
@@ -366,7 +386,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">23</td>
+      <td class="num">25</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Roll the zone&#39;s keys over to ECDSAP384SHA384 (algorithm 14) or ED448 (algorithm 16), and update the DS record at the registrar.</b>
@@ -376,7 +396,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">24</td>
+      <td class="num">26</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Publish the DS record with a SHA-384 digest (type 4), or SHA-256 (type 2) at basic, and remove the others at the registrar.</b>
@@ -386,7 +406,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">25</td>
+      <td class="num">27</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Send the Strict-Transport-Security header on every HTTPS response.</b>
@@ -396,7 +416,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">26</td>
+      <td class="num">28</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#fab219">Reissue the certificate with an accepted key, at both levels: RSA of at least 3072 bits or P-384. At the advanced level ML-DSA-65 is not accepted.</b>
@@ -406,7 +426,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">27</td>
+      <td class="num">29</td>
       <td><span class="tag">certificate</span></td>
       <td>
         <b style="color:#fab219">Replace with a certificate from a CA the clients trust.</b>
@@ -416,7 +436,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">28</td>
+      <td class="num">30</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b>
@@ -426,7 +446,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">29</td>
+      <td class="num">31</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Publish ECH configs whose HPKE KEM the standard accepts, with MLKEM1024-P384 first. Where a CDN publishes the configs, this waits on the CDN.</b>
@@ -436,7 +456,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">30</td>
+      <td class="num">32</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Offer only HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 in the ECH cipher suites, and HKDF-SHA512 alone at advanced.</b>
@@ -446,7 +466,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">31</td>
+      <td class="num">33</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first. At basic, a DHKEM(P-384, HKDF-SHA384) config may follow. At advanced, drop that config; a classical fallback there must use DHKEM(P-521, HKDF-SHA512) or DHKEM(X448, HKDF-SHA512). Where a CDN publishes the configs, this waits on the CDN.</b>
@@ -456,7 +476,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">32</td>
+      <td class="num">34</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#fab219">Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.</b>
@@ -466,7 +486,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">33</td>
+      <td class="num">35</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.</b>
@@ -476,7 +496,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">34</td>
+      <td class="num">36</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.</b>
@@ -486,7 +506,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">35</td>
+      <td class="num">37</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.</b>
@@ -496,27 +516,27 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">36</td>
+      <td class="num">38</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b>
         <div class="sub" style="margin-top:3px">NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</div>
       </td>
-      <td><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-no-suite-answered-golden-example-443-tls">tls12-deep-no-suite-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-one-suite-not-answered-golden-example-443-tls">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-key-exchange-not-observed-golden-example-443-tls">tls12-key-exchange-not-observed.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-p384-gcm-golden-example-443-tls">tls12-p384-gcm.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pss-golden-example-443-tls">tls12-signature-rsa-pss.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-p384-pq-capable-golden-example-443-tls">tls13-p384-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-post-quantum-probe-not-answered-golden-example-443-tls">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-validation-not-observed-golden-example-443-tls">tls13-validation-not-observed.golden.example:443 (tls)</a></td>
+      <td><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-no-suite-answered-golden-example-443-tls">tls12-deep-no-suite-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-one-suite-not-answered-golden-example-443-tls">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-dhe-prime-not-safe-golden-example-443-tls">tls12-dhe-prime-not-safe.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-key-exchange-not-observed-golden-example-443-tls">tls12-key-exchange-not-observed.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-p384-gcm-golden-example-443-tls">tls12-p384-gcm.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pss-golden-example-443-tls">tls12-signature-rsa-pss.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-accepts-tls12-and-tls10-golden-example-443-tls">tls13-accepts-tls12-and-tls10.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-sound-tls12-suites-golden-example-443-tls">tls13-deep-sound-tls12-suites.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-weak-tls12-suites-golden-example-443-tls">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-old-version-probe-not-answered-golden-example-443-tls">tls13-old-version-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-p384-pq-capable-golden-example-443-tls">tls13-p384-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-post-quantum-probe-not-answered-golden-example-443-tls">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-validation-not-observed-golden-example-443-tls">tls13-validation-not-observed.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
-      <td class="num">37</td>
+      <td class="num">39</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.</b>
         <div class="sub" style="margin-top:3px">NCS2-2-4-1-7 requires PSS for RSA signatures, and NCS2-3-8-2 lists no other RSA signature. The CA chooses the padding.</div>
       </td>
-      <td><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-key-exchange-not-observed-golden-example-443-tls">tls12-key-exchange-not-observed.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pss-golden-example-443-tls">tls12-signature-rsa-pss.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a></td>
+      <td><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-dhe-prime-not-safe-golden-example-443-tls">tls12-dhe-prime-not-safe.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-key-exchange-not-observed-golden-example-443-tls">tls12-key-exchange-not-observed.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pss-golden-example-443-tls">tls12-signature-rsa-pss.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
-      <td class="num">38</td>
+      <td class="num">40</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#898781">Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.</b>
@@ -526,7 +546,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">39</td>
+      <td class="num">41</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.</b>
@@ -536,7 +556,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">40</td>
+      <td class="num">42</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA for a certificate whose key is a hybrid that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384, or keep a P-384 or RSA key until it can.</b>
@@ -546,7 +566,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">41</td>
+      <td class="num">43</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.</b>
@@ -563,12 +583,12 @@ it applies to, with the service each one runs; select an endpoint to jump to its
 <h2>Readiness mix</h2>
 <div class="card">
   <div class="stack">
-    <div class="seg" style="width:4%;background:#0ca30c" title="Accepted hybrid: 2 of 55"></div><div class="seg" style="width:2%;background:#fab219" title="Post-quantum (open reading): 1 of 55"></div><div class="seg" style="width:9%;background:#fab219" title="Post-quantum (not an accepted hybrid): 5 of 55"></div><div class="seg" style="width:67%;background:#d03b3b" title="Classical only: 37 of 55"></div><div class="seg" style="width:18%;background:#898781" title="Not determined: 10 of 55"></div>
+    <div class="seg" style="width:3%;background:#0ca30c" title="Accepted hybrid: 2 of 60"></div><div class="seg" style="width:2%;background:#fab219" title="Post-quantum (open reading): 1 of 60"></div><div class="seg" style="width:8%;background:#fab219" title="Post-quantum (not an accepted hybrid): 5 of 60"></div><div class="seg" style="width:70%;background:#d03b3b" title="Classical only: 42 of 60"></div><div class="seg" style="width:17%;background:#898781" title="Not determined: 10 of 60"></div>
   </div>
   <div class="legend">
-    <div><span class="sw" style="background:#0ca30c"></span>Accepted hybrid &mdash; 2 (4%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum (open reading) &mdash; 1 (2%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum (not an accepted hybrid) &mdash; 5 (9%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum, below this level &mdash; 0 (0%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 37 (67%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 10 (18%)</div>
+    <div><span class="sw" style="background:#0ca30c"></span>Accepted hybrid &mdash; 2 (3%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum (open reading) &mdash; 1 (2%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum (not an accepted hybrid) &mdash; 5 (8%)</div><div><span class="sw" style="background:#fab219"></span>Post-quantum, below this level &mdash; 0 (0%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 42 (70%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 10 (17%)</div>
   </div>
-  <p class="sub" style="margin-top:10px">Percentages are of the 55 endpoints with a key exchange. 9 domain row(s) checked only HSTS, DNSSEC, ECH and are not counted.</p>
+  <p class="sub" style="margin-top:10px">Percentages are of the 60 endpoints with a key exchange. 9 domain row(s) checked only HSTS, DNSSEC, ECH and are not counted.</p>
 </div>
 
 <h2>Score distribution</h2>
@@ -580,23 +600,23 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:24%;background:#0ca30c"></div></div>
+      <div class="track"><div class="fill" style="width:21%;background:#0ca30c"></div></div>
       <div class="num">6</div>
       
       <div>26-50</div>
-      <div class="track"><div class="fill" style="width:8%;background:#fab219"></div></div>
+      <div class="track"><div class="fill" style="width:7%;background:#fab219"></div></div>
       <div class="num">2</div>
       
       <div>51-75</div>
       <div class="track"><div class="fill" style="width:32%;background:#ec835a"></div></div>
-      <div class="num">8</div>
+      <div class="num">9</div>
       
       <div>76-100</div>
       <div class="track"><div class="fill" style="width:100%;background:#d03b3b"></div></div>
-      <div class="num">25</div>
+      <div class="num">28</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 76.1 over 41 rows; 4 partly observed, left out.</p>
+    <p class="sub" style="margin-top:10px">Average 77.4 over 45 rows; 5 partly observed, left out.</p>
   </div>
   
   <div class="card">
@@ -604,23 +624,23 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:55%;background:#0ca30c"></div></div>
+      <div class="track"><div class="fill" style="width:50%;background:#0ca30c"></div></div>
       <div class="num">6</div>
       
       <div>26-50</div>
-      <div class="track"><div class="fill" style="width:64%;background:#fab219"></div></div>
-      <div class="num">7</div>
+      <div class="track"><div class="fill" style="width:92%;background:#fab219"></div></div>
+      <div class="num">11</div>
       
       <div>51-75</div>
-      <div class="track"><div class="fill" style="width:73%;background:#ec835a"></div></div>
+      <div class="track"><div class="fill" style="width:67%;background:#ec835a"></div></div>
       <div class="num">8</div>
       
       <div>76-100</div>
       <div class="track"><div class="fill" style="width:100%;background:#d03b3b"></div></div>
-      <div class="num">11</div>
+      <div class="num">12</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 57.9 over 32 rows; 12 partly observed, left out.</p>
+    <p class="sub" style="margin-top:10px">Average 56.6 over 37 rows; 12 partly observed, left out.</p>
   </div>
   
 </div>
@@ -748,6 +768,26 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">signature_not_approved (NCS2-5-1-9, NCS2-2-3, NCS2-3-8, NCS2-3-8-1-1, NCS2-2-4-3, NCS2-2-5-6)</span><span class="tag">certificate_key_not_accepted (NCS2-5-1-4, NCS2-5-1-5, NCS2-5-1-6): Ed25519</span><span class="tag">classification_curve_violation (NCS2-5-1-5-1)</span><span class="tag">certificate_intermediate (NCS2-5-1-4-1, NCS2-5-1-5-1, NCS2-5-2-2) (not observed: the server sent no intermediate certificate)</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span><span class="tag">self_signed</span></td>
     </tr>
   
+    <tr data-readiness="classical_only" id="ep-tls13-deep-weak-tls12-suites-golden-example-443-tls">
+      <td class="host">tls13-deep-weak-tls12-suites.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">secp384r1</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#fab219">40</span></td>
+      <td><span class="tag">unapproved_cipher_accepted (NCS2-4-3-2-2): 2 suite(s)</span><span class="tag">static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7)</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls12-dhe-prime-not-safe-golden-example-443-tls">
+      <td class="host">tls12-dhe-prime-not-safe.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.2</td>
+      <td class="mono">dhe-3072</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">80</span></td>
+      <td><span class="tag">dh_prime_not_safe (NCS2-2-4-2-4)</span><span class="tag">cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
+    </tr>
+  
     <tr data-readiness="classical_only" id="ep-ssh-legacy-golden-example-22-ssh">
       <td class="host">ssh-legacy.golden.example:22<br><span class="sub">ssh</span></td>
       <td class="mono">SSH-2.0</td>
@@ -866,6 +906,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_paired (NCS2-2-5-2, NCS2-5-1-3-1, NCS2-5-1-6-1, NCS2-5-1-7): ML-DSA-87 on direct-mldsa-parameter-set-not-read.golden.example, ML-DSA-87 on Lattice CA</span><span class="tag">leaf_key_type (not observed: ML-DSA key of direct-mldsa-parameter-set-not-read.golden.example, its parameter set was not read)</span><span class="tag">certificate_intermediate (NCS2-5-1-4-1, NCS2-5-1-5-1, NCS2-5-2-2) (not observed: the server sent no intermediate certificate)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls13-accepts-tls12-and-tls10-golden-example-443-tls">
+      <td class="host">tls13-accepts-tls12-and-tls10.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">secp384r1</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">90</span></td>
+      <td class="num"><span class="score" style="color:#fab219">40</span></td>
+      <td><span class="tag">unapproved_tls_version_accepted (NCS2-4-3-2-1): TLSv1</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls13-classical-chacha20-golden-example-443-tls">
@@ -991,6 +1041,26 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <tr data-readiness="classical_only" id="ep-tls12-p384-gcm-golden-example-443-tls">
       <td class="host">tls12-p384-gcm.golden.example:443<br><span class="sub">tls</span></td>
       <td class="mono">TLSv1.2</td>
+      <td class="mono">secp384r1</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
+      <td class="num"><span class="score" style="color:#fab219">40</span></td>
+      <td><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls13-old-version-probe-not-answered-golden-example-443-tls">
+      <td class="host">tls13-old-version-probe-not-answered.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">secp384r1</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
+      <td class="num"><span class="score" style="color:#fab219">40</span></td>
+      <td><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span><span class="tag">accepted_versions (NCS2-4-3-2-1) (not observed: the probe for TLSv1.1 got no answer)</span></td>
+    </tr>
+  
+    <tr data-readiness="classical_only" id="ep-tls13-deep-sound-tls12-suites-golden-example-443-tls">
+      <td class="host">tls13-deep-sound-tls12-suites.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
       <td class="mono">secp384r1</td>
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#ec835a">70</span></td>
@@ -1512,6 +1582,51 @@ weakest signature in chain: ed25519 on ed25519.golden.example -&gt; NOT_ACCEPTED
   </details>
 
   <details>
+    <summary>tls13-deep-weak-tls12-suites.golden.example:443 &mdash; confidentiality risk 100, authentication risk 40</summary>
+    <pre>Confidentiality:
+key exchange secp384r1 -&gt; NOT_QUANTUM_SAFE (+50)
+    unapproved_cipher_accepted (NCS2-4-3-2-2): 2 suite(s) (+35)
+    static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7) (+40)
+    pq_state not_supported (+20)
+    subtotal 145 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_QUANTUM_SAFE (+20)
+    worst hash in chain: ACCEPTED (+0)
+    certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 (+20)
+    subtotal 40 x criticality medium 1.0 = 40 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</li><li><b>Remove the cipher suites that are not in NCS2-4-3-3 to NCS2-4-3-6, even if no client uses them.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. A downgrade attack picks the weakest suite the server still accepts.</li><li><b>Remove the TLS_RSA_ cipher suites.</b> <span class="tag">config</span><br>NCS2-4-3-3 and NCS2-4-3-4 do not list them, and they do not use the OAEP padding that NCS2-2-4-1-7 asks for. They also give no forward secrecy.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls12-dhe-prime-not-safe.golden.example:443 &mdash; confidentiality risk 100, authentication risk 80</summary>
+    <pre>Confidentiality:
+key exchange dhe-3072 -&gt; NOT_QUANTUM_SAFE (+50)
+    dh_prime_not_safe (NCS2-2-4-2-4) (+20)
+    cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384 (+40)
+    pq_state not_supported (+20)
+    subtotal 130 x criticality medium 1.0 = 100
+
+Authentication:
+weakest signature in chain: sha384WithRSAEncryption on rsa3072.golden.example -&gt; NOT_PSS (+20)
+    worst hash in chain: ACCEPTED (+0)
+    certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731 (+20)
+    key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072 (+40)
+    subtotal 80 x criticality medium 1.0 = 80 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</li><li><b>Remove the DHE cipher suites. NCS2-4-3 lists none at either level; until they are gone, use a group of RFC 7919 or RFC 3526 of at least 3072 bits at basic.</b> <span class="tag">config</span><br>NCS2-2-4-2-4 asks for a safe prime, and the prime this server sends is not one.</li><li><b>Allow only the suites of NCS-2 4-3: on TLS 1.3 TLS_AES_256_GCM_SHA384 and TLS_CHACHA20_POLY1305_SHA256 (and TLS_AES_128_GCM_SHA256 at the basic level); on TLS 1.2 the ECDHE suites with AES-GCM, AES-CCM, ChaCha20-Poly1305 or AES-CBC with SHA-256 or SHA-384.</b> <span class="tag">config</span><br>NCS2-4-3-3 to NCS2-4-3-6 list the accepted suites by name. A DHE suite, a CCM_8 suite or a suite with a SHA-1 MAC is not on them.</li><li><b>Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels.</b> <span class="tag">certificate</span><br>NCS2-5-1-4-1 asks for at least 3072 bits.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.</b> <span class="tag">vendor</span><br>NCS2-2-4-1-7 requires PSS for RSA signatures, and NCS2-3-8-2 lists no other RSA signature. The CA chooses the padding.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li>
+    </ul>
+    
+  </details>
+
+  <details>
     <summary>ssh-legacy.golden.example:22 &mdash; confidentiality risk 100, authentication risk 100</summary>
     <pre>Confidentiality:
 best key exchange offered -&gt; NOT_ACCEPTED (+80)
@@ -1740,6 +1855,27 @@ Not measured (leaf key type: ML-DSA key of direct-mldsa-parameter-set-not-read.g
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
       <li><b>Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</li><li><b>Replace this key exchange. On TLS use SecP384r1MLKEM1024, with P-384 for clients that are still classical, at both levels. On SSH use mlkem1024nistp384-sha384, with P-384 at basic and P-521 at advanced. On IKEv2 use P-384 at basic and P-521 at advanced, with ML-KEM as an additional key exchange. P-256 and X25519 are not accepted, alone or inside a hybrid. Finite-field DH needs at least 3072 bits at basic and is not accepted at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits protocols to the algorithms in sections 2 and 3, and NCS2-2-4-3 lists P-384, P-521, Curve448 and two Brainpool curves. Chrome and Firefox both offer P-384.</li><li><b>Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.</b> <span class="tag">vendor</span><br>NCS2-5-1 accepts PQC in certificates as section 2-5 sets it, and NCS2-2-5-2 asks for a hybrid. ML-DSA or SLH-DSA alone is not one.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-accepts-tls12-and-tls10.golden.example:443 &mdash; confidentiality risk 90, authentication risk 40</summary>
+    <pre>Confidentiality:
+key exchange secp384r1 -&gt; NOT_QUANTUM_SAFE (+50)
+    unapproved_tls_version_accepted (NCS2-4-3-2-1): TLSv1 (+20)
+    pq_state not_supported (+20)
+    subtotal 90 x criticality medium 1.0 = 90
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_QUANTUM_SAFE (+20)
+    worst hash in chain: ACCEPTED (+0)
+    certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 (+20)
+    subtotal 40 x criticality medium 1.0 = 40 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</li><li><b>Disable TLS 1.1, TLS 1.0 and SSL on this server.</b> <span class="tag">config</span><br>NCS2-4-3-2-1 disables older TLS and SSL versions. The server still accepts one from a client that offers nothing newer, which is what a downgrade attack asks for.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li>
     </ul>
     
   </details>
@@ -1988,6 +2124,46 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_Q
 
   <details>
     <summary>tls12-p384-gcm.golden.example:443 &mdash; confidentiality risk 70, authentication risk 40</summary>
+    <pre>Confidentiality:
+key exchange secp384r1 -&gt; NOT_QUANTUM_SAFE (+50)
+    pq_state not_supported (+20)
+    subtotal 70 x criticality medium 1.0 = 70
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_QUANTUM_SAFE (+20)
+    worst hash in chain: ACCEPTED (+0)
+    certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 (+20)
+    subtotal 40 x criticality medium 1.0 = 40 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-old-version-probe-not-answered.golden.example:443 &mdash; confidentiality risk 70, authentication risk 40</summary>
+    <pre>Confidentiality:
+key exchange secp384r1 -&gt; NOT_QUANTUM_SAFE (+50)
+    pq_state not_supported (+20)
+    subtotal 70 x criticality medium 1.0 = 70
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_QUANTUM_SAFE (+20)
+    worst hash in chain: ACCEPTED (+0)
+    certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 (+20)
+    subtotal 40 x criticality medium 1.0 = 40 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>tls13-deep-sound-tls12-suites.golden.example:443 &mdash; confidentiality risk 70, authentication risk 40</summary>
     <pre>Confidentiality:
 key exchange secp384r1 -&gt; NOT_QUANTUM_SAFE (+50)
     pq_state not_supported (+20)
@@ -2496,7 +2672,7 @@ all observed controls met (+0)
       <td class="mono">ECDSA 384</td>
       <td class="mono">ecdsa-with-SHA384</td>
       <td class="mono">2035-06-01 00:00:00+00:00</td>
-      <td><span class="tag mono">tls13-classical-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls12-weak-suites-accepted.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-no-suite-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-validation-not-observed.golden.example:443 (tls)</span><span class="tag mono">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-p384-gcm.golden.example:443 (tls)</span><span class="tag mono">tls13-p384-pq-capable.golden.example:443 (tls)</span></td>
+      <td><span class="tag mono">tls13-classical-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls12-weak-suites-accepted.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-no-suite-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-validation-not-observed.golden.example:443 (tls)</span><span class="tag mono">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-p384-gcm.golden.example:443 (tls)</span><span class="tag mono">tls13-p384-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls13-accepts-tls12-and-tls10.golden.example:443 (tls)</span><span class="tag mono">tls13-old-version-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</span><span class="tag mono">tls13-deep-sound-tls12-suites.golden.example:443 (tls)</span></td>
     </tr>
   
     <tr>
@@ -2532,7 +2708,7 @@ all observed controls met (+0)
       <td class="mono">RSA 2048</td>
       <td class="mono">sha384WithRSAEncryption</td>
       <td class="mono">2030-06-01 00:00:00+00:00</td>
-      <td><span class="tag mono">tls13-classical-chacha20.golden.example:443 (tls)</span><span class="tag mono">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</span><span class="tag mono">tls12-signature-rsa-pss.golden.example:443 (tls)</span><span class="tag mono">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</span></td>
+      <td><span class="tag mono">tls13-classical-chacha20.golden.example:443 (tls)</span><span class="tag mono">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</span><span class="tag mono">tls12-signature-rsa-pss.golden.example:443 (tls)</span><span class="tag mono">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-dhe-prime-not-safe.golden.example:443 (tls)</span></td>
     </tr>
   
     <tr>
@@ -2604,7 +2780,7 @@ all observed controls met (+0)
       <td class="mono">ECDSA 384</td>
       <td class="mono">ecdsa-with-SHA384</td>
       <td class="mono">2032-06-01 00:00:00+00:00</td>
-      <td><span class="tag mono">tls13-classical-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls12-weak-suites-accepted.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-no-suite-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-validation-not-observed.golden.example:443 (tls)</span><span class="tag mono">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-p384-gcm.golden.example:443 (tls)</span><span class="tag mono">tls13-p384-pq-capable.golden.example:443 (tls)</span></td>
+      <td><span class="tag mono">tls13-classical-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls12-weak-suites-accepted.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-deep-no-suite-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-validation-not-observed.golden.example:443 (tls)</span><span class="tag mono">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-p384-gcm.golden.example:443 (tls)</span><span class="tag mono">tls13-p384-pq-capable.golden.example:443 (tls)</span><span class="tag mono">tls13-accepts-tls12-and-tls10.golden.example:443 (tls)</span><span class="tag mono">tls13-old-version-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</span><span class="tag mono">tls13-deep-sound-tls12-suites.golden.example:443 (tls)</span></td>
     </tr>
   
     <tr>
@@ -2613,7 +2789,7 @@ all observed controls met (+0)
       <td class="mono">RSA 3072</td>
       <td class="mono">sha384WithRSAEncryption</td>
       <td class="mono">2029-06-01 00:00:00+00:00</td>
-      <td><span class="tag mono">tls13-classical-chacha20.golden.example:443 (tls)</span><span class="tag mono">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</span><span class="tag mono">tls12-signature-rsa-pss.golden.example:443 (tls)</span><span class="tag mono">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</span></td>
+      <td><span class="tag mono">tls13-classical-chacha20.golden.example:443 (tls)</span><span class="tag mono">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</span><span class="tag mono">tls12-signature-rsa-pss.golden.example:443 (tls)</span><span class="tag mono">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</span><span class="tag mono">tls12-dhe-prime-not-safe.golden.example:443 (tls)</span></td>
     </tr>
   
     <tr>

@@ -58,10 +58,11 @@ and the band stays where the key exchange puts it.
 | Section | Requirement | How it is measured |
 |---|---|---|
 | NCS2-4-3, NCS2-4-3-1 | TLS 1.3 recommended, TLS 1.2 accepted for legacy | The version the server negotiates |
-| NCS2-4-3-2, NCS2-4-3-2-1 | Older TLS and SSL disabled | Found when the server offers nothing newer. A server that accepts TLS 1.3 and also TLS 1.0 is not caught yet (R14) |
-| NCS2-4-3-2-2 | Only accepted algorithms | The chosen suite, and with `--deep` every suite a TLS 1.2 server accepts. TLS 1.2 suites on a server that negotiates TLS 1.3 are not listed yet (R14). Groups that the server accepts but does not choose are not judged yet (R17) |
+| NCS2-4-3-2, NCS2-4-3-2-1 | Older TLS and SSL disabled | The version the server negotiates, and then TLS 1.1, TLS 1.0 and SSLv3, each asked for in a connection that offers nothing newer. An accepted one is `unapproved_tls_version_accepted`. No answer is "not observed". SSLv2 has a hello of another shape and is not asked about |
+| NCS2-4-3-2-2 | Only accepted algorithms | The chosen suite. With `--deep`, also the suites the server accepts on TLS 1.2 or older, whether or not it negotiates TLS 1.3, out of the 24 that PQScan offers. DHE suites with AES, the AES-CCM and ChaCha20 suites and the ECDHE CBC suites with SHA-256 or SHA-384 are not among the 24, so one that is only accepted is not listed. Groups that the server accepts but does not choose are not judged yet (R17) |
 | NCS2-4-3-2-3 | HSTS header | One HTTPS request, on a target with protocol `domain` |
-| NCS2-4-3-3, NCS2-4-3-4, NCS2-4-3-5, NCS2-4-3-6, NCS2-3-1-2, NCS2-3-2-2-2 | Accepted cipher suites by level; CBC at basic only; CCM tag length | The suite the server picks, by its IANA name, against the list of the target's level. With `--deep`, every suite it accepts below TLS 1.3. A DHE, CCM_8 or SHA-1 suite is on no list |
+| NCS2-4-3-3, NCS2-4-3-4, NCS2-4-3-5, NCS2-4-3-6, NCS2-3-1-2, NCS2-3-2-2-2 | Accepted cipher suites by level; CBC at basic only; CCM tag length | The suite the server picks, by its IANA name, against the list of the target's level. With `--deep`, also those of PQScan's 24 listed suites that it accepts below TLS 1.3. A DHE, CCM_8 or SHA-1 suite is on no list |
+| NCS2-2-4-2-4 | Safe primes in FFDH | The prime a TLS 1.2 DHE server sends, when DHE is what it picks. The primes of RFC 3526 and RFC 7919 are recognised; any other is tested up to 4096 bits, and a bigger one, or one whose test does not end within the probe timeout, is "not observed". One that is not safe is `dh_prime_not_safe`. DHE that a server only accepts beside its choice is not looked for. On TLS 1.3 the groups have names, and their primes are safe |
 | NCS2-4-3-3 (footnote 24) | CBC only with encrypt-then-MAC | Where the server picks a CBC suite below TLS 1.3, one more connection asks for encrypt-then-MAC. No answer is "not observed" |
 | NCS2-2-4-1-7, NCS2-3-8, NCS2-2-3-1-1, NCS2-2-3-1-2 | RSA-PSS and accepted TLS 1.2 handshake-signature hashes | Only when this profile runs the check, one TLS 1.2 connection offers ECDSA, RSA-PSS and RSA PKCS#1 schemes, with stronger hashes first, and reads ServerKeyExchange; a fallback flight is reused. RSA PKCS#1 is a finding at both levels; SHA-256 ECDSA and PSS are findings at advanced. ECDSA is judged by hash, not the curve in the scheme name; the certificate key curve is checked separately. A timeout is not observed. Static RSA has no ServerKeyExchange signature and is not applicable. TLS 1.3 CertificateVerify is encrypted and outside this check |
 
@@ -177,13 +178,11 @@ written out. Until then a clean result says nothing about them.
 
 | Section | Requirement | What is missing | Release |
 |---|---|---|---|
-| NCS2-2-4-2-4 | Safe primes in FFDH | R14. The named groups have them; a prime the server makes itself is read for its size only | 0.9.0 |
 | NCS2-5-1-10 | Key strength matches hash strength | R7. The section does not say whose key, and gives no table; both readings are in the request | 0.10.0 |
 | NCS2-2-2-2, NCS2-2-2-2-1, NCS2-2-2-2-2 | Camellia | R12. Used in IPsec only, and the probe neither offers nor names it | 0.11.0 |
 | NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-4 | CMAC in IKE: key length and tag | R12. The profile accepts `PRF_AES128_CMAC` at basic and does not accept `AUTH_AES_CMAC_96`, whose tag is 96 bits. The engine does not name either yet | 0.11.0 |
 | NCS2-2-5-7, NCS2-2-5-7-1, NCS2-2-5-7-2 | SLH-DSA certificate signatures | R13. The profile has the rule, but the engine does not name the algorithm | 0.10.0 |
 | NCS2-2-5-2, NCS2-5-1-7 | Certificate signatures that are a hybrid, such as ML-DSA-87 with ECDSA P-384 | R13. The only signatures that can meet both sections. Until the engine names them they are marked for review | 0.10.0 |
-| NCS2-4-3-2-1, NCS2-4-3-2-2 | Old TLS versions and TLS 1.2 suites behind TLS 1.3 | R14. A server that also speaks TLS 1.3 is not asked about them | 0.9.0 |
 | NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2 | A TLS group the server accepts that falls short, such as X25519MLKEM768 beside SecP384r1MLKEM1024 | R17 and its change | 0.9.0 |
 | NCS2-2-5-2, NCS2-2-5-4-2, NCS2-4-2 | IKE hybrids by additional key exchange (RFC 9370) | R22. Observable in IKE_SA_INIT (RFC 9370 section 2.1 and 2.2.1), but the probe offers no ADDKE transform. Until then a gateway with P-384 and ML-KEM-768 as ADDKE1 reads as P-384 alone, classical only | 0.11.0 |
 

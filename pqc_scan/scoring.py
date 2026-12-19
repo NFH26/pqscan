@@ -650,6 +650,8 @@ class Scorer:
                         finding.rule_findings.append(note)
         return sum(charged.values())
 
+    OLDER_VERSION_ACCEPTED = "unapproved_tls_version_accepted"
+
     def list_validation_failures(self, finding: HostFinding) -> None:
         """Add what the probes found wrong to the endpoint's list of findings, once each.
 
@@ -805,7 +807,11 @@ class Scorer:
         self._score(finding, certs_map, engine)
         if finding.service == "tls":
             self._note_probes_not_heard(finding, engine.for_target(finding.target))
-        notes = [item for item in finding.rule_findings if engine.is_class_note(self._tag(item))]
+        notes = [
+            item for item in finding.rule_findings
+            if engine.is_class_note(self._tag(item))
+            or (self._tag(item) == self.OLDER_VERSION_ACCEPTED and self.finding_kind(item) == "note")
+        ]
         if notes:
             finding.rule_findings = [item for item in finding.rule_findings if item not in notes] + notes
 
@@ -827,6 +833,21 @@ class Scorer:
         if unheard:
             probes, _ = self._names([str(group) for group in unheard])
             note = f"{engine.cite('post_quantum_support')} (not observed: {probes} got no answer)"
+            if note not in finding.rule_findings:
+                finding.rule_findings.append(note)
+        versions = finding.observations.get("older_versions_not_observed") or []
+        if versions:
+            probes, _ = self._names([str(version) for version in versions])
+            note = f"{engine.cite('accepted_versions')} (not observed: {probes} got no answer)"
+            if note not in finding.rule_findings:
+                finding.rule_findings.append(note)
+        if finding.observations.get("dh_prime_status") == "not_observed":
+            why = finding.observations.get("dh_prime_reason") or "the server's prime was not read"
+            note = f"{engine.cite('dh_prime')} (not observed: {why})"
+            if note not in finding.rule_findings:
+                finding.rule_findings.append(note)
+        if finding.observations.get("accepted_suites_tls12_not_observed"):
+            note = f"{engine.cite('accepted_suites')} (not observed: the TLS 1.2 probe got no answer)"
             if note not in finding.rule_findings:
                 finding.rule_findings.append(note)
         suites = finding.observations.get("accepted_suites_not_observed") or []
@@ -868,6 +889,19 @@ class Scorer:
             and finding.tls_version and finding.tls_version not in tls_rules["approved_versions"]
         ):
             confidentiality_findings.append((engine.cite("tls_version_not_approved"), protocol_weights["tls_version_not_approved"]))
+        # An older version the server still accepts beside the one it negotiates. Points where
+        # the scoring file gives them; without points it is a note.
+        older = [str(version) for version in finding.observations.get("older_versions_accepted") or []]
+        if engine.check_on("tls.accepted_versions") and older:
+            points = protocol_weights.get(self.OLDER_VERSION_ACCEPTED)
+            label = engine.cite(self.OLDER_VERSION_ACCEPTED, "informational" if points is None else None)
+            label = f"{label}: {', '.join(older)}"
+            if points is not None:
+                confidentiality_findings.append((label, points))
+            elif label not in finding.rule_findings:
+                finding.rule_findings.append(label)
+        if engine.check_on("tls.dh_safe_prime") and finding.observations.get("dh_prime_status") == "not_safe":
+            confidentiality_findings.append((engine.cite("dh_prime_not_safe"), protocol_weights["dh_prime_not_safe"]))
         cipher_name = cipher_match_name(finding.cipher_suite)
         symmetric = tls_rules.get("symmetric", {})
         if engine.check_on("tls.cipher_family") and cipher_name and not engine.in_required_family("tls", cipher_name):
@@ -935,9 +969,11 @@ class Scorer:
         })
         if engine.check_on("tls.cipher_suites"):
             # With an exact list, a suite the server accepts that is not on it counts too.
-            # The enumeration runs below TLS 1.3, so the version asked about is the one
-            # the suites were accepted on.
+            # The enumeration offers TLS 1.2 at most, so behind TLS 1.3 the list to judge by
+            # is the one for TLS 1.2, and otherwise the version the server negotiated.
             listed_for = finding.tls_version or finding.max_supported_tls or ""
+            if listed_for == "TLSv1.3":
+                listed_for = "TLSv1.2"
             weak_accepted = sorted({
                 *weak_accepted,
                 *(cipher_match_name(name) for name in finding.accepted_cipher_suites
