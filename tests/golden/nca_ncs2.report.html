@@ -785,7 +785,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">80</span></td>
-      <td><span class="tag">dh_prime_not_safe (NCS2-2-4-2-4)</span><span class="tag">cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
+      <td><span class="tag">dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime</span><span class="tag">cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ssh-legacy-golden-example-22-ssh">
@@ -1607,7 +1607,7 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_Q
     <summary>tls12-dhe-prime-not-safe.golden.example:443 &mdash; confidentiality risk 100, authentication risk 80</summary>
     <pre>Confidentiality:
 key exchange dhe-3072 -&gt; NOT_QUANTUM_SAFE (+50)
-    dh_prime_not_safe (NCS2-2-4-2-4) (+20)
+    dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime (+20)
     cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384 (+40)
     pq_state not_supported (+20)
     subtotal 130 x criticality medium 1.0 = 100

@@ -9,6 +9,7 @@ from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, VALIDATION_FINDINGS
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name
 from pqc_scan.profile import (
+    MEASURED_DHE,
     canonical_group,
     canonical_key_type,
     is_post_quantum,
@@ -901,7 +902,10 @@ class Scorer:
             elif label not in finding.rule_findings:
                 finding.rule_findings.append(label)
         if engine.check_on("tls.dh_safe_prime") and finding.observations.get("dh_prime_status") == "not_safe":
-            confidentiality_findings.append((engine.cite("dh_prime_not_safe"), protocol_weights["dh_prime_not_safe"]))
+            # The prime was read off the wire, so the key exchange is named by its size.
+            measured = MEASURED_DHE.fullmatch(finding.negotiated_group or "")
+            label = engine.cite("dh_prime_not_safe") + (f": {measured[1]}-bit prime" if measured else "")
+            confidentiality_findings.append((label, protocol_weights["dh_prime_not_safe"]))
         cipher_name = cipher_match_name(finding.cipher_suite)
         symmetric = tls_rules.get("symmetric", {})
         if engine.check_on("tls.cipher_family") and cipher_name and not engine.in_required_family("tls", cipher_name):

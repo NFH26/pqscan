@@ -436,7 +436,7 @@ def test_a_real_servers_prime_is_judged_under_ncs2_only(identity, dh, status):
     context = _server(identity, high=ssl.TLSVersion.TLSv1_2, ciphers="DHE-RSA-AES256-GCM-SHA384", dh=dh)
     ncs2 = against(context, _scan("nca_ncs2"))
     assert ncs2.observations["dh_prime_status"] == status
-    assert _lines(ncs2, "dh_prime") == (["dh_prime_not_safe (NCS2-2-4-2-4)"] if status == "not_safe" else [])
+    assert _lines(ncs2, "dh_prime") == (["dh_prime_not_safe (NCS2-2-4-2-4): 2048-bit prime"] if status == "not_safe" else [])
 
 
 def test_the_ism_never_tests_a_prime(identity, monkeypatch):
@@ -457,10 +457,10 @@ def _dhe(**observations) -> HostFinding:
 
 def test_an_unsafe_prime_costs_20_points_and_is_a_breach_and_moves_no_band():
     safe, unsafe = _dhe(dh_prime_status="safe"), _dhe(dh_prime_status="not_safe")
-    assert "dh_prime_not_safe (NCS2-2-4-2-4) (+20)" in unsafe.confidentiality_explanation
+    assert "dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime (+20)" in unsafe.confidentiality_explanation
     assert (safe.confidentiality_score, unsafe.confidentiality_score) == (77, 91)      # 110 and 130, times 0.7
     assert safe.readiness_band == unsafe.readiness_band == 1
-    assert Scorer(RuleEngine("nca_ncs2")).finding_kind("dh_prime_not_safe (NCS2-2-4-2-4)") == "breach"
+    assert Scorer(RuleEngine("nca_ncs2")).finding_kind("dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime") == "breach"
 
 
 def test_a_prime_that_was_not_judged_is_not_observed(identity, monkeypatch):

@@ -738,7 +738,7 @@
     "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
    ],
    "priority": 1,
-   "trigger": "dh_prime_not_safe (NCS2-2-4-2-4)",
+   "trigger": "dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime",
    "why": "NCS2-2-4-2-4 asks for a safe prime, and the prime this server sends is not one."
   },
   {
@@ -6040,7 +6040,7 @@
     "TLSv1.2",
     "dhe-3072",
     "not_supported",
-    "dh_prime_not_safe (NCS2-2-4-2-4), cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+    "dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime, cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
     "100",
     "80",
     "NOT_PSS (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6449,7 +6449,7 @@
    "| `tls13-expired-wrong-host.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root |",
    "| `tls13-self-signed-ed25519.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), signature_not_approved (NCS2-5-1-9, NCS2-2-3, NCS2-3-8, NCS2-3-8-1-1, NCS2-2-4-3, NCS2-2-5-6), certificate_key_not_accepted (NCS2-5-1-4, NCS2-5-1-5, NCS2-5-1-6): Ed25519 |",
    "| `tls13-deep-weak-tls12-suites.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 40 | unapproved_cipher_accepted (NCS2-4-3-2-2): 2 suite(s), static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA |",
-   "| `tls12-dhe-prime-not-safe.golden.example:443` | tls | dhe-3072 | classical_only | 1 Dated | 100 | 80 | dh_prime_not_safe (NCS2-2-4-2-4), cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA |",
+   "| `tls12-dhe-prime-not-safe.golden.example:443` | tls | dhe-3072 | classical_only | 1 Dated | 100 | 80 | dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime, cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA |",
    "| `ssh-legacy.golden.example:22` | ssh | diffie-hellman-group14-sha1 | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (NCS2-4-5): diffie-hellman-group14-sha1, diffie-hellman-group1-sha1, ecdh-sha2-nistp256, aes128-cbc, 3des-cbc, aes128-ctr, hmac-sha1, hmac-md5, unapproved_algorithm_offered (NCS2-4-5): ssh-rsa, ssh-dss |",
    "| `ssh-version-1.golden.example:22` | ssh | diffie-hellman-group14-sha256 | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (NCS2-4-5): diffie-hellman-group14-sha256, aes256-ctr, ssh_separate_mac_offered (NCS2-4-5-4): hmac-sha2-256, unapproved_algorithm_offered (NCS2-4-5): rsa-sha2-256 |",
    "| `ssh-unknown-names.golden.example:22` | ssh | new-kex@example.org | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (NCS2-4-5): curve25519-sha256, aes256-ctr, ssh_separate_mac_offered (NCS2-4-5-4): hmac-sha2-512, unapproved_algorithm_offered (NCS2-4-5): ssh-ed25519-cert-v01@openssh.com |",
@@ -10840,7 +10840,7 @@
         }
        ],
        "message": {
-        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): dh_prime_not_safe (NCS2-2-4-2-4)"
+        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime"
        },
        "properties": {
         "authentication_score": 80,
@@ -13616,7 +13616,7 @@
         },
         {
          "fullDescription": {
-          "text": "dh_prime_not_safe (NCS2-2-4-2-4)"
+          "text": "dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime"
          },
          "id": "dh_prime_not_safe",
          "properties": {
@@ -18313,7 +18313,7 @@
       "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
      ],
      "priority": 1,
-     "trigger": "dh_prime_not_safe (NCS2-2-4-2-4)",
+     "trigger": "dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime",
      "why": "NCS2-2-4-2-4 asks for a safe prime, and the prime this server sends is not one."
     },
     {
@@ -18381,7 +18381,7 @@
     "chain_classification": "NOT_PSS",
     "chain_classification_reason": "sha384WithRSAEncryption intermediate: Golden RSA Issuing CA",
     "cipher_suite": "DHE-RSA-AES256-GCM-SHA384",
-    "confidentiality_explanation": "key exchange dhe-3072 -> NOT_QUANTUM_SAFE (+50)\n    dh_prime_not_safe (NCS2-2-4-2-4) (+20)\n    cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384 (+40)\n    pq_state not_supported (+20)\n    subtotal 130 x criticality medium 1.0 = 100",
+    "confidentiality_explanation": "key exchange dhe-3072 -> NOT_QUANTUM_SAFE (+50)\n    dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime (+20)\n    cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384 (+40)\n    pq_state not_supported (+20)\n    subtotal 130 x criticality medium 1.0 = 100",
     "confidentiality_score": 100,
     "groups_supported": [],
     "handshake_errors": [],
@@ -18413,7 +18413,7 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "dh_prime_not_safe (NCS2-2-4-2-4)",
+     "dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime",
      "cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384",
      "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA",
      "ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA",
