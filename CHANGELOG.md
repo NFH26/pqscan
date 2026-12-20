@@ -35,7 +35,9 @@ without any code changing.
 - A host that offers no TLS gets only the "Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group" remediation step.
 - An accepted version older than TLS 1.3 is a note, `unapproved_tls_version_accepted` (ISM-1139), with no points and no band change. `--deep` can now raise ISM-0471, ISM-1372 and ISM-1453 for a server that negotiates TLS 1.3.
 - An accepted group that is not approved at the target's classification is a finding, `unapproved_group_accepted` (ISM-0471), with no points and no band change.
-- `unapproved_cipher_accepted` (ISM-0471) and `static_rsa_key_transport_accepted` (ISM-1372, ISM-1453) now have remediation advice. No score or band changes.
+- `unapproved_cipher_accepted` (ISM-0471) and `static_rsa_key_transport_accepted` (ISM-1372, ISM-1453) now have remediation advice, and the first names the suites to remove. No score or band changes.
+- The forward secrecy advice allows DHE as well as ECDHE: ISM-1372 accepts both, with a DH modulus of at least 2048 bits, or 3072 at S and TS.
+- "Turn on TLS" comes before all other advice, so the terminal's short list always shows it.
 
 ### Rule profile: nca_ncs2 2026.12.3
 

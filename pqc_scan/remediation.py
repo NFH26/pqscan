@@ -11,6 +11,9 @@ from dataclasses import dataclass, field
 from pqc_scan.models import HostFinding
 from pqc_scan.parsers import RuleEngine
 
+# How many suites a terminal table names before it counts the rest. Reports name them all.
+NAMED_IN_BRIEF = 3
+
 EFFORT_ORDER = {"config": 0, "certificate": 1, "vendor": 2, "design": 3}
 
 
@@ -22,11 +25,28 @@ class Action:
     why: str
     trigger: str
     hosts: list[str] = field(default_factory=list)
+    leads: bool = False
+    # The profile's text with {suites} still in it, and the suites that go there. Empty for
+    # advice that names none.
+    template: str = ""
+    suites: list[str] = field(default_factory=list)
 
     @property
     def sort_key(self) -> tuple:
-        # Most urgent first, then the change that fixes the most hosts, then the easiest.
-        return (self.priority, -len(self.hosts), EFFORT_ORDER.get(self.effort, 9))
+        # Advice the profile puts first leads. Then most urgent first, then the change that fixes the most hosts, then the easiest.
+        return (not self.leads, self.priority, -len(self.hosts), EFFORT_ORDER.get(self.effort, 9))
+
+    @property
+    def brief(self) -> str:
+        """The action for a narrow table: a long list of suites is cut and counted."""
+        return _with_suites(self.template, self.suites, NAMED_IN_BRIEF) if self.template else self.action
+
+
+def _with_suites(template: str, suites: list[str], limit: int | None = None) -> str:
+    shown = suites[:limit]
+    more = len(suites) - len(shown)
+    names = ", ".join(shown) + (f" and {more} more" if more else "")
+    return template.replace("{suites}", names or "the cipher suites this finding counts")
 
 
 def endpoint_label(finding: HostFinding) -> str:
@@ -88,9 +108,15 @@ def actions_for(finding: HostFinding, engine: RuleEngine) -> list[Action]:
         if not entry or entry["action"] in seen:
             continue
         seen.add(entry["action"])
+        template = entry["action"] if "{suites}" in entry["action"] else ""
+        suites: list[str] = []
+        if template:
+            barred = engine.at(finding.target.classification).barred_accepted_suites(finding)
+            suites = next((names for key, names in barred.items() if name.startswith(key)), [])
         actions.append(Action(
             priority=entry.get("priority", 3), effort=entry.get("effort", "config"),
-            action=entry["action"], why=entry.get("why", ""), trigger=name, hosts=[host],
+            action=_with_suites(entry["action"], suites), why=entry.get("why", ""), trigger=name, hosts=[host],
+            leads=entry.get("leads", False), template=template, suites=suites,
         ))
 
     return sorted(actions, key=lambda item: item.sort_key)
@@ -105,11 +131,17 @@ def consolidate(findings: list[HostFinding], engine: RuleEngine) -> list[Action]
     merged: dict[str, Action] = {}
     for finding in findings:
         for action in actions_for(finding, engine):
-            existing = merged.get(action.action)
+            # Two hosts that accept different suites still need one change, so they share an
+            # action, and it names the suites of both.
+            same = action.template or action.action
+            existing = merged.get(same)
             if existing:
                 existing.hosts.extend(action.hosts)
+                if existing.template:
+                    existing.suites = sorted({*existing.suites, *action.suites})
+                    existing.action = _with_suites(existing.template, existing.suites)
             else:
-                merged[action.action] = action
+                merged[same] = action
     for action in merged.values():
         action.hosts = sorted(set(action.hosts))
     return sorted(merged.values(), key=lambda item: item.sort_key)

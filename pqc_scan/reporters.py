@@ -400,7 +400,7 @@ class Reporter:
         if finding.readiness_band == 3:
             preferred = [a for a in actions if a.trigger.startswith("capability_exceeds")]
             if preferred:
-                return self._first_sentence(preferred[0].action)
+                return self._first_sentence(preferred[0].brief)
         # Band 4 has post-quantum in use and is one step from the top band. One line was not
         # enough there. The most urgent action is often about the certificate, and a reader who
         # did it still saw the same verdict, for a reason the line never named. So the row
@@ -414,11 +414,11 @@ class Reporter:
                 next((a for a in actions if a.trigger == finding.pq_readiness), None),
             )
             if answer is not None:
-                first = self._first_sentence(answer.action)[:-1] + f" ({rule_files.key_exchange_note()})."
+                first = self._first_sentence(answer.brief)[:-1] + f" ({rule_files.key_exchange_note()})."
                 others = [a for a in actions if a is not answer]
                 if not others:
                     return first
-                return f"1. {first}\n2. {self._first_sentence(others[0].action)}"
+                return f"1. {first}\n2. {self._first_sentence(others[0].brief)}"
         # Bands 0 and 1 are weak today. Fixing that (old TLS, broken ciphers) comes before
         # adding post-quantum, and TLS 1.2 cannot carry a post-quantum key exchange anyway.
         if finding.readiness_band in (0, 1):
@@ -426,8 +426,8 @@ class Reporter:
             # renew some day is not more important than turning on post-quantum.
             today = [a for a in actions if a.trigger != finding.pq_readiness and a.priority == 1]
             if today:
-                return self._first_sentence(today[0].action)
-        return self._first_sentence(actions[0].action)
+                return self._first_sentence(today[0].brief)
+        return self._first_sentence(actions[0].brief)
 
     def _write_simple(self, console: Console) -> None:
         rows = []
@@ -681,7 +681,9 @@ class Reporter:
             console.print("[dim]Narrow terminal: columns hidden. Use --wide or a wider window.[/dim]")
 
         if self.engine is not None:
-            actions = consolidate(self.findings, self.engine)[:5]
+            every = consolidate(self.findings, self.engine)
+            # Five, beside the advice the profile puts first. Counting that too would hide one.
+            actions = every[:5 + sum(action.leads for action in every)]
             if actions:
                 console.print()
                 # A recommendation without the endpoint it applies to is not actionable:
@@ -709,7 +711,7 @@ class Reporter:
                     extra = len(action.hosts) - len(endpoints)
                     applies = ", ".join(endpoints) + (f" +{extra} more in the report" if extra else "")
                     action_table.add_row(
-                        str(index), action.effort, f"[{style}]{action.action}[/{style}]", applies,
+                        str(index), action.effort, f"[{style}]{action.brief}[/{style}]", applies,
                     )
                 console.print(action_table)
                 console.print(

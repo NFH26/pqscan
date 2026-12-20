@@ -519,6 +519,13 @@ As today. `readiness.<state>` and `findings.<key or classification name>`, each 
 the owner can fix it today. `vendor` means it waits on someone else. Reports can group by
 that, so no separate "result state" is needed.
 
+Two optional parts (0.9.0):
+
+- `leads: true` puts the advice before all other advice, however few hosts need it. The
+  terminal's short list shows it beside its five, not as one of them.
+- `{suites}` in the `action` of `unapproved_cipher_accepted` is filled with the suites the server accepts. Hosts with different suites share one action. A
+  terminal table names three and counts the rest. Anywhere else, `{...}` stops the load.
+
 **Check:** every finding an enabled check can emit, and every readiness state, has an entry.
 
 ### 4.9 `text` (E8)

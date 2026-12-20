@@ -904,6 +904,8 @@ class_finding_notes:
 #
 # priority: 1 highest. Used to order the action list, so the most useful change is read first.
 # effort:   config | certificate | vendor | design  - what kind of work it implies.
+# leads:    shown before all other advice, however few hosts need it.
+# {suites} in an action is filled with the cipher suites the server accepts.
 remediation:
   readiness:
     "classical_only":
@@ -948,6 +950,7 @@ remediation:
       action: "Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group."
       why: "The service sends everything in the clear."
       replaces_readiness: true
+      leads: true
     "unapproved_algorithm_offered":
       priority: 1
       effort: "config"
@@ -961,8 +964,8 @@ remediation:
     "unapproved_cipher_accepted":
       priority: 1
       effort: "config"
-      action: "Remove the TLS cipher suites that are not approved, even if no client uses them. Where TLS 1.2 is still on, keep only ECDHE suites with AES-GCM."
-      why: "ISM-0471 allows only approved algorithms, and ISM-1369 requires AES-GCM for TLS connections. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it."
+      action: "Remove {suites} from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET)."
+      why: "ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it."
     "static_rsa_key_transport_accepted":
       priority: 1
       effort: "config"
@@ -971,7 +974,7 @@ remediation:
     "no_forward_secrecy":
       priority: 1
       effort: "config"
-      action: "Use ephemeral ECDHE key exchange."
+      action: "Use ephemeral key exchange: ECDHE, or DHE at 2048 bits or more (3072 at SECRET and TOP SECRET)."
       why: "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy."
     "cipher_not_aes_gcm":
       priority: 2

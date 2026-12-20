@@ -1038,31 +1038,10 @@ class Scorer:
         # What the server ACCEPTS, not just what it prefers. A downgrade attack does not ask
         # the server for its favourite suite.
         accepted = [cipher_match_name(name) for name in finding.accepted_cipher_suites]
-        weak_tokens = [
-            token
-            for classification in [*(name for name in engine.classes if engine.is_not_accepted(name)),
-                                   schema.NO_ENCRYPTION]
-            for token in symmetric.get(classification, [])
-        ]
-        weak_accepted = sorted({
-            name for name in accepted
-            if any(token and token in name for token in weak_tokens)
-        })
-        if engine.check_on("tls.cipher_suites"):
-            # With an exact list, a suite the server accepts that is not on it counts too.
-            # The enumeration offers TLS 1.2 at most, so behind TLS 1.3 the list to judge by
-            # is the one for TLS 1.2, and otherwise the version the server negotiated.
-            listed_for = finding.tls_version or finding.max_supported_tls or ""
-            if listed_for == "TLSv1.3":
-                listed_for = "TLSv1.2"
-            weak_accepted = sorted({
-                *weak_accepted,
-                *(cipher_match_name(name) for name in finding.accepted_cipher_suites
-                  if not engine.suite_accepted(name, listed_for)),
-            })
-        if engine.check_on("tls.accepted_suites") and weak_accepted:
+        barred_suites = engine.barred_accepted_suites(finding)
+        if weak := barred_suites.get("unapproved_cipher_accepted"):
             confidentiality_findings.append((
-                f"{engine.cite('unapproved_cipher_accepted')}: {len(weak_accepted)} suite(s)",
+                f"{engine.cite('unapproved_cipher_accepted')}: {len(weak)} suite(s)",
                 protocol_weights["unapproved_cipher_accepted"],
             ))
         # ISM-1372 and ISM-1453: RSA key transport carries no forward secrecy. A server can

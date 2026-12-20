@@ -208,6 +208,11 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
             if state not in state_names:
                 problems.append(f"{prefix}ipsec.pq_readiness.{group}: {state!r} is not a declared readiness state")
 
+    for block, entries in rules["remediation"].items():
+        for key, entry in entries.items():
+            for mark in sorted(set(re.findall(r"\{[^}]*\}", entry["action"] + entry["why"]))):
+                if mark != "{suites}" or key not in schema.SUITE_FINDINGS or mark in entry["why"]:
+                    problems.append(f"remediation.{block}.{key}: {mark} cannot be filled in here")
     for state in sorted(set(rules["remediation"]["readiness"]) - state_names):
         problems.append(f"remediation.readiness.{state}: not a declared readiness state")
 

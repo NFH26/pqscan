@@ -187,7 +187,8 @@ def check_file(path: Path, schema: Any) -> Report:
 TABLE = Map(Seq(STR))
 _ADVICE = Struct(
     {"priority": INT, "effort": STR, "action": STR, "why": STR},
-    {"replaces_readiness": BOOL},
+    # leads: shown before all other advice, whatever the number of hosts.
+    {"replaces_readiness": BOOL, "leads": BOOL},
 )
 
 _TLS = Struct({}, {
@@ -502,6 +503,9 @@ class Check:
     # Paths in the scoring file that must exist.
     weights: tuple[str, ...] = ()
 
+
+# The findings whose advice may name the suites a server accepts, with {suites} in `action`.
+SUITE_FINDINGS = ("unapproved_cipher_accepted",)
 
 # Every check a profile can switch. A profile that names anything else does not load: a check
 # id nobody implements would be a rule that never runs. docs/profile-spec.md, section 4.5.

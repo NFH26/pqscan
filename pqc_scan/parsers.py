@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import dh, dsa, ec, ed448, ed2551
 from cryptography.x509.oid import NameOID
 
 from pqc_scan import profile, schema
-from pqc_scan.models import CertificateData, Target
+from pqc_scan.models import CertificateData, HostFinding, Target
 
 # A named logger, so a library consumer can silence or route these without touching the
 # root logger, which is shared with whatever embeds this package.
@@ -405,6 +405,40 @@ class RuleEngine:
         listed = ((self.rules.get("tls") or {}).get("cipher_suites") or {}).get(tls_version) or []
         name = profile.suite_iana_name(suite)
         return name is not None and name in listed
+
+    def barred_accepted_suites(self, finding: HostFinding) -> dict[str, list[str]]:
+        """The cipher suites a server still accepts and this profile does not, by the finding
+        each one raises. The scorer counts them and the advice names them, from this one list.
+
+        `unapproved_cipher_accepted`: a cipher the profile rejects, or with an exact list of
+        suites, one that is not on it.
+        """
+        if not self.check_on("tls.accepted_suites"):
+            return {}
+        symmetric = (self.rules.get("tls") or {}).get("symmetric") or {}
+        rejected = [name for name in self.classes if self.is_not_accepted(name)]
+        weak_tokens = [
+            token for classification in [*rejected, schema.NO_ENCRYPTION]
+            for token in symmetric.get(classification, []) if token
+        ]
+        # With an exact list, a suite the server accepts that is not on it counts too. The
+        # enumeration offers TLS 1.2 at most, so behind TLS 1.3 the list to judge by is the one
+        # for TLS 1.2, and otherwise the version the server negotiated.
+        listed_for = finding.tls_version or finding.max_supported_tls or ""
+        if listed_for == "TLSv1.3":
+            listed_for = "TLSv1.2"
+
+        def shown(suite: str | None) -> str:
+            return profile.suite_iana_name(suite) or suite or ""
+
+        barred: dict[str, set[str]] = {}
+        for suite in finding.accepted_cipher_suites:
+            cipher = cipher_match_name(suite)
+            if any(token in cipher for token in weak_tokens) or (
+                self.check_on("tls.cipher_suites") and not self.suite_accepted(suite, listed_for)
+            ):
+                barred.setdefault("unapproved_cipher_accepted", set()).add(shown(suite))
+        return {key: sorted(names) for key, names in barred.items()}
 
     def probe_groups(self) -> list[str]:
         """The TLS groups the capability probe tries under this profile.
