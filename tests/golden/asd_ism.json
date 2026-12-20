@@ -661,6 +661,28 @@
    "why": "ISM-0471: only approved algorithms are used. A server that offers one will use it when a client asks."
   },
   {
+   "action": "Remove the TLS cipher suites that are not approved, even if no client uses them. Where TLS 1.2 is still on, keep only ECDHE suites with AES-GCM.",
+   "effort": "config",
+   "hosts": [
+    "tls12-weak-suites-accepted.golden.example:443 (tls)",
+    "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+   ],
+   "priority": 1,
+   "trigger": "unapproved_cipher_accepted (ISM-0471): 2 suite(s)",
+   "why": "ISM-0471 allows only approved algorithms, and ISM-1369 requires AES-GCM for TLS connections. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it."
+  },
+  {
+   "action": "Remove the TLS_RSA_ cipher suites, which use static RSA key transport.",
+   "effort": "config",
+   "hosts": [
+    "tls12-weak-suites-accepted.golden.example:443 (tls)",
+    "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+   ],
+   "priority": 1,
+   "trigger": "static_rsa_key_transport_accepted (ISM-1372, ISM-1453)",
+   "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. With these suites, anyone who later gets the server's RSA key can decrypt recorded traffic."
+  },
+  {
    "action": "Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group.",
    "effort": "config",
    "hosts": [
@@ -7271,55 +7293,61 @@
    "4. **Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms, HostKeyAlgorithms, Ciphers and MACs explicitly rather than relying on defaults.** (config)",
    "   - Why: ISM-0471: only approved algorithms are used. A server that offers one will use it when a client asks.",
    "   - Applies to: `ssh-legacy.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`",
-   "5. **Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group.** (config)",
+   "5. **Remove the TLS cipher suites that are not approved, even if no client uses them. Where TLS 1.2 is still on, keep only ECDHE suites with AES-GCM.** (config)",
+   "   - Why: ISM-0471 allows only approved algorithms, and ISM-1369 requires AES-GCM for TLS connections. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it.",
+   "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
+   "6. **Remove the TLS_RSA_ cipher suites, which use static RSA key transport.** (config)",
+   "   - Why: ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. With these suites, anyone who later gets the server's RSA key can decrypt recorded traffic.",
+   "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
+   "7. **Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group.** (config)",
    "   - Why: The service sends everything in the clear.",
    "   - Applies to: `starttls-refused.golden.example:21 (starttls:ftp)`",
-   "6. **Disable SSH version 1 (Protocol 2 in sshd_config).** (config)",
+   "8. **Disable SSH version 1 (Protocol 2 in sshd_config).** (config)",
    "   - Why: ISM-1506 requires SSH version 1 to be disabled.",
    "   - Applies to: `ssh-version-1.golden.example:22 (ssh)`",
-   "7. **Replace the expired certificate.** (certificate)",
+   "9. **Replace the expired certificate.** (certificate)",
    "   - Why: Clients will refuse the connection or users will be trained to click through warnings.",
    "   - Applies to: `tls13-expired-wrong-host.golden.example:443 (tls)`",
-   "8. **Reissue with the correct subject alternative names, or serve the certificate on the right host.** (certificate)",
+   "10. **Reissue with the correct subject alternative names, or serve the certificate on the right host.** (certificate)",
    "   - Why: Clients cannot confirm they reached the intended server.",
    "   - Applies to: `tls13-expired-wrong-host.golden.example:443 (tls)`",
-   "9. **Reissue using a curve permitted at this data classification.** (certificate)",
+   "11. **Reissue using a curve permitted at this data classification.** (certificate)",
    "   - Why: ISM-1761 to ISM-1764 restrict curves at SECRET and TOP SECRET.",
    "   - Applies to: `tls13-top-secret-p256.golden.example:443 (tls)`",
-   "10. **Reissue this certificate with a key at or above the ISM minimum.** (certificate)",
+   "12. **Reissue this certificate with a key at or above the ISM minimum.** (certificate)",
    "   - Why: ISM-0472, ISM-0474, ISM-0475 and ISM-0476 set minimum key sizes.",
    "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`",
-   "11. **Reorder the server's group preference so the stronger group is negotiated by default.** (config)",
+   "13. **Reorder the server's group preference so the stronger group is negotiated by default.** (config)",
    "   - Why: Supporting a stronger group does not help if the server does not choose it for ordinary clients.",
    "   - Applies to: `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-secret-x25519.golden.example:443 (tls)`, `tls13-top-secret-p256-group.golden.example:443 (tls)`",
-   "12. **Restrict the cipher list to AES-GCM.** (config)",
+   "14. **Restrict the cipher list to AES-GCM.** (config)",
    "   - Why: ISM-1369 requires AES-GCM for TLS connections.",
    "   - Applies to: `tls10-only-3des.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`",
-   "13. **Remove diffie-hellman-group-exchange-sha256 from KexAlgorithms, or keep only moduli of 3072 bits or more in the server's moduli file and check it by hand.** (config)",
+   "15. **Remove diffie-hellman-group-exchange-sha256 from KexAlgorithms, or keep only moduli of 3072 bits or more in the server's moduli file and check it by hand.** (config)",
    "   - Why: ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it.",
    "   - Applies to: `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange-only.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`",
-   "14. **Take the listed groups out of the server's TLS group list.** (config)",
+   "16. **Take the listed groups out of the server's TLS group list.** (config)",
    "   - Why: ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.",
    "   - Applies to: `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`",
-   "15. **Replace with a certificate from a CA the relying clients trust.** (certificate)",
+   "17. **Replace with a certificate from a CA the relying clients trust.** (certificate)",
    "   - Why: A self-signed certificate provides no third-party identity assurance.",
    "   - Applies to: `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "16. **Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.** (design)",
+   "18. **Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.** (design)",
    "   - Why: ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.",
    "   - Applies to: `ike-mlkem768.golden.example:500 (ipsec)`, `ssh-approved-only.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `tls13-accepted-group-probes-not-answered.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`, `tls13-secret-hybrid.golden.example:443 (tls)`",
-   "17. **Disable the listed older TLS versions once every client speaks TLS 1.3.** (config)",
+   "19. **Disable the listed older TLS versions once every client speaks TLS 1.3.** (config)",
    "   - Why: ISM-1139 asks for only the latest version of TLS. The server negotiates TLS 1.3 or 1.2 with a current client and still accepts an older version from others.",
    "   - Applies to: `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
-   "18. **Prefer AES-256 over AES-128 in the cipher order.** (config)",
+   "20. **Prefer AES-256 over AES-128 in the cipher order.** (config)",
    "   - Why: AES-128 and AES-192 are not approved beyond 2030; ISM-1917 requires AES-256 support by then.",
    "   - Applies to: `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`",
-   "19. **At next renewal, move RSA keys to 3072 bits.** (certificate)",
+   "21. **At next renewal, move RSA keys to 3072 bits.** (certificate)",
    "   - Why: ISM-0476 prefers 3072 bits. This is a preference, not a breach.",
    "   - Applies to: `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
-   "20. **At next renewal, move to the P-384 curve.** (certificate)",
+   "22. **At next renewal, move to the P-384 curve.** (certificate)",
    "   - Why: ISM-0474 and ISM-0475 prefer P-384. This is a preference, not a breach.",
    "   - Applies to: `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`",
-   "21. **Key exchange meets the profile. Certificates are the remaining work.** (design)",
+   "23. **Key exchange meets the profile. Certificates are the remaining work.** (design)",
    "   - Why: ISM-1917 also requires ML-DSA-87 support by 2030; no public CA issues ML-DSA certificates yet.",
    "   - Applies to: `ike-mlkem1024.golden.example:500 (ipsec)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`"
   ],
@@ -12788,8 +12816,10 @@
    "                                                                                                                  ssh-secret-classical.golden.example:22 (ssh),",
    "                                                                                                                  ssh-top-secret-p256.golden.example:22 (ssh),",
    "                                                                                                                  ssh-unknown-names.golden.example:22 (ssh)",
-   "  5   config        Turn on TLS with TLS 1.3 and offer ML-KEM-1024 as a key exchange group.                       starttls-refused.golden.example:21",
-   "                                                                                                                  (starttls:ftp)",
+   "  5   config        Remove the TLS cipher suites that are not approved, even if no client uses them. Where TLS…   tls12-weak-suites-accepted.golden.example:443",
+   "                                                                                                                  (tls),",
+   "                                                                                                                  tls13-deep-weak-tls12-suites.golden.example:4",
+   "                                                                                                                  43 (tls)",
    "",
    "Every affected endpoint, per recommendation, is in the HTML report (-o DIR).",
    "",
@@ -12858,7 +12888,8 @@
    " tls13-certificate-not-read.golden.examp…   Not ready                                   Enable a post-quantum key exchange.",
    " tls13-classical-chacha20.golden.example    Not ready                                   Enable a post-quantum key exchange.",
    " tls13-deep-sound-tls12-suites.golden.ex…   Not ready                                   Enable a post-quantum key exchange.",
-   " tls13-deep-weak-tls12-suites.golden.exa…   Not ready                                   Enable a post-quantum key exchange.",
+   " tls13-deep-weak-tls12-suites.golden.exa…   Not ready                                   Remove the TLS cipher suites that are not approved, even if no client",
+   "                                                                                        uses them.",
    " tls13-expired-wrong-host.golden.example    Not ready                                   Enable a post-quantum key exchange.",
    " tls13-mlkem512.golden.example              Not ready                                   Enable a post-quantum key exchange.",
    " tls13-old-version-probe-not-answered.go…   Not ready                                   Enable a post-quantum key exchange.",
@@ -13933,6 +13964,26 @@
      "priority": 1,
      "trigger": "tls_version_not_approved (ISM-1139)",
      "why": "ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange."
+    },
+    {
+     "action": "Remove the TLS cipher suites that are not approved, even if no client uses them. Where TLS 1.2 is still on, keep only ECDHE suites with AES-GCM.",
+     "effort": "config",
+     "hosts": [
+      "tls12-weak-suites-accepted.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "unapproved_cipher_accepted (ISM-0471): 2 suite(s)",
+     "why": "ISM-0471 allows only approved algorithms, and ISM-1369 requires AES-GCM for TLS connections. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it."
+    },
+    {
+     "action": "Remove the TLS_RSA_ cipher suites, which use static RSA key transport.",
+     "effort": "config",
+     "hosts": [
+      "tls12-weak-suites-accepted.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "static_rsa_key_transport_accepted (ISM-1372, ISM-1453)",
+     "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. With these suites, anyone who later gets the server's RSA key can decrypt recorded traffic."
     }
    ],
    "finding": {
@@ -16615,6 +16666,26 @@
      "priority": 1,
      "trigger": "classical_only",
      "why": "No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists."
+    },
+    {
+     "action": "Remove the TLS cipher suites that are not approved, even if no client uses them. Where TLS 1.2 is still on, keep only ECDHE suites with AES-GCM.",
+     "effort": "config",
+     "hosts": [
+      "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "unapproved_cipher_accepted (ISM-0471): 1 suite(s)",
+     "why": "ISM-0471 allows only approved algorithms, and ISM-1369 requires AES-GCM for TLS connections. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it."
+    },
+    {
+     "action": "Remove the TLS_RSA_ cipher suites, which use static RSA key transport.",
+     "effort": "config",
+     "hosts": [
+      "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "static_rsa_key_transport_accepted (ISM-1372, ISM-1453)",
+     "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. With these suites, anyone who later gets the server's RSA key can decrypt recorded traffic."
     },
     {
      "action": "Disable the listed older TLS versions once every client speaks TLS 1.3.",

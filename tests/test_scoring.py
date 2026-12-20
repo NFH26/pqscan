@@ -389,6 +389,25 @@ def test_no_tls_advice_replaces_readiness_advice(profile, reference):
     assert actions[0].action.startswith("Turn on TLS")
 
 
+def test_the_ism_has_advice_for_weak_suites_a_server_still_accepts():
+    from pqc_scan.remediation import actions_for
+
+    engine = RuleEngine("asd_ism")
+    finding = HostFinding(
+        target=Target(hostname="t"), tls_version="TLSv1.3", cipher_suite="TLS_AES_256_GCM_SHA384",
+        negotiated_group="x25519", pq_status="supported",
+        accepted_cipher_suites=["TLS_RSA_WITH_3DES_EDE_CBC_SHA"],
+    )
+    Scorer(engine).calculate_scores(finding, {}, engine)
+    advice = {action.trigger.split(" ")[0]: action for action in actions_for(finding, engine)}
+    for key, controls in (
+        ("unapproved_cipher_accepted", ("ISM-0471", "ISM-1369")),
+        ("static_rsa_key_transport_accepted", ("ISM-1372", "ISM-1453")),
+    ):
+        assert (advice[key].priority, advice[key].effort) == (1, "config")
+        assert all(control in advice[key].why for control in controls)
+
+
 @pytest.mark.parametrize("state", ["not_reached", "not_observed"])
 def test_no_tls_advice_is_not_given_without_an_observed_finding(state):
     from pqc_scan.remediation import actions_for

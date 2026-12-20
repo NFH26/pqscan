@@ -958,6 +958,16 @@ remediation:
       effort: "config"
       action: "Remove diffie-hellman-group-exchange-sha256 from KexAlgorithms, or keep only moduli of 3072 bits or more in the server's moduli file and check it by hand."
       why: "ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it."
+    "unapproved_cipher_accepted":
+      priority: 1
+      effort: "config"
+      action: "Remove the TLS cipher suites that are not approved, even if no client uses them. Where TLS 1.2 is still on, keep only ECDHE suites with AES-GCM."
+      why: "ISM-0471 allows only approved algorithms, and ISM-1369 requires AES-GCM for TLS connections. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it."
+    "static_rsa_key_transport_accepted":
+      priority: 1
+      effort: "config"
+      action: "Remove the TLS_RSA_ cipher suites, which use static RSA key transport."
+      why: "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. With these suites, anyone who later gets the server's RSA key can decrypt recorded traffic."
     "no_forward_secrecy":
       priority: 1
       effort: "config"
