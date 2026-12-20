@@ -1211,6 +1211,10 @@
    "why": "level TS is not a level of nca_ncs2"
   },
   {
+   "id": "tls12-deep-dhe-2048-at-secret",
+   "why": "level S is not a level of nca_ncs2"
+  },
+  {
    "id": "ssh-secret-classical",
    "why": "level S is not a level of nca_ncs2"
   },
@@ -18575,7 +18579,6 @@
     "not_testable_reason": null,
     "observations": {
      "cipher_suite": "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
-     "encrypt_then_mac": null,
      "negotiated_group": "rsa_kx",
      "tls_version": null
     },
@@ -20748,7 +20751,7 @@
     "chain_classification": "NOT_QUANTUM_SAFE",
     "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
     "cipher_suite": "ECDHE-ECDSA-AES256-GCM-SHA384",
-    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    unapproved_cipher_accepted (NCS2-4-3-2-2): 1 suite(s) (+35)\n    accepted_cbc_without_encrypt_then_mac (NCS2-4-3-3): TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256 (+40)\n    pq_state not_supported (+20)\n    subtotal 145 x criticality medium 1.0 = 100",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    unapproved_cipher_accepted (NCS2-4-3-2-2): 1 suite(s) (+35)\n    accepted_cbc_without_encrypt_then_mac (NCS2-4-3-3): TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256 (+35)\n    pq_state not_supported (+20)\n    subtotal 140 x criticality medium 1.0 = 100",
     "confidentiality_score": 100,
     "groups_supported": [],
     "handshake_errors": [],

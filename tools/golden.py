@@ -382,10 +382,21 @@ def _tls_samples() -> list[dict[str, Any]]:
              "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
              "TLS_DHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
          ],
+         "accepted_dhe": "dhe-2048",
          "observation": HostObservation(
              pems=_pems("rsa3072-chain"), tls_version="TLSv1.3",
              cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
              supported_groups=["secp384r1"])},
+        # --deep at SECRET on a server that accepts DHE with a 2048-bit modulus: ISM-1759 asks
+        # for 3072, so the DHE suites are suites the ISM does not allow (ISM-0472, ISM-1759).
+        {"id": "tls12-deep-dhe-2048-at-secret", "target": {"classification": "S"}, "deep": True,
+         "accepted": ["TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_DHE_RSA_WITH_AES_256_GCM_SHA384"],
+         "accepted_dhe": "dhe-2048",
+         "observation": HostObservation(
+             pems=_pems("rsa3072-chain"), tls_version="TLSv1.2",
+             cipher_suite="ECDHE-RSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+             tls_signature_scheme="rsa_pss_rsae_sha384",
+             tls_signature_scheme_status="observed")},
         # --deep where one encrypt-then-MAC question got no answer: named as not observed, no points.
         {"id": "tls12-deep-cbc-etm-not-answered", "target": {}, "deep": True,
          "accepted": [
@@ -883,7 +894,7 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
 
     groups = _sample_groups()
     async def encrypt_then_mac(
-        self: Any, target: Target, cipher_suite: str | None, timeout: float | None = None
+        self: Any, target: Target, cipher_suite: str | None, timeout: float | None = None, code: int | None = None
     ) -> bool | None:
         sample = by_host[target.hostname]
         # --deep asks about each accepted CBC suite the profile lists; the picked suite otherwise.
@@ -891,9 +902,13 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
             return sample["accepted_etm"][cipher_suite]
         return sample.get("encrypt_then_mac")
 
+    async def dhe_group(self: Any, target: Target, timeout: float | None = None) -> str | None:
+        return by_host[target.hostname].get("accepted_dhe")
+
     with (
         _replaced(collectors.NativeTLSCollector, "collect_tls", collect_tls),
         _replaced(collectors.NativeTLSCollector, "encrypt_then_mac", encrypt_then_mac),
+        _replaced(collectors.NativeTLSCollector, "dhe_group", dhe_group),
         _replaced(collectors.NativeTLSCollector, "accepts_version", accepts_version),
         _replaced(probes, "enumerate_cipher_suites", enumerate_suites),
         _replaced(probes, "probe_ssh", observe_ssh),

@@ -18,7 +18,7 @@ a new ISM lands.
 | Control | Requirement | How it is measured |
 |---|---|---|
 | ISM-1139 | Only the latest version of TLS is used | Negotiated version. Each older version (TLS 1.2, 1.1, 1.0 and SSLv3) is then asked for on its own, and one the server still accepts is the note `unapproved_tls_version_accepted`, with no points and no band change. SSLv2 is not asked about |
-| ISM-0471 | Only approved algorithms are used | The group in use, the suites a server accepts (`--deep`), such as ChaCha20, which is not approved, and the groups a TLS 1.3 server accepts beside the one it picks. One that is not approved at the target's classification is `unapproved_group_accepted`, with no points and no band change. Below TLS 1.3 the accepted groups are "not observed" |
+| ISM-0471 | Only approved algorithms are used | The group in use, the suites a server accepts (`--deep`), such as ChaCha20, which is not approved, or a DHE suite whose modulus is below 2048 bits, or 3072 at `S` and `TS` (ISM-0472, ISM-1759; one more connection reads it), and the groups a TLS 1.3 server accepts beside the one it picks. One that is not approved at the target's classification is `unapproved_group_accepted`, with no points and no band change. Below TLS 1.3 the accepted groups are "not observed" |
 | ISM-1369 | AES-GCM is used for encryption | Negotiated cipher suite. With `--deep`, also a suite the server accepts and does not pick, such as AES-CBC: `accepted_cipher_not_aes_gcm` |
 | ISM-1372 | Ephemeral DH or ECDH for key establishment | Cipher suite; static RSA key transport detected with `--deep`, also on a server that negotiates TLS 1.3 |
 | ISM-1374 | SHA-2 based certificates | Certificate signature algorithm |

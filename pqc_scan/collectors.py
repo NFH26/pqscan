@@ -18,7 +18,6 @@ from pqc_scan.profile import (
 )
 from pqc_scan.safe_primes import is_safe_prime
 from pqc_scan.tls_probe import (
-    DEEP_CIPHER_SUITES,
     FlightResult,
     ProbeResult,
     enumerate_groups,
@@ -142,12 +141,9 @@ SUPPORTED_STARTTLS = frozenset({
 
 def _suite_code(name: str | None) -> int | None:
     """The codepoint of a cipher suite reported by OpenSSL's name, from OpenSSL's own table
-    and from the suites the raw fallback hello can report, or by the IANA name --deep reports."""
+    and from the suites the raw fallback hello can report."""
     if not name:
         return None
-    for code, known in DEEP_CIPHER_SUITES.items():
-        if known == name:
-            return code
     for code, known in tls12_fallback_suites().items():
         if known == name:
             return code
@@ -297,13 +293,14 @@ class NativeTLSCollector:
         self.pq_groups = [group for group in self.groups if is_post_quantum(group)]
 
     async def encrypt_then_mac(
-        self, target: Target, cipher_suite: str | None, timeout: float | None = None
+        self, target: Target, cipher_suite: str | None, timeout: float | None = None, code: int | None = None
     ) -> bool | None:
         """Does the server use encrypt-then-MAC (RFC 7366) with this CBC suite? None when the
         question could not be put. One more connection, made only for a profile that has the
         rule: for the CBC suite a server chose below TLS 1.3, and with --deep for each CBC suite
-        it accepts that the profile lists. `timeout`, when given, is the most it may wait."""
-        code = _suite_code(cipher_suite)
+        it accepts that the profile lists. `timeout`, when given, is the most it may wait, and
+        `code`, when given, is the suite's codepoint: --deep knows it from its own list."""
+        code = _suite_code(cipher_suite) if code is None else code
         wait = self.timeout if timeout is None else min(self.timeout, timeout)
         if code is None or wait <= 0:
             return None
@@ -312,6 +309,19 @@ class NativeTLSCollector:
             profile_groups=self.groups,
         )
         return result.accepted
+
+    async def dhe_group(self, target: Target, timeout: float | None = None) -> str | None:
+        """The DH modulus a server's DHE suites use, as "dhe-<bits>", for --deep: one
+        connection that offers DHE suites only and reads the prime. None when it was not read
+        or there was no time left. `timeout`, when given, is the most it may wait."""
+        wait = self.timeout if timeout is None else min(self.timeout, timeout)
+        if wait <= 0:
+            return None
+        modulus = await probe_dhe_modulus(
+            target.hostname, target.port, wait, target.protocol, self._perform_starttls,
+            profile_groups=self.groups,
+        )
+        return modulus.group or None
 
     async def accepts_version(self, target: Target, version: str) -> bool | None:
         """Does the server accept this TLS version from a client with nothing newer? None when

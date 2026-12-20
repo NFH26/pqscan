@@ -406,6 +406,18 @@ class RuleEngine:
         name = profile.suite_iana_name(suite)
         return name is not None and name in listed
 
+    def asks_encrypt_then_mac(self, suite: str | None, tls_version: str | None) -> bool:
+        """Is encrypt-then-MAC a question for this suite: a CBC suite below TLS 1.3, under a
+        profile with the rule, that the profile's list for this version holds? A suite the list
+        leaves out is a finding already, whatever its MAC, so it is not asked about and cannot
+        be charged twice. A profile with no list asks about every CBC suite."""
+        if (
+            not self.check_on("tls.encrypt_then_mac") or not tls_version or tls_version == "TLSv1.3"
+            or not profile.suite_uses_cbc(suite)
+        ):
+            return False
+        return not self.check_on("tls.cipher_suites") or self.suite_accepted(str(suite), tls_version)
+
     def barred_accepted_suites(self, finding: HostFinding) -> dict[str, list[str]]:
         """The cipher suites a server still accepts and this profile does not, by the finding
         each one raises. The scorer counts them and the advice names them, from this one list.
@@ -433,11 +445,21 @@ class RuleEngine:
         def shown(suite: str | None) -> str:
             return profile.suite_iana_name(suite) or suite or ""
 
+        # The DHE suites a server accepts use its one modulus, read once with --deep. Below the
+        # level's minimum (ISM-0472 and ISM-1759 under the ISM), each of them is a suite the
+        # profile does not allow.
+        measured = profile.MEASURED_DHE.fullmatch(str(finding.observations.get("accepted_dhe_group") or ""))
+        small_dhe = measured is not None and int(measured[1]) < self.minimum_key_bits("DH", "leaf")
+
+        def uses_dhe(suite: str) -> bool:
+            named = profile.suite_key_exchange(suite, "TLSv1.2")
+            return named is not None and named[0] == "dhe"
+
         picked = shown(finding.cipher_suite)
         barred: dict[str, set[str]] = {}
         for suite in finding.accepted_cipher_suites:
             cipher = cipher_match_name(suite)
-            if any(token in cipher for token in weak_tokens) or (
+            if any(token in cipher for token in weak_tokens) or (small_dhe and uses_dhe(suite)) or (
                 self.check_on("tls.cipher_suites") and not self.suite_accepted(suite, listed_for)
             ):
                 barred.setdefault("unapproved_cipher_accepted", set()).add(shown(suite))

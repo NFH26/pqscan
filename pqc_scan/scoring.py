@@ -17,7 +17,6 @@ from pqc_scan.profile import (
     no_system_resolver,
     sarif_also_breach,
     suite_iana_name,
-    suite_uses_cbc,
 )
 
 
@@ -892,6 +891,10 @@ class Scorer:
                     f"{', '.join(unheard)} got no answer)")
             if note not in finding.rule_findings:
                 finding.rule_findings.append(note)
+        if "accepted_dhe_group" in finding.observations and not finding.observations["accepted_dhe_group"]:
+            note = f"{engine.cite('accepted_suites')} (not observed: the DH modulus of the accepted DHE suites was not read)"
+            if note not in finding.rule_findings:
+                finding.rule_findings.append(note)
         if finding.observations.get("accepted_suites_tls12_not_observed"):
             note = f"{engine.cite('accepted_suites')} (not observed: the TLS 1.2 probe got no answer)"
             if note not in finding.rule_findings:
@@ -1029,10 +1032,7 @@ class Scorer:
         # A CBC suite below TLS 1.3, where the standard takes one only with encrypt-then-MAC.
         # The probe asks the server in a hello of its own. No answer is not a pass and not a
         # breach: it is reported as not observed.
-        if (
-            engine.check_on("tls.encrypt_then_mac") and finding.tls_version
-            and finding.tls_version != "TLSv1.3" and suite_uses_cbc(finding.cipher_suite)
-        ):
+        if engine.asks_encrypt_then_mac(finding.cipher_suite, finding.tls_version):
             taken = finding.observations.get("encrypt_then_mac")
             if taken is False:
                 confidentiality_findings.append((

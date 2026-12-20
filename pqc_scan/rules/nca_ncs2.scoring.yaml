@@ -38,8 +38,8 @@ confidentiality:
     "cipher_suite_not_accepted": 40         # NCS2-4-3-3 to NCS2-4-3-6
     "cbc_without_encrypt_then_mac": 40      # NCS2-4-3-3 footnote 24
     # The same, for a listed CBC suite the server accepts and does not pick (--deep): the
-    # same points, because the client chooses.
-    "accepted_cbc_without_encrypt_then_mac": 40   # NCS2-4-3-3 footnote 24
+    # points of an unapproved suite it accepts, no more. A client still has to ask for it.
+    "accepted_cbc_without_encrypt_then_mac": 35   # NCS2-4-3-3 footnote 24
     "no_encryption": 100                    # reaches the cap alone
     "unapproved_cipher_accepted": 35        # NCS2-4-3-2-2
     "unapproved_tls_version_accepted": 20   # NCS2-4-3-2-1, as tls_version_not_approved

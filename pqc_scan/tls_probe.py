@@ -83,6 +83,14 @@ def _client_hello_group_codes(
     return [groups[name] for name in names if name in groups]
 
 
+def deep_groups() -> list[int]:
+    """Every classical TLS 1.2 group common.yaml has a codepoint for, in its order: what
+    --deep offers. The post-quantum groups are TLS 1.3 key shares and mean nothing here."""
+    groups = tls_groups()
+    names = profile.tls_group_names_for_version(list(groups), "TLSv1.2")
+    return [groups[name] for name in names if not profile.is_post_quantum(name)]
+
+
 def tls12_dhe_suites() -> list[int]:
     return profile.tls12_dhe_suites()
 
@@ -730,7 +738,12 @@ DEEP_CIPHER_SUITES: dict[int, str] = {**LEGACY_CIPHER_SUITES, **DEEP_EXTRA_SUITE
 # The handshake signatures --deep's hello offers: the legacy hello's, then ECDSA with P-384 and
 # P-521 and RSA-PSS, so a server with such a key is not read as refusing its own suites.
 _LEGACY_SIGNATURE_SCHEMES = (0x0401, 0x0501, 0x0601, 0x0403, 0x0201, 0x0202)
-DEEP_SIGNATURE_SCHEMES = (*_LEGACY_SIGNATURE_SCHEMES, 0x0503, 0x0603, 0x0804, 0x0805, 0x0806)
+DEEP_SIGNATURE_SCHEMES = (*_LEGACY_SIGNATURE_SCHEMES, 0x0503, 0x0603, 0x0804, 0x0805, 0x0806, 0x0807, 0x0808)
+
+# The groups the legacy hello offers. --deep offers every TLS 1.2 group common.yaml knows,
+# Brainpool and x448 included (deep_groups), so a server limited to one of those is not read as
+# refusing its ECDHE suites.
+_LEGACY_GROUPS = (0x001D, 0x0017, 0x0018, 0x0019)
 
 TLS_VERSION_NAMES = {0x0300: "SSLv3", 0x0301: "TLSv1", 0x0302: "TLSv1.1", 0x0303: "TLSv1.2"}
 
@@ -746,9 +759,10 @@ class LegacyResult:
 def _legacy_client_hello(
     host: str, record_version: int = 0x0301, only: list[int] | None = None,
     signature_schemes: tuple[int, ...] = _LEGACY_SIGNATURE_SCHEMES,
+    groups: tuple[int, ...] | list[int] = _LEGACY_GROUPS,
 ) -> bytes:
     server_name = host.encode("idna")
-    curves = (0x001D, 0x0017, 0x0018, 0x0019)
+    curves = tuple(groups)
     extensions = b"".join(
         (
             _extension(0, struct.pack(">HBH", len(server_name) + 3, 0, len(server_name)) + server_name),
@@ -904,6 +918,7 @@ async def enumerate_cipher_suites(
     deadline: float | None = None,
     silent_limit: int = SILENT_OFFERS_LIMIT,
     signature_schemes: tuple[int, ...] = _LEGACY_SIGNATURE_SCHEMES,
+    groups: tuple[int, ...] | list[int] = _LEGACY_GROUPS,
 ) -> tuple[list[str], list[str], list[str]]:
     """Return (accepted, rejected, unanswered) suite names by offering each one on its own.
 
@@ -944,7 +959,7 @@ async def enumerate_cipher_suites(
                 try:
                     if protocol and protocol.startswith("starttls:") and starttls_prelude:
                         await starttls_prelude(reader, writer, protocol or "")
-                    writer.write(_legacy_client_hello(host, only=[code], signature_schemes=signature_schemes))
+                    writer.write(_legacy_client_hello(host, only=[code], signature_schemes=signature_schemes, groups=groups))
                     await writer.drain()
                     record_type, payload = await _read_record(reader)
                     if record_type != 0x16:

@@ -33,6 +33,7 @@ from pqc_scan.tls_probe import (
     DEEP_CIPHER_SUITES,
     DEEP_SIGNATURE_SCHEMES,
     SUITE_PROBES_TIMEOUTS,
+    deep_groups,
     enumerate_cipher_suites,
 )
 
@@ -155,13 +156,11 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         if named and named[1]:
             negotiated_group = named[1]
     # Encrypt-then-MAC is asked about only where a profile has the rule and the server chose
-    # a CBC suite below TLS 1.3. The key is absent from the observations otherwise, so a
-    # profile without the rule sends nothing more and reports nothing more.
+    # a CBC suite below TLS 1.3 that the profile lists. The key is absent from the
+    # observations otherwise, so a profile without the rule sends nothing more and reports
+    # nothing more.
     encrypt_then_mac: dict[str, bool | None] = {}
-    if (
-        engine.check_on("tls.encrypt_then_mac") and effective_version
-        and effective_version != "TLSv1.3" and rule_files.suite_uses_cbc(observation.cipher_suite)
-    ):
+    if engine.asks_encrypt_then_mac(observation.cipher_suite, effective_version):
         encrypt_then_mac["encrypt_then_mac"] = await collector.encrypt_then_mac(target, observation.cipher_suite)
     pq_groups, pq_status, probe_errors = await collector.probe_pq_groups(
         target, effective_version, negotiated_group, observation.supported_groups
@@ -203,6 +202,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         tls12_unheard = takes_tls12 is None
         enumerate_suites = bool(takes_tls12)
     accepted_encrypt_then_mac: dict[str, bool | None] = {}
+    accepted_dhe: dict[str, str | None] = {}
     if enumerate_suites:
         # Below 1.3 this tells you everything: which weak suites survive in the config behind
         # a strong default. The offers and the questions below share one deadline, inside
@@ -218,23 +218,40 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             target.hostname, target.port, timeout=context.timeout,
             protocol=target.protocol, starttls_prelude=collector._perform_starttls,
             suites=DEEP_CIPHER_SUITES, deadline=allowed, signature_schemes=DEEP_SIGNATURE_SCHEMES,
+            groups=deep_groups(),
         )
         none_answered = bool(unanswered_suites) and not accepted_suites and not refused
         # A CBC suite the server accepts and the profile lists is accepted only with
         # encrypt-then-MAC (NCS2-4-3-3 footnote 24), so each one is asked about. One the
         # server picks was asked about above, and one the profile does not list is a finding
-        # already, whatever its MAC.
-        if engine.check_on("tls.encrypt_then_mac"):
-            listed_for = "TLSv1.2" if effective_version == "TLSv1.3" else effective_version or ""
-            picked = rule_files.suite_iana_name(observation.cipher_suite)
-            for suite in accepted_suites:
-                if (
-                    suite != picked and rule_files.suite_uses_cbc(suite)
-                    and engine.suite_accepted(suite, listed_for)
-                ):
-                    accepted_encrypt_then_mac[suite] = await collector.encrypt_then_mac(
-                        target, suite, timeout=deep_ends - loop.time(),
-                    )
+        # already, whatever its MAC. The codepoint comes from the --deep list, so a suite name
+        # reported any other way is never looked up there.
+        listed_for = "TLSv1.2" if effective_version == "TLSv1.3" else effective_version or ""
+        picked = rule_files.suite_iana_name(observation.cipher_suite)
+        codes = {name: code for code, name in DEEP_CIPHER_SUITES.items()}
+        for suite in accepted_suites:
+            if suite != picked and suite in codes and engine.asks_encrypt_then_mac(suite, listed_for):
+                accepted_encrypt_then_mac[suite] = await collector.encrypt_then_mac(
+                    target, suite, timeout=deep_ends - loop.time(), code=codes[suite],
+                )
+        # An accepted DHE suite is only as strong as the server's modulus, which a profile
+        # judges by size: under the ISM 2048 bits, or 3072 at SECRET and TOP SECRET (ISM-0472,
+        # ISM-1759). One more connection reads it, within the same deadline. Not where the
+        # server picked DHE (that modulus is the key exchange, judged already), and not where
+        # the profile's list leaves out every DHE suite it accepts: those are findings already.
+        dhe_suites = [
+            suite for suite in accepted_suites
+            if (rule_files.suite_key_exchange(suite, "TLSv1.2") or ("",))[0] == "dhe"
+        ]
+        if (
+            dhe_suites and engine.check_on("tls.accepted_suites")
+            and not rule_files.MEASURED_DHE.fullmatch(negotiated_group or "")
+            and (
+                not engine.check_on("tls.cipher_suites")
+                or any(engine.suite_accepted(suite, listed_for) for suite in dhe_suites)
+            )
+        ):
+            accepted_dhe["accepted_dhe_group"] = await collector.dhe_group(target, timeout=deep_ends - loop.time())
 
     # The post-quantum groups whose capability probe got no answer, where that leaves the
     # question open: the group in use is not post-quantum and no probe found one supported.
@@ -278,6 +295,8 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             **encrypt_then_mac,
             # --deep: each accepted CBC suite the profile lists, and whether it has encrypt-then-MAC.
             **({"accepted_encrypt_then_mac": accepted_encrypt_then_mac} if accepted_encrypt_then_mac else {}),
+            # --deep: the modulus of the DHE suites the server accepts, where it was asked for.
+            **accepted_dhe,
             **signature_observations,
             # Only present when there is something to say, so a row that was not asked, or
             # whose server refused every older version, looks as it always did.
