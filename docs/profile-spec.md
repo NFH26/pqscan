@@ -524,7 +524,8 @@ Two optional parts (0.9.0):
 - `leads: true` puts the advice before all other advice, however few hosts need it. The
   terminal's short list shows it beside its five, not as one of them.
 - `{suites}` in the `action` of `unapproved_cipher_accepted` or `accepted_cipher_not_aes_gcm` is
-  filled with the suites the server accepts. Hosts with different suites share one action. A
+  filled with the suites the server accepts. Hosts with different suites share one action. The
+  two findings keep an action each, even where their wording is the same. A
   terminal table names three and counts the rest. Anywhere else, `{...}` stops the load.
 
 **Check:** every finding an enabled check can emit, and every readiness state, has an entry.

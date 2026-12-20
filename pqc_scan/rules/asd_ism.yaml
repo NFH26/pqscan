@@ -966,12 +966,12 @@ remediation:
       priority: 1
       effort: "config"
       action: "Remove {suites} from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET)."
-      why: "ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it."
+      why: "ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
     "accepted_cipher_not_aes_gcm":
       priority: 2
       effort: "config"
-      action: "Remove {suites} from the TLS cipher list, even if unused. Keep only AES-GCM suites."
-      why: "ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it."
+      action: "Remove {suites} from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET)."
+      why: "ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
     "static_rsa_key_transport_accepted":
       priority: 1
       effort: "config"
@@ -981,7 +981,7 @@ remediation:
       priority: 1
       effort: "config"
       action: "Use ephemeral key exchange: ECDHE, or DHE at 2048 bits or more (3072 at SECRET and TOP SECRET)."
-      why: "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy."
+      why: "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
     "cipher_not_aes_gcm":
       priority: 2
       effort: "config"

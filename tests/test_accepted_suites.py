@@ -111,6 +111,17 @@ def test_hosts_with_different_suites_share_one_action_that_names_them_all():
     assert f"{TRIPLE_DES}, {RC4}" in shared[0].action
 
 
+def test_two_findings_with_the_same_wording_keep_their_own_suites():
+    findings = RuleEngine("asd_ism").rules["remediation"]["findings"]
+    assert findings[WEAK]["action"] == findings[OUTSIDE]["action"]
+    rows = [_row(accepts=[GCM, CBC, TRIPLE_DES], host="a.example"), _row(accepts=[GCM, CBC], host="b.example")]
+    named = {
+        item.trigger.split(" ")[0].rstrip(":"): (item.suites, len(item.hosts))
+        for item in consolidate(rows, RuleEngine("asd_ism")) if item.template
+    }
+    assert named == {WEAK: ([TRIPLE_DES], 1), OUTSIDE: ([CBC], 2)}
+
+
 def test_a_long_list_is_cut_in_a_table_and_whole_in_a_report():
     many = [TRIPLE_DES, RC4, "TLS_RSA_WITH_RC4_128_MD5", "TLS_RSA_WITH_DES_CBC_SHA", "TLS_RSA_WITH_NULL_SHA"]
     advice = _advice(_row(accepts=many), WEAK)
@@ -136,9 +147,13 @@ def test_forward_secrecy_advice_allows_dhe_at_the_profiles_own_sizes():
     engine = RuleEngine("asd_ism")
     sizes = [str(engine.at(level).minimum_key_bits("DH", "leaf")) for level in ("OS", "S", "TS")]
     assert sizes == ["2048", "3072", "3072"]
-    for key in ("no_forward_secrecy", WEAK):
-        text = engine.rules["remediation"]["findings"][key]["action"]
+    findings = engine.rules["remediation"]["findings"]
+    for key in ("no_forward_secrecy", WEAK, OUTSIDE):
+        text = findings[key]["action"]
         assert "ECDHE" in text and "DHE at 2048 bits or more (3072 at SECRET and TOP SECRET)" in text
+        # The controls that set the sizes, which ISM-1372 does not.
+        assert "ISM-0472" in findings[key]["why"] and "ISM-1759" in findings[key]["why"]
+    assert findings[WEAK]["action"] == findings[OUTSIDE]["action"]
 
 
 # --------------------------------------------------------------------------------------
@@ -169,5 +184,7 @@ def test_turn_on_tls_leads_with_one_host_and_hides_nothing(capsys, monkeypatch):
         assert item.brief[:40] in table
 
 
-def test_nothing_leads_under_ncs2():
-    assert not any(entry.get("leads") for entry in RuleEngine("nca_ncs2").rules["remediation"]["findings"].values())
+@pytest.mark.parametrize("name", ["asd_ism", "nca_ncs2"])
+def test_only_turn_on_tls_leads(name):
+    findings = RuleEngine(name).rules["remediation"]["findings"]
+    assert [key for key, entry in findings.items() if entry.get("leads")] == ["no_tls_offered"]

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from pqc_scan import schema
 from pqc_scan.models import HostFinding
 from pqc_scan.parsers import RuleEngine
 
@@ -30,6 +31,13 @@ class Action:
     # advice that names none.
     template: str = ""
     suites: list[str] = field(default_factory=list)
+
+    @property
+    def same_as(self) -> tuple[str, str]:
+        """What makes two actions one. Advice that names suites is one action per finding,
+        whatever suites each host has: two findings may share their wording and not their suites."""
+        finding = next((key for key in schema.SUITE_FINDINGS if self.trigger.startswith(key)), "")
+        return (self.template, finding) if self.template else (self.action, "")
 
     @property
     def sort_key(self) -> tuple:
@@ -107,8 +115,9 @@ def actions_for(finding: HostFinding, engine: RuleEngine) -> list[Action]:
     for name, entry in finding_entries:
         if not entry or entry["action"] in seen:
             continue
-        seen.add(entry["action"])
         template = entry["action"] if "{suites}" in entry["action"] else ""
+        if not template:
+            seen.add(entry["action"])
         suites: list[str] = []
         if template:
             barred = engine.at(finding.target.classification).barred_accepted_suites(finding)
@@ -128,20 +137,19 @@ def consolidate(findings: list[HostFinding], engine: RuleEngine) -> list[Action]
     One configuration change usually fixes many endpoints, so the useful order is by how many
     hosts an action clears, not by walking the host list.
     """
-    merged: dict[str, Action] = {}
+    merged: dict[tuple[str, str], Action] = {}
     for finding in findings:
         for action in actions_for(finding, engine):
             # Two hosts that accept different suites still need one change, so they share an
             # action, and it names the suites of both.
-            same = action.template or action.action
-            existing = merged.get(same)
+            existing = merged.get(action.same_as)
             if existing:
                 existing.hosts.extend(action.hosts)
                 if existing.template:
                     existing.suites = sorted({*existing.suites, *action.suites})
                     existing.action = _with_suites(existing.template, existing.suites)
             else:
-                merged[same] = action
+                merged[action.same_as] = action
     for action in merged.values():
         action.hosts = sorted(set(action.hosts))
     return sorted(merged.values(), key=lambda item: item.sort_key)

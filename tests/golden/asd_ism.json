@@ -654,7 +654,7 @@
    ],
    "priority": 1,
    "trigger": "no_forward_secrecy (ISM-1372, ISM-1453)",
-   "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy."
+   "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
   },
   {
    "action": "Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms, HostKeyAlgorithms, Ciphers and MACs explicitly rather than relying on defaults.",
@@ -679,7 +679,7 @@
    ],
    "priority": 1,
    "trigger": "unapproved_cipher_accepted (ISM-0471): 2 suite(s)",
-   "why": "ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it."
+   "why": "ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
   },
   {
    "action": "Remove the TLS_RSA_ cipher suites, which use static RSA key transport.",
@@ -785,7 +785,7 @@
    "why": "ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it."
   },
   {
-   "action": "Remove TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Keep only AES-GCM suites.",
+   "action": "Remove TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET).",
    "effort": "config",
    "hosts": [
     "tls12-weak-suites-accepted.golden.example:443 (tls)",
@@ -793,7 +793,7 @@
    ],
    "priority": 2,
    "trigger": "accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA",
-   "why": "ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it."
+   "why": "ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
   },
   {
    "action": "Take the listed groups out of the server's TLS group list.",
@@ -7302,13 +7302,13 @@
    "   - Why: ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.",
    "   - Applies to: `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`",
    "4. **Use ephemeral key exchange: ECDHE, or DHE at 2048 bits or more (3072 at SECRET and TOP SECRET).** (config)",
-   "   - Why: ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy.",
+   "   - Why: ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET.",
    "   - Applies to: `tls10-only-3des.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`",
    "5. **Remove the listed algorithms from the service configuration. On OpenSSH set KexAlgorithms, HostKeyAlgorithms, Ciphers and MACs explicitly rather than relying on defaults.** (config)",
    "   - Why: ISM-0471: only approved algorithms are used. A server that offers one will use it when a client asks.",
    "   - Applies to: `ssh-legacy.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`",
    "6. **Remove TLS_RSA_WITH_3DES_EDE_CBC_SHA, TLS_RSA_WITH_RC4_128_SHA from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET).** (config)",
-   "   - Why: ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it.",
+   "   - Why: ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET.",
    "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
    "7. **Remove the TLS_RSA_ cipher suites, which use static RSA key transport.** (config)",
    "   - Why: ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. With these suites, anyone who later gets the server's RSA key can decrypt recorded traffic.",
@@ -7337,8 +7337,8 @@
    "15. **Remove diffie-hellman-group-exchange-sha256 from KexAlgorithms, or keep only moduli of 3072 bits or more in the server's moduli file and check it by hand.** (config)",
    "   - Why: ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it.",
    "   - Applies to: `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange-only.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`",
-   "16. **Remove TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Keep only AES-GCM suites.** (config)",
-   "   - Why: ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it.",
+   "16. **Remove TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET).** (config)",
+   "   - Why: ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET.",
    "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
    "17. **Take the listed groups out of the server's TLS group list.** (config)",
    "   - Why: ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.",
@@ -13840,7 +13840,7 @@
      ],
      "priority": 1,
      "trigger": "no_forward_secrecy (ISM-1372, ISM-1453)",
-     "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy."
+     "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
     },
     {
      "action": "At next renewal, move RSA keys to 3072 bits.",
@@ -13949,7 +13949,7 @@
      ],
      "priority": 1,
      "trigger": "no_forward_secrecy (ISM-1372, ISM-1453)",
-     "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy."
+     "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
     },
     {
      "action": "At next renewal, move RSA keys to 3072 bits.",
@@ -14058,7 +14058,7 @@
      ],
      "priority": 1,
      "trigger": "unapproved_cipher_accepted (ISM-0471): 2 suite(s)",
-     "why": "ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it."
+     "why": "ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
     },
     {
      "action": "Remove the TLS_RSA_ cipher suites, which use static RSA key transport.",
@@ -14071,14 +14071,14 @@
      "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. With these suites, anyone who later gets the server's RSA key can decrypt recorded traffic."
     },
     {
-     "action": "Remove TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Keep only AES-GCM suites.",
+     "action": "Remove TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET).",
      "effort": "config",
      "hosts": [
       "tls12-weak-suites-accepted.golden.example:443 (tls)"
      ],
      "priority": 2,
      "trigger": "accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA",
-     "why": "ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it."
+     "why": "ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
     }
    ],
    "finding": {
@@ -14527,7 +14527,7 @@
      ],
      "priority": 1,
      "trigger": "no_forward_secrecy (ISM-1372, ISM-1453)",
-     "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy."
+     "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
     },
     {
      "action": "Restrict the cipher list to AES-GCM.",
@@ -14625,7 +14625,7 @@
      ],
      "priority": 1,
      "trigger": "no_forward_secrecy (ISM-1372, ISM-1453)",
-     "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy."
+     "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
     },
     {
      "action": "Restrict the cipher list to AES-GCM.",
@@ -14724,7 +14724,7 @@
      ],
      "priority": 1,
      "trigger": "no_forward_secrecy (ISM-1372, ISM-1453)",
-     "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy."
+     "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
     },
     {
      "action": "Restrict the cipher list to AES-GCM.",
@@ -16771,7 +16771,7 @@
      ],
      "priority": 1,
      "trigger": "unapproved_cipher_accepted (ISM-0471): 1 suite(s)",
-     "why": "ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it."
+     "why": "ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
     },
     {
      "action": "Remove the TLS_RSA_ cipher suites, which use static RSA key transport.",
@@ -16784,14 +16784,14 @@
      "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. With these suites, anyone who later gets the server's RSA key can decrypt recorded traffic."
     },
     {
-     "action": "Remove TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Keep only AES-GCM suites.",
+     "action": "Remove TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET).",
      "effort": "config",
      "hosts": [
       "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
      ],
      "priority": 2,
      "trigger": "accepted_cipher_not_aes_gcm (ISM-1369): TLS_RSA_WITH_AES_128_CBC_SHA",
-     "why": "ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it."
+     "why": "ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
     },
     {
      "action": "Disable the listed older TLS versions once every client speaks TLS 1.3.",

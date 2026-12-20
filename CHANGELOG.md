@@ -41,7 +41,7 @@ without any code changing.
 - An accepted group that is not approved at the target's classification is a finding, `unapproved_group_accepted` (ISM-0471), with no points and no band change.
 - `unapproved_cipher_accepted` (ISM-0471) and `static_rsa_key_transport_accepted` (ISM-1372, ISM-1453) now have remediation advice, and the first names the suites to remove. No score or band changes.
 - An accepted suite that is not AES-GCM and that the server does not pick is a finding, `accepted_cipher_not_aes_gcm` (ISM-1369): 20 points, like `cipher_not_aes_gcm`, and it keeps a server out of band 2.
-- The forward secrecy advice allows DHE as well as ECDHE: ISM-1372 accepts both, with a DH modulus of at least 2048 bits, or 3072 at S and TS.
+- The forward secrecy advice allows DHE as well as ECDHE: ISM-1372 accepts both. The DH modulus is at least 2048 bits (ISM-0472), or 3072 at S and TS (ISM-1759).
 - "Turn on TLS" comes before all other advice, so the terminal's short list always shows it.
 
 ### Rule profile: nca_ncs2 2026.12.3
@@ -58,6 +58,7 @@ without any code changing.
 - An accepted group that the standard does not accept at the target's level is a finding, `unapproved_group_accepted` (NCS2-4-3-2-2), and each group is listed with the section that rules it out: 10 points, no band change.
 - An accepted post-quantum group that is not an accepted hybrid, or is below the target's level, is a finding whatever group the server picks, `nonconforming_post_quantum_group_accepted` (NCS2-4-3-2-2, NCS2-2-5-2, and NCS2-2-5-4-2 at advanced): 5 points, no band change.
 - At advanced, the Brainpool P-384 groups are not accepted: footnote 8 covers NIST P-384 only.
+- "Turn on TLS" comes before all other advice, so the terminal's short list always shows it.
 
 ### Reports
 
