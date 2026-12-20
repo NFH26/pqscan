@@ -45,8 +45,8 @@ without any code changing.
 - An accepted TLS 1.1, TLS 1.0 or SSLv3 is a finding, `unapproved_tls_version_accepted` (NCS2-4-3-2-1): 20 points, and it keeps a server out of band 2.
 - With `--deep`, TLS 1.2 suites that a TLS 1.3 server accepts are judged by the TLS 1.2 list (NCS2-4-3-2-2).
 - A DH prime that is not a safe prime is a finding, `dh_prime_not_safe` (NCS2-2-4-2-4): 20 points, and it keeps a server out of band 2.
-- An accepted group that the standard does not accept at the target's level is a finding, `unapproved_group_accepted` (NCS2-4-3-2-2, NCS2-2-4-3): 10 points, no band change.
-- A post-quantum group accepted below the one the server picks is a finding, `post_quantum_group_accepted_below_choice` (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): 5 points, no band change.
+- An accepted group that the standard does not accept at the target's level is a finding, `unapproved_group_accepted` (NCS2-4-3-2-2), and each group is listed with the section that rules it out: 10 points, no band change.
+- An accepted post-quantum group that is not an accepted hybrid, or is below the target's level, is a finding whatever group the server picks, `nonconforming_post_quantum_group_accepted` (NCS2-4-3-2-2, NCS2-2-5-2, and NCS2-2-5-4-2 at advanced): 5 points, no band change.
 - At advanced, the Brainpool P-384 groups are not accepted: footnote 8 covers NIST P-384 only.
 
 ### Reports

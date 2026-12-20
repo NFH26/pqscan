@@ -55,10 +55,11 @@ confidentiality:
     "SEPARATE_MAC": 0
     "REVIEW": 0
     "NOT_ACCEPTED": 40
-  # Findings by class (R20). The separate SSH MAC and the weaker post-quantum TLS group have
-  # points of their own, once per host; the other class findings are charged through their class.
+  # Findings by class (R20). The separate SSH MAC and the accepted post-quantum TLS group
+  # that falls short have points of their own, once per host; the other class findings are
+  # charged through their class.
   class_findings:
-    "post_quantum_group_accepted_below_choice": 5   # NCS2-4-3-2-2, the change to R17
+    "nonconforming_post_quantum_group_accepted": 5  # NCS2-4-3-2-2, the change to R17
     "ssh_separate_mac_offered": 5           # NCS2-4-5-4
   unapproved_algorithm_offered: 15          # NCS2-4-5, per algorithm
   unapproved_algorithm_cap: 45

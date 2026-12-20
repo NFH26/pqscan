@@ -1193,7 +1193,7 @@ Answer to this change: Accepted for 0.7.1, built with R17 (Core, 2026-12-15).
 R17 and its change, as answered above, with what Nayef decided on 2026-12-20:
 
 1. Under NCS-2 `unapproved_group_accepted` has 10 points and
-   `post_quantum_group_accepted_below_choice` has 5, once per host. No band rule names them.
+   `nonconforming_post_quantum_group_accepted` has 5, once per host. No band rule names them.
 2. Under the ISM `unapproved_group_accepted` is a finding with no points (ISM-0471, and the
    controls of the level at S and TS). The ISM has no finding for the change.
 3. A server below TLS 1.3 says "not observed" under both profiles. So does a TLS 1.3 server for a
@@ -1203,6 +1203,14 @@ R17 and its change, as answered above, with what Nayef decided on 2026-12-20:
    default. A group not answered by then is "not observed".
 
 No hello and no number of connections changed.
+
+### Review fix in 0.9.0 (2026-12-20)
+This replaces "raised only where the group the server picks is of a better class" above.
+NCS2-4-3-2-2 limits the server to accepted algorithms, so an accepted NOT_PAIRED or BELOW_LEVEL
+group is a finding whatever the pick is, for example X25519MLKEM768 beside P-384. The key is now
+`nonconforming_post_quantum_group_accepted`, still 5 points once per host and no band. It cites
+NCS2-2-5-4-2 at advanced only. `unapproved_group_accepted` cites NCS2-4-3-2-2, and each group it
+lists carries its own section. No ISM result changes.
 
 ## R18: the HPKE algorithms in an ECH config (3-7-2-1)
 Status: answered

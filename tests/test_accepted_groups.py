@@ -19,10 +19,11 @@ from pqc_scan.collectors import HostObservation, NativeTLSCollector
 from pqc_scan.models import HostFinding, Target
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.probes import ProbeContext, run_probe
+from pqc_scan.remediation import actions_for
 from pqc_scan.scoring import Scorer
 
 BARRED = "unapproved_group_accepted"
-BELOW = "post_quantum_group_accepted_below_choice"
+SHORT = "nonconforming_post_quantum_group_accepted"
 BEST = "SecP384r1MLKEM1024"
 HYBRID = "X25519MLKEM768"
 
@@ -60,10 +61,13 @@ def _lines(finding: HostFinding, key: str) -> list[str]:
 # --------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize(("name", "level", "accepts", "named"), [
-    ("nca_ncs2", None, ["x25519", "secp256r1", "secp384r1"], "(NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1"),
+    ("nca_ncs2", None, ["x25519", "secp256r1", "secp384r1"], "(NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)"),
+    ("nca_ncs2", None, ["ffdhe2048", "MLKEM512"], "(NCS2-4-3-2-2): ffdhe2048 (NCS2-2-4-2-3), MLKEM512 (NCS2-2-5-4)"),
+    ("nca_ncs2", "advanced", ["ffdhe2048", "MLKEM512"],
+     "(NCS2-4-3-2-2): ffdhe2048 (NCS2-2-4-2-2), MLKEM512 (NCS2-2-5-4)"),
     ("nca_ncs2", None, ["ffdhe3072", "brainpoolP384r1tls13"], None),
     ("nca_ncs2", "advanced", ["ffdhe3072", "brainpoolP384r1tls13"],
-     "(NCS2-4-3-2-2, NCS2-2-4-3): ffdhe3072, brainpoolP384r1tls13"),
+     "(NCS2-4-3-2-2): ffdhe3072 (NCS2-2-4-2-2), brainpoolP384r1tls13 (NCS2-2-4-3-1)"),
     ("asd_ism", None, ["x25519", "secp256r1", "ffdhe2048"], None),
     ("asd_ism", None, ["MLKEM512"], "(ISM-0471): MLKEM512"),
     ("asd_ism", "S", ["x25519", "secp256r1"], "(ISM-0471, ISM-1759, ISM-1761): x25519"),
@@ -74,25 +78,55 @@ def test_a_group_not_accepted_at_the_level_is_named(name, level, accepts, named)
     assert _lines(finding, BARRED) == ([f"{BARRED} {named}"] if named else [])
 
 
+@pytest.mark.parametrize("level", ["basic", "advanced"])
+def test_every_group_ncs2_does_not_accept_has_its_own_section(level):
+    engine = RuleEngine("nca_ncs2").at(level)
+    asked = profile.tls_group_names_for_version(engine.probe_groups(), "TLSv1.3")
+    barred = {name for name in asked if engine.is_not_accepted(engine.classify_key_exchange(name))}
+    cited = {key.split(".", 1)[1] for key in engine.rules["controls"] if key.startswith(f"{BARRED}.")}
+    assert barred and cited == barred
+
+
 @pytest.mark.parametrize(("level", "picks", "accepted", "raised"), [
     (None, BEST, HYBRID, True),
     (None, BEST, "MLKEM1024", True),
     ("advanced", BEST, HYBRID, True),
-    ("advanced", "MLKEM1024", HYBRID, True),     # not paired is the better class of the two
-    (None, "MLKEM1024", HYBRID, False),          # the same class
-    (None, "secp384r1", HYBRID, False),          # the accepted one is the better class
-    (None, HYBRID, BEST, False),
+    ("advanced", "MLKEM1024", HYBRID, True),
+    ("advanced", HYBRID, "MLKEM1024", True),
+    (None, "MLKEM1024", HYBRID, True),           # the same class as the pick
+    (None, "secp384r1", HYBRID, True),           # a better class than the pick
+    ("advanced", "secp384r1", HYBRID, True),
+    (None, "x25519", HYBRID, True),
+    (None, HYBRID, HYBRID, False),               # the pick itself
+    (None, HYBRID, BEST, False),                 # an accepted hybrid
+    (None, "secp384r1", BEST, False),
     (None, BEST, "secp384r1", False),            # an accepted classical group
     (None, "unknown", HYBRID, False),
 ])
-def test_a_weaker_post_quantum_group_is_a_finding_only_below_a_better_choice(level, picks, accepted, raised):
+def test_an_accepted_post_quantum_group_that_falls_short_is_a_finding_whatever_the_pick(level, picks, accepted, raised):
     finding = _row("nca_ncs2", picks, [picks, accepted], level)
-    expected = f"{BELOW} (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): {accepted}"
-    assert _lines(finding, BELOW) == ([expected] if raised else [])
+    sections = "NCS2-4-3-2-2, NCS2-2-5-2" + (", NCS2-2-5-4-2" if level == "advanced" else "")
+    expected = f"{SHORT} ({sections}): {accepted}"
+    assert _lines(finding, SHORT) == ([expected] if raised else [])
 
 
-def test_the_ism_has_no_finding_for_a_weaker_post_quantum_group():
-    assert not _lines(_row("asd_ism", "MLKEM1024", ["MLKEM1024", HYBRID]), BELOW)
+@pytest.mark.parametrize("level", [None, "advanced"])
+@pytest.mark.parametrize("picks", [BEST, HYBRID, "secp384r1"])
+def test_only_a_server_that_does_not_pick_the_best_hybrid_is_told_to_put_it_first(picks, level):
+    finding = _row("nca_ncs2", picks, [BEST, HYBRID, "MLKEM1024", "secp384r1"], level)
+    actions = actions_for(finding, RuleEngine("nca_ncs2"))
+    # The finding's advice is only about the groups it lists. Where the server picks a lesser
+    # group, the advice for its readiness state is what names the hybrid to move to.
+    advice = next(item.action for item in actions if item.trigger.startswith(SHORT))
+    assert advice.startswith("Take the listed post-quantum groups out")
+    asks = [item.action for item in actions
+            if BEST in item.action and item.action.startswith(("Enable", "Add", "Move to", "Turn on", "Put", "Make sure"))]
+    assert bool(asks) == (picks != BEST)
+
+
+def test_the_ism_has_no_finding_for_a_post_quantum_group_that_falls_short():
+    for picks in ("MLKEM1024", "secp384r1"):
+        assert not _lines(_row("asd_ism", picks, [picks, HYBRID]), SHORT)
 
 
 @pytest.mark.parametrize("name", ["asd_ism", "nca_ncs2"])
@@ -110,7 +144,16 @@ def test_the_points_are_charged_once_and_no_band_moves():
     assert extra == [10, 5, 15]
     assert {row.readiness_band for row in (clean, barred, below, both)} == {5}
     scorer = Scorer(RuleEngine("nca_ncs2"))
-    assert {scorer.finding_kind(line) for line in (*_lines(both, BARRED), *_lines(both, BELOW))} == {"finding"}
+    assert {scorer.finding_kind(line) for line in (*_lines(both, BARRED), *_lines(both, SHORT))} == {"finding"}
+
+
+def test_beside_a_classical_pick_the_points_are_charged_once_and_no_band_moves():
+    # SecP384r1MLKEM1024 is accepted in both, so both can already do post-quantum.
+    clean = _row("nca_ncs2", "secp384r1", ["secp384r1", BEST])
+    short = _row("nca_ncs2", "secp384r1", ["secp384r1", BEST, HYBRID, "SecP256r1MLKEM768", "MLKEM768"])
+    assert short.confidentiality_score - clean.confidentiality_score == 5
+    assert short.readiness_band == clean.readiness_band
+    assert len(_lines(short, SHORT)) == 1
 
 
 def test_under_the_ism_it_is_a_finding_with_no_points_and_no_band_change():
@@ -124,7 +167,7 @@ def test_a_profile_without_the_check_says_nothing(monkeypatch):
     monkeypatch.setattr(RuleEngine, "check_on", lambda self, check: check != "tls.accepted_groups" and on(self, check))
     for version in ("TLSv1.3", "TLSv1.2"):
         finding = _row("nca_ncs2", BEST, [BEST, HYBRID, "x25519"], version=version, accepted_groups_unanswered=["MLKEM512"])
-        assert not any(_lines(finding, key) for key in (BARRED, BELOW, "accepted_groups"))
+        assert not any(_lines(finding, key) for key in (BARRED, SHORT, "accepted_groups"))
 
 
 # --------------------------------------------------------------------------------------
@@ -143,22 +186,23 @@ def test_only_an_unheard_group_that_would_be_a_finding_is_named():
     unheard = ["secp384r1", "x25519", HYBRID, "MLKEM512"]
     names = {
         ("nca_ncs2", BEST): "the probes for x25519, X25519MLKEM768, MLKEM512",
-        ("nca_ncs2", "secp384r1"): "the probes for x25519, MLKEM512",
+        ("nca_ncs2", "secp384r1"): "the probes for x25519, X25519MLKEM768, MLKEM512",
+        ("nca_ncs2", "unknown"): "the probes for x25519, MLKEM512",     # no finding by class without a pick
         ("asd_ism", BEST): "the probe for MLKEM512",
     }
     for (name, picks), probes in names.items():
         finding = _row(name, picks, [picks], accepted_groups_unanswered=unheard)
         assert [line.split("observed: ")[1] for line in _lines(finding, "accepted_groups")] == [f"{probes} got no answer)"]
-        assert not _lines(finding, BARRED) and not _lines(finding, BELOW)
+        assert not _lines(finding, BARRED) and not _lines(finding, SHORT)
     assert not _lines(_row("nca_ncs2", BEST, [BEST], accepted_groups_unanswered=["secp384r1"]), "accepted_groups")
 
 
-def test_a_weight_for_the_weaker_group_needs_the_class_finding():
+def test_a_weight_for_the_group_that_falls_short_needs_the_class_finding():
     rules, scoring = RuleEngine("nca_ncs2").rules, RuleEngine("nca_ncs2").scoring
     assert profile._class_finding_problems(rules, scoring) == []
     without = {table: value for table, value in rules["class_findings"].items() if table != "tls.accepted_groups"}
-    assert any(BELOW in problem for problem in profile._class_finding_problems({**rules, "class_findings": without}, scoring))
-    unused = {**rules["class_findings"], "tls.accepted_groups": {"NOT_PSS": [BELOW]}}
+    assert any(SHORT in problem for problem in profile._class_finding_problems({**rules, "class_findings": without}, scoring))
+    unused = {**rules["class_findings"], "tls.accepted_groups": {"NOT_PSS": [SHORT]}}
     assert profile._class_finding_problems({**rules, "class_findings": unused}, scoring)
 
 
@@ -372,7 +416,7 @@ def test_the_hosts_budget_still_ends_the_group_probes():
 # --------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize(("answer", "line"), [
-    (("supported", "selected_29"), f"{BARRED} (NCS2-4-3-2-2, NCS2-2-4-3): x25519"),
+    (("supported", "selected_29"), f"{BARRED} (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)"),
     (("not_supported", "tls_alert"), None),
     (("not_testable", "timeout"), "accepted_groups (NCS2-4-3-2-2) (not observed: the probe for x25519 got no answer)"),
     (("not_testable", "malformed_alert"),

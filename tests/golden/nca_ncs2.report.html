@@ -459,10 +459,10 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num">32</td>
       <td><span class="tag">config</span></td>
       <td>
-        <b style="color:#fab219">Take the listed post-quantum groups out of the server&#39;s TLS group list once your clients support SecP384r1MLKEM1024.</b>
-        <div class="sub" style="margin-top:3px">NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. The server picks a better group and still accepts these. Most browsers offer only X25519MLKEM768, so removing it moves them to a classical group.</div>
+        <b style="color:#fab219">Take the listed post-quantum groups out of the server&#39;s TLS group list once the server picks SecP384r1MLKEM1024 and your clients support it. Keep them until then.</b>
+        <div class="sub" style="margin-top:3px">NCS2-4-3-2-2 limits the server to accepted algorithms. NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. Most browsers offer only X25519MLKEM768, so removing it early moves them to a classical group.</div>
       </td>
-      <td><a class="tag mono" href="#ep-tls13-best-hybrid-weaker-groups-accepted-advanced-golden-example-443-tls">tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-best-hybrid-weaker-groups-accepted-golden-example-443-tls">tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)</a></td>
+      <td><a class="tag mono" href="#ep-tls13-best-hybrid-weaker-groups-accepted-advanced-golden-example-443-tls">tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-best-hybrid-weaker-groups-accepted-golden-example-443-tls">tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
@@ -636,7 +636,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <div class="num">30</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 75.1 over 45 rows; 9 partly observed, left out.</p>
+    <p class="sub" style="margin-top:10px">Average 75.4 over 45 rows; 9 partly observed, left out.</p>
   </div>
   
   <div class="card">
@@ -775,7 +775,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1</span><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1)</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span><span class="tag">expired</span><span class="tag">hostname_mismatch</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)</span><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1)</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span><span class="tag">expired</span><span class="tag">hostname_mismatch</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls13-self-signed-ed25519-golden-example-443-tls">
@@ -928,6 +928,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_paired (NCS2-2-5-2, NCS2-5-1-3-1, NCS2-5-1-6-1, NCS2-5-1-7): ML-DSA-87 on direct-mldsa-parameter-set-not-read.golden.example, ML-DSA-87 on Lattice CA</span><span class="tag">leaf_key_type (not observed: ML-DSA key of direct-mldsa-parameter-set-not-read.golden.example, its parameter set was not read)</span><span class="tag">certificate_intermediate (NCS2-5-1-4-1, NCS2-5-1-5-1, NCS2-5-2-2) (not observed: the server sent no intermediate certificate)</span></td>
     </tr>
   
+    <tr data-readiness="classical_only" id="ep-tls13-classical-pq-capable-golden-example-443-tls">
+      <td class="host">tls13-classical-pq-capable.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">x25519<br><span class="sub">can negotiate X25519MLKEM768</span></td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#d03b3b">95</span></td>
+      <td class="num"><span class="score" style="color:#fab219">40</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)</span><span class="tag">capability_exceeds_default_negotiation</span><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
+    </tr>
+  
     <tr data-readiness="classical_only" id="ep-tls13-classical-chacha20-golden-example-443-tls">
       <td class="host">tls13-classical-chacha20.golden.example:443<br><span class="sub">tls</span></td>
       <td class="mono">TLSv1.3</td>
@@ -935,7 +945,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">91</span></td>
       <td class="num"><span class="score" style="color:#ec835a">56</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1</span><span class="tag">capability_exceeds_default_negotiation</span><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)</span><span class="tag">capability_exceeds_default_negotiation</span><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">
@@ -945,17 +955,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">91</span></td>
       <td class="num"><span class="score" style="color:#ec835a">56</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1</span><span class="tag">capability_exceeds_default_negotiation</span><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span><span class="tag">post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer)</span></td>
-    </tr>
-  
-    <tr data-readiness="classical_only" id="ep-tls13-classical-pq-capable-golden-example-443-tls">
-      <td class="host">tls13-classical-pq-capable.golden.example:443<br><span class="sub">tls</span></td>
-      <td class="mono">TLSv1.3</td>
-      <td class="mono">x25519<br><span class="sub">can negotiate X25519MLKEM768</span></td>
-      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
-      <td class="num"><span class="score" style="color:#d03b3b">90</span></td>
-      <td class="num"><span class="score" style="color:#fab219">40</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1</span><span class="tag">capability_exceeds_default_negotiation</span><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)</span><span class="tag">capability_exceeds_default_negotiation</span><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span><span class="tag">post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls13-mlkem512-golden-example-443-tls">
@@ -965,7 +965,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">90</span></td>
       <td class="num"><span class="score" style="color:#ec835a">60</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519</span><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1)</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)</span><span class="tag">key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1)</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls13-accepts-tls12-and-tls10-golden-example-443-tls">
@@ -985,7 +985,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">80</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1</span><span class="tag">certificate (not observed: no certificate was read)</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)</span><span class="tag">certificate (not observed: no certificate was read)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls13-validation-not-observed-golden-example-443-tls">
@@ -995,7 +995,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">80</span></td>
       <td class="num"><span class="score" style="color:#fab219">40</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validation (not observed: the connection that checks the certificate failed)</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validation (not observed: the connection that checks the certificate failed)</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-tls13-post-quantum-probe-not-answered-golden-example-443-tls">
@@ -1005,7 +1005,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">80</span></td>
       <td class="num"><span class="score" style="color:#fab219">40</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span><span class="tag">post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer)</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span><span class="tag">post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ssh-p384-gcm-golden-example-22-ssh">
@@ -1113,9 +1113,9 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="mono">TLSv1.3</td>
       <td class="mono">X25519MLKEM768</td>
       <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Post-quantum (not an accepted hybrid)</span></td>
-      <td class="num"><span class="score" style="color:#fab219">39</span></td>
+      <td class="num"><span class="score" style="color:#fab219">45</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">91</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1</span><span class="tag">key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA256 on p256.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">classification_curve_violation (NCS2-5-1-5-1)</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)</span><span class="tag">key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768</span><span class="tag">nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): MLKEM1024</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA256 on p256.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">classification_curve_violation (NCS2-5-1-5-1)</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
     </tr>
   
     <tr data-readiness="pq_not_paired" id="ep-tls13-hybrid-rsa-chain-golden-example-443-tls">
@@ -1125,7 +1125,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Post-quantum (not an accepted hybrid)</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
       <td class="num"><span class="score" style="color:#ec835a">60</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1</span><span class="tag">key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1)</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)</span><span class="tag">key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768</span><span class="tag">ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1)</span><span class="tag">key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072</span></td>
     </tr>
   
     <tr data-readiness="pq_not_paired" id="ep-tls13-pure-mlkem1024-mldsa87-golden-example-443-tls">
@@ -1175,7 +1175,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>Accepted hybrid</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">15</span></td>
       <td class="num"><span class="score" style="color:#fab219">40</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519</span><span class="tag">post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)</span><span class="tag">nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
     </tr>
   
     <tr data-readiness="hybrid_accepted" id="ep-tls13-best-hybrid-weaker-groups-accepted-advanced-golden-example-443-tls">
@@ -1185,7 +1185,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>Accepted hybrid</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">15</span></td>
       <td class="num"><span class="score" style="color:#fab219">40</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519</span><span class="tag">post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 366</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)</span><span class="tag">nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 366</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
     </tr>
   
     <tr data-readiness="hybrid_accepted" id="ep-tls13-mlkem512-accepted-golden-example-443-tls">
@@ -1195,7 +1195,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#0ca30c"><span class="dot" style="background:#0ca30c"></span>Accepted hybrid</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">10</span></td>
       <td class="num"><span class="score" style="color:#fab219">40</span></td>
-      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): MLKEM512</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
+      <td><span class="tag">unapproved_group_accepted (NCS2-4-3-2-2): MLKEM512 (NCS2-2-5-4)</span><span class="tag">ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA</span><span class="tag">certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731</span><span class="tag">certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827</span><span class="tag">certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)</span></td>
     </tr>
   
     <tr data-readiness="hybrid_accepted" id="ep-ssh-approved-only-golden-example-22-ssh">
@@ -1604,7 +1604,7 @@ No certificates collected.</pre>
     <summary>tls13-expired-wrong-host.golden.example:443 &mdash; confidentiality risk 100, authentication risk 100</summary>
     <pre>Confidentiality:
 key exchange x25519 -&gt; NOT_ACCEPTED (+80)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1 (+10)
+    unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3) (+10)
     pq_state not_supported (+20)
     subtotal 110 x criticality medium 1.0 = 100
 
@@ -1921,10 +1921,31 @@ Not measured (leaf key type: ML-DSA key of direct-mldsa-parameter-set-not-read.g
   </details>
 
   <details>
+    <summary>tls13-classical-pq-capable.golden.example:443 &mdash; confidentiality risk 95, authentication risk 40</summary>
+    <pre>Confidentiality:
+key exchange x25519 -&gt; NOT_ACCEPTED (+80)
+    unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3) (+10)
+    nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768 (+5)
+    subtotal 95 x criticality medium 1.0 = 95
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_QUANTUM_SAFE (+20)
+    worst hash in chain: ACCEPTED (+0)
+    certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 (+20)
+    subtotal 40 x criticality medium 1.0 = 40 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</li><li><b>This server already accepts a better group than the one it uses. Put that group first in the server group order, and SecP384r1MLKEM1024 ahead of it where the server has it.</b> <span class="tag">config</span><br>Support does not help until the server chooses it for ordinary clients.</li><li><b>Replace this key exchange. On TLS use SecP384r1MLKEM1024, with P-384 for clients that are still classical, at both levels. On SSH use mlkem1024nistp384-sha384, with P-384 at basic and P-521 at advanced. On IKEv2 use P-384 at basic and P-521 at advanced, with ML-KEM as an additional key exchange. P-256 and X25519 are not accepted, alone or inside a hybrid. Finite-field DH needs at least 3072 bits at basic and is not accepted at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits protocols to the algorithms in sections 2 and 3, and NCS2-2-4-3 lists P-384, P-521, Curve448 and two Brainpool curves. Chrome and Firefox both offer P-384.</li><li><b>Take the listed groups out of the server&#39;s TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Take the listed post-quantum groups out of the server&#39;s TLS group list once the server picks SecP384r1MLKEM1024 and your clients support it. Keep them until then.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. Most browsers offer only X25519MLKEM768, so removing it early moves them to a classical group.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li>
+    </ul>
+    
+  </details>
+
+  <details>
     <summary>tls13-classical-chacha20.golden.example:443 &mdash; confidentiality risk 91, authentication risk 56</summary>
     <pre>Confidentiality:
 key exchange x25519 -&gt; NOT_ACCEPTED (+80)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1 (+10)
+    unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3) (+10)
     pq_state not_supported (+20)
     data_lifetime &gt; 10y (+20)
     subtotal 130 x criticality low 0.7 = 91
@@ -1947,7 +1968,7 @@ weakest signature in chain: sha384WithRSAEncryption on rsa3072.golden.example -&
     <summary>tls13-band-1-post-quantum-probe-not-answered.golden.example:443 &mdash; confidentiality risk 91, authentication risk 56</summary>
     <pre>Confidentiality:
 key exchange x25519 -&gt; NOT_ACCEPTED (+80)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1 (+10)
+    unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3) (+10)
     pq_state not_supported (+20)
     data_lifetime &gt; 10y (+20)
     subtotal 130 x criticality low 0.7 = 91
@@ -1967,30 +1988,10 @@ weakest signature in chain: sha384WithRSAEncryption on rsa3072.golden.example -&
   </details>
 
   <details>
-    <summary>tls13-classical-pq-capable.golden.example:443 &mdash; confidentiality risk 90, authentication risk 40</summary>
-    <pre>Confidentiality:
-key exchange x25519 -&gt; NOT_ACCEPTED (+80)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1 (+10)
-    subtotal 90 x criticality medium 1.0 = 90
-
-Authentication:
-weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_QUANTUM_SAFE (+20)
-    worst hash in chain: ACCEPTED (+0)
-    certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 (+20)
-    subtotal 40 x criticality medium 1.0 = 40 (capped at 100)</pre>
-    
-    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
-    <ul class="prose" style="margin:0">
-      <li><b>Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</li><li><b>This server already accepts a better group than the one it uses. Put that group first in the server group order, and SecP384r1MLKEM1024 ahead of it where the server has it.</b> <span class="tag">config</span><br>Support does not help until the server chooses it for ordinary clients.</li><li><b>Replace this key exchange. On TLS use SecP384r1MLKEM1024, with P-384 for clients that are still classical, at both levels. On SSH use mlkem1024nistp384-sha384, with P-384 at basic and P-521 at advanced. On IKEv2 use P-384 at basic and P-521 at advanced, with ML-KEM as an additional key exchange. P-256 and X25519 are not accepted, alone or inside a hybrid. Finite-field DH needs at least 3072 bits at basic and is not accepted at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits protocols to the algorithms in sections 2 and 3, and NCS2-2-4-3 lists P-384, P-521, Curve448 and two Brainpool curves. Chrome and Firefox both offer P-384.</li><li><b>Take the listed groups out of the server&#39;s TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li>
-    </ul>
-    
-  </details>
-
-  <details>
     <summary>tls13-mlkem512.golden.example:443 &mdash; confidentiality risk 90, authentication risk 60</summary>
     <pre>Confidentiality:
 key exchange MLKEM512 -&gt; NOT_ACCEPTED (+80)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519 (+10)
+    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3) (+10)
     subtotal 90 x criticality medium 1.0 = 90
 
 Authentication:
@@ -2031,7 +2032,7 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_Q
     <summary>tls13-certificate-not-read.golden.example:443 &mdash; confidentiality risk 80, authentication risk n/a</summary>
     <pre>Confidentiality:
 key exchange secp384r1 -&gt; NOT_QUANTUM_SAFE (+50)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1 (+10)
+    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3) (+10)
     pq_state not_supported (+20)
     subtotal 80 x criticality medium 1.0 = 80
 
@@ -2049,7 +2050,7 @@ No certificates collected.</pre>
     <summary>tls13-validation-not-observed.golden.example:443 &mdash; confidentiality risk 80, authentication risk 40</summary>
     <pre>Confidentiality:
 key exchange secp384r1 -&gt; NOT_QUANTUM_SAFE (+50)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1 (+10)
+    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3) (+10)
     pq_state not_supported (+20)
     subtotal 80 x criticality medium 1.0 = 80
 
@@ -2071,7 +2072,7 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_Q
     <summary>tls13-post-quantum-probe-not-answered.golden.example:443 &mdash; confidentiality risk 80, authentication risk 40</summary>
     <pre>Confidentiality:
 key exchange secp384r1 -&gt; NOT_QUANTUM_SAFE (+50)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1 (+10)
+    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3) (+10)
     pq_state not_supported (+20)
     subtotal 80 x criticality medium 1.0 = 80
 
@@ -2288,12 +2289,13 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_Q
   </details>
 
   <details>
-    <summary>tls13-hybrid-stronger-group-available.golden.example:443 &mdash; confidentiality risk 39, authentication risk 91</summary>
+    <summary>tls13-hybrid-stronger-group-available.golden.example:443 &mdash; confidentiality risk 45, authentication risk 91</summary>
     <pre>Confidentiality:
 key exchange X25519MLKEM768 -&gt; NOT_PAIRED (+10)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1 (+10)
+    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3) (+10)
+    nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): MLKEM1024 (+5)
     data_lifetime &gt; 5y (+10)
-    subtotal 30 x criticality high 1.3 = 39
+    subtotal 35 x criticality high 1.3 = 45
 
 Authentication:
 weakest signature in chain: ecdsa-with-SHA256 on p256.golden.example -&gt; NOT_QUANTUM_SAFE (+20)
@@ -2304,7 +2306,7 @@ weakest signature in chain: ecdsa-with-SHA256 on p256.golden.example -&gt; NOT_Q
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
-      <li><b>Reissue the certificate with a P-384 key. Public CAs issue P-384 certificates and browsers accept them.</b> <span class="tag">certificate</span><br>NCS2-5-1-5-1 lists P-384, P-521, Curve448, BrainpoolP384r1 and BrainpoolP512r1. P-256 and Ed25519 are not on it.</li><li><b>Take the listed groups out of the server&#39;s TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">vendor</span><br>NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li>
+      <li><b>Reissue the certificate with a P-384 key. Public CAs issue P-384 certificates and browsers accept them.</b> <span class="tag">certificate</span><br>NCS2-5-1-5-1 lists P-384, P-521, Curve448, BrainpoolP384r1 and BrainpoolP512r1. P-256 and Ed25519 are not on it.</li><li><b>Take the listed groups out of the server&#39;s TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Take the listed post-quantum groups out of the server&#39;s TLS group list once the server picks SecP384r1MLKEM1024 and your clients support it. Keep them until then.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. Most browsers offer only X25519MLKEM768, so removing it early moves them to a classical group.</li><li><b>Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">vendor</span><br>NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li>
     </ul>
     
   </details>
@@ -2313,7 +2315,7 @@ weakest signature in chain: ecdsa-with-SHA256 on p256.golden.example -&gt; NOT_Q
     <summary>tls13-hybrid-rsa-chain.golden.example:443 &mdash; confidentiality risk 20, authentication risk 60</summary>
     <pre>Confidentiality:
 key exchange X25519MLKEM768 -&gt; NOT_PAIRED (+10)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1 (+10)
+    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3) (+10)
     subtotal 20 x criticality medium 1.0 = 20
 
 Authentication:
@@ -2404,8 +2406,8 @@ weakest host key offered -&gt; NOT_ACCEPTED (+100)
     <summary>tls13-best-hybrid-weaker-groups-accepted.golden.example:443 &mdash; confidentiality risk 15, authentication risk 40</summary>
     <pre>Confidentiality:
 key exchange SecP384r1MLKEM1024 -&gt; ACCEPTED (+0)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519 (+10)
-    post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768 (+5)
+    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3) (+10)
+    nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768 (+5)
     subtotal 15 x criticality medium 1.0 = 15
 
 Authentication:
@@ -2416,7 +2418,7 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_Q
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
-      <li><b>Take the listed groups out of the server&#39;s TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Take the listed post-quantum groups out of the server&#39;s TLS group list once your clients support SecP384r1MLKEM1024.</b> <span class="tag">config</span><br>NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. The server picks a better group and still accepts these. Most browsers offer only X25519MLKEM768, so removing it moves them to a classical group.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li><li><b>The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on every certificate, and NCS2-2-5-2 asks for a hybrid. Public CAs may only use RSA and ECDSA today; an internal CA can move sooner.</li>
+      <li><b>Take the listed groups out of the server&#39;s TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Take the listed post-quantum groups out of the server&#39;s TLS group list once the server picks SecP384r1MLKEM1024 and your clients support it. Keep them until then.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. Most browsers offer only X25519MLKEM768, so removing it early moves them to a classical group.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li><li><b>The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on every certificate, and NCS2-2-5-2 asks for a hybrid. Public CAs may only use RSA and ECDSA today; an internal CA can move sooner.</li>
     </ul>
     
   </details>
@@ -2425,8 +2427,8 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_Q
     <summary>tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 &mdash; confidentiality risk 15, authentication risk 40</summary>
     <pre>Confidentiality:
 key exchange SecP384r1MLKEM1024 -&gt; ACCEPTED (+0)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519 (+10)
-    post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768 (+5)
+    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3) (+10)
+    nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768 (+5)
     subtotal 15 x criticality medium 1.0 = 15
 
 Authentication:
@@ -2437,7 +2439,7 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_Q
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
-      <li><b>Take the listed groups out of the server&#39;s TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Take the listed post-quantum groups out of the server&#39;s TLS group list once your clients support SecP384r1MLKEM1024.</b> <span class="tag">config</span><br>NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. The server picks a better group and still accepts these. Most browsers offer only X25519MLKEM768, so removing it moves them to a classical group.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li><li><b>The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on every certificate, and NCS2-2-5-2 asks for a hybrid. Public CAs may only use RSA and ECDSA today; an internal CA can move sooner.</li>
+      <li><b>Take the listed groups out of the server&#39;s TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</li><li><b>Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.</b> <span class="tag">certificate</span><br>NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less.</li><li><b>Take the listed post-quantum groups out of the server&#39;s TLS group list once the server picks SecP384r1MLKEM1024 and your clients support it. Keep them until then.</b> <span class="tag">config</span><br>NCS2-4-3-2-2 limits the server to accepted algorithms. NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. Most browsers offer only X25519MLKEM768, so removing it early moves them to a classical group.</li><li><b>Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.</li><li><b>The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.</b> <span class="tag">vendor</span><br>NCS2-5-1-7 asks for a post-quantum CA signature on every certificate, and NCS2-2-5-2 asks for a hybrid. Public CAs may only use RSA and ECDSA today; an internal CA can move sooner.</li>
     </ul>
     
   </details>
@@ -2446,7 +2448,7 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_Q
     <summary>tls13-mlkem512-accepted.golden.example:443 &mdash; confidentiality risk 10, authentication risk 40</summary>
     <pre>Confidentiality:
 key exchange SecP384r1MLKEM1024 -&gt; ACCEPTED (+0)
-    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): MLKEM512 (+10)
+    unapproved_group_accepted (NCS2-4-3-2-2): MLKEM512 (NCS2-2-5-4) (+10)
     subtotal 10 x criticality medium 1.0 = 10
 
 Authentication:

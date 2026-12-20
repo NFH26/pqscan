@@ -849,7 +849,7 @@
     "tls13-validation-not-observed.golden.example:443 (tls)"
    ],
    "priority": 2,
-   "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1",
+   "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)",
    "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
   },
   {
@@ -933,15 +933,17 @@
    "why": "NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers."
   },
   {
-   "action": "Take the listed post-quantum groups out of the server's TLS group list once your clients support SecP384r1MLKEM1024.",
+   "action": "Take the listed post-quantum groups out of the server's TLS group list once the server picks SecP384r1MLKEM1024 and your clients support it. Keep them until then.",
    "effort": "config",
    "hosts": [
     "tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)",
-    "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)"
+    "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)",
+    "tls13-classical-pq-capable.golden.example:443 (tls)",
+    "tls13-hybrid-stronger-group-available.golden.example:443 (tls)"
    ],
    "priority": 3,
-   "trigger": "post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768",
-   "why": "NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. The server picks a better group and still accepts these. Most browsers offer only X25519MLKEM768, so removing it moves them to a classical group."
+   "trigger": "nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): MLKEM1024",
+   "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. Most browsers offer only X25519MLKEM768, so removing it early moves them to a classical group."
   },
   {
    "action": "Publish ECH configs whose HPKE KEM the standard accepts, with MLKEM1024-P384 first. Where a CDN publishes the configs, this waits on the CDN.",
@@ -5813,7 +5815,7 @@
     "TLSv1.3",
     "X25519MLKEM768",
     "supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1, key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072",
+    "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3), key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072",
     "20",
     "60",
     "NOT_PSS (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -5825,8 +5827,8 @@
     "TLSv1.3",
     "X25519MLKEM768",
     "supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1, key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA256 on p256.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, classification_curve_violation (NCS2-5-1-5-1), certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
-    "39",
+    "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3), key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768, nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): MLKEM1024, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA256 on p256.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, classification_curve_violation (NCS2-5-1-5-1), certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+    "45",
     "91",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
     "None"
@@ -5861,8 +5863,8 @@
     "TLSv1.3",
     "x25519",
     "supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1, capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
-    "90",
+    "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+    "95",
     "40",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
     "None"
@@ -5873,7 +5875,7 @@
     "TLSv1.3",
     "x25519",
     "not_supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1, capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+    "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
     "91",
     "56",
     "NOT_PSS (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -5885,7 +5887,7 @@
     "TLSv1.3",
     "MLKEM512",
     "supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072",
+    "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072",
     "90",
     "60",
     "NOT_PSS (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6041,7 +6043,7 @@
     "TLSv1.3",
     "x25519",
     "not_supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, expired, hostname_mismatch",
+    "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, expired, hostname_mismatch",
     "100",
     "100",
     "NOT_PSS (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6053,7 +6055,7 @@
     "TLSv1.3",
     "secp384r1",
     "not_supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1, certificate (not observed: no certificate was read)",
+    "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3), certificate (not observed: no certificate was read)",
     "80",
     "",
     "None",
@@ -6065,7 +6067,7 @@
     "TLSv1.3",
     "secp384r1",
     "not_supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validation (not observed: the connection that checks the certificate failed), certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+    "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validation (not observed: the connection that checks the certificate failed), certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
     "80",
     "40",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6089,7 +6091,7 @@
     "TLSv1.3",
     "secp384r1",
     "not_supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer)",
+    "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer)",
     "80",
     "40",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6101,7 +6103,7 @@
     "TLSv1.3",
     "x25519",
     "not_supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1, capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer)",
+    "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer)",
     "91",
     "56",
     "NOT_PSS (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6257,7 +6259,7 @@
     "TLSv1.3",
     "SecP384r1MLKEM1024",
     "supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+    "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
     "15",
     "40",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6269,7 +6271,7 @@
     "TLSv1.3",
     "SecP384r1MLKEM1024",
     "supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 366, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+    "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 366, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
     "15",
     "40",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6281,7 +6283,7 @@
     "TLSv1.3",
     "SecP384r1MLKEM1024",
     "supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): MLKEM512, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
+    "unapproved_group_accepted (NCS2-4-3-2-2): MLKEM512 (NCS2-2-5-4), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
     "10",
     "40",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6699,7 +6701,7 @@
    "| `tls12-null-cipher.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5), no_encryption (NCS2-4-1-1), no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3) |",
    "| `tls12-rc4.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5), no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), broken_stream_cipher (NCS2-4-3-2-2) |",
    "| `starttls-refused.golden.example:21` | tls | unknown | classical_only | 0 Unprotected | 100 | n/a | no_tls_offered (NCS2-4-3-1) |",
-   "| `tls13-expired-wrong-host.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root |",
+   "| `tls13-expired-wrong-host.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root |",
    "| `tls13-self-signed-ed25519.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), signature_not_approved (NCS2-5-1-9, NCS2-2-3, NCS2-3-8, NCS2-3-8-1-1, NCS2-2-4-3, NCS2-2-5-6), certificate_key_not_accepted (NCS2-5-1-4, NCS2-5-1-5, NCS2-5-1-6): Ed25519 |",
    "| `tls13-deep-weak-tls12-suites.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 40 | unapproved_cipher_accepted (NCS2-4-3-2-2): 2 suite(s), static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA |",
    "| `tls12-dhe-prime-not-safe.golden.example:443` | tls | dhe-3072 | classical_only | 1 Dated | 100 | 80 | dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime, cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA |",
@@ -6715,14 +6717,14 @@
    "| `direct-rsa1024-leaf.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 60 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on direct-rsa1024-leaf.golden.example, sha384WithRSAEncryption on Small CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on direct-rsa1024-leaf.golden.example, sha384WithRSAEncryption on Small CA |",
    "| `direct-slh-dsa-chain.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 10 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_paired (NCS2-2-5-2, NCS2-5-1-3-1, NCS2-5-1-6-1, NCS2-5-1-7): SLH-DSA-SHA2-128s on direct-slh-dsa-chain.golden.example, SLH-DSA-SHA2-128s on Hash CA, certificate_key_not_paired (NCS2-2-5-2, NCS2-5-1-6-1): SLH-DSA key of direct-slh-dsa-chain.golden.example |",
    "| `direct-mldsa-parameter-set-not-read.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | n/a | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_paired (NCS2-2-5-2, NCS2-5-1-3-1, NCS2-5-1-6-1, NCS2-5-1-7): ML-DSA-87 on direct-mldsa-parameter-set-not-read.golden.example, ML-DSA-87 on Lattice CA, leaf_key_type (not observed: ML-DSA key of direct-mldsa-parameter-set-not-read.golden.example, its parameter set was not read) |",
-   "| `tls13-classical-chacha20.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 91 | 56 | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1, capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4) |",
-   "| `tls13-band-1-post-quantum-probe-not-answered.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 91 | 56 | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1, capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4) |",
-   "| `tls13-classical-pq-capable.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 90 | 40 | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1, capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4) |",
-   "| `tls13-mlkem512.golden.example:443` | tls | MLKEM512 | classical_only | 1 Dated | 90 | 60 | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root |",
+   "| `tls13-classical-pq-capable.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 95 | 40 | unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4) |",
+   "| `tls13-classical-chacha20.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 91 | 56 | unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4) |",
+   "| `tls13-band-1-post-quantum-probe-not-answered.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 91 | 56 | unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), capability_exceeds_default_negotiation, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4) |",
+   "| `tls13-mlkem512.golden.example:443` | tls | MLKEM512 | classical_only | 1 Dated | 90 | 60 | unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root |",
    "| `tls13-accepts-tls12-and-tls10.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 90 | 40 | unapproved_tls_version_accepted (NCS2-4-3-2-1): TLSv1, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 |",
-   "| `tls13-certificate-not-read.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 80 | n/a | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1, certificate (not observed: no certificate was read) |",
-   "| `tls13-validation-not-observed.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 80 | 40 | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 |",
-   "| `tls13-post-quantum-probe-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 80 | 40 | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 |",
+   "| `tls13-certificate-not-read.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 80 | n/a | unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3), certificate (not observed: no certificate was read) |",
+   "| `tls13-validation-not-observed.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 80 | 40 | unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 |",
+   "| `tls13-post-quantum-probe-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 80 | 40 | unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 |",
    "| `ssh-p384-gcm.golden.example:22` | ssh | ecdh-sha2-nistp384 | classical_only | 2 Sound classical | 75 | 20 | ssh_separate_mac_offered (NCS2-4-5-4): hmac-sha2-512 |",
    "| `tls12-signature-rsa-pkcs1.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 70 | 100 | ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731 |",
    "| `tls12-signature-rsa-pss.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 70 | 80 | ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731 |",
@@ -6734,12 +6736,12 @@
    "| `ike-ecp384-gcm.golden.example:500` | ipsec | ECP_384 | classical_only | 2 Sound classical | 70 | n/a | ike_peer_authentication (not observed: it needs credentials) |",
    "| `ssh-openssh-hybrid.golden.example:22` | ssh | mlkem768x25519-sha256 | pq_open_reading | 4 PQ in use | 60 | 100 | unapproved_algorithm_offered (NCS2-4-5): sntrup761x25519-sha512, sntrup761x25519-sha512@openssh.com, curve25519-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256, aes256-ctr, aes192-ctr, aes128-ctr, umac-128-etm@openssh.com, ssh_separate_mac_offered (NCS2-4-5-4): hmac-sha2-256-etm@openssh.com, hmac-sha2-512-etm@openssh.com, hmac-sha2-512, unapproved_algorithm_offered (NCS2-4-5): rsa-sha2-512, rsa-sha2-256, ecdsa-sha2-nistp256, ssh-ed25519 |",
    "| `tls13-p384-pq-capable.golden.example:443` | tls | secp384r1 | classical_only | 3 PQ capable | 50 | 40 | capability_exceeds_default_negotiation, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 |",
-   "| `tls13-hybrid-stronger-group-available.golden.example:443` | tls | X25519MLKEM768 | pq_not_paired | 4 PQ in use | 39 | 91 | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1, key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA256 on p256.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA |",
-   "| `tls13-hybrid-rsa-chain.golden.example:443` | tls | X25519MLKEM768 | pq_not_paired | 4 PQ in use | 20 | 60 | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1, key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root |",
-   "| `tls13-best-hybrid-weaker-groups-accepted.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_accepted | 5 Accepted hybrid | 15 | 40 | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA |",
-   "| `tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_accepted | 5 Accepted hybrid | 15 | 40 | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA |",
+   "| `tls13-hybrid-stronger-group-available.golden.example:443` | tls | X25519MLKEM768 | pq_not_paired | 4 PQ in use | 45 | 91 | unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3), key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768, nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): MLKEM1024 |",
+   "| `tls13-hybrid-rsa-chain.golden.example:443` | tls | X25519MLKEM768 | pq_not_paired | 4 PQ in use | 20 | 60 | unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3), key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root |",
+   "| `tls13-best-hybrid-weaker-groups-accepted.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_accepted | 5 Accepted hybrid | 15 | 40 | unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA |",
+   "| `tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_accepted | 5 Accepted hybrid | 15 | 40 | unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA |",
    "| `tls13-pure-mlkem1024-mldsa87.golden.example:443` | tls | MLKEM1024 | pq_not_paired | 4 PQ in use | 10 | 10 | capability_exceeds_default_negotiation, key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): MLKEM1024, ca_signature_not_paired (NCS2-2-5-2, NCS2-5-1-3-1, NCS2-5-1-6-1, NCS2-5-1-7): ML-DSA-87 on mldsa87.golden.example, ML-DSA-87 on Golden mldsa87 Root |",
-   "| `tls13-mlkem512-accepted.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_accepted | 5 Accepted hybrid | 10 | 40 | unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): MLKEM512, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 |",
+   "| `tls13-mlkem512-accepted.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_accepted | 5 Accepted hybrid | 10 | 40 | unapproved_group_accepted (NCS2-4-3-2-2): MLKEM512 (NCS2-2-5-4), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 |",
    "| `ike-mlkem1024.golden.example:500` | ipsec | ML_KEM_1024 | pq_not_paired | 4 PQ in use | 10 | n/a | key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_1024, ike_peer_authentication (not observed: it needs credentials) |",
    "| `ike-mlkem768.golden.example:500` | ipsec | ML_KEM_768 | pq_not_paired | 4 PQ in use | 10 | n/a | key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_768, ike_peer_authentication (not observed: it needs credentials) |",
    "| `ssh-approved-only.golden.example:22` | ssh | mlkem1024nistp384-sha384 | hybrid_accepted | 5 Accepted hybrid | 6 | 13 | ssh_separate_mac_offered (NCS2-4-5-4): hmac-sha2-512-etm@openssh.com |",
@@ -6882,9 +6884,9 @@
    "31. **Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.** (vendor)",
    "   - Why: NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. NCS2-2-4-3 has no X25519 and no P-256, and ML-KEM alone is not a hybrid. Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so for public websites this also waits on the browsers.",
    "   - Applies to: `ike-mlkem1024.golden.example:500 (ipsec)`, `ike-mlkem768.golden.example:500 (ipsec)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`",
-   "32. **Take the listed post-quantum groups out of the server's TLS group list once your clients support SecP384r1MLKEM1024.** (config)",
-   "   - Why: NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. The server picks a better group and still accepts these. Most browsers offer only X25519MLKEM768, so removing it moves them to a classical group.",
-   "   - Applies to: `tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)`",
+   "32. **Take the listed post-quantum groups out of the server's TLS group list once the server picks SecP384r1MLKEM1024 and your clients support it. Keep them until then.** (config)",
+   "   - Why: NCS2-4-3-2-2 limits the server to accepted algorithms. NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. Most browsers offer only X25519MLKEM768, so removing it early moves them to a classical group.",
+   "   - Applies to: `tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`",
    "33. **Publish ECH configs whose HPKE KEM the standard accepts, with MLKEM1024-P384 first. Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
    "   - Why: NCS2-3-7-2-1 accepts HPKE only with accepted algorithms. This profile follows reading three, still marked verify: NCS2-2-4-3 does not list X25519 or P-256, and at advanced P-384 alone is basic only; DHKEM(P-521) and DHKEM(X448) are accepted, so NCS2-2-4-3-1 footnote 8 does not apply.",
    "   - Applies to: `domain-ech-p384-sha384-advanced.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
@@ -6953,7 +6955,7 @@
         }
        ],
        "message": {
-        "text": "tls13-hybrid-rsa-chain.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1"
+        "text": "tls13-hybrid-rsa-chain.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)"
        },
        "properties": {
         "authentication_score": 60,
@@ -7103,11 +7105,11 @@
         }
        ],
        "message": {
-        "text": "tls13-hybrid-stronger-group-available.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1"
+        "text": "tls13-hybrid-stronger-group-available.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)"
        },
        "properties": {
         "authentication_score": 91,
-        "confidentiality_score": 39,
+        "confidentiality_score": 45,
         "pq_readiness": "pq_not_paired",
         "readiness_band": 4
        },
@@ -7132,7 +7134,7 @@
        },
        "properties": {
         "authentication_score": 91,
-        "confidentiality_score": 39,
+        "confidentiality_score": 45,
         "pq_readiness": "pq_not_paired",
         "readiness_band": 4
        },
@@ -7153,11 +7155,36 @@
         }
        ],
        "message": {
+        "text": "tls13-hybrid-stronger-group-available.golden.example:443 (tls): nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): MLKEM1024"
+       },
+       "properties": {
+        "authentication_score": 91,
+        "confidentiality_score": 45,
+        "pq_readiness": "pq_not_paired",
+        "readiness_band": 4
+       },
+       "ruleId": "nonconforming_post_quantum_group_accepted"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-hybrid-stronger-group-available.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
         "text": "tls13-hybrid-stronger-group-available.golden.example:443 (tls): ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA256 on p256.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA"
        },
        "properties": {
         "authentication_score": 91,
-        "confidentiality_score": 39,
+        "confidentiality_score": 45,
         "pq_readiness": "pq_not_paired",
         "readiness_band": 4
        },
@@ -7182,7 +7209,7 @@
        },
        "properties": {
         "authentication_score": 91,
-        "confidentiality_score": 39,
+        "confidentiality_score": 45,
         "pq_readiness": "pq_not_paired",
         "readiness_band": 4
        },
@@ -7207,7 +7234,7 @@
        },
        "properties": {
         "authentication_score": 91,
-        "confidentiality_score": 39,
+        "confidentiality_score": 45,
         "pq_readiness": "pq_not_paired",
         "readiness_band": 4
        },
@@ -7232,7 +7259,7 @@
        },
        "properties": {
         "authentication_score": 91,
-        "confidentiality_score": 39,
+        "confidentiality_score": 45,
         "pq_readiness": "pq_not_paired",
         "readiness_band": 4
        },
@@ -7478,11 +7505,11 @@
         }
        ],
        "message": {
-        "text": "tls13-classical-pq-capable.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1"
+        "text": "tls13-classical-pq-capable.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)"
        },
        "properties": {
         "authentication_score": 40,
-        "confidentiality_score": 90,
+        "confidentiality_score": 95,
         "pq_readiness": "classical_only",
         "readiness_band": 1
        },
@@ -7507,7 +7534,7 @@
        },
        "properties": {
         "authentication_score": 40,
-        "confidentiality_score": 90,
+        "confidentiality_score": 95,
         "pq_readiness": "classical_only",
         "readiness_band": 1
        },
@@ -7532,7 +7559,7 @@
        },
        "properties": {
         "authentication_score": 40,
-        "confidentiality_score": 90,
+        "confidentiality_score": 95,
         "pq_readiness": "classical_only",
         "readiness_band": 1
        },
@@ -7553,11 +7580,36 @@
         }
        ],
        "message": {
+        "text": "tls13-classical-pq-capable.golden.example:443 (tls): nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768"
+       },
+       "properties": {
+        "authentication_score": 40,
+        "confidentiality_score": 95,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "nonconforming_post_quantum_group_accepted"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-classical-pq-capable.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
         "text": "tls13-classical-pq-capable.golden.example:443 (tls): ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA"
        },
        "properties": {
         "authentication_score": 40,
-        "confidentiality_score": 90,
+        "confidentiality_score": 95,
         "pq_readiness": "classical_only",
         "readiness_band": 1
        },
@@ -7582,7 +7634,7 @@
        },
        "properties": {
         "authentication_score": 40,
-        "confidentiality_score": 90,
+        "confidentiality_score": 95,
         "pq_readiness": "classical_only",
         "readiness_band": 1
        },
@@ -7607,7 +7659,7 @@
        },
        "properties": {
         "authentication_score": 40,
-        "confidentiality_score": 90,
+        "confidentiality_score": 95,
         "pq_readiness": "classical_only",
         "readiness_band": 1
        },
@@ -7632,7 +7684,7 @@
        },
        "properties": {
         "authentication_score": 40,
-        "confidentiality_score": 90,
+        "confidentiality_score": 95,
         "pq_readiness": "classical_only",
         "readiness_band": 1
        },
@@ -7653,7 +7705,7 @@
         }
        ],
        "message": {
-        "text": "tls13-classical-chacha20.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1"
+        "text": "tls13-classical-chacha20.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)"
        },
        "properties": {
         "authentication_score": 56,
@@ -7853,7 +7905,7 @@
         }
        ],
        "message": {
-        "text": "tls13-mlkem512.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519"
+        "text": "tls13-mlkem512.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)"
        },
        "properties": {
         "authentication_score": 60,
@@ -9828,7 +9880,7 @@
         }
        ],
        "message": {
-        "text": "tls13-expired-wrong-host.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1"
+        "text": "tls13-expired-wrong-host.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)"
        },
        "properties": {
         "authentication_score": 100,
@@ -10028,7 +10080,7 @@
         }
        ],
        "message": {
-        "text": "tls13-certificate-not-read.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1"
+        "text": "tls13-certificate-not-read.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)"
        },
        "properties": {
         "authentication_score": null,
@@ -10078,7 +10130,7 @@
         }
        ],
        "message": {
-        "text": "tls13-validation-not-observed.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1"
+        "text": "tls13-validation-not-observed.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)"
        },
        "properties": {
         "authentication_score": 40,
@@ -10378,7 +10430,7 @@
         }
        ],
        "message": {
-        "text": "tls13-post-quantum-probe-not-answered.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1"
+        "text": "tls13-post-quantum-probe-not-answered.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)"
        },
        "properties": {
         "authentication_score": 40,
@@ -10528,7 +10580,7 @@
         }
        ],
        "message": {
-        "text": "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1"
+        "text": "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)"
        },
        "properties": {
         "authentication_score": 56,
@@ -11878,7 +11930,7 @@
         }
        ],
        "message": {
-        "text": "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519"
+        "text": "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)"
        },
        "properties": {
         "authentication_score": 40,
@@ -11903,7 +11955,7 @@
         }
        ],
        "message": {
-        "text": "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls): post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768"
+        "text": "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls): nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768"
        },
        "properties": {
         "authentication_score": 40,
@@ -11911,7 +11963,7 @@
         "pq_readiness": "hybrid_accepted",
         "readiness_band": 5
        },
-       "ruleId": "post_quantum_group_accepted_below_choice"
+       "ruleId": "nonconforming_post_quantum_group_accepted"
       },
       {
        "level": "warning",
@@ -12028,7 +12080,7 @@
         }
        ],
        "message": {
-        "text": "tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519"
+        "text": "tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)"
        },
        "properties": {
         "authentication_score": 40,
@@ -12053,7 +12105,7 @@
         }
        ],
        "message": {
-        "text": "tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls): post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768"
+        "text": "tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls): nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768"
        },
        "properties": {
         "authentication_score": 40,
@@ -12061,7 +12113,7 @@
         "pq_readiness": "hybrid_accepted",
         "readiness_band": 5
        },
-       "ruleId": "post_quantum_group_accepted_below_choice"
+       "ruleId": "nonconforming_post_quantum_group_accepted"
       },
       {
        "level": "warning",
@@ -12178,7 +12230,7 @@
         }
        ],
        "message": {
-        "text": "tls13-mlkem512-accepted.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): MLKEM512"
+        "text": "tls13-mlkem512-accepted.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): MLKEM512 (NCS2-2-5-4)"
        },
        "properties": {
         "authentication_score": 40,
@@ -14421,7 +14473,7 @@
        "rules": [
         {
          "fullDescription": {
-          "text": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1"
+          "text": "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)"
          },
          "id": "unapproved_group_accepted",
          "properties": {
@@ -14497,6 +14549,22 @@
          },
          "shortDescription": {
           "text": "key size below minimum"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): MLKEM1024"
+         },
+         "id": "nonconforming_post_quantum_group_accepted",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "NCA-NCS-2"
+          ]
+         },
+         "shortDescription": {
+          "text": "nonconforming post quantum group accepted"
          }
         },
         {
@@ -15077,22 +15145,6 @@
         },
         {
          "fullDescription": {
-          "text": "post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768"
-         },
-         "id": "post_quantum_group_accepted_below_choice",
-         "properties": {
-          "tags": [
-           "cryptography",
-           "post-quantum",
-           "NCA-NCS-2"
-          ]
-         },
-         "shortDescription": {
-          "text": "post quantum group accepted below choice"
-         }
-        },
-        {
-         "fullDescription": {
           "text": "unapproved_algorithm_offered (NCS2-4-5): sntrup761x25519-sha512, sntrup761x25519-sha512@openssh.com, curve25519-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256, aes256-ctr, aes192-ctr, aes128-ctr, umac-128-etm@openssh.com"
          },
          "id": "unapproved_algorithm_offered",
@@ -15474,7 +15526,7 @@
    "│       Services   domain 11  ipsec 10  ssh 7  tls 45                                                                                                          │",
    "│     Conf ready   2.2%  9 partly observed                     Conf spread   0-25 9  26-50 2  51-75 4  76-100 30                                               │",
    "│     Auth ready   4.9%  12 partly observed                    Auth spread   0-25 6  26-50 15  51-75 8  76-100 12                                              │",
-   "│  Avg conf/auth   75.1 over 45 rows / 55.0 over 41 rows   Classical certs   32 of 36                                                                          │",
+   "│  Avg conf/auth   75.4 over 45 rows / 55.0 over 41 rows   Classical certs   32 of 36                                                                          │",
    "│   Not measured   10 of 73                                                                                                                                    │",
    "│        Profile   nca_ncs2 2026.12.3                              OpenSSL   golden                                                                            │",
    "│                                                                                                                                                              │",
@@ -15506,9 +15558,9 @@
    " direct-rsa1024-leaf.golden.exampl…   TLSv1.3    x25519                               1 Dated                      100          60   NOT_PSS           native",
    " direct-slh-dsa-chain.golden.examp…   TLSv1.3    x25519                               1 Dated                      100          10   NOT_PAIRED        native",
    " direct-mldsa-parameter-set-not-re…   TLSv1.3    x25519                               1 Dated                      100         n/a   NOT_PAIRED        native",
+   " tls13-classical-pq-capable.golden…   TLSv1.3    x25519 (can: X25519MLKEM768)         1 Dated                       95          40   NOT_QUANTUM_SA…   native",
    " tls13-classical-chacha20.golden.e…   TLSv1.3    x25519 (can: secp384r1)              1 Dated                       91          56   NOT_PSS           native",
    " tls13-band-1-post-quantum-probe-n…   TLSv1.3    x25519 (can: secp384r1)              1 Dated                       91          56   NOT_PSS           native",
-   " tls13-classical-pq-capable.golden…   TLSv1.3    x25519 (can: X25519MLKEM768)         1 Dated                       90          40   NOT_QUANTUM_SA…   native",
    " tls13-mlkem512.golden.example:443…   TLSv1.3    MLKEM512                             1 Dated                       90          60   NOT_PSS           native",
    " tls13-accepts-tls12-and-tls10.gol…   TLSv1.3    secp384r1                            1 Dated                       90          40   NOT_QUANTUM_SA…   native",
    " tls13-certificate-not-read.golden…   TLSv1.3    secp384r1                            2 Sound classical             80         n/a   none              native",
@@ -15525,7 +15577,7 @@
    " ike-ecp384-gcm.golden.example:500…   IKEv2      ECP_384                              2 Sound classical             70         n/a   none              native",
    " tls13-p384-pq-capable.golden.exam…   TLSv1.3    secp384r1 (can: SecP384r1MLKEM102…   3 PQ capable                  50          40   NOT_QUANTUM_SA…   native",
    "",
-   " tls13-hybrid-stronger-group-avail…   TLSv1.3    X25519MLKEM768                       4 PQ in use                   39          91   NOT_QUANTUM_SA…   native",
+   " tls13-hybrid-stronger-group-avail…   TLSv1.3    X25519MLKEM768                       4 PQ in use                   45          91   NOT_QUANTUM_SA…   native",
    " tls13-hybrid-rsa-chain.golden.exa…   TLSv1.3    X25519MLKEM768                       4 PQ in use                   20          60   NOT_PSS           native",
    " tls13-pure-mlkem1024-mldsa87.gold…   TLSv1.3    MLKEM1024 (can: SecP384r1MLKEM102…   4 PQ in use                   10          10   NOT_PAIRED        native",
    " ike-mlkem1024.golden.example:500 …   IKEv2      ML_KEM_1024                          4 PQ in use                   10         n/a   none              native",
@@ -15832,7 +15884,7 @@
       "tls13-hybrid-rsa-chain.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
@@ -15881,7 +15933,7 @@
     "chain_classification": "NOT_PSS",
     "chain_classification_reason": "sha256WithRSAEncryption intermediate: Golden RSA Issuing CA",
     "cipher_suite": "TLS_AES_256_GCM_SHA384",
-    "confidentiality_explanation": "key exchange X25519MLKEM768 -> NOT_PAIRED (+10)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1 (+10)\n    subtotal 20 x criticality medium 1.0 = 20",
+    "confidentiality_explanation": "key exchange X25519MLKEM768 -> NOT_PAIRED (+10)\n    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3) (+10)\n    subtotal 20 x criticality medium 1.0 = 20",
     "confidentiality_score": 20,
     "groups_supported": [
      "X25519MLKEM768",
@@ -15916,7 +15968,7 @@
     "readiness_band": 4,
     "readiness_band_name": "PQ in use",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1",
+     "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)",
      "key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768",
      "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root",
      "ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root",
@@ -15959,7 +16011,7 @@
       "tls13-hybrid-stronger-group-available.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
@@ -15971,6 +16023,16 @@
      "priority": 2,
      "trigger": "certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827",
      "why": "NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less."
+    },
+    {
+     "action": "Take the listed post-quantum groups out of the server's TLS group list once the server picks SecP384r1MLKEM1024 and your clients support it. Keep them until then.",
+     "effort": "config",
+     "hosts": [
+      "tls13-hybrid-stronger-group-available.golden.example:443 (tls)"
+     ],
+     "priority": 3,
+     "trigger": "nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): MLKEM1024",
+     "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. Most browsers offer only X25519MLKEM768, so removing it early moves them to a classical group."
     },
     {
      "action": "Add SecP384r1MLKEM1024 alongside the TLS group in use, and put it first, at both levels. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.",
@@ -16007,8 +16069,8 @@
     "chain_classification": "NOT_QUANTUM_SAFE",
     "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
     "cipher_suite": "TLS_AES_128_GCM_SHA256",
-    "confidentiality_explanation": "key exchange X25519MLKEM768 -> NOT_PAIRED (+10)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1 (+10)\n    data_lifetime > 5y (+10)\n    subtotal 30 x criticality high 1.3 = 39",
-    "confidentiality_score": 39,
+    "confidentiality_explanation": "key exchange X25519MLKEM768 -> NOT_PAIRED (+10)\n    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3) (+10)\n    nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): MLKEM1024 (+5)\n    data_lifetime > 5y (+10)\n    subtotal 35 x criticality high 1.3 = 45",
+    "confidentiality_score": 45,
     "groups_supported": [
      "X25519MLKEM768",
      "MLKEM1024",
@@ -16042,8 +16104,9 @@
     "readiness_band": 4,
     "readiness_band_name": "PQ in use",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1",
+     "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)",
      "key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768",
+     "nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): MLKEM1024",
      "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA256 on p256.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
      "classification_curve_violation (NCS2-5-1-5-1)",
      "certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827",
@@ -16331,7 +16394,7 @@
       "tls13-classical-pq-capable.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
@@ -16343,6 +16406,16 @@
      "priority": 2,
      "trigger": "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
      "why": "NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less."
+    },
+    {
+     "action": "Take the listed post-quantum groups out of the server's TLS group list once the server picks SecP384r1MLKEM1024 and your clients support it. Keep them until then.",
+     "effort": "config",
+     "hosts": [
+      "tls13-classical-pq-capable.golden.example:443 (tls)"
+     ],
+     "priority": 3,
+     "trigger": "nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768",
+     "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. Most browsers offer only X25519MLKEM768, so removing it early moves them to a classical group."
     },
     {
      "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
@@ -16369,8 +16442,8 @@
     "chain_classification": "NOT_QUANTUM_SAFE",
     "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
     "cipher_suite": "TLS_AES_256_GCM_SHA384",
-    "confidentiality_explanation": "key exchange x25519 -> NOT_ACCEPTED (+80)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1 (+10)\n    subtotal 90 x criticality medium 1.0 = 90",
-    "confidentiality_score": 90,
+    "confidentiality_explanation": "key exchange x25519 -> NOT_ACCEPTED (+80)\n    unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3) (+10)\n    nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768 (+5)\n    subtotal 95 x criticality medium 1.0 = 95",
+    "confidentiality_score": 95,
     "groups_supported": [
      "x25519",
      "secp256r1",
@@ -16403,9 +16476,10 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1",
+     "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)",
      "capability_exceeds_default_negotiation",
      "key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)",
+     "nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768",
      "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
      "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
      "certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827",
@@ -16477,7 +16551,7 @@
       "tls13-classical-chacha20.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
@@ -16525,7 +16599,7 @@
     "chain_classification": "NOT_PSS",
     "chain_classification_reason": "sha384WithRSAEncryption intermediate: Golden RSA Issuing CA",
     "cipher_suite": "TLS_CHACHA20_POLY1305_SHA256",
-    "confidentiality_explanation": "key exchange x25519 -> NOT_ACCEPTED (+80)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1 (+10)\n    pq_state not_supported (+20)\n    data_lifetime > 10y (+20)\n    subtotal 130 x criticality low 0.7 = 91",
+    "confidentiality_explanation": "key exchange x25519 -> NOT_ACCEPTED (+80)\n    unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3) (+10)\n    pq_state not_supported (+20)\n    data_lifetime > 10y (+20)\n    subtotal 130 x criticality low 0.7 = 91",
     "confidentiality_score": 91,
     "groups_supported": [
      "x25519",
@@ -16557,7 +16631,7 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1",
+     "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)",
      "capability_exceeds_default_negotiation",
      "key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)",
      "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA",
@@ -16622,7 +16696,7 @@
       "tls13-mlkem512.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
@@ -16661,7 +16735,7 @@
     "chain_classification": "NOT_PSS",
     "chain_classification_reason": "sha256WithRSAEncryption intermediate: Golden RSA Issuing CA",
     "cipher_suite": "TLS_AES_256_GCM_SHA384",
-    "confidentiality_explanation": "key exchange MLKEM512 -> NOT_ACCEPTED (+80)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519 (+10)\n    subtotal 90 x criticality medium 1.0 = 90",
+    "confidentiality_explanation": "key exchange MLKEM512 -> NOT_ACCEPTED (+80)\n    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3) (+10)\n    subtotal 90 x criticality medium 1.0 = 90",
     "confidentiality_score": 90,
     "groups_supported": [
      "MLKEM512",
@@ -16694,7 +16768,7 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519",
+     "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)",
      "key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)",
      "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root",
      "ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root",
@@ -18175,7 +18249,7 @@
       "tls13-expired-wrong-host.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
@@ -18214,7 +18288,7 @@
     "chain_classification": "NOT_PSS",
     "chain_classification_reason": "sha256WithRSAEncryption intermediate: Golden RSA Issuing CA",
     "cipher_suite": "TLS_AES_256_GCM_SHA384",
-    "confidentiality_explanation": "key exchange x25519 -> NOT_ACCEPTED (+80)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1 (+10)\n    pq_state not_supported (+20)\n    subtotal 110 x criticality medium 1.0 = 100",
+    "confidentiality_explanation": "key exchange x25519 -> NOT_ACCEPTED (+80)\n    unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3) (+10)\n    pq_state not_supported (+20)\n    subtotal 110 x criticality medium 1.0 = 100",
     "confidentiality_score": 100,
     "groups_supported": [
      "x25519",
@@ -18245,7 +18319,7 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1",
+     "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)",
      "key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)",
      "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root",
      "ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root",
@@ -18293,7 +18367,7 @@
       "tls13-certificate-not-read.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     }
    ],
@@ -18308,7 +18382,7 @@
     "chain_classification": null,
     "chain_classification_reason": "standard",
     "cipher_suite": "TLS_AES_256_GCM_SHA384",
-    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1 (+10)\n    pq_state not_supported (+20)\n    subtotal 80 x criticality medium 1.0 = 80",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3) (+10)\n    pq_state not_supported (+20)\n    subtotal 80 x criticality medium 1.0 = 80",
     "confidentiality_score": 80,
     "groups_supported": [
      "x25519",
@@ -18342,7 +18416,7 @@
     "readiness_band": 2,
     "readiness_band_name": "Sound classical",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1",
+     "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)",
      "certificate (not observed: no certificate was read)"
     ],
     "service": "tls",
@@ -18381,7 +18455,7 @@
       "tls13-validation-not-observed.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
@@ -18419,7 +18493,7 @@
     "chain_classification": "NOT_QUANTUM_SAFE",
     "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
     "cipher_suite": "TLS_AES_256_GCM_SHA384",
-    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1 (+10)\n    pq_state not_supported (+20)\n    subtotal 80 x criticality medium 1.0 = 80",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3) (+10)\n    pq_state not_supported (+20)\n    subtotal 80 x criticality medium 1.0 = 80",
     "confidentiality_score": 80,
     "groups_supported": [
      "x25519",
@@ -18454,7 +18528,7 @@
     "readiness_band": 2,
     "readiness_band_name": "Sound classical",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1",
+     "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)",
      "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
      "certificate_validation (not observed: the connection that checks the certificate failed)",
      "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
@@ -18603,7 +18677,7 @@
       "tls13-post-quantum-probe-not-answered.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
@@ -18641,7 +18715,7 @@
     "chain_classification": "NOT_QUANTUM_SAFE",
     "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
     "cipher_suite": "TLS_AES_256_GCM_SHA384",
-    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1 (+10)\n    pq_state not_supported (+20)\n    subtotal 80 x criticality medium 1.0 = 80",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3) (+10)\n    pq_state not_supported (+20)\n    subtotal 80 x criticality medium 1.0 = 80",
     "confidentiality_score": 80,
     "groups_supported": [
      "x25519",
@@ -18676,7 +18750,7 @@
     "readiness_band": 2,
     "readiness_band_name": "Sound classical",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519, secp256r1",
+     "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3)",
      "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
      "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
      "certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827",
@@ -18749,7 +18823,7 @@
       "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
@@ -18797,7 +18871,7 @@
     "chain_classification": "NOT_PSS",
     "chain_classification_reason": "sha384WithRSAEncryption intermediate: Golden RSA Issuing CA",
     "cipher_suite": "TLS_CHACHA20_POLY1305_SHA256",
-    "confidentiality_explanation": "key exchange x25519 -> NOT_ACCEPTED (+80)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1 (+10)\n    pq_state not_supported (+20)\n    data_lifetime > 10y (+20)\n    subtotal 130 x criticality low 0.7 = 91",
+    "confidentiality_explanation": "key exchange x25519 -> NOT_ACCEPTED (+80)\n    unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3) (+10)\n    pq_state not_supported (+20)\n    data_lifetime > 10y (+20)\n    subtotal 130 x criticality low 0.7 = 91",
     "confidentiality_score": 91,
     "groups_supported": [
      "x25519",
@@ -18832,7 +18906,7 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): secp256r1",
+     "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3)",
      "capability_exceeds_default_negotiation",
      "key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4)",
      "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA",
@@ -20042,7 +20116,7 @@
       "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
@@ -20056,14 +20130,14 @@
      "why": "NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less."
     },
     {
-     "action": "Take the listed post-quantum groups out of the server's TLS group list once your clients support SecP384r1MLKEM1024.",
+     "action": "Take the listed post-quantum groups out of the server's TLS group list once the server picks SecP384r1MLKEM1024 and your clients support it. Keep them until then.",
      "effort": "config",
      "hosts": [
       "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)"
      ],
      "priority": 3,
-     "trigger": "post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768",
-     "why": "NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. The server picks a better group and still accepts these. Most browsers offer only X25519MLKEM768, so removing it moves them to a classical group."
+     "trigger": "nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768",
+     "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. Most browsers offer only X25519MLKEM768, so removing it early moves them to a classical group."
     },
     {
      "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
@@ -20100,7 +20174,7 @@
     "chain_classification": "NOT_QUANTUM_SAFE",
     "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
     "cipher_suite": "TLS_AES_256_GCM_SHA384",
-    "confidentiality_explanation": "key exchange SecP384r1MLKEM1024 -> ACCEPTED (+0)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519 (+10)\n    post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768 (+5)\n    subtotal 15 x criticality medium 1.0 = 15",
+    "confidentiality_explanation": "key exchange SecP384r1MLKEM1024 -> ACCEPTED (+0)\n    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3) (+10)\n    nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768 (+5)\n    subtotal 15 x criticality medium 1.0 = 15",
     "confidentiality_score": 15,
     "groups_supported": [
      "x25519",
@@ -20135,8 +20209,8 @@
     "readiness_band": 5,
     "readiness_band_name": "Accepted hybrid",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519",
-     "post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768",
+     "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)",
+     "nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): X25519MLKEM768",
      "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
      "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
      "certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827",
@@ -20168,7 +20242,7 @@
       "tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
@@ -20182,14 +20256,14 @@
      "why": "NCS2-5-2 sets the longest lifetime for each kind of certificate. Public CAs already issue server certificates for much less."
     },
     {
-     "action": "Take the listed post-quantum groups out of the server's TLS group list once your clients support SecP384r1MLKEM1024.",
+     "action": "Take the listed post-quantum groups out of the server's TLS group list once the server picks SecP384r1MLKEM1024 and your clients support it. Keep them until then.",
      "effort": "config",
      "hosts": [
       "tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)"
      ],
      "priority": 3,
-     "trigger": "post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768",
-     "why": "NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. The server picks a better group and still accepts these. Most browsers offer only X25519MLKEM768, so removing it moves them to a classical group."
+     "trigger": "nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768",
+     "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. Most browsers offer only X25519MLKEM768, so removing it early moves them to a classical group."
     },
     {
      "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
@@ -20226,7 +20300,7 @@
     "chain_classification": "NOT_QUANTUM_SAFE",
     "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
     "cipher_suite": "TLS_AES_256_GCM_SHA384",
-    "confidentiality_explanation": "key exchange SecP384r1MLKEM1024 -> ACCEPTED (+0)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519 (+10)\n    post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768 (+5)\n    subtotal 15 x criticality medium 1.0 = 15",
+    "confidentiality_explanation": "key exchange SecP384r1MLKEM1024 -> ACCEPTED (+0)\n    unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3) (+10)\n    nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768 (+5)\n    subtotal 15 x criticality medium 1.0 = 15",
     "confidentiality_score": 15,
     "groups_supported": [
      "x25519",
@@ -20261,8 +20335,8 @@
     "readiness_band": 5,
     "readiness_band_name": "Accepted hybrid",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): x25519",
-     "post_quantum_group_accepted_below_choice (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768",
+     "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)",
+     "nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768",
      "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
      "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 366",
      "certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827",
@@ -20294,7 +20368,7 @@
       "tls13-mlkem512-accepted.golden.example:443 (tls)"
      ],
      "priority": 2,
-     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): MLKEM512",
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): MLKEM512 (NCS2-2-5-4)",
      "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
@@ -20342,7 +20416,7 @@
     "chain_classification": "NOT_QUANTUM_SAFE",
     "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
     "cipher_suite": "TLS_AES_256_GCM_SHA384",
-    "confidentiality_explanation": "key exchange SecP384r1MLKEM1024 -> ACCEPTED (+0)\n    unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): MLKEM512 (+10)\n    subtotal 10 x criticality medium 1.0 = 10",
+    "confidentiality_explanation": "key exchange SecP384r1MLKEM1024 -> ACCEPTED (+0)\n    unapproved_group_accepted (NCS2-4-3-2-2): MLKEM512 (NCS2-2-5-4) (+10)\n    subtotal 10 x criticality medium 1.0 = 10",
     "confidentiality_score": 10,
     "groups_supported": [
      "secp384r1",
@@ -20376,7 +20450,7 @@
     "readiness_band": 5,
     "readiness_band_name": "Accepted hybrid",
     "rule_findings": [
-     "unapproved_group_accepted (NCS2-4-3-2-2, NCS2-2-4-3): MLKEM512",
+     "unapproved_group_accepted (NCS2-4-3-2-2): MLKEM512 (NCS2-2-5-4)",
      "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
      "certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731",
      "certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827",

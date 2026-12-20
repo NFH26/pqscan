@@ -191,8 +191,8 @@ pq_readiness:                 # best first
     level. The block itself is not replaced by a level.
   - `tls.accepted_groups` is not a table of its own: it is the groups a TLS 1.3 server accepts
     beside the one it picks, by the classes of `key_exchange_groups`. A group raises its finding
-    only where the group the server picks is of a better class, by the order of
-    `classifications`, and only with the check `tls.accepted_groups` on.
+    whatever the class of the group the server picks, and only with the check
+    `tls.accepted_groups` on. Where the group the server picks was not read, none is raised.
   - Each finding is listed once per endpoint, with its reference and what raised it:
     `ssh_separate_mac_offered (<reference>): hmac-sha2-256, hmac-sha2-512`.
   - The class is charged where it always was. A finding has points of its own only where the
@@ -332,7 +332,7 @@ A domain check that is off sends no lookup at all. A family named by
 | `tls.accepted_suites` | `unapproved_cipher_accepted` | `tls.symmetric` or `tls.cipher_suites` | exists (`--deep`). Judged by the TLS 1.2 list on a server that negotiates TLS 1.3 (0.9.0) |
 | `tls.accepted_versions` | `unapproved_tls_version_accepted: <versions>`; `accepted_versions (...) (not observed: ...)` for a version whose probe got no answer | `tls.approved_versions`. Optional weight `confidentiality.protocol.unapproved_tls_version_accepted` | exists (0.9.0, R14). Each version below the negotiated one that is not approved is asked for in one connection that offers nothing newer. Without the weight it is a note: marked informational, no points, and no band rule may name it |
 | `tls.dh_safe_prime` | `dh_prime_not_safe`; `dh_prime (...) (not observed: ...)` for a prime that was not read, is too big to test, or whose test did not end within the probe timeout | none. Weight `confidentiality.protocol.dh_prime_not_safe` | exists (0.9.0, R14). The prime the DHE probe already reads. `common.yaml` `safe_primes` holds the digests of the RFC 3526 and RFC 7919 primes; any other is tested up to 4096 bits |
-| `tls.accepted_groups` | `unapproved_group_accepted: <groups>`, for a group whose class has the role `not_accepted`; the findings of `class_findings.tls.accepted_groups`; `accepted_groups (...) (not observed: ...)` for a group whose probe got no answer, where accepting it would be a finding, and for a server below TLS 1.3 | `key_exchange_groups`. Optional weight `confidentiality.protocol.unapproved_group_accepted` | exists (0.9.0, R17). Read from the group probes of TLS 1.3, so it costs no connection. The group the server picks is not named here. Without the weight the finding has no points |
+| `tls.accepted_groups` | `unapproved_group_accepted: <groups>`, for a group whose class has the role `not_accepted`, each with its own reference where `controls` gives one (section 4.6); the findings of `class_findings.tls.accepted_groups`; `accepted_groups (...) (not observed: ...)` for a group whose probe got no answer, where accepting it would be a finding, and for a server below TLS 1.3 | `key_exchange_groups`. Optional weight `confidentiality.protocol.unapproved_group_accepted` | exists (0.9.0, R17). Read from the group probes of TLS 1.3, so it costs no connection. The group the server picks is not named here. Without the weight the finding has no points |
 | `tls.capability` | `capability_exceeds_default_negotiation` | none | exists |
 | `certificate.key_size` | `key_size_below_minimum`, `key_size_below_preferred`, `curve_below_preferred` | `key_sizes`, with `by_role` for a role's own minimum | exists; by role since 0.7.0 |
 | `certificate.curves` | `classification_curve_violation` | `certificates.<role>.allowed_curves` | exists; every role since 0.7.0 |
@@ -485,6 +485,10 @@ controls:
 
 - The engine emits only the finding key. Where the profile gives a reference, output shows
   `tls_version_not_approved (ISM-1139)`. Where it gives none, the key stands alone.
+- `unapproved_group_accepted` lists groups that different rules can bar. An entry
+  `"unapproved_group_accepted.<group>"` gives one group its own reference, shown after its name:
+  `unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), ffdhe2048 (NCS2-2-4-2-3)`. A
+  group without an entry is listed by name alone. A level may replace these entries too.
 - Other code matches findings by the start of the string, so a key is never a prefix of
   another key unless they mean the same family.
 - **Check:** every match of `profile.references.pattern`, anywhere in the profile's files,

@@ -1164,6 +1164,13 @@ levels:
       "symmetric_not_accepted": "NCS2-4-3-4, NCS2-4-3-6"
       "cipher_suite_not_accepted": "NCS2-4-3-4, NCS2-4-3-6"
       "signature_not_approved": "NCS2-5-1-9, NCS2-2-3-1-2, NCS2-3-8, NCS2-3-8-1-1, NCS2-2-4-3, NCS2-2-5-6"
+      "unapproved_group_accepted.brainpoolP384r1tls13": "NCS2-2-4-3-1"   # footnote 8 is NIST P-384 only
+      "unapproved_group_accepted.ffdhe2048": "NCS2-2-4-2-2"              # no FFDH at advanced
+      "unapproved_group_accepted.ffdhe3072": "NCS2-2-4-2-2"
+      "unapproved_group_accepted.ffdhe4096": "NCS2-2-4-2-2"
+      "unapproved_group_accepted.ffdhe6144": "NCS2-2-4-2-2"
+      "unapproved_group_accepted.ffdhe8192": "NCS2-2-4-2-2"
+      "nonconforming_post_quantum_group_accepted": "NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2"
 
 # ---------------------------------------------------------------------------
 # Findings by class (R20)
@@ -1178,10 +1185,10 @@ class_findings:
   "key_exchange_groups":
     "NOT_PAIRED": ["key_exchange_not_paired"]         # NCS2-2-5-2
     "BELOW_LEVEL": ["key_exchange_below_level"]       # NCS2-2-5-4-2
-  # A group the server accepts beside a better one it picks (the change to R17).
+  # A group the server accepts beside the one it picks, whatever that one is (the change to R17).
   "tls.accepted_groups":
-    "NOT_PAIRED": ["post_quantum_group_accepted_below_choice"]    # NCS2-4-3-2-2, NCS2-2-5-2
-    "BELOW_LEVEL": ["post_quantum_group_accepted_below_choice"]   # NCS2-4-3-2-2, NCS2-2-5-4-2
+    "NOT_PAIRED": ["nonconforming_post_quantum_group_accepted"]    # NCS2-4-3-2-2, NCS2-2-5-2
+    "BELOW_LEVEL": ["nonconforming_post_quantum_group_accepted"]   # NCS2-4-3-2-2, NCS2-2-5-4-2
   "ssh.key_exchange":
     "BELOW_LEVEL": ["key_exchange_below_level"]       # NCS2-2-5-4-2, NCS2-4-5-3-2
   "ipsec.dh_groups":
@@ -1256,8 +1263,15 @@ controls:
   "accepted_versions": "NCS2-4-3-2-1"
   "dh_prime_not_safe": "NCS2-2-4-2-4"
   "dh_prime": "NCS2-2-4-2-4"
-  "unapproved_group_accepted": "NCS2-4-3-2-2, NCS2-2-4-3"
-  "post_quantum_group_accepted_below_choice": "NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2"
+  "unapproved_group_accepted": "NCS2-4-3-2-2"
+  # The section that rules out each group the finding lists. levels.advanced.controls has the
+  # groups that only advanced rules out.
+  "unapproved_group_accepted.x25519": "NCS2-2-4-3"
+  "unapproved_group_accepted.secp256r1": "NCS2-2-4-3"
+  "unapproved_group_accepted.secp224r1": "NCS2-2-4-3"
+  "unapproved_group_accepted.ffdhe2048": "NCS2-2-4-2-3"
+  "unapproved_group_accepted.MLKEM512": "NCS2-2-5-4"             # footnote 10
+  "nonconforming_post_quantum_group_accepted": "NCS2-4-3-2-2, NCS2-2-5-2"
   "accepted_groups": "NCS2-4-3-2-2"
   "null_or_export_cipher": "NCS2-4-3-2-2"
   "broken_stream_cipher": "NCS2-4-3-2-2"
@@ -1363,11 +1377,11 @@ remediation:
       effort: "config"
       action: "Take the listed groups out of the server's TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical."
       why: "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
-    "post_quantum_group_accepted_below_choice":
+    "nonconforming_post_quantum_group_accepted":
       priority: 3
       effort: "config"
-      action: "Take the listed post-quantum groups out of the server's TLS group list once your clients support SecP384r1MLKEM1024."
-      why: "NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. The server picks a better group and still accepts these. Most browsers offer only X25519MLKEM768, so removing it moves them to a classical group."
+      action: "Take the listed post-quantum groups out of the server's TLS group list once the server picks SecP384r1MLKEM1024 and your clients support it. Keep them until then."
+      why: "NCS2-4-3-2-2 limits the server to accepted algorithms. NCS2-2-5-2 asks for a hybrid with an accepted classical algorithm, and NCS2-2-5-4-2 asks for ML-KEM-1024 at advanced. Most browsers offer only X25519MLKEM768, so removing it early moves them to a classical group."
     "obsolete_tls":
       priority: 1
       effort: "config"
@@ -1684,7 +1698,7 @@ text:
     "unapproved_tls_version_accepted": "old TLS accepted"
     "dh_prime_not_safe": "DH prime not safe"
     "unapproved_group_accepted": "weak group accepted"
-    "post_quantum_group_accepted_below_choice": "weaker PQ group accepted"
+    "nonconforming_post_quantum_group_accepted": "PQ group falls short"
     "static_rsa_key_transport_accepted": "static RSA accepted"
     "key_exchange_not_paired": "not an accepted hybrid"
     "key_exchange_below_level": "ML-KEM-768 at advanced"

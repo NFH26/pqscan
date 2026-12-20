@@ -486,12 +486,16 @@ class Scorer:
         return [name for name in names if canonical_group(name) != choice]
 
     @staticmethod
-    def _below_choice(finding: HostFinding, engine: RuleEngine, name: str) -> bool:
-        """Is this group of a worse class than the one the server picks?"""
-        choice = finding.negotiated_group
-        if choice in (None, "", "unknown"):
-            return False
-        return engine.severity(engine.classify_key_exchange(name)) > engine.severity(engine.classify_key_exchange(choice))
+    def _choice_known(finding: HostFinding) -> bool:
+        """Was the group the server picks read? Without it the row is not scored, and the
+        findings by class are not raised."""
+        return finding.negotiated_group not in (None, "", "unknown")
+
+    @staticmethod
+    def _cite_group(engine: RuleEngine, key: str, name: str) -> str:
+        """A group in a finding's list, with the reference that rules that group out where the
+        profile gives one (`controls`, under "<finding key>.<group>")."""
+        return f"{name}{engine.cited(f'{key}.{name}')}"
 
     def _class_findings(
         self, finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine,
@@ -502,9 +506,9 @@ class Scorer:
         A key exchange is judged on the one in use: the negotiated group on TLS, the chosen
         group on IKE, and on SSH the method taken as the key exchange. A certificate
         signature is judged on every certificate received, and the key type on the leaf. A TLS
-        group accepted beside the one in use is judged where its class is the worse one. SSH
-        host keys, ciphers and MACs are judged on everything the server offers, and IKE
-        transforms on the one the responder chose.
+        group accepted beside the one in use is judged on its own class, whatever the class of
+        the one in use. SSH host keys, ciphers and MACs are judged on everything the server
+        offers, and IKE transforms on the one the responder chose.
         """
         seen: list[tuple[str, str | None, str]] = []
         if finding.service == "ssh":
@@ -528,14 +532,13 @@ class Scorer:
                 ]
         elif finding.service == "tls":
             group = finding.negotiated_group
-            if group and group != "unknown":
+            if group and self._choice_known(finding):
                 seen.append(("key_exchange_groups", engine.classify_key_exchange(group), group))
-            # A group accepted beside the one in use, where the one in use is of a better class.
-            seen += [
-                (self.ACCEPTED_GROUPS, engine.classify_key_exchange(name), name)
-                for name in self._groups_beside_choice(finding, engine, finding.groups_supported)
-                if self._below_choice(finding, engine, name)
-            ]
+                # The groups accepted beside the one in use, whatever its class.
+                seen += [
+                    (self.ACCEPTED_GROUPS, engine.classify_key_exchange(name), name)
+                    for name in self._groups_beside_choice(finding, engine, finding.groups_supported)
+                ]
             for index, fingerprint in enumerate(finding.certificate_fingerprints):
                 certificate = certs_map.get(fingerprint)
                 if certificate is None:
@@ -901,8 +904,8 @@ class Scorer:
                 name for name in self._groups_beside_choice(
                     finding, engine, finding.observations.get("accepted_groups_unanswered") or [])
                 if engine.is_not_accepted(engine.classify_key_exchange(name)) or (
-                    engine.class_findings(self.ACCEPTED_GROUPS, engine.classify_key_exchange(name))
-                    and self._below_choice(finding, engine, name)
+                    self._choice_known(finding)
+                    and engine.class_findings(self.ACCEPTED_GROUPS, engine.classify_key_exchange(name))
                 )
             ]
             if not unheard:
@@ -957,9 +960,10 @@ class Scorer:
             label = engine.cite("dh_prime_not_safe") + (f": {measured[1]}-bit prime" if measured else "")
             confidentiality_findings.append((label, protocol_weights["dh_prime_not_safe"]))
         # The groups the server accepts beside the one it picks. Points where the scoring file
-        # gives them, once for the host.
+        # gives them, once for the host. Each group carries its own reference where it has one.
         barred = [
-            name for name in self._groups_beside_choice(finding, engine, finding.groups_supported)
+            self._cite_group(engine, "unapproved_group_accepted", name)
+            for name in self._groups_beside_choice(finding, engine, finding.groups_supported)
             if engine.is_not_accepted(engine.classify_key_exchange(name))
         ]
         if barred:
