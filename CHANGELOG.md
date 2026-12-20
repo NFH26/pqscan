@@ -28,6 +28,19 @@ without any code changing.
   the server accepts without picking it is a finding, `accepted_cipher_not_aes_gcm` (ISM-1369):
   20 confidentiality points, and it keeps a server out of band 2. Bands 3 to 5 do not change.
   NCS-2 is not affected.
+- **`--deep` offers 52 suites, not 24, within a time limit.** It adds the ECDHE-ECDSA and DHE
+  AES-CBC suites, ECDHE AES-CBC with SHA-256 or SHA-384, ChaCha20, DHE AES-GCM, AES-CCM and
+  `TLS_RSA_WITH_AES_256_GCM_SHA384`, so the suites of an ECDSA-only server are seen too, and
+  its hello offers ECDSA P-384 and P-521 and RSA-PSS signatures. **Under the ISM, a server that
+  accepts ChaCha20 now has `unapproved_cipher_accepted` (ISM-0471): 35 points, and it leaves
+  band 2. Many modern servers accept ChaCha20, so many `--deep` ISM scans will move from band 2
+  to band 1.** Bands 3 to 5 do not change. Under NCS-2, an accepted DHE suite or ECDHE-ECDSA
+  AES-CBC with SHA-1 is `unapproved_cipher_accepted`, and so is any AES-CBC suite at advanced.
+  The offers of one host, and the encrypt-then-MAC questions below, take at most three probe
+  timeouts together (30 seconds at the default), and stop after three offers in a row get no
+  answer: the suites not asked are "not observed". A server that stalls on every offer used to
+  use up the host's budget and lose its other results. Scans without `--deep` send the same
+  bytes as before.
 
 ### Advice
 
@@ -58,6 +71,7 @@ without any code changing.
 - An accepted group that the standard does not accept at the target's level is a finding, `unapproved_group_accepted` (NCS2-4-3-2-2), and each group is listed with the section that rules it out: 10 points, no band change.
 - An accepted post-quantum group that is not an accepted hybrid, or is below the target's level, is a finding whatever group the server picks, `nonconforming_post_quantum_group_accepted` (NCS2-4-3-2-2, NCS2-2-5-2, and NCS2-2-5-4-2 at advanced): 5 points, no band change.
 - At advanced, the Brainpool P-384 groups are not accepted: footnote 8 covers NIST P-384 only.
+- With `--deep`, each CBC suite a server accepts and the target's level lists, so at basic only, is asked about encrypt-then-MAC. One without it is `accepted_cbc_without_encrypt_then_mac` (NCS2-4-3-3 footnote 24): 40 points, like the picked suite's finding, and it keeps a server out of band 2. No answer is "not observed".
 - "Turn on TLS" comes before all other advice, so the terminal's short list always shows it.
 
 ### Reports

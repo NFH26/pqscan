@@ -359,6 +359,47 @@ def _tls_samples() -> list[dict[str, Any]]:
              pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
              cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
              supported_groups=["secp384r1"])},
+        # --deep on an ECDSA-only server, which takes none of the RSA suites: its CBC suites are
+        # found, and each listed CBC suite is asked about encrypt-then-MAC (NCS-2 basic).
+        {"id": "tls12-deep-ecdsa-only-cbc", "target": {}, "deep": True,
+         "accepted": [
+             "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384", "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256",
+             "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384", "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA",
+         ],
+         "accepted_etm": {
+             "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256": False, "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384": True,
+         },
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.2",
+             cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+             tls_signature_scheme="ecdsa_secp384r1_sha384",
+             tls_signature_scheme_status="observed")},
+        # --deep on a TLS 1.3 server with a common modern TLS 1.2 list: AES-GCM and ChaCha20,
+        # with ECDHE and DHE. The ISM does not approve ChaCha20; NCS-2 lists no DHE suite.
+        {"id": "tls13-deep-chacha20-and-dhe", "target": {}, "deep": True,
+         "versions": {"TLSv1.2": True},
+         "accepted": [
+             "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+             "TLS_DHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+         ],
+         "observation": HostObservation(
+             pems=_pems("rsa3072-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1"])},
+        # --deep where one encrypt-then-MAC question got no answer: named as not observed, no points.
+        {"id": "tls12-deep-cbc-etm-not-answered", "target": {}, "deep": True,
+         "accepted": [
+             "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256",
+             "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384",
+         ],
+         "accepted_etm": {
+             "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256": None, "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384": True,
+         },
+         "observation": HostObservation(
+             pems=_pems("rsa3072-chain"), tls_version="TLSv1.2",
+             cipher_suite="ECDHE-RSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+             tls_signature_scheme="rsa_pss_rsae_sha384",
+             tls_signature_scheme_status="observed")},
         # A prime the server made itself, big enough and not a safe prime.
         {"id": "tls12-dhe-prime-not-safe", "target": {},
          "observation": HostObservation(
@@ -841,8 +882,14 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
         return _as_probed(by_host[hostname], wanted)
 
     groups = _sample_groups()
-    async def encrypt_then_mac(self: Any, target: Target, cipher_suite: str | None) -> bool | None:
-        return by_host[target.hostname].get("encrypt_then_mac")
+    async def encrypt_then_mac(
+        self: Any, target: Target, cipher_suite: str | None, timeout: float | None = None
+    ) -> bool | None:
+        sample = by_host[target.hostname]
+        # --deep asks about each accepted CBC suite the profile lists; the picked suite otherwise.
+        if cipher_suite in sample.get("accepted_etm", {}):
+            return sample["accepted_etm"][cipher_suite]
+        return sample.get("encrypt_then_mac")
 
     with (
         _replaced(collectors.NativeTLSCollector, "collect_tls", collect_tls),

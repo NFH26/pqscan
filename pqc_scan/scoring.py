@@ -885,6 +885,13 @@ class Scorer:
             note = f"{engine.cite('dh_prime')} (not observed: {why})"
             if note not in finding.rule_findings:
                 finding.rule_findings.append(note)
+        answers = finding.observations.get("accepted_encrypt_then_mac") or {}
+        if unheard := sorted(suite for suite, taken in answers.items() if taken is None):
+            questions = "question" if len(unheard) == 1 else "questions"
+            note = (f"{engine.cite('encrypt_then_mac')} (not observed: the {questions} for "
+                    f"{', '.join(unheard)} got no answer)")
+            if note not in finding.rule_findings:
+                finding.rule_findings.append(note)
         if finding.observations.get("accepted_suites_tls12_not_observed"):
             note = f"{engine.cite('accepted_suites')} (not observed: the TLS 1.2 probe got no answer)"
             if note not in finding.rule_findings:
@@ -1051,6 +1058,15 @@ class Scorer:
                 f"{engine.cite('accepted_cipher_not_aes_gcm')}: {', '.join(outside)}",
                 protocol_weights["accepted_cipher_not_aes_gcm"],
             ))
+        # NCS2-4-3-3 footnote 24, for a CBC suite the server accepts beside its pick and the
+        # profile lists (--deep). The points of the picked suite's finding: the client chooses.
+        if engine.check_on("tls.encrypt_then_mac"):
+            answers = finding.observations.get("accepted_encrypt_then_mac") or {}
+            if without := sorted(suite for suite, taken in answers.items() if taken is False):
+                confidentiality_findings.append((
+                    f"{engine.cite('accepted_cbc_without_encrypt_then_mac')}: {', '.join(without)}",
+                    protocol_weights["accepted_cbc_without_encrypt_then_mac"],
+                ))
         # ISM-1372 and ISM-1453: RSA key transport carries no forward secrecy. A server can
         # prefer ECDHE and still accept a static-RSA suite, which defeats both controls.
         if engine.check_on("tls.forward_secrecy") and any(

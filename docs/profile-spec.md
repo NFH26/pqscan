@@ -326,7 +326,7 @@ A domain check that is off sends no lookup at all. A family named by
 | `tls.version` | `tls_version_not_approved` | `tls.approved_versions` | exists |
 | `tls.cipher_family` | `cipher_not_aes_gcm` | `tls.required_cipher_family` | exists, wired to the profile in E11 |
 | `tls.cipher_suites` | `cipher_suite_not_accepted` | `tls.cipher_suites`: TLS version, then the exact IANA suite names | exists (0.7.0) |
-| `tls.encrypt_then_mac` | `cbc_without_encrypt_then_mac`; `encrypt_then_mac (...) (not observed: ...)` when the server gave no answer | none. Weight `confidentiality.protocol.cbc_without_encrypt_then_mac` | exists (0.7.0). Asked only of a server that chose a CBC suite below TLS 1.3, in one more connection: a TLS 1.2 hello with that one suite and the RFC 7366 extension. The handshake is not finished. No answer costs nothing and moves no band |
+| `tls.encrypt_then_mac` | `cbc_without_encrypt_then_mac`; `accepted_cbc_without_encrypt_then_mac: <suites>`; `encrypt_then_mac (...) (not observed: ...)` when the server gave no answer | none. Weights `confidentiality.protocol.cbc_without_encrypt_then_mac` and `confidentiality.protocol.accepted_cbc_without_encrypt_then_mac` | exists (0.7.0). Asked only of a server that chose a CBC suite below TLS 1.3, in one more connection: a TLS 1.2 hello with that one suite and the RFC 7366 extension. The handshake is not finished. With `--deep` (0.9.0), each other CBC suite the server accepts and the target's level lists is asked the same. No answer costs nothing and moves no band |
 | `tls.symmetric` | `symmetric_<classification>`, `no_encryption` | `tls.symmetric` | exists |
 | `tls.forward_secrecy` | `no_forward_secrecy`, `static_rsa_key_transport_accepted` | none | exists |
 | `tls.accepted_suites` | `unapproved_cipher_accepted`; `accepted_cipher_not_aes_gcm: <suites>` where `tls.cipher_family` is on too, for a suite outside the required family that the server does not pick | `tls.symmetric` or `tls.cipher_suites`. With `tls.cipher_family`, weight `confidentiality.protocol.accepted_cipher_not_aes_gcm` | exists (`--deep`). Judged by the TLS 1.2 list on a server that negotiates TLS 1.3 (0.9.0) |
@@ -452,6 +452,9 @@ moves no band, and each takes a reference from `controls` if the profile gives i
   timeout is no answer: the suite is named here, and is neither accepted nor refused. A reset
   or a close right after the hello is how some servers refuse, so it is asked once more and
   then counts as refused. When no offer got an answer, the whole check is not observed.
+  The offers, and the encrypt-then-MAC questions for the CBC suites they find, take at most
+  three probe timeouts together, inside the host's budget. After three offers in a row with no
+  answer the rest are not asked; they are named here, as unanswered.
   On a server that negotiates TLS 1.3, TLS 1.2 is asked for once first. If that gets no answer,
   no suite is offered and the line reads `... the TLS 1.2 probe got no answer`.
 - A server that closes the connection during the strict handshake is asked once more. If it

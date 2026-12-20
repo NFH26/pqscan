@@ -610,6 +610,14 @@ async def probe_negotiated(
 # the default of 10. A server that stalls on every one used to take most of the host's budget.
 GROUP_PROBES_TIMEOUTS = 2
 
+# The single-suite offers of --deep, and the encrypt-then-MAC questions for the CBC suites they
+# find, may take this many probe timeouts together: 30 seconds at the default of 10, inside the
+# host's budget of 60. A server that stalls on every offer used to take the whole budget and
+# lose the host. And after this many offers in a row with no answer, the rest are not asked:
+# they are reported as unanswered, which is "not observed", never refused.
+SUITE_PROBES_TIMEOUTS = 3
+SILENT_OFFERS_LIMIT = 3
+
 
 async def enumerate_groups(
     host: str,
@@ -679,6 +687,51 @@ LEGACY_CIPHER_SUITES: dict[int, str] = {
     0xC02C: "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
 }
 
+# What --deep offers beyond the suites above, one per connection: the TLS 1.2 suites a server
+# can accept beside a strong default, so a finding about an accepted suite can fire on any
+# server. ECDSA-only servers take none of the RSA suites above, and a modern server often takes
+# ChaCha20, DHE or CCM, which the two standards judge differently. Apart from the list above, so
+# the fallback and version hellos, which offer that list, send what they always sent.
+DEEP_EXTRA_SUITES: dict[int, str] = {
+    0xC009: "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA",
+    0xC00A: "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA",
+    0xC023: "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256",
+    0xC024: "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384",
+    0xC027: "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256",
+    0xC028: "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384",
+    0x0033: "TLS_DHE_RSA_WITH_AES_128_CBC_SHA",
+    0x0039: "TLS_DHE_RSA_WITH_AES_256_CBC_SHA",
+    0x0067: "TLS_DHE_RSA_WITH_AES_128_CBC_SHA256",
+    0x006B: "TLS_DHE_RSA_WITH_AES_256_CBC_SHA256",
+    0xCCA8: "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+    0xCCA9: "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+    0xCCAA: "TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+    0x009E: "TLS_DHE_RSA_WITH_AES_128_GCM_SHA256",
+    0x009F: "TLS_DHE_RSA_WITH_AES_256_GCM_SHA384",
+    0x009D: "TLS_RSA_WITH_AES_256_GCM_SHA384",
+    0xC0AC: "TLS_ECDHE_ECDSA_WITH_AES_128_CCM",
+    0xC0AD: "TLS_ECDHE_ECDSA_WITH_AES_256_CCM",
+    0xC0AE: "TLS_ECDHE_ECDSA_WITH_AES_128_CCM_8",
+    0xC0AF: "TLS_ECDHE_ECDSA_WITH_AES_256_CCM_8",
+    0xC09E: "TLS_DHE_RSA_WITH_AES_128_CCM",
+    0xC09F: "TLS_DHE_RSA_WITH_AES_256_CCM",
+    0xC0A2: "TLS_DHE_RSA_WITH_AES_128_CCM_8",
+    0xC0A3: "TLS_DHE_RSA_WITH_AES_256_CCM_8",
+    0xC09C: "TLS_RSA_WITH_AES_128_CCM",
+    0xC09D: "TLS_RSA_WITH_AES_256_CCM",
+    0xC0A0: "TLS_RSA_WITH_AES_128_CCM_8",
+    0xC0A1: "TLS_RSA_WITH_AES_256_CCM_8",
+}
+
+# Everything --deep offers, in this order: the list above first, so a deadline that cuts the
+# run short leaves the newer additions unasked before the weakest suites.
+DEEP_CIPHER_SUITES: dict[int, str] = {**LEGACY_CIPHER_SUITES, **DEEP_EXTRA_SUITES}
+
+# The handshake signatures --deep's hello offers: the legacy hello's, then ECDSA with P-384 and
+# P-521 and RSA-PSS, so a server with such a key is not read as refusing its own suites.
+_LEGACY_SIGNATURE_SCHEMES = (0x0401, 0x0501, 0x0601, 0x0403, 0x0201, 0x0202)
+DEEP_SIGNATURE_SCHEMES = (*_LEGACY_SIGNATURE_SCHEMES, 0x0503, 0x0603, 0x0804, 0x0805, 0x0806)
+
 TLS_VERSION_NAMES = {0x0300: "SSLv3", 0x0301: "TLSv1", 0x0302: "TLSv1.1", 0x0303: "TLSv1.2"}
 
 
@@ -691,7 +744,8 @@ class LegacyResult:
 
 
 def _legacy_client_hello(
-    host: str, record_version: int = 0x0301, only: list[int] | None = None
+    host: str, record_version: int = 0x0301, only: list[int] | None = None,
+    signature_schemes: tuple[int, ...] = _LEGACY_SIGNATURE_SCHEMES,
 ) -> bytes:
     server_name = host.encode("idna")
     curves = (0x001D, 0x0017, 0x0018, 0x0019)
@@ -700,7 +754,8 @@ def _legacy_client_hello(
             _extension(0, struct.pack(">HBH", len(server_name) + 3, 0, len(server_name)) + server_name),
             _extension(10, struct.pack(">H", 2 * len(curves)) + b"".join(struct.pack(">H", c) for c in curves)),
             _extension(11, bytes([1, 0])),
-            _extension(13, struct.pack(">H", 12) + struct.pack(">HHHHHH", 0x0401, 0x0501, 0x0601, 0x0403, 0x0201, 0x0202)),
+            _extension(13, struct.pack(">H", 2 * len(signature_schemes))
+                       + b"".join(struct.pack(">H", scheme) for scheme in signature_schemes)),
         )
     )
     codes = list(only) if only else list(LEGACY_CIPHER_SUITES)
@@ -846,12 +901,19 @@ async def enumerate_cipher_suites(
     protocol: str | None = None,
     starttls_prelude: Prelude | None = None,
     suites: dict[int, str] | None = None,
+    deadline: float | None = None,
+    silent_limit: int = SILENT_OFFERS_LIMIT,
+    signature_schemes: tuple[int, ...] = _LEGACY_SIGNATURE_SCHEMES,
 ) -> tuple[list[str], list[str], list[str]]:
     """Return (accepted, rejected, unanswered) suite names by offering each one on its own.
 
     A timeout is no answer: the suite is unanswered, neither accepted nor refused. A reset or
     a close right after the hello is how some servers refuse, so it is asked once more, and
     counts as a refusal if it happens again.
+
+    `deadline` is the most the whole run may take, in seconds, and no offer waits past it.
+    After `silent_limit` offers in a row with no answer, the server is taken to have stopped
+    answering. In both cases the suites not asked are unanswered: not observed, not refused.
 
     Reading the server's pick from one ClientHello only tells you its FAVOURITE suite. A
     server that prefers AES-GCM but still accepts 3DES looks clean under that test, and the
@@ -866,14 +928,23 @@ async def enumerate_cipher_suites(
     rejected: list[str] = []
     unanswered: list[str] = []
 
+    loop = asyncio.get_running_loop()
+    ends = None if deadline is None else loop.time() + max(deadline, 0.0)
+
+    def left() -> float:
+        return timeout if ends is None else min(timeout, ends - loop.time())
+
     async def offer(code: int) -> str:
+        wait = left()
+        if wait <= 0:
+            return "unanswered"
         try:
-            async with asyncio.timeout(timeout):
+            async with asyncio.timeout(wait):
                 reader, writer = await asyncio.open_connection(host, port)
                 try:
                     if protocol and protocol.startswith("starttls:") and starttls_prelude:
                         await starttls_prelude(reader, writer, protocol or "")
-                    writer.write(_legacy_client_hello(host, only=[code]))
+                    writer.write(_legacy_client_hello(host, only=[code], signature_schemes=signature_schemes))
                     await writer.drain()
                     record_type, payload = await _read_record(reader)
                     if record_type != 0x16:
@@ -896,12 +967,17 @@ async def enumerate_cipher_suites(
 
     # Serially, not concurrently: a burst of connections to one host reads as an attack and
     # provokes rate limiting, which would show up as false "rejected" results.
+    silent = 0
     for code, name in catalogue.items():
+        if silent >= silent_limit or left() <= 0:
+            unanswered.append(name)
+            continue
         outcome = await offer(code)
         if outcome == "cut":
             outcome = await offer(code)
             if outcome == "cut":
                 outcome = "rejected"
+        silent = silent + 1 if outcome == "unanswered" else 0
         {"accepted": accepted, "rejected": rejected, "unanswered": unanswered}[outcome].append(name)
     return accepted, rejected, unanswered
 

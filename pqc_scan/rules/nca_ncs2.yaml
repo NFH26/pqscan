@@ -1248,6 +1248,7 @@ controls:
   "symmetric_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
   "cipher_suite_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
   "cbc_without_encrypt_then_mac": "NCS2-4-3-3"
+  "accepted_cbc_without_encrypt_then_mac": "NCS2-4-3-3"
   "encrypt_then_mac": "NCS2-4-3-3"
   "certificate_validity_too_long": "NCS2-5-2"
   "certificate_root": "NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1"
@@ -1454,6 +1455,11 @@ remediation:
       effort: "config"
       action: "Turn on encrypt-then-MAC (RFC 7366) for the CBC suites, or prefer AES-GCM or ChaCha20-Poly1305."
       why: "NCS2-4-3-3 footnote 24 accepts the CBC suites only with encrypt-then-MAC."
+    "accepted_cbc_without_encrypt_then_mac":
+      priority: 1
+      effort: "config"
+      action: "Turn on encrypt-then-MAC (RFC 7366) for the CBC suites the server accepts, or remove them from the TLS cipher list."
+      why: "NCS2-4-3-3 footnote 24 accepts the CBC suites only with encrypt-then-MAC. The server does not need to pick one: a client that asks for it gets it."
     "certificate_validity_too_long":
       priority: 2
       effort: "certificate"
@@ -1716,6 +1722,7 @@ text:
     "key_size_below_minimum": "RSA too small"
     "cipher_suite_not_accepted": "suite not accepted"
     "cbc_without_encrypt_then_mac": "CBC without EtM"
+    "accepted_cbc_without_encrypt_then_mac": "CBC accepted without EtM"
     "certificate_validity_too_long": "lifetime too long"
     "classification_curve_violation": "curve not accepted"
     "incomplete_chain_or_unknown_issuer": "unknown issuer"

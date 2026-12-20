@@ -518,8 +518,12 @@ CHECKS: dict[str, Check] = {
     "tls.signature_scheme": Check(
         ("tls.signature_schemes",), ("authentication.validation_failure_penalty",)
     ),
-    # A CBC suite below TLS 1.3 is accepted only with encrypt-then-MAC (RFC 7366).
-    "tls.encrypt_then_mac": Check((), ("confidentiality.protocol.cbc_without_encrypt_then_mac",)),
+    # A CBC suite below TLS 1.3 is accepted only with encrypt-then-MAC (RFC 7366): the one a
+    # server picks, and with --deep each one it accepts that the profile lists.
+    "tls.encrypt_then_mac": Check((), (
+        "confidentiality.protocol.cbc_without_encrypt_then_mac",
+        "confidentiality.protocol.accepted_cbc_without_encrypt_then_mac",
+    )),
     "tls.accepted_suites": Check(
         ("tls.symmetric",),
         ("confidentiality.protocol.unapproved_cipher_accepted", "confidentiality.protocol.no_forward_secrecy"),

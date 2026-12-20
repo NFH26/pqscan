@@ -72,7 +72,8 @@ def rule_on(rules_copy):
     """The ISM with the encrypt-then-MAC check switched on and a weight for its finding."""
     for name, old, new in (
         ("asd_ism.yaml", '  "tls.encrypt_then_mac": "not_in_standard"\n', '  "tls.encrypt_then_mac": "on"\n'),
-        ("scoring.yaml", '    "cipher_not_aes_gcm": 20\n', '    "cipher_not_aes_gcm": 20\n    "cbc_without_encrypt_then_mac": 25\n'),
+        ("scoring.yaml", '    "cipher_not_aes_gcm": 20\n', '    "cipher_not_aes_gcm": 20\n    "cbc_without_encrypt_then_mac": 25\n'
+                         '    "accepted_cbc_without_encrypt_then_mac": 25\n'),
     ):
         path = rules_copy / name
         text = path.read_text(encoding="utf-8")

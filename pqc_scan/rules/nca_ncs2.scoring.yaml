@@ -37,6 +37,9 @@ confidentiality:
     "symmetric_not_accepted": 40            # NCS2-4-3-3 to NCS2-4-3-6
     "cipher_suite_not_accepted": 40         # NCS2-4-3-3 to NCS2-4-3-6
     "cbc_without_encrypt_then_mac": 40      # NCS2-4-3-3 footnote 24
+    # The same, for a listed CBC suite the server accepts and does not pick (--deep): the
+    # same points, because the client chooses.
+    "accepted_cbc_without_encrypt_then_mac": 40   # NCS2-4-3-3 footnote 24
     "no_encryption": 100                    # reaches the cap alone
     "unapproved_cipher_accepted": 35        # NCS2-4-3-2-2
     "unapproved_tls_version_accepted": 20   # NCS2-4-3-2-1, as tls_version_not_approved
@@ -161,6 +164,7 @@ readiness_band:
         - "symmetric_not_accepted"              # NCS2-4-3-3 to NCS2-4-3-6
         - "cipher_suite_not_accepted"           # NCS2-4-3-3 to NCS2-4-3-6
         - "cbc_without_encrypt_then_mac"        # NCS2-4-3-3 footnote 24
+        - "accepted_cbc_without_encrypt_then_mac"   # NCS2-4-3-3 footnote 24
         - "no_forward_secrecy"                  # NCS2-3-6-3-2
         - "static_rsa_key_transport_accepted"   # NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7
         - "unapproved_cipher_accepted"          # NCS2-4-3-2-2

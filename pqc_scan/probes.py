@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, cast
 
@@ -28,7 +29,16 @@ from pqc_scan.ike_probe import probe_ike
 from pqc_scan.models import CertificateData, HostFinding, Target
 from pqc_scan.parsers import RuleEngine, parse_certificate_pem
 from pqc_scan.ssh_probe import probe_ssh
-from pqc_scan.tls_probe import enumerate_cipher_suites
+from pqc_scan.tls_probe import (
+    DEEP_CIPHER_SUITES,
+    DEEP_SIGNATURE_SCHEMES,
+    SUITE_PROBES_TIMEOUTS,
+    enumerate_cipher_suites,
+)
+
+# When the host's budget runs out, by the event loop's clock. Set by run_probe for the task
+# that probes one host, so a phase can keep inside what is left. None outside run_probe.
+_HOST_ENDS: ContextVar[float | None] = ContextVar("host_ends", default=None)
 
 
 def best_supported_group(groups: list[str], engine: RuleEngine) -> str | None:
@@ -192,14 +202,39 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             takes_tls12 = await collector.accepts_version(target, "TLSv1.2")
         tls12_unheard = takes_tls12 is None
         enumerate_suites = bool(takes_tls12)
+    accepted_encrypt_then_mac: dict[str, bool | None] = {}
     if enumerate_suites:
         # Below 1.3 this tells you everything: which weak suites survive in the config behind
-        # a strong default.
+        # a strong default. The offers and the questions below share one deadline, inside
+        # what is left of the host's budget, so a server that stalls on each offer costs part
+        # of the budget and not the host.
+        loop = asyncio.get_running_loop()
+        allowed = SUITE_PROBES_TIMEOUTS * context.timeout
+        host_ends = _HOST_ENDS.get()
+        if host_ends is not None:
+            allowed = min(allowed, host_ends - loop.time() - 1.0)   # a second for the rest
+        deep_ends = loop.time() + allowed
         accepted_suites, refused, unanswered_suites = await enumerate_cipher_suites(
             target.hostname, target.port, timeout=context.timeout,
             protocol=target.protocol, starttls_prelude=collector._perform_starttls,
+            suites=DEEP_CIPHER_SUITES, deadline=allowed, signature_schemes=DEEP_SIGNATURE_SCHEMES,
         )
         none_answered = bool(unanswered_suites) and not accepted_suites and not refused
+        # A CBC suite the server accepts and the profile lists is accepted only with
+        # encrypt-then-MAC (NCS2-4-3-3 footnote 24), so each one is asked about. One the
+        # server picks was asked about above, and one the profile does not list is a finding
+        # already, whatever its MAC.
+        if engine.check_on("tls.encrypt_then_mac"):
+            listed_for = "TLSv1.2" if effective_version == "TLSv1.3" else effective_version or ""
+            picked = rule_files.suite_iana_name(observation.cipher_suite)
+            for suite in accepted_suites:
+                if (
+                    suite != picked and rule_files.suite_uses_cbc(suite)
+                    and engine.suite_accepted(suite, listed_for)
+                ):
+                    accepted_encrypt_then_mac[suite] = await collector.encrypt_then_mac(
+                        target, suite, timeout=deep_ends - loop.time(),
+                    )
 
     # The post-quantum groups whose capability probe got no answer, where that leaves the
     # question open: the group in use is not post-quantum and no probe found one supported.
@@ -241,6 +276,8 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             "cipher_suite": observation.cipher_suite,
             "negotiated_group": negotiated_group,
             **encrypt_then_mac,
+            # --deep: each accepted CBC suite the profile lists, and whether it has encrypt-then-MAC.
+            **({"accepted_encrypt_then_mac": accepted_encrypt_then_mac} if accepted_encrypt_then_mac else {}),
             **signature_observations,
             # Only present when there is something to say, so a row that was not asked, or
             # whose server refused every older version, looks as it always did.
@@ -712,6 +749,7 @@ async def sniff_protocol(target: Target, timeout: float) -> str | None:
 async def run_probe(target: Target, context: ProbeContext) -> HostFinding:
     """Probe one target within a single overall time budget."""
     budget = context.timeout * max(context.host_budget_multiplier, 1.0)
+    token = _HOST_ENDS.set(asyncio.get_running_loop().time() + budget)
     try:
         async with asyncio.timeout(budget):
             return await _run_probe(target, context)
@@ -722,6 +760,8 @@ async def run_probe(target: Target, context: ProbeContext) -> HostFinding:
             not_testable_reason="timeout",
             handshake_errors=[f"exceeded the {budget:.0f}s budget for this host"],
         )
+    finally:
+        _HOST_ENDS.reset(token)
 
 
 def _service_of(target: Target) -> str:

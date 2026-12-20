@@ -14,7 +14,12 @@ import pytest
 from pqc_scan.domain_probe import _parse_txt, _skip_name
 from pqc_scan.ike_probe import IKEObservation, _parse_response
 from pqc_scan.ssh_probe import SSHDisconnected, _name_lists
-from pqc_scan.tls_probe import _selected_group, _server_hello_choice, _tls12_named_curve
+from pqc_scan.tls_probe import (
+    _selected_group,
+    _server_hello_choice,
+    _server_hello_extensions,
+    _tls12_named_curve,
+)
 
 # Anything a parser may legitimately raise. Everything else - IndexError, TypeError,
 # RecursionError, MemoryError - is a defect, because it means an offset was used unchecked.
@@ -122,6 +127,12 @@ def test_dns_name_walker_rejects_an_unterminated_name():
         _skip_name(b"\x05abcde", 0)
 
 
+def test_server_hello_extension_reader_survives_mutation():
+    # --deep asks every accepted CBC suite about encrypt-then-MAC, and reads each answer here.
+    taken = struct.pack(">HH", 22, 0) + struct.pack(">HHB", 0xFF01, 1, 0)
+    _fuzz(_server_hello_extensions, [_server_hello(taken), _server_hello(), _server_hello(session_len=0), b"\x02"])
+
+
 def test_parsers_do_not_hang_on_random_noise():
     # A crude but effective check for an unbounded loop: pure noise, many rounds, bounded
     # wall clock. An infinite loop shows up as the test never finishing.
@@ -129,6 +140,7 @@ def test_parsers_do_not_hang_on_random_noise():
     for _parser, wrapper in (
         (_selected_group, lambda d: _selected_group(d)),
         (_server_hello_choice, lambda d: _server_hello_choice(d)),
+        (_server_hello_extensions, lambda d: _server_hello_extensions(d)),
         (_tls12_named_curve, lambda d: _tls12_named_curve(d)),
         (_name_lists, lambda d: _name_lists(d)),
         (lambda d: _parse_response(d, IKEObservation()), lambda d: _parse_response(d, IKEObservation())),
