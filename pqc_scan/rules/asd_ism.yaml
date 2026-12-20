@@ -839,6 +839,7 @@ controls:
   "no_forward_secrecy": "ISM-1372, ISM-1453"
   "static_rsa_key_transport_accepted": "ISM-1372, ISM-1453"
   "unapproved_cipher_accepted": "ISM-0471"
+  "accepted_cipher_not_aes_gcm": "ISM-1369"
   "no_tls_offered": "ISM-1139"
   "unapproved_tls_version_accepted": "ISM-1139"
   "accepted_versions": "ISM-1139"
@@ -966,6 +967,11 @@ remediation:
       effort: "config"
       action: "Remove {suites} from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET)."
       why: "ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it."
+    "accepted_cipher_not_aes_gcm":
+      priority: 2
+      effort: "config"
+      action: "Remove {suites} from the TLS cipher list, even if unused. Keep only AES-GCM suites."
+      why: "ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it."
     "static_rsa_key_transport_accepted":
       priority: 1
       effort: "config"
@@ -1092,6 +1098,7 @@ text:
     "tls_version_not_approved": "TLS not 1.3"
     "unapproved_tls_version_accepted": "older TLS accepted"
     "unapproved_group_accepted": "weak group accepted"
+    "accepted_cipher_not_aes_gcm": "non-GCM suite accepted"
     "symmetric_not_approved_after_2030": "AES-128"
     "key_size_below_preferred": "key < preferred"
     "curve_below_preferred": "curve < preferred"

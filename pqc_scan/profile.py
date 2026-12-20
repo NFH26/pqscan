@@ -322,6 +322,10 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
         for path in schema.CHECKS[check].weights:
             if not present(scoring, path):
                 problems.append(f"checks.{check} is on but the scoring file has no {path}")
+    both = all(rules["checks"].get(check) == "on" for check in ("tls.accepted_suites", "tls.cipher_family"))
+    if both and not present(scoring, "confidentiality.protocol.accepted_cipher_not_aes_gcm"):
+        problems.append("checks.tls.accepted_suites and checks.tls.cipher_family are on but the scoring file "
+                        "has no confidentiality.protocol.accepted_cipher_not_aes_gcm")
     for check, key, protocol in (
         ("tls.cipher_family", "required_cipher_family", "tls"),
         ("ipsec.encryption_family", "required_encryption_family", "ipsec"),

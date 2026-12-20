@@ -329,7 +329,7 @@ A domain check that is off sends no lookup at all. A family named by
 | `tls.encrypt_then_mac` | `cbc_without_encrypt_then_mac`; `encrypt_then_mac (...) (not observed: ...)` when the server gave no answer | none. Weight `confidentiality.protocol.cbc_without_encrypt_then_mac` | exists (0.7.0). Asked only of a server that chose a CBC suite below TLS 1.3, in one more connection: a TLS 1.2 hello with that one suite and the RFC 7366 extension. The handshake is not finished. No answer costs nothing and moves no band |
 | `tls.symmetric` | `symmetric_<classification>`, `no_encryption` | `tls.symmetric` | exists |
 | `tls.forward_secrecy` | `no_forward_secrecy`, `static_rsa_key_transport_accepted` | none | exists |
-| `tls.accepted_suites` | `unapproved_cipher_accepted` | `tls.symmetric` or `tls.cipher_suites` | exists (`--deep`). Judged by the TLS 1.2 list on a server that negotiates TLS 1.3 (0.9.0) |
+| `tls.accepted_suites` | `unapproved_cipher_accepted`; `accepted_cipher_not_aes_gcm: <suites>` where `tls.cipher_family` is on too, for a suite outside the required family that the server does not pick | `tls.symmetric` or `tls.cipher_suites`. With `tls.cipher_family`, weight `confidentiality.protocol.accepted_cipher_not_aes_gcm` | exists (`--deep`). Judged by the TLS 1.2 list on a server that negotiates TLS 1.3 (0.9.0) |
 | `tls.accepted_versions` | `unapproved_tls_version_accepted: <versions>`; `accepted_versions (...) (not observed: ...)` for a version whose probe got no answer | `tls.approved_versions`. Optional weight `confidentiality.protocol.unapproved_tls_version_accepted` | exists (0.9.0, R14). Each version below the negotiated one that is not approved is asked for in one connection that offers nothing newer. Without the weight it is a note: marked informational, no points, and no band rule may name it |
 | `tls.dh_safe_prime` | `dh_prime_not_safe`; `dh_prime (...) (not observed: ...)` for a prime that was not read, is too big to test, or whose test did not end within the probe timeout | none. Weight `confidentiality.protocol.dh_prime_not_safe` | exists (0.9.0, R14). The prime the DHE probe already reads. `common.yaml` `safe_primes` holds the digests of the RFC 3526 and RFC 7919 primes; any other is tested up to 4096 bits |
 | `tls.accepted_groups` | `unapproved_group_accepted: <groups>`, for a group whose class has the role `not_accepted`, each with its own reference where `controls` gives one (section 4.6); the findings of `class_findings.tls.accepted_groups`; `accepted_groups (...) (not observed: ...)` for a group whose probe got no answer, where accepting it would be a finding, and for a server below TLS 1.3 | `key_exchange_groups`. Optional weight `confidentiality.protocol.unapproved_group_accepted` | exists (0.9.0, R17). Read from the group probes of TLS 1.3, so it costs no connection. The group the server picks is not named here. Without the weight the finding has no points |
@@ -523,7 +523,8 @@ Two optional parts (0.9.0):
 
 - `leads: true` puts the advice before all other advice, however few hosts need it. The
   terminal's short list shows it beside its five, not as one of them.
-- `{suites}` in the `action` of `unapproved_cipher_accepted` is filled with the suites the server accepts. Hosts with different suites share one action. A
+- `{suites}` in the `action` of `unapproved_cipher_accepted` or `accepted_cipher_not_aes_gcm` is
+  filled with the suites the server accepts. Hosts with different suites share one action. A
   terminal table names three and counts the rest. Anywhere else, `{...}` stops the load.
 
 **Check:** every finding an enabled check can emit, and every readiness state, has an entry.

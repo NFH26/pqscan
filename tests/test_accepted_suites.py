@@ -1,5 +1,7 @@
 """The suites a server still accepts beside the one it picks: which finding each raises, what
 it costs, and the advice that names them."""
+import pytest
+
 from pqc_scan import profile
 from pqc_scan.models import HostFinding, Target
 from pqc_scan.parsers import RuleEngine
@@ -8,6 +10,7 @@ from pqc_scan.reporters import Reporter
 from pqc_scan.scoring import Scorer
 
 WEAK = "unapproved_cipher_accepted"
+OUTSIDE = "accepted_cipher_not_aes_gcm"
 CBC = "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
 GCM = "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
 TRIPLE_DES = "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
@@ -28,8 +31,67 @@ def _row(name="asd_ism", accepts=(), group="secp384r1", level=None, host="x.exam
     return finding
 
 
+def _lines(finding, key):
+    return [item for item in finding.rule_findings if item.startswith(key)]
+
+
 def _advice(finding, key, name="asd_ism"):
     return next(item for item in actions_for(finding, RuleEngine(name)) if item.trigger.startswith(key))
+
+
+# --------------------------------------------------------------------------------------
+# AES-CBC under the ISM (ISM-1369)
+# --------------------------------------------------------------------------------------
+
+def test_an_accepted_cbc_suite_is_its_own_finding_and_cites_its_own_control():
+    finding = _row(accepts=[GCM, CBC, TRIPLE_DES])
+    assert _lines(finding, OUTSIDE) == [f"{OUTSIDE} (ISM-1369): {CBC}"]
+    assert _lines(finding, WEAK) == [f"{WEAK} (ISM-0471): 1 suite(s)"]      # 3DES is counted once
+
+
+def test_aes_gcm_suites_raise_nothing():
+    finding = _row(accepts=[GCM, "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"])
+    assert not _lines(finding, OUTSIDE) and not _lines(finding, WEAK)
+
+
+@pytest.mark.parametrize("picked", [CBC, "ECDHE-RSA-AES128-SHA"])
+def test_the_suite_the_server_picks_is_not_charged_a_second_time(picked):
+    finding = _row(accepts=[CBC], tls_version="TLSv1.2", cipher_suite=picked)
+    assert _lines(finding, "cipher_not_aes_gcm") and not _lines(finding, OUTSIDE)
+
+
+@pytest.mark.parametrize(("group", "supported", "score", "band"), [
+    ("secp384r1", [], (100, 100), (2, 1)),                      # the score was at the cap already
+    ("x25519", ["X25519MLKEM768"], (80, 100), (3, 3)),
+    ("X25519MLKEM768", [], (25, 45), (4, 4)),
+    ("MLKEM1024", [], (0, 20), (5, 5)),
+])
+def test_what_an_accepted_cbc_suite_costs_by_key_exchange(group, supported, score, band):
+    rows = [_row(accepts=accepts, group=group, groups_supported=[group, *supported]) for accepts in ([GCM], [GCM, CBC])]
+    assert tuple(row.confidentiality_score for row in rows) == score
+    assert tuple(row.readiness_band for row in rows) == band
+
+
+def test_it_is_rated_like_the_finding_for_the_picked_suite():
+    weights = RuleEngine("asd_ism").scoring["confidentiality"]["protocol"]
+    assert weights[OUTSIDE] == weights["cipher_not_aes_gcm"]
+    advice = RuleEngine("asd_ism").rules["remediation"]["findings"]
+    assert advice[OUTSIDE]["priority"] == advice["cipher_not_aes_gcm"]["priority"]
+
+
+@pytest.mark.parametrize("level", ["basic", "advanced"])
+def test_ncs2_does_not_have_the_finding(level):
+    finding = _row("nca_ncs2", accepts=[CBC, "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"], level=level)
+    assert not _lines(finding, OUTSIDE)
+    # The exact list decides: SHA-1 is on no list, and CBC with SHA-256 is on the basic one.
+    assert _lines(finding, WEAK) == [f"{WEAK} (NCS2-4-3-2-2): {1 if level == 'basic' else 2} suite(s)"]
+
+
+def test_a_profile_with_both_checks_needs_the_weight():
+    engine = RuleEngine("asd_ism")
+    protocol = {k: v for k, v in engine.scoring["confidentiality"]["protocol"].items() if k != OUTSIDE}
+    scoring = {**engine.scoring, "confidentiality": {**engine.scoring["confidentiality"], "protocol": protocol}}
+    assert any(OUTSIDE in problem for problem in profile._semantic_problems(engine.rules, scoring))
 
 
 # --------------------------------------------------------------------------------------
@@ -39,6 +101,7 @@ def _advice(finding, key, name="asd_ism"):
 def test_the_advice_names_the_suites_the_finding_counts():
     finding = _row(accepts=[GCM, CBC, TRIPLE_DES, RC4])
     assert _advice(finding, WEAK).action.startswith(f"Remove {TRIPLE_DES}, {RC4} from the TLS cipher list")
+    assert _advice(finding, OUTSIDE).action.startswith(f"Remove {CBC} from the TLS cipher list")
 
 
 def test_hosts_with_different_suites_share_one_action_that_names_them_all():

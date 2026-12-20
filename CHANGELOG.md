@@ -24,6 +24,10 @@ without any code changing.
   probe is no answer, not a refusal.
 - **A subtotal of 90 at low criticality scores 63, not 62.** The criticality multiplier is now
   exact. No other score changes, under either profile.
+- **An accepted AES-CBC suite under the ISM.** With `--deep`, a suite that is not AES-GCM and that
+  the server accepts without picking it is a finding, `accepted_cipher_not_aes_gcm` (ISM-1369):
+  20 confidentiality points, and it keeps a server out of band 2. Bands 3 to 5 do not change.
+  NCS-2 is not affected.
 
 ### Advice
 
@@ -36,6 +40,7 @@ without any code changing.
 - An accepted version older than TLS 1.3 is a note, `unapproved_tls_version_accepted` (ISM-1139), with no points and no band change. `--deep` can now raise ISM-0471, ISM-1372 and ISM-1453 for a server that negotiates TLS 1.3.
 - An accepted group that is not approved at the target's classification is a finding, `unapproved_group_accepted` (ISM-0471), with no points and no band change.
 - `unapproved_cipher_accepted` (ISM-0471) and `static_rsa_key_transport_accepted` (ISM-1372, ISM-1453) now have remediation advice, and the first names the suites to remove. No score or band changes.
+- An accepted suite that is not AES-GCM and that the server does not pick is a finding, `accepted_cipher_not_aes_gcm` (ISM-1369): 20 points, like `cipher_not_aes_gcm`, and it keeps a server out of band 2.
 - The forward secrecy advice allows DHE as well as ECDHE: ISM-1372 accepts both, with a DH modulus of at least 2048 bits, or 3072 at S and TS.
 - "Turn on TLS" comes before all other advice, so the terminal's short list always shows it.
 

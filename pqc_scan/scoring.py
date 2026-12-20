@@ -1044,6 +1044,13 @@ class Scorer:
                 f"{engine.cite('unapproved_cipher_accepted')}: {len(weak)} suite(s)",
                 protocol_weights["unapproved_cipher_accepted"],
             ))
+        # ISM-1369: an approved cipher in another mode, such as AES-CBC. The picked suite is
+        # judged above; this is one the server still uses when a client asks for it.
+        if outside := barred_suites.get("accepted_cipher_not_aes_gcm"):
+            confidentiality_findings.append((
+                f"{engine.cite('accepted_cipher_not_aes_gcm')}: {', '.join(outside)}",
+                protocol_weights["accepted_cipher_not_aes_gcm"],
+            ))
         # ISM-1372 and ISM-1453: RSA key transport carries no forward secrecy. A server can
         # prefer ECDHE and still accept a static-RSA suite, which defeats both controls.
         if engine.check_on("tls.forward_secrecy") and any(

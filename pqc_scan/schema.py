@@ -505,7 +505,7 @@ class Check:
 
 
 # The findings whose advice may name the suites a server accepts, with {suites} in `action`.
-SUITE_FINDINGS = ("unapproved_cipher_accepted",)
+SUITE_FINDINGS = ("unapproved_cipher_accepted", "accepted_cipher_not_aes_gcm")
 
 # Every check a profile can switch. A profile that names anything else does not load: a check
 # id nobody implements would be a rule that never runs. docs/profile-spec.md, section 4.5.

@@ -65,6 +65,9 @@ confidentiality:
     # ISM-0471. Offering a weak suite is a finding even when it is not the one negotiated,
     # because the client picks and an attacker is a client.
     "unapproved_cipher_accepted": 35
+    # ISM-1369, for a suite the server accepts and does not pick, such as AES-CBC. The same
+    # points as cipher_not_aes_gcm: the control is the same, and the client chooses.
+    "accepted_cipher_not_aes_gcm": 20
     # ISM-1372 (ephemeral DH or ECDH) and ISM-1453 (Perfect Forward Secrecy).
     "no_forward_secrecy": 40
   # Classification of the encryption transform an IKEv2 responder chose (ISM-1771). The
@@ -237,6 +240,7 @@ readiness_band:
         - "no_forward_secrecy"                  # ISM-1372, ISM-1453
         - "static_rsa_key_transport_accepted"   # ISM-1372, ISM-1453
         - "unapproved_cipher_accepted"          # ISM-0471
+        - "accepted_cipher_not_aes_gcm"         # ISM-1369
         - "unapproved_algorithm_offered"        # ISM-0471
         - "key_exchange_not_approved"           # ISM-0471
         - "signature_not_approved"              # ISM-0471, e.g. SHA-1 in the chain

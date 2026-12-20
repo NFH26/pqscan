@@ -785,6 +785,17 @@
    "why": "ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it."
   },
   {
+   "action": "Remove TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Keep only AES-GCM suites.",
+   "effort": "config",
+   "hosts": [
+    "tls12-weak-suites-accepted.golden.example:443 (tls)",
+    "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+   ],
+   "priority": 2,
+   "trigger": "accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA",
+   "why": "ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it."
+  },
+  {
    "action": "Take the listed groups out of the server's TLS group list.",
    "effort": "config",
    "hosts": [
@@ -6284,7 +6295,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 2 suite(s), static_rsa_key_transport_accepted (ISM-1372, ISM-1453), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 2 suite(s), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA, static_rsa_key_transport_accepted (ISM-1372, ISM-1453), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
     "100",
     "70",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6668,7 +6679,7 @@
     "TLSv1.3",
     "secp384r1",
     "not_supported",
-    "unapproved_cipher_accepted (ISM-0471): 1 suite(s), static_rsa_key_transport_accepted (ISM-1372, ISM-1453), unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2",
+    "unapproved_cipher_accepted (ISM-0471): 1 suite(s), accepted_cipher_not_aes_gcm (ISM-1369): TLS_RSA_WITH_AES_128_CBC_SHA, static_rsa_key_transport_accepted (ISM-1372, ISM-1453), unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2",
     "100",
     "70",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -7191,7 +7202,7 @@
    "| `tls12-ecdhe-cbc.golden.example:443` | tls | secp256r1 | classical_only | 1 Dated | 100 | 65 | tls_version_not_approved (ISM-1139), cipher_not_aes_gcm (ISM-1369), symmetric_not_approved_after_2030 |",
    "| `tls12-static-rsa.golden.example:443` | tls | rsa_kx | classical_only | 1 Dated | 100 | 65 | tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471) |",
    "| `tls12-static-rsa-no-named-curve.golden.example:443` | tls | rsa_kx | classical_only | 1 Dated | 100 | 65 | tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471) |",
-   "| `tls12-weak-suites-accepted.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 2 suite(s), static_rsa_key_transport_accepted (ISM-1372, ISM-1453) |",
+   "| `tls12-weak-suites-accepted.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 2 suite(s), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA |",
    "| `tls12-signature-rsa-pkcs1.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
    "| `tls12-signature-rsa-pss.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
    "| `tls12-deep-one-suite-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer) |",
@@ -7216,7 +7227,7 @@
    "| `tls12-p384-gcm.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
    "| `tls13-accepts-tls12-and-tls10.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2, TLSv1 |",
    "| `tls13-old-version-probe-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | accepted_versions (ISM-1139) (not observed: the probe for TLSv1.1 got no answer) |",
-   "| `tls13-deep-weak-tls12-suites.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | unapproved_cipher_accepted (ISM-0471): 1 suite(s), static_rsa_key_transport_accepted (ISM-1372, ISM-1453), unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2 |",
+   "| `tls13-deep-weak-tls12-suites.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | unapproved_cipher_accepted (ISM-0471): 1 suite(s), accepted_cipher_not_aes_gcm (ISM-1369): TLS_RSA_WITH_AES_128_CBC_SHA, static_rsa_key_transport_accepted (ISM-1372, ISM-1453) |",
    "| `tls13-deep-sound-tls12-suites.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2 |",
    "| `tls12-dhe-prime-not-safe.golden.example:443` | tls | dhe-3072 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
    "| `ssh-legacy.golden.example:22` | ssh | ecdh-sha2-nistp256 | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (ISM-0471): diffie-hellman-group14-sha1, diffie-hellman-group1-sha1, 3des-cbc, hmac-sha1, hmac-md5, unapproved_algorithm_offered (ISM-0471): ssh-rsa, ssh-dss |",
@@ -7326,28 +7337,31 @@
    "15. **Remove diffie-hellman-group-exchange-sha256 from KexAlgorithms, or keep only moduli of 3072 bits or more in the server's moduli file and check it by hand.** (config)",
    "   - Why: ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it.",
    "   - Applies to: `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange-only.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`",
-   "16. **Take the listed groups out of the server's TLS group list.** (config)",
+   "16. **Remove TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Keep only AES-GCM suites.** (config)",
+   "   - Why: ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it.",
+   "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
+   "17. **Take the listed groups out of the server's TLS group list.** (config)",
    "   - Why: ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.",
    "   - Applies to: `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`",
-   "17. **Replace with a certificate from a CA the relying clients trust.** (certificate)",
+   "18. **Replace with a certificate from a CA the relying clients trust.** (certificate)",
    "   - Why: A self-signed certificate provides no third-party identity assurance.",
    "   - Applies to: `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "18. **Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.** (design)",
+   "19. **Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.** (design)",
    "   - Why: ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.",
    "   - Applies to: `ike-mlkem768.golden.example:500 (ipsec)`, `ssh-approved-only.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `tls13-accepted-group-probes-not-answered.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`, `tls13-secret-hybrid.golden.example:443 (tls)`",
-   "19. **Disable the listed older TLS versions once every client speaks TLS 1.3.** (config)",
+   "20. **Disable the listed older TLS versions once every client speaks TLS 1.3.** (config)",
    "   - Why: ISM-1139 asks for only the latest version of TLS. The server negotiates TLS 1.3 or 1.2 with a current client and still accepts an older version from others.",
    "   - Applies to: `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
-   "20. **Prefer AES-256 over AES-128 in the cipher order.** (config)",
+   "21. **Prefer AES-256 over AES-128 in the cipher order.** (config)",
    "   - Why: AES-128 and AES-192 are not approved beyond 2030; ISM-1917 requires AES-256 support by then.",
    "   - Applies to: `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`",
-   "21. **At next renewal, move RSA keys to 3072 bits.** (certificate)",
+   "22. **At next renewal, move RSA keys to 3072 bits.** (certificate)",
    "   - Why: ISM-0476 prefers 3072 bits. This is a preference, not a breach.",
    "   - Applies to: `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
-   "22. **At next renewal, move to the P-384 curve.** (certificate)",
+   "23. **At next renewal, move to the P-384 curve.** (certificate)",
    "   - Why: ISM-0474 and ISM-0475 prefer P-384. This is a preference, not a breach.",
    "   - Applies to: `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`",
-   "23. **Key exchange meets the profile. Certificates are the remaining work.** (design)",
+   "24. **Key exchange meets the profile. Certificates are the remaining work.** (design)",
    "   - Why: ISM-1917 also requires ML-DSA-87 support by 2030; no public CA issues ML-DSA certificates yet.",
    "   - Applies to: `ike-mlkem1024.golden.example:500 (ipsec)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`"
   ],
@@ -8085,6 +8099,31 @@
         "readiness_band": 1
        },
        "ruleId": "unapproved_cipher_accepted"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-weak-suites-accepted.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-weak-suites-accepted.golden.example:443 (tls): accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA"
+       },
+       "properties": {
+        "authentication_score": 70,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "accepted_cipher_not_aes_gcm"
       },
       {
        "level": "error",
@@ -9710,6 +9749,31 @@
         "readiness_band": 1
        },
        "ruleId": "unapproved_cipher_accepted"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-deep-weak-tls12-suites.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-deep-weak-tls12-suites.golden.example:443 (tls): accepted_cipher_not_aes_gcm (ISM-1369): TLS_RSA_WITH_AES_128_CBC_SHA"
+       },
+       "properties": {
+        "authentication_score": 70,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "accepted_cipher_not_aes_gcm"
       },
       {
        "level": "error",
@@ -11886,6 +11950,22 @@
         },
         {
          "fullDescription": {
+          "text": "accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA"
+         },
+         "id": "accepted_cipher_not_aes_gcm",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "accepted cipher not aes gcm"
+         }
+        },
+        {
+         "fullDescription": {
           "text": "static_rsa_key_transport_accepted (ISM-1372, ISM-1453)"
          },
          "id": "static_rsa_key_transport_accepted",
@@ -13989,6 +14069,16 @@
      "priority": 1,
      "trigger": "static_rsa_key_transport_accepted (ISM-1372, ISM-1453)",
      "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. With these suites, anyone who later gets the server's RSA key can decrypt recorded traffic."
+    },
+    {
+     "action": "Remove TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Keep only AES-GCM suites.",
+     "effort": "config",
+     "hosts": [
+      "tls12-weak-suites-accepted.golden.example:443 (tls)"
+     ],
+     "priority": 2,
+     "trigger": "accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA",
+     "why": "ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it."
     }
    ],
    "finding": {
@@ -14011,7 +14101,7 @@
     "chain_classification": "NOT_APPROVED_AFTER_2030",
     "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
     "cipher_suite": "ECDHE-ECDSA-AES256-GCM-SHA384",
-    "confidentiality_explanation": "key exchange secp384r1 -> NOT_APPROVED_AFTER_2030 (+80)\n    tls_version_not_approved (ISM-1139) (+10)\n    unapproved_cipher_accepted (ISM-0471): 2 suite(s) (+35)\n    static_rsa_key_transport_accepted (ISM-1372, ISM-1453) (+40)\n    pq_state not_supported (+20)\n    subtotal 185 x criticality medium 1.0 = 100",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_APPROVED_AFTER_2030 (+80)\n    tls_version_not_approved (ISM-1139) (+10)\n    unapproved_cipher_accepted (ISM-0471): 2 suite(s) (+35)\n    accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA (+20)\n    static_rsa_key_transport_accepted (ISM-1372, ISM-1453) (+40)\n    pq_state not_supported (+20)\n    subtotal 205 x criticality medium 1.0 = 100",
     "confidentiality_score": 100,
     "groups_supported": [],
     "handshake_errors": [],
@@ -14041,6 +14131,7 @@
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
      "unapproved_cipher_accepted (ISM-0471): 2 suite(s)",
+     "accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA",
      "static_rsa_key_transport_accepted (ISM-1372, ISM-1453)",
      "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
     ],
@@ -16693,6 +16784,16 @@
      "why": "ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. With these suites, anyone who later gets the server's RSA key can decrypt recorded traffic."
     },
     {
+     "action": "Remove TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Keep only AES-GCM suites.",
+     "effort": "config",
+     "hosts": [
+      "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
+     ],
+     "priority": 2,
+     "trigger": "accepted_cipher_not_aes_gcm (ISM-1369): TLS_RSA_WITH_AES_128_CBC_SHA",
+     "why": "ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it."
+    },
+    {
      "action": "Disable the listed older TLS versions once every client speaks TLS 1.3.",
      "effort": "config",
      "hosts": [
@@ -16721,7 +16822,7 @@
     "chain_classification": "NOT_APPROVED_AFTER_2030",
     "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
     "cipher_suite": "TLS_AES_256_GCM_SHA384",
-    "confidentiality_explanation": "key exchange secp384r1 -> NOT_APPROVED_AFTER_2030 (+80)\n    unapproved_cipher_accepted (ISM-0471): 1 suite(s) (+35)\n    static_rsa_key_transport_accepted (ISM-1372, ISM-1453) (+40)\n    pq_state not_supported (+20)\n    subtotal 175 x criticality medium 1.0 = 100",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_APPROVED_AFTER_2030 (+80)\n    unapproved_cipher_accepted (ISM-0471): 1 suite(s) (+35)\n    accepted_cipher_not_aes_gcm (ISM-1369): TLS_RSA_WITH_AES_128_CBC_SHA (+20)\n    static_rsa_key_transport_accepted (ISM-1372, ISM-1453) (+40)\n    pq_state not_supported (+20)\n    subtotal 195 x criticality medium 1.0 = 100",
     "confidentiality_score": 100,
     "groups_supported": [
      "secp384r1"
@@ -16755,6 +16856,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "unapproved_cipher_accepted (ISM-0471): 1 suite(s)",
+     "accepted_cipher_not_aes_gcm (ISM-1369): TLS_RSA_WITH_AES_128_CBC_SHA",
      "static_rsa_key_transport_accepted (ISM-1372, ISM-1453)",
      "unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2"
     ],

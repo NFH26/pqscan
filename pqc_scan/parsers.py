@@ -411,7 +411,9 @@ class RuleEngine:
         each one raises. The scorer counts them and the advice names them, from this one list.
 
         `unapproved_cipher_accepted`: a cipher the profile rejects, or with an exact list of
-        suites, one that is not on it.
+        suites, one that is not on it. `accepted_cipher_not_aes_gcm`: an accepted cipher outside
+        the family the profile requires, where the server does not pick it. One it picks is
+        `cipher_not_aes_gcm` already, and a suite the first finding names is not counted twice.
         """
         if not self.check_on("tls.accepted_suites"):
             return {}
@@ -431,6 +433,7 @@ class RuleEngine:
         def shown(suite: str | None) -> str:
             return profile.suite_iana_name(suite) or suite or ""
 
+        picked = shown(finding.cipher_suite)
         barred: dict[str, set[str]] = {}
         for suite in finding.accepted_cipher_suites:
             cipher = cipher_match_name(suite)
@@ -438,6 +441,11 @@ class RuleEngine:
                 self.check_on("tls.cipher_suites") and not self.suite_accepted(suite, listed_for)
             ):
                 barred.setdefault("unapproved_cipher_accepted", set()).add(shown(suite))
+            elif (
+                self.check_on("tls.cipher_family") and shown(suite) != picked
+                and not self.in_required_family("tls", cipher)
+            ):
+                barred.setdefault("accepted_cipher_not_aes_gcm", set()).add(shown(suite))
         return {key: sorted(names) for key, names in barred.items()}
 
     def probe_groups(self) -> list[str]:
