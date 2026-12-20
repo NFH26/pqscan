@@ -5,7 +5,7 @@ import pytest
 
 from pqc_scan.models import CertificateData, HostFinding, Target
 from pqc_scan.parsers import RuleEngine
-from pqc_scan.scoring import Scorer
+from pqc_scan.scoring import Scorer, scaled
 
 
 @pytest.fixture
@@ -93,6 +93,31 @@ def test_criticality_multipliers(dummy_engine):
     assert f_low.confidentiality_score != f_high.confidentiality_score
     assert f_high.confidentiality_score > f_low.confidentiality_score
     assert f_low.pq_readiness == "classical_only"
+
+
+@pytest.mark.parametrize("profile", ["asd_ism", "nca_ncs2"])
+def test_the_criticality_multiplier_is_exact_at_every_subtotal(profile):
+    tenths = {"low": 7, "medium": 10, "high": 13}
+    scoring = RuleEngine(profile).scoring
+    for side in ("confidentiality", "authentication"):
+        for criticality, multiplier in scoring[side]["criticality_multiplier"].items():
+            # Past the cap of 100: at low a subtotal reaches it only at 143.
+            for subtotal in range(201):
+                assert scaled(subtotal, multiplier) == subtotal * tenths[criticality] // 10, (criticality, subtotal)
+
+
+def test_a_multiplier_finer_than_a_tenth_is_kept():
+    assert scaled(100, 0.75) == 75
+
+
+def test_a_subtotal_of_90_at_low_criticality_scores_63(dummy_engine):
+    finding = HostFinding(
+        target=Target(hostname="t", criticality="low"), tls_version="TLSv1.3",
+        cipher_suite="TLS_AES_128_GCM_SHA256", negotiated_group="x25519", pq_status="supported",
+    )
+    Scorer(dummy_engine).calculate_scores(finding, {}, dummy_engine)
+    assert "subtotal 90 x criticality low 0.7 = 63" in finding.confidentiality_explanation
+    assert finding.confidentiality_score == 63
 
 
 def test_pq_readiness_uses_profile_mapping(dummy_engine):

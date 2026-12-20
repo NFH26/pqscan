@@ -1,4 +1,5 @@
 import re
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -18,6 +19,15 @@ from pqc_scan.profile import (
     suite_iana_name,
     suite_uses_cbc,
 )
+
+
+def scaled(subtotal: int, multiplier: float) -> int:
+    """A subtotal times a criticality multiplier, rounded down.
+
+    Worked in decimal, as the rule file writes the multiplier. In floating point 90 x 0.7 is
+    just under 63, and rounding that down gave 62.
+    """
+    return int(subtotal * Decimal(str(multiplier)))
 
 
 class Scorer:
@@ -126,7 +136,7 @@ class Scorer:
         # itself is not measured.
         unmeasured_kex = [name for name in deciding if engine.ssh_not_measured(name) is not None]
         kex_not_measured = bool(deciding) and len(unmeasured_kex) == len(deciding)
-        finding.confidentiality_score = min(conf_weights["cap"], int(conf_score * conf_multiplier))
+        finding.confidentiality_score = min(conf_weights["cap"], scaled(conf_score, conf_multiplier))
         finding.confidentiality_explanation = "\n    ".join(conf_explanation) + (
             f"\n    subtotal {conf_score} x criticality {criticality} {conf_multiplier} = {finding.confidentiality_score}"
         )
@@ -145,7 +155,7 @@ class Scorer:
             auth_score += points
             auth_explanation.append(f"{engine.cite('ssh_version_not_approved')} (+{points})")
         auth_score += self._class_points(finding, {}, engine, auth_weights, auth_explanation)
-        finding.authentication_score = min(auth_weights["cap"], int(auth_score * auth_multiplier))
+        finding.authentication_score = min(auth_weights["cap"], scaled(auth_score, auth_multiplier))
         finding.authentication_explanation = "\n    ".join(auth_explanation) + (
             f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score} (capped at {auth_weights['cap']})"
         )
@@ -234,7 +244,7 @@ class Scorer:
         )
         conf_score += self._class_points(finding, {}, engine, conf_weights, conf_explanation)
 
-        finding.confidentiality_score = min(conf_weights["cap"], int(conf_score * conf_multiplier))
+        finding.confidentiality_score = min(conf_weights["cap"], scaled(conf_score, conf_multiplier))
         finding.confidentiality_explanation = "\n    ".join(conf_explanation) + (
             f"\n    subtotal {conf_score} x criticality {criticality} {conf_multiplier} = {finding.confidentiality_score}"
         )
@@ -395,7 +405,7 @@ class Scorer:
         breaches = [(tag, own_points.get(self._tag(tag), default)) for tag in finding.validation_failures]
         auth_score = sum(points for _, points in breaches)
         explanation = [f"{tag} (+{points})" for tag, points in breaches] or ["all observed controls met (+0)"]
-        finding.authentication_score = min(auth_weights["cap"], int(auth_score * auth_multiplier))
+        finding.authentication_score = min(auth_weights["cap"], scaled(auth_score, auth_multiplier))
         finding.authentication_explanation = "\n    ".join(explanation) + (
             f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score}"
         )
@@ -1097,7 +1107,7 @@ class Scorer:
         elif finding.obsolete_tls_only:
             worst = engine.worst_class
             conf_score = conf_weights["no_pq_group_offered"] + conf_weights["key_exchange"][worst] + protocol_penalty
-            finding.confidentiality_score = min(conf_weights["cap"], int(conf_score * conf_multiplier))
+            finding.confidentiality_score = min(conf_weights["cap"], scaled(conf_score, conf_multiplier))
             finding.pq_status = "not_supported"
             # Measured, and the answer is no. Post-quantum key exchange requires TLS 1.3, so
             # a host stuck below it is classical with certainty, not unmeasured.
@@ -1153,14 +1163,14 @@ class Scorer:
                 ex.append(f"data_lifetime > 5y (+{conf_weights['data_lifetime_years']['5_to_10']})")
             conf_score += protocol_penalty
 
-            finding.confidentiality_score = min(conf_weights["cap"], int(conf_score * conf_multiplier))
+            finding.confidentiality_score = min(conf_weights["cap"], scaled(conf_score, conf_multiplier))
             finding.confidentiality_explanation = "\n    ".join(ex) + f"\n    subtotal {conf_score} x criticality {criticality} {conf_multiplier} = {finding.confidentiality_score}"
 
         if finding.obsolete_tls_only:
             finding.chain_classification = engine.unknown_class
             finding.chain_classification_reason = f"obsolete_tls ({finding.max_supported_tls})"
             obsolete_penalty = auth_weights.get("obsolete_tls_penalty", 40)
-            finding.authentication_score = min(auth_weights["cap"], int(obsolete_penalty * auth_multiplier))
+            finding.authentication_score = min(auth_weights["cap"], scaled(obsolete_penalty, auth_multiplier))
             finding.authentication_explanation = f"obsolete_tls review penalty ({obsolete_penalty}) x criticality {criticality} {auth_multiplier} = {finding.authentication_score}"
             self._note_certificate_not_read(finding, certs_map, engine)
             return
@@ -1362,5 +1372,5 @@ class Scorer:
             finding.authentication_score = None
             finding.authentication_explanation = f"Not measured (leaf key type: {key_not_judged})."
             return
-        finding.authentication_score = min(auth_weights["cap"], int(auth_score * auth_multiplier))
+        finding.authentication_score = min(auth_weights["cap"], scaled(auth_score, auth_multiplier))
         finding.authentication_explanation = "\n    ".join(auth_explanation) + f"\n    subtotal {auth_score} x criticality {criticality} {auth_multiplier} = {finding.authentication_score} (capped at {auth_weights['cap']})"

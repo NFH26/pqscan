@@ -121,3 +121,18 @@ def test_verify_and_the_scanner_agree_on_aes_128():
     scanner = _scored(negotiated_group="X25519MLKEM768", tls_version="TLSv1.3",
                       cipher_suite="TLS_AES_128_GCM_SHA256", pq_status="supported")
     assert confidentiality == scanner.confidentiality_score == 35
+
+
+def test_verify_and_the_scanner_agree_on_a_subtotal_of_90_at_low_criticality():
+    from pqc_scan.checks import _scored
+
+    facts = {
+        "group": "x25519", "pq_groups": ["X25519MLKEM768"], "tls_version": "TLSv1.3",
+        "cipher_suite": "TLS_AES_128_GCM_SHA256", "leaf_signature": "sha256WithRSAEncryption",
+        "leaf_hash": "sha256", "leaf_key": "rsaEncryption 2048", "intermediate_signatures": [],
+        "validation_failures": [], "leaf_not_after": "Jan 1 2027 00:00:00 GMT",
+    }
+    confidentiality, _ = independent_scores(facts, {"criticality": "low", "data_lifetime_years": 0})
+    scanner = _scored(criticality="low", negotiated_group="x25519",
+                      tls_version="TLSv1.3", cipher_suite="TLS_AES_128_GCM_SHA256", pq_status="supported")
+    assert confidentiality == scanner.confidentiality_score == 63

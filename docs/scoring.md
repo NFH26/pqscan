@@ -106,7 +106,8 @@ real penalty. A control phrased *"preferably"* is a preference: those findings a
 ## Criticality and data lifetime
 
 `criticality` multiplies both scores: `low` ×0.7, `medium` ×1.0, `high` ×1.3. The same
-cryptography is a different risk on a system that matters more.
+cryptography is a different risk on a system that matters more. The result is exact and rounded
+down: a subtotal of 90 at `low` is 63.
 
 `data_lifetime_years` raises confidentiality risk past 5 years and again past 10. This is the
 harvest-now-decrypt-later dimension, and it is the reason a "fine today" endpoint can still be a

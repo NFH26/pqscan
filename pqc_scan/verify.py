@@ -7,6 +7,7 @@ import json
 import re
 import subprocess
 from dataclasses import dataclass, field
+from decimal import Decimal
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
@@ -296,8 +297,9 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
     engine = RuleEngine(profile_name).at(target.get("classification") or None)
     weights = engine.scoring
     criticality = target.get("criticality", "medium")
-    c_mult = weights["confidentiality"]["criticality_multiplier"][criticality]
-    a_mult = weights["authentication"]["criticality_multiplier"][criticality]
+    # Decimal, as the rule file writes them: in floating point 90 x 0.7 is just under 63.
+    c_mult = Decimal(str(weights["confidentiality"]["criticality_multiplier"][criticality]))
+    a_mult = Decimal(str(weights["authentication"]["criticality_multiplier"][criticality]))
 
     group = actual.get("group", "unknown")
     pq_offered = bool(actual.get("pq_groups"))

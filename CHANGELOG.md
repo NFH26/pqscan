@@ -22,6 +22,8 @@ without any code changing.
   together now take at most two probe timeouts (20 seconds at the default), and the groups not
   answered by then are "not observed". A malformed alert or part of a hello in reply to a group
   probe is no answer, not a refusal.
+- **A subtotal of 90 at low criticality scores 63, not 62.** The criticality multiplier is now
+  exact. No other score changes, under either profile.
 
 ### Advice
 
