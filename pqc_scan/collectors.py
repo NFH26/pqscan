@@ -20,6 +20,7 @@ from pqc_scan.safe_primes import is_safe_prime
 from pqc_scan.tls_probe import (
     FlightResult,
     ProbeResult,
+    deep_groups,
     enumerate_groups,
     older_versions,
     probe_dhe_modulus,
@@ -317,9 +318,12 @@ class NativeTLSCollector:
         wait = self.timeout if timeout is None else min(self.timeout, timeout)
         if wait <= 0:
             return None
+        # Every classical TLS 1.2 group, as the --deep hello offers: the profile's own list can
+        # stop short of ffdhe4096, and a server that knows RFC 7919 would then refuse DHE. The
+        # size read is still judged by the profile's minimum.
         modulus = await probe_dhe_modulus(
             target.hostname, target.port, wait, target.protocol, self._perform_starttls,
-            profile_groups=self.groups,
+            profile_groups=self.groups, group_codes=deep_groups(),
         )
         return modulus.group or None
 

@@ -32,13 +32,16 @@ without any code changing.
   AES-CBC suites, ECDHE AES-CBC with SHA-256 or SHA-384, ChaCha20, DHE AES-GCM, AES-CCM and
   `TLS_RSA_WITH_AES_256_GCM_SHA384`, so the suites of an ECDSA-only server are seen too, and
   its hello offers ECDSA P-384 and P-521, RSA-PSS, Ed25519 and Ed448 signatures and every
-  classical TLS 1.2 group, Brainpool and x448 included. **Under the ISM, three things now take a
+  classical TLS 1.2 group, Brainpool and x448 included. **Under the ISM, four things now take a
   server out of band 2 on a `--deep` scan: an accepted ChaCha20 suite is
-  `unapproved_cipher_accepted` (ISM-0471, 35 points), and an accepted AES-CCM suite, or AES-CBC
-  on an ECDSA-only server, is `accepted_cipher_not_aes_gcm` (ISM-1369, 20 points). Many modern
-  servers accept ChaCha20, so many `--deep` ISM scans will move from band 2 to band 1.** Bands 3
-  to 5 do not change. Under NCS-2, an accepted DHE suite or ECDHE-ECDSA
-  AES-CBC with SHA-1 is `unapproved_cipher_accepted`, and so is any AES-CBC suite at advanced.
+  `unapproved_cipher_accepted` (ISM-0471, 35 points); so is an accepted DHE suite whose modulus is
+  below 2048 bits, or 3072 at SECRET and TOP SECRET (ISM-0472, ISM-1759; see below); and an
+  accepted AES-CCM suite, or AES-CBC on an ECDSA-only server, is `accepted_cipher_not_aes_gcm`
+  (ISM-1369, 20 points). Many modern servers accept ChaCha20, so many `--deep` ISM scans will
+  move from band 2 to band 1.** Bands 3 to 5 do not change. Under NCS-2, an accepted DHE suite,
+  ECDHE-ECDSA AES-CBC with SHA-1, an AES-CCM_8 suite, or a `TLS_RSA_` AES-GCM or AES-CCM suite
+  (`TLS_RSA_WITH_AES_256_GCM_SHA384` among them) is `unapproved_cipher_accepted`, and so is any
+  AES-CBC suite at advanced.
   The offers of one host, and the encrypt-then-MAC questions below, take at most three probe
   timeouts together (30 seconds at the default), and stop after three offers in a row get no
   answer: the suites not asked are "not observed". A server that stalls on every offer used to
@@ -46,9 +49,13 @@ without any code changing.
   bytes as before.
 - **The DH modulus of accepted DHE suites under the ISM.** With `--deep`, a server that accepts a
   DHE suite and does not pick DHE is asked for its modulus in one more connection, within the
-  same time limit. Below 2048 bits, or 3072 at SECRET and TOP SECRET (ISM-0472, ISM-1759), its
-  DHE suites are `unapproved_cipher_accepted`: 35 points, and the server leaves band 2. A
-  modulus that was not read is "not observed".
+  same time limit. That connection offers every ffdhe group, so a server on ffdhe4096 or larger
+  is read too. Below 2048 bits, or 3072 at SECRET and TOP SECRET, its DHE suites are
+  `unapproved_cipher_accepted`, cited with the control that sets the size beside ISM-0471:
+  ISM-0472, or ISM-1759 at S and TS. 35 points, and the server leaves band 2. A modulus that was
+  not read is "not observed". This is stricter than a group a TLS 1.3 server accepts beside the
+  one it picks, such as ffdhe2048 at SECRET, which is `unapproved_group_accepted`, a note with
+  no points. 0.9.1 will bring the two into line.
 - **Plain NCS-2 scans: encrypt-then-MAC only for a listed CBC suite.** A server that picks a CBC
   suite the target's level does not list, such as AES-CBC with SHA-1, or any CBC suite at
   advanced, is no longer asked about encrypt-then-MAC. That suite is already

@@ -30,6 +30,12 @@ def cipher_match_name(cipher_suite: str | None) -> str:
     return re.sub(r"aes[_-](128|192|256)", r"aes\1", (cipher_suite or "").lower())
 
 
+def uses_dhe(suite: str) -> bool:
+    """Is this a finite-field DHE suite, by its name?"""
+    named = profile.suite_key_exchange(suite, "TLSv1.2")
+    return named is not None and named[0] == "dhe"
+
+
 class RuleEngine:
     def __init__(self, profile_name: str | None = None):
         """Load one profile. With no name, the default named in common.yaml."""
@@ -418,6 +424,12 @@ class RuleEngine:
             return False
         return not self.check_on("tls.cipher_suites") or self.suite_accepted(str(suite), tls_version)
 
+    def accepted_dhe_below_minimum(self, finding: HostFinding) -> bool:
+        """Is the DH modulus of the DHE suites this server accepts (--deep reads it once) below
+        the smallest DH key the profile allows at this level?"""
+        measured = profile.MEASURED_DHE.fullmatch(str(finding.observations.get("accepted_dhe_group") or ""))
+        return measured is not None and int(measured[1]) < self.minimum_key_bits("DH", "leaf")
+
     def barred_accepted_suites(self, finding: HostFinding) -> dict[str, list[str]]:
         """The cipher suites a server still accepts and this profile does not, by the finding
         each one raises. The scorer counts them and the advice names them, from this one list.
@@ -448,12 +460,7 @@ class RuleEngine:
         # The DHE suites a server accepts use its one modulus, read once with --deep. Below the
         # level's minimum (ISM-0472 and ISM-1759 under the ISM), each of them is a suite the
         # profile does not allow.
-        measured = profile.MEASURED_DHE.fullmatch(str(finding.observations.get("accepted_dhe_group") or ""))
-        small_dhe = measured is not None and int(measured[1]) < self.minimum_key_bits("DH", "leaf")
-
-        def uses_dhe(suite: str) -> bool:
-            named = profile.suite_key_exchange(suite, "TLSv1.2")
-            return named is not None and named[0] == "dhe"
+        small_dhe = self.accepted_dhe_below_minimum(finding)
 
         picked = shown(finding.cipher_suite)
         barred: dict[str, set[str]] = {}

@@ -390,6 +390,7 @@ levels:
       "unapproved_group_accepted": "ISM-0471, ISM-1759, ISM-1761"
       "ssh_key_exchange_strength": "ISM-1759"
       "ipsec_dh_group": "ISM-0999, ISM-1759, ISM-1761"
+      "unapproved_cipher_accepted.dhe_modulus": "ISM-1759"
       "signature_not_approved": "ISM-0471, ISM-1767"
   "TS":                                   # ISM-1762 (ECDH), ISM-1764 (ECDSA)
     certificates:
@@ -527,6 +528,7 @@ levels:
       "unapproved_group_accepted": "ISM-0471, ISM-1759, ISM-1762"
       "ssh_key_exchange_strength": "ISM-1759"
       "ipsec_dh_group": "ISM-0999, ISM-1759, ISM-1762"
+      "unapproved_cipher_accepted.dhe_modulus": "ISM-1759"
       "signature_not_approved": "ISM-0471, ISM-1768"
 
 # ---------------------------------------------------------------------------
@@ -839,6 +841,9 @@ controls:
   "no_forward_secrecy": "ISM-1372, ISM-1453"
   "static_rsa_key_transport_accepted": "ISM-1372, ISM-1453"
   "unapproved_cipher_accepted": "ISM-0471"
+  # Added to that finding's reference when the reason is the DH modulus of accepted DHE suites:
+  # at least 2048 bits (ISM-0472), and 3072 at SECRET and TOP SECRET (ISM-1759, in their levels).
+  "unapproved_cipher_accepted.dhe_modulus": "ISM-0472"
   "accepted_cipher_not_aes_gcm": "ISM-1369"
   "no_tls_offered": "ISM-1139"
   "unapproved_tls_version_accepted": "ISM-1139"

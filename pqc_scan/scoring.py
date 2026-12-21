@@ -8,7 +8,7 @@ import yaml
 from pqc_scan import schema
 from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, VALIDATION_FINDINGS
 from pqc_scan.models import CertificateData, HostFinding
-from pqc_scan.parsers import RuleEngine, cipher_match_name
+from pqc_scan.parsers import RuleEngine, cipher_match_name, uses_dhe
 from pqc_scan.profile import (
     MEASURED_DHE,
     canonical_group,
@@ -1047,8 +1047,11 @@ class Scorer:
         accepted = [cipher_match_name(name) for name in finding.accepted_cipher_suites]
         barred_suites = engine.barred_accepted_suites(finding)
         if weak := barred_suites.get("unapproved_cipher_accepted"):
+            # A DHE suite barred for its modulus also cites the control that sets the size.
+            sized = engine.accepted_dhe_below_minimum(finding) and any(uses_dhe(name) for name in weak)
+            size_control = engine.reference("unapproved_cipher_accepted.dhe_modulus") if sized else None
             confidentiality_findings.append((
-                f"{engine.cite('unapproved_cipher_accepted')}: {len(weak)} suite(s)",
+                f"{engine.cite('unapproved_cipher_accepted', size_control)}: {len(weak)} suite(s)",
                 protocol_weights["unapproved_cipher_accepted"],
             ))
         # ISM-1369: an approved cipher in another mode, such as AES-CBC. The picked suite is

@@ -1211,7 +1211,7 @@
    "why": "level TS is not a level of nca_ncs2"
   },
   {
-   "id": "tls12-deep-dhe-2048-at-secret",
+   "id": "tls13-deep-dhe-2048-at-secret",
    "why": "level S is not a level of nca_ncs2"
   },
   {

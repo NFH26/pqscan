@@ -281,7 +281,7 @@
     "tls12-signature-rsa-pss.golden.example:443 (tls)",
     "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls13-deep-chacha20-and-dhe.golden.example:443 (tls)",
-    "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)",
+    "tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)",
     "tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)",
     "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
    ]
@@ -346,7 +346,7 @@
     "tls12-signature-rsa-pss.golden.example:443 (tls)",
     "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls13-deep-chacha20-and-dhe.golden.example:443 (tls)",
-    "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)",
+    "tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)",
     "tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)",
     "tls12-dhe-prime-not-safe.golden.example:443 (tls)"
    ]
@@ -593,7 +593,6 @@
     "ssh-version-1.golden.example:22 (ssh)",
     "tls10-only-3des.golden.example:443 (tls)",
     "tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)",
-    "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)",
     "tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)",
     "tls12-deep-no-suite-answered.golden.example:443 (tls)",
     "tls12-deep-one-suite-not-answered.golden.example:443 (tls)",
@@ -613,6 +612,7 @@
     "tls13-classical-chacha20.golden.example:443 (tls)",
     "tls13-classical-pq-capable.golden.example:443 (tls)",
     "tls13-deep-chacha20-and-dhe.golden.example:443 (tls)",
+    "tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)",
     "tls13-deep-sound-tls12-suites.golden.example:443 (tls)",
     "tls13-deep-weak-tls12-suites.golden.example:443 (tls)",
     "tls13-expired-wrong-host.golden.example:443 (tls)",
@@ -639,7 +639,6 @@
    "effort": "config",
    "hosts": [
     "tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)",
-    "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)",
     "tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)",
     "tls12-deep-no-suite-answered.golden.example:443 (tls)",
     "tls12-deep-one-suite-not-answered.golden.example:443 (tls)",
@@ -689,9 +688,9 @@
    "action": "Remove TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256, TLS_RSA_WITH_3DES_EDE_CBC_SHA, TLS_RSA_WITH_RC4_128_SHA from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET).",
    "effort": "config",
    "hosts": [
-    "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)",
     "tls12-weak-suites-accepted.golden.example:443 (tls)",
     "tls13-deep-chacha20-and-dhe.golden.example:443 (tls)",
+    "tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)",
     "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
    ],
    "priority": 1,
@@ -860,6 +859,7 @@
    "hosts": [
     "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)",
     "tls13-deep-chacha20-and-dhe.golden.example:443 (tls)",
+    "tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)",
     "tls13-deep-sound-tls12-suites.golden.example:443 (tls)",
     "tls13-deep-weak-tls12-suites.golden.example:443 (tls)"
    ],
@@ -2589,19 +2589,19 @@
      "type": "cryptographic-asset"
     },
     {
-     "bom-ref": "crypto/protocol/tls12-deep-dhe-2048-at-secret.golden.example/443/TLSv1.2",
+     "bom-ref": "crypto/protocol/tls13-deep-dhe-2048-at-secret.golden.example/443/TLSv1.3",
      "cryptoProperties": {
       "assetType": "protocol",
       "protocolProperties": {
        "type": "tls",
-       "version": "TLSv1.2"
+       "version": "TLSv1.3"
       }
      },
-     "name": "TLSv1.2 on tls12-deep-dhe-2048-at-secret.golden.example:443",
+     "name": "TLSv1.3 on tls13-deep-dhe-2048-at-secret.golden.example:443",
      "properties": [
       {
        "name": "pqscan:endpoint",
-       "value": "tls12-deep-dhe-2048-at-secret.golden.example:443"
+       "value": "tls13-deep-dhe-2048-at-secret.golden.example:443"
       },
       {
        "name": "pqscan:pq-readiness",
@@ -5845,7 +5845,7 @@
       },
       {
        "name": "pqscan:used-by",
-       "value": "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)"
+       "value": "tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)"
       },
       {
        "name": "pqscan:used-by",
@@ -5908,7 +5908,7 @@
       },
       {
        "name": "pqscan:used-by",
-       "value": "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)"
+       "value": "tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)"
       },
       {
        "name": "pqscan:used-by",
@@ -6894,12 +6894,12 @@
     "None"
    ],
    [
-    "tls12-deep-dhe-2048-at-secret.golden.example:443",
+    "tls13-deep-dhe-2048-at-secret.golden.example:443",
     "tls",
-    "TLSv1.2",
+    "TLSv1.3",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 1 suite(s), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "unapproved_cipher_accepted (ISM-0471, ISM-1759): 1 suite(s), unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2",
     "100",
     "60",
     "NOT_APPROVED_AFTER_2030 (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -7451,7 +7451,7 @@
    "| `tls13-deep-sound-tls12-suites.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2 |",
    "| `tls12-deep-ecdsa-only-cbc.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384, accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
    "| `tls13-deep-chacha20-and-dhe.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | unapproved_cipher_accepted (ISM-0471): 2 suite(s), unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2 |",
-   "| `tls12-deep-dhe-2048-at-secret.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 1 suite(s), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
+   "| `tls13-deep-dhe-2048-at-secret.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | unapproved_cipher_accepted (ISM-0471, ISM-1759): 1 suite(s), unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2 |",
    "| `tls12-deep-cbc-etm-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384, accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
    "| `tls12-dhe-prime-not-safe.golden.example:443` | tls | dhe-3072 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
    "| `ssh-legacy.golden.example:22` | ssh | ecdh-sha2-nistp256 | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (ISM-0471): diffie-hellman-group14-sha1, diffie-hellman-group1-sha1, 3des-cbc, hmac-sha1, hmac-md5, unapproved_algorithm_offered (ISM-0471): ssh-rsa, ssh-dss |",
@@ -7521,10 +7521,10 @@
    "   - Applies to: `starttls-refused.golden.example:21 (starttls:ftp)`",
    "2. **Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.** (config)",
    "   - Why: No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.",
-   "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-ecp384-gcm.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-secret-curve25519.golden.example:500 (ipsec)`, `ike-secret-modp2048.golden.example:500 (ipsec)`, `ike-top-secret-ecp256.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`, `ssh-legacy.golden.example:22 (ssh)`, `ssh-p384-gcm.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`, `tls10-only-3des.golden.example:443 (tls)`, `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-certificate-not-read.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-old-version-probe-not-answered.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-secret-ffdhe2048.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`, `tls13-secret-sha256.golden.example:443 (tls)`, `tls13-secret-x25519.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`, `tls13-top-secret-p256-group.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`, `tls13-top-secret-sha256.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
+   "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-ecp384-gcm.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-secret-curve25519.golden.example:500 (ipsec)`, `ike-secret-modp2048.golden.example:500 (ipsec)`, `ike-top-secret-ecp256.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`, `ssh-legacy.golden.example:22 (ssh)`, `ssh-p384-gcm.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`, `tls10-only-3des.golden.example:443 (tls)`, `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-certificate-not-read.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-old-version-probe-not-answered.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-secret-ffdhe2048.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`, `tls13-secret-sha256.golden.example:443 (tls)`, `tls13-secret-x25519.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`, `tls13-top-secret-p256-group.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`, `tls13-top-secret-sha256.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
    "3. **Enable TLS 1.3 and disable TLS 1.2 and earlier.** (config)",
    "   - Why: ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.",
-   "   - Applies to: `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`",
+   "   - Applies to: `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`",
    "4. **Use ephemeral key exchange: ECDHE, or DHE at 2048 bits or more (3072 at SECRET and TOP SECRET).** (config)",
    "   - Why: ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET.",
    "   - Applies to: `tls10-only-3des.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`",
@@ -7533,7 +7533,7 @@
    "   - Applies to: `ssh-legacy.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`",
    "6. **Remove TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256, TLS_RSA_WITH_3DES_EDE_CBC_SHA, TLS_RSA_WITH_RC4_128_SHA from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET).** (config)",
    "   - Why: ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET.",
-   "   - Applies to: `tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
+   "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
    "7. **Remove the TLS_RSA_ cipher suites, which use static RSA key transport.** (config)",
    "   - Why: ISM-1372 and ISM-1453 require ephemeral key establishment and Perfect Forward Secrecy. With these suites, anyone who later gets the server's RSA key can decrypt recorded traffic.",
    "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
@@ -7575,7 +7575,7 @@
    "   - Applies to: `ike-mlkem768.golden.example:500 (ipsec)`, `ssh-approved-only.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `tls13-accepted-group-probes-not-answered.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`, `tls13-secret-hybrid.golden.example:443 (tls)`",
    "20. **Disable the listed older TLS versions once every client speaks TLS 1.3.** (config)",
    "   - Why: ISM-1139 asks for only the latest version of TLS. The server negotiates TLS 1.3 or 1.2 with a current client and still accepts an older version from others.",
-   "   - Applies to: `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
+   "   - Applies to: `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
    "21. **Prefer AES-256 over AES-128 in the cipher order.** (config)",
    "   - Why: AES-128 and AES-192 are not approved beyond 2030; ISM-1917 requires AES-256 support by then.",
    "   - Applies to: `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`",
@@ -10205,7 +10205,7 @@
         {
          "physicalLocation": {
           "artifactLocation": {
-           "uri": "tls://tls12-deep-dhe-2048-at-secret.golden.example:443"
+           "uri": "tls://tls13-deep-dhe-2048-at-secret.golden.example:443"
           },
           "region": {
            "startLine": 1
@@ -10214,32 +10214,7 @@
         }
        ],
        "message": {
-        "text": "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls): tls_version_not_approved (ISM-1139)"
-       },
-       "properties": {
-        "authentication_score": 60,
-        "confidentiality_score": 100,
-        "pq_readiness": "classical_only",
-        "readiness_band": 1
-       },
-       "ruleId": "tls_version_not_approved"
-      },
-      {
-       "level": "error",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "tls://tls12-deep-dhe-2048-at-secret.golden.example:443"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls): unapproved_cipher_accepted (ISM-0471): 1 suite(s)"
+        "text": "tls13-deep-dhe-2048-at-secret.golden.example:443 (tls): unapproved_cipher_accepted (ISM-0471, ISM-1759): 1 suite(s)"
        },
        "properties": {
         "authentication_score": 60,
@@ -10255,7 +10230,7 @@
         {
          "physicalLocation": {
           "artifactLocation": {
-           "uri": "tls://tls12-deep-dhe-2048-at-secret.golden.example:443"
+           "uri": "tls://tls13-deep-dhe-2048-at-secret.golden.example:443"
           },
           "region": {
            "startLine": 1
@@ -10264,7 +10239,7 @@
         }
        ],
        "message": {
-        "text": "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls13-deep-dhe-2048-at-secret.golden.example:443 (tls): unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2"
        },
        "properties": {
         "authentication_score": 60,
@@ -10272,7 +10247,7 @@
         "pq_readiness": "classical_only",
         "readiness_band": 1
        },
-       "ruleId": "accepted_groups"
+       "ruleId": "unapproved_tls_version_accepted"
       },
       {
        "level": "error",
@@ -13272,7 +13247,7 @@
    " tls13-deep-sound-tls12-suites.go…   TLSv1.3   secp384r1                           2 Sound classical            100          70   NOT_APPROVED_AFTER_20…   nat…",
    " tls12-deep-ecdsa-only-cbc.golden…   TLSv1.2   secp384r1                           1 Dated                      100          70   NOT_APPROVED_AFTER_20…   nat…",
    " tls13-deep-chacha20-and-dhe.gold…   TLSv1.3   secp384r1                           1 Dated                      100          60   NOT_APPROVED_AFTER_20…   nat…",
-   " tls12-deep-dhe-2048-at-secret.go…   TLSv1.2   secp384r1                           1 Dated                      100          60   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-deep-dhe-2048-at-secret.go…   TLSv1.3   secp384r1                           1 Dated                      100          60   NOT_APPROVED_AFTER_20…   nat…",
    " tls12-deep-cbc-etm-not-answered.…   TLSv1.2   secp384r1                           1 Dated                      100          60   NOT_APPROVED_AFTER_20…   nat…",
    " tls12-dhe-prime-not-safe.golden.…   TLSv1.2   dhe-3072                            1 Dated                      100          60   NOT_APPROVED_AFTER_20…   nat…",
    " ssh-legacy.golden.example:22 ssh    SSH-2.0   ecdh-sha2-nistp256                  1 Dated                      100         100   none                     nat…",
@@ -13373,8 +13348,6 @@
    "                                                                                                                  (ipsec) +46 more in the report",
    "  3   config        Enable TLS 1.3 and disable TLS 1.2 and earlier.                                               tls12-deep-cbc-etm-not-answered.golden.exampl",
    "                                                                                                                  e:443 (tls),",
-   "                                                                                                                  tls12-deep-dhe-2048-at-secret.golden.example:",
-   "                                                                                                                  443 (tls),",
    "                                                                                                                  tls12-deep-ecdsa-only-cbc.golden.example:443",
    "                                                                                                                  (tls),",
    "                                                                                                                  tls12-deep-no-suite-answered.golden.example:4",
@@ -13392,7 +13365,9 @@
    "                                                                                                                  tls12-signature-rsa-pss.golden.example:443",
    "                                                                                                                  (tls),",
    "                                                                                                                  tls12-static-rsa-no-named-curve.golden.exampl",
-   "                                                                                                                  e:443 (tls) +2 more in the report",
+   "                                                                                                                  e:443 (tls),",
+   "                                                                                                                  tls12-static-rsa.golden.example:443 (tls) +1",
+   "                                                                                                                  more in the report",
    "  4   config        Use ephemeral key exchange: ECDHE, or DHE at 2048 bits or more (3072 at SECRET and TOP SEC…   tls10-only-3des.golden.example:443 (tls),",
    "                                                                                                                  tls12-null-cipher.golden.example:443 (tls),",
    "                                                                                                                  tls12-rc4.golden.example:443 (tls),",
@@ -13404,12 +13379,12 @@
    "                                                                                                                  ssh-secret-classical.golden.example:22 (ssh),",
    "                                                                                                                  ssh-top-secret-p256.golden.example:22 (ssh),",
    "                                                                                                                  ssh-unknown-names.golden.example:22 (ssh)",
-   "  6   config        Remove TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256, TLS…   tls12-deep-dhe-2048-at-secret.golden.example:",
-   "                                                                                                                  443 (tls),",
-   "                                                                                                                  tls12-weak-suites-accepted.golden.example:443",
+   "  6   config        Remove TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256, TLS…   tls12-weak-suites-accepted.golden.example:443",
    "                                                                                                                  (tls),",
    "                                                                                                                  tls13-deep-chacha20-and-dhe.golden.example:44",
    "                                                                                                                  3 (tls),",
+   "                                                                                                                  tls13-deep-dhe-2048-at-secret.golden.example:",
+   "                                                                                                                  443 (tls),",
    "                                                                                                                  tls13-deep-weak-tls12-suites.golden.example:4",
    "                                                                                                                  43 (tls)",
    "",
@@ -13469,7 +13444,6 @@
    " ssh-unknown-names.golden.example:22 (ss…   Not ready                                   Remove the listed algorithms from the service configuration.",
    " ssh-version-1.golden.example:22 (ssh)      Not ready                                   Disable SSH version 1 (Protocol 2 in sshd_config).",
    " tls12-deep-cbc-etm-not-answered.golden.…   Not ready                                   Enable TLS 1.3 and disable TLS 1.2 and earlier.",
-   " tls12-deep-dhe-2048-at-secret.golden.ex…   Not ready                                   Enable TLS 1.3 and disable TLS 1.2 and earlier.",
    " tls12-deep-ecdsa-only-cbc.golden.example   Not ready                                   Enable TLS 1.3 and disable TLS 1.2 and earlier.",
    " tls12-deep-no-suite-answered.golden.exa…   Not ready                                   Enable TLS 1.3 and disable TLS 1.2 and earlier.",
    " tls12-deep-one-suite-not-answered.golde…   Not ready                                   Enable TLS 1.3 and disable TLS 1.2 and earlier.",
@@ -13487,6 +13461,8 @@
    " tls13-classical-chacha20.golden.example    Not ready                                   Enable a post-quantum key exchange.",
    " tls13-deep-chacha20-and-dhe.golden.exam…   Not ready                                   Remove TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256,",
    "                                                                                        TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 from the TLS cipher list,",
+   "                                                                                        even if unused.",
+   " tls13-deep-dhe-2048-at-secret.golden.ex…   Not ready                                   Remove TLS_DHE_RSA_WITH_AES_256_GCM_SHA384 from the TLS cipher list,",
    "                                                                                        even if unused.",
    " tls13-deep-sound-tls12-suites.golden.ex…   Not ready                                   Enable a post-quantum key exchange.",
    " tls13-deep-weak-tls12-suites.golden.exa…   Not ready                                   Remove TLS_RSA_WITH_3DES_EDE_CBC_SHA from the TLS cipher list, even if",
@@ -17697,31 +17673,31 @@
      "action": "Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.",
      "effort": "config",
      "hosts": [
-      "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)"
+      "tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)"
      ],
      "priority": 1,
      "trigger": "classical_only",
      "why": "No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists."
     },
     {
-     "action": "Enable TLS 1.3 and disable TLS 1.2 and earlier.",
-     "effort": "config",
-     "hosts": [
-      "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)"
-     ],
-     "priority": 1,
-     "trigger": "tls_version_not_approved (ISM-1139)",
-     "why": "ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange."
-    },
-    {
      "action": "Remove TLS_DHE_RSA_WITH_AES_256_GCM_SHA384 from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET).",
      "effort": "config",
      "hosts": [
-      "tls12-deep-dhe-2048-at-secret.golden.example:443 (tls)"
+      "tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)"
      ],
      "priority": 1,
-     "trigger": "unapproved_cipher_accepted (ISM-0471): 1 suite(s)",
+     "trigger": "unapproved_cipher_accepted (ISM-0471, ISM-1759): 1 suite(s)",
      "why": "ISM-0471 allows only approved algorithms. The server does not need to prefer a weak suite: a client or an attacker that asks for one gets it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET."
+    },
+    {
+     "action": "Disable the listed older TLS versions once every client speaks TLS 1.3.",
+     "effort": "config",
+     "hosts": [
+      "tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)"
+     ],
+     "priority": 3,
+     "trigger": "unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2",
+     "why": "ISM-1139 asks for only the latest version of TLS. The server negotiates TLS 1.3 or 1.2 with a current client and still accepts an older version from others."
     }
    ],
    "finding": {
@@ -17732,7 +17708,7 @@
     "algorithms": {},
     "authentication_explanation": "weakest signature in chain: sha384WithRSAEncryption on rsa3072.golden.example -> NOT_APPROVED_AFTER_2030 (+50)\n    worst hash in chain: APPROVED (+0)\n    notAfter > 2028 (+10)\n    subtotal 60 x criticality medium 1.0 = 60 (capped at 100)",
     "authentication_score": 60,
-    "best_supported_group": null,
+    "best_supported_group": "secp384r1",
     "capability_exceeds_default": false,
     "certificate_fingerprints": [
      "823ff15b9689d68947ff63f50f7a63af70490d2bf4510bb58be29ab6bd5940a0",
@@ -17740,19 +17716,24 @@
     ],
     "chain_classification": "NOT_APPROVED_AFTER_2030",
     "chain_classification_reason": "sha384WithRSAEncryption intermediate: Golden RSA Issuing CA",
-    "cipher_suite": "ECDHE-RSA-AES256-GCM-SHA384",
-    "confidentiality_explanation": "key exchange secp384r1 -> NOT_APPROVED_AFTER_2030 (+80)\n    tls_version_not_approved (ISM-1139) (+10)\n    unapproved_cipher_accepted (ISM-0471): 1 suite(s) (+35)\n    pq_state not_supported (+20)\n    subtotal 145 x criticality medium 1.0 = 100",
+    "cipher_suite": "TLS_AES_256_GCM_SHA384",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_APPROVED_AFTER_2030 (+80)\n    unapproved_cipher_accepted (ISM-0471, ISM-1759): 1 suite(s) (+35)\n    pq_state not_supported (+20)\n    subtotal 135 x criticality medium 1.0 = 100",
     "confidentiality_score": 100,
-    "groups_supported": [],
+    "groups_supported": [
+     "secp384r1"
+    ],
     "handshake_errors": [],
     "max_supported_tls": null,
     "negotiated_group": "secp384r1",
     "not_testable_reason": null,
     "observations": {
      "accepted_dhe_group": "dhe-2048",
-     "cipher_suite": "ECDHE-RSA-AES256-GCM-SHA384",
+     "cipher_suite": "TLS_AES_256_GCM_SHA384",
      "negotiated_group": "secp384r1",
-     "tls_version": "TLSv1.2"
+     "older_versions_accepted": [
+      "TLSv1.2"
+     ],
+     "tls_version": "TLSv1.3"
     },
     "obsolete_tls_only": false,
     "pq_groups_offered": [
@@ -17770,26 +17751,25 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
-     "tls_version_not_approved (ISM-1139)",
-     "unapproved_cipher_accepted (ISM-0471): 1 suite(s)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "unapproved_cipher_accepted (ISM-0471, ISM-1759): 1 suite(s)",
+     "unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2"
     ],
     "service": "tls",
     "target": {
      "classification": "S",
      "criticality": "medium",
      "data_lifetime_years": 0,
-     "hostname": "tls12-deep-dhe-2048-at-secret.golden.example",
+     "hostname": "tls13-deep-dhe-2048-at-secret.golden.example",
      "owner": "Unknown",
      "port": 443,
      "protocol": "tls",
      "system_name": "Unknown"
     },
-    "tls_version": "TLSv1.2",
+    "tls_version": "TLSv1.3",
     "validation_failures": [],
-    "version": "TLSv1.2"
+    "version": "TLSv1.3"
    },
-   "id": "tls12-deep-dhe-2048-at-secret"
+   "id": "tls13-deep-dhe-2048-at-secret"
   },
   {
    "actions": [

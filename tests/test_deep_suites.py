@@ -133,7 +133,7 @@ def test_the_legacy_hello_sends_what_it_always_sent():
 
 def test_the_deep_hello_also_offers_ecdsa_p384_p521_pss_and_eddsa():
     hello = tls_probe._legacy_client_hello("x.example", only=[0xC024], signature_schemes=tls_probe.DEEP_SIGNATURE_SCHEMES)
-    assert {0x0503, 0x0603, 0x0804, 0x0805, 0x0806, 0x0807, 0x0808} <= set(_schemes(hello))
+    assert {0x0503, 0x0603, 0x0804, 0x0805, 0x0806, 0x0809, 0x080A, 0x080B, 0x0807, 0x0808} <= set(_schemes(hello))
 
 
 def _groups(hello: bytes) -> list[int]:
@@ -421,11 +421,13 @@ FIXTURES = __import__("pathlib").Path(__file__).parent / "fixtures" / "tls"
 
 
 def _ism(level: str, accepted: list[str], **observations) -> HostFinding:
+    # A TLS 1.3 server on P-384 that still takes TLS 1.2: band 2 unless a finding blocks it, so a
+    # band check here can fail. On TLS 1.2 the ISM puts every server in band 1 anyway.
     engine = RuleEngine("asd_ism")
     finding = HostFinding(
-        target=Target(hostname="x.example", classification=level), service="tls", tls_version="TLSv1.2",
-        cipher_suite="ECDHE-RSA-AES256-GCM-SHA384", negotiated_group="secp384r1", pq_status="not_supported",
-        accepted_cipher_suites=accepted, observations=observations,
+        target=Target(hostname="x.example", classification=level), service="tls", tls_version="TLSv1.3",
+        cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1", groups_supported=["secp384r1"],
+        pq_status="not_supported", accepted_cipher_suites=accepted, observations=observations,
     )
     scorer = Scorer(engine)
     scorer.calculate_scores(finding, {}, engine)
@@ -433,17 +435,28 @@ def _ism(level: str, accepted: list[str], **observations) -> HostFinding:
     return finding
 
 
-@pytest.mark.parametrize(("level", "group", "barred"), [
-    ("OS", "dhe-2048", False), ("S", "dhe-2048", True), ("TS", "dhe-2048", True),
-    ("S", "dhe-3072", False), ("OS", "dhe-1024", True),
+@pytest.mark.parametrize(("level", "group", "control", "band"), [
+    ("OS", "dhe-2048", None, 2), ("OS", "dhe-1024", "ISM-0472", 1),
+    ("S", "dhe-2048", "ISM-1759", 1), ("TS", "dhe-2048", "ISM-1759", 1), ("S", "dhe-3072", None, 2),
 ])
-def test_an_accepted_dhe_suite_is_judged_by_the_modulus_at_the_level(level, group, barred):
+def test_an_accepted_dhe_suite_is_judged_by_the_modulus_at_the_level(level, group, control, band):
     finding = _ism(level, [ECDHE_GCM, DHE_GCM], accepted_dhe_group=group)
     found = _named(finding, "unapproved_cipher_accepted")
-    assert found == (["unapproved_cipher_accepted (ISM-0471): 1 suite(s)"] if barred else [])
-    if barred:
-        assert finding.readiness_band != 2
+    # The control that sets the size is cited beside ISM-0471: ISM-0472, or ISM-1759 at S and TS.
+    assert found == ([f"unapproved_cipher_accepted (ISM-0471, {control}): 1 suite(s)"] if control else [])
+    assert finding.readiness_band == band
+    if control:
         assert RuleEngine("asd_ism").at(level).barred_accepted_suites(finding) == {"unapproved_cipher_accepted": [DHE_GCM]}
+
+
+def test_a_suite_barred_for_its_cipher_cites_only_ism_0471():
+    chacha = "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+    alone = _ism("S", [ECDHE_GCM, chacha])
+    beside = _ism("S", [ECDHE_GCM, chacha, DHE_GCM], accepted_dhe_group="dhe-2048")
+    roomy = _ism("S", [ECDHE_GCM, chacha, DHE_GCM], accepted_dhe_group="dhe-3072")
+    assert _named(alone, "unapproved_cipher_accepted") == ["unapproved_cipher_accepted (ISM-0471): 1 suite(s)"]
+    assert _named(roomy, "unapproved_cipher_accepted") == ["unapproved_cipher_accepted (ISM-0471): 1 suite(s)"]
+    assert _named(beside, "unapproved_cipher_accepted") == ["unapproved_cipher_accepted (ISM-0471, ISM-1759): 2 suite(s)"]
 
 
 def test_a_dhe_cbc_suite_below_the_minimum_is_counted_once():
@@ -461,6 +474,7 @@ def test_a_modulus_that_was_not_read_is_not_observed_and_costs_nothing():
     ]
     assert _named(unread, "unapproved_cipher_accepted") == []
     assert (unread.confidentiality_score, unread.readiness_band) == (clean.confidentiality_score, clean.readiness_band)
+    assert unread.readiness_band == 2
 
 
 def _dhe_asked(monkeypatch, name: str, accepted: list[str], rsa_identity, level: str | None = None):
@@ -484,7 +498,7 @@ def test_the_ism_asks_once_for_the_modulus_within_the_deep_deadline(rsa_identity
                                 rsa_identity, "S")
     assert len(asked) == 1 and 0 < asked[0] <= tls_probe.SUITE_PROBES_TIMEOUTS * 5.0
     assert finding.observations["accepted_dhe_group"] == "dhe-2048"
-    assert _named(finding, "unapproved_cipher_accepted") == ["unapproved_cipher_accepted (ISM-0471): 2 suite(s)"]
+    assert _named(finding, "unapproved_cipher_accepted") == ["unapproved_cipher_accepted (ISM-0471, ISM-1759): 2 suite(s)"]
 
 
 def test_no_dhe_suite_accepted_means_no_question(rsa_identity, monkeypatch):
@@ -505,7 +519,7 @@ def test_a_real_dhe_server_has_its_modulus_read(rsa_identity):
     assert finding.negotiated_group != "dhe-2048"                        # it picked ECDHE
     assert DHE_GCM in finding.accepted_cipher_suites
     assert finding.observations["accepted_dhe_group"] == "dhe-2048"
-    assert _named(finding, "unapproved_cipher_accepted") == ["unapproved_cipher_accepted (ISM-0471): 1 suite(s)"]
+    assert _named(finding, "unapproved_cipher_accepted") == ["unapproved_cipher_accepted (ISM-0471, ISM-1759): 1 suite(s)"]
 
 
 def test_the_modulus_question_with_no_time_left_opens_no_connection(monkeypatch):
@@ -520,6 +534,30 @@ def test_the_modulus_question_with_no_time_left_opens_no_connection(monkeypatch)
         return await NativeTLSCollector(timeout=1.0).dhe_group(Target(hostname="127.0.0.1", port=1), timeout=-0.5)
 
     assert asyncio.run(go()) is None
+
+
+def test_the_modulus_question_offers_every_ffdhe_group(monkeypatch):
+    # A server that knows RFC 7919 picks DHE only with a group the client offers, so one on
+    # ffdhe4096 or larger must be offered it, whatever the profile's own groups stop at.
+    from pqc_scan.collectors import NativeTLSCollector
+
+    offered = []
+    real = tls_probe._client_hello
+
+    def spy(host, groups, *args, **kwargs):
+        offered.append(list(groups))
+        return real(host, groups, *args, **kwargs)
+
+    monkeypatch.setattr(tls_probe, "_client_hello", spy)
+
+    async def go(port):
+        collector = NativeTLSCollector(timeout=0.5, groups=["ffdhe2048", "ffdhe3072", "secp384r1"])
+        return await collector.dhe_group(Target(hostname="127.0.0.1", port=port))
+
+    scripted(["alert"], go)
+    codes = tls_probe.tls_groups()
+    assert offered == [tls_probe.deep_groups()]
+    assert {codes[name] for name in ("ffdhe2048", "ffdhe3072", "ffdhe4096", "ffdhe6144", "ffdhe8192")} <= set(offered[0])
 
 
 @pytest.mark.parametrize("step", ["silent", "half", "reset", "suite:009f"])

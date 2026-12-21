@@ -387,16 +387,17 @@ def _tls_samples() -> list[dict[str, Any]]:
              pems=_pems("rsa3072-chain"), tls_version="TLSv1.3",
              cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
              supported_groups=["secp384r1"])},
-        # --deep at SECRET on a server that accepts DHE with a 2048-bit modulus: ISM-1759 asks
-        # for 3072, so the DHE suites are suites the ISM does not allow (ISM-0472, ISM-1759).
-        {"id": "tls12-deep-dhe-2048-at-secret", "target": {"classification": "S"}, "deep": True,
+        # --deep at SECRET on a TLS 1.3 server that still accepts TLS 1.2 DHE with a 2048-bit
+        # modulus. ISM-1759 asks for 3072, so its DHE suite is one the ISM does not allow, and
+        # the server leaves band 2, where its TLS 1.3 key exchange would put it.
+        {"id": "tls13-deep-dhe-2048-at-secret", "target": {"classification": "S"}, "deep": True,
+         "versions": {"TLSv1.2": True},
          "accepted": ["TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_DHE_RSA_WITH_AES_256_GCM_SHA384"],
          "accepted_dhe": "dhe-2048",
          "observation": HostObservation(
-             pems=_pems("rsa3072-chain"), tls_version="TLSv1.2",
-             cipher_suite="ECDHE-RSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
-             tls_signature_scheme="rsa_pss_rsae_sha384",
-             tls_signature_scheme_status="observed")},
+             pems=_pems("rsa3072-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1"])},
         # --deep where one encrypt-then-MAC question got no answer: named as not observed, no points.
         {"id": "tls12-deep-cbc-etm-not-answered", "target": {}, "deep": True,
          "accepted": [

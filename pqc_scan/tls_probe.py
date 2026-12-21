@@ -515,8 +515,13 @@ async def probe_dhe_modulus(
     protocol: str | None = None,
     starttls_prelude: Prelude | None = None,
     profile_groups: list[str] | None = None,
+    group_codes: list[int] | None = None,
 ) -> ProbeResult:
     """Measure the DH modulus of a server that negotiated finite-field DHE below TLS 1.3.
+
+    `group_codes`, when given, are the groups offered instead of the profile's. A server that
+    knows RFC 7919 picks DHE only with a group the client offers (section 4), so --deep offers
+    every ffdhe group, and a server on ffdhe4096 or larger is read rather than refused.
 
     In TLS 1.2 a DHE server sends its own prime in ServerKeyExchange. Nothing names the
     group, and Python's ssl module does not show the prime, so a DHE server used to come
@@ -532,7 +537,10 @@ async def probe_dhe_modulus(
             try:
                 if protocol and protocol.startswith("starttls:") and starttls_prelude:
                     await starttls_prelude(reader, writer, protocol)
-                offered_groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
+                offered_groups = (
+                    list(group_codes) if group_codes is not None
+                    else _client_hello_group_codes(profile_groups, "TLSv1.2")
+                )
                 writer.write(_client_hello(host, offered_groups, tls13=False, suites=suites))
                 await writer.drain()
                 chosen: int | None = None
@@ -738,7 +746,12 @@ DEEP_CIPHER_SUITES: dict[int, str] = {**LEGACY_CIPHER_SUITES, **DEEP_EXTRA_SUITE
 # The handshake signatures --deep's hello offers: the legacy hello's, then ECDSA with P-384 and
 # P-521 and RSA-PSS, so a server with such a key is not read as refusing its own suites.
 _LEGACY_SIGNATURE_SCHEMES = (0x0401, 0x0501, 0x0601, 0x0403, 0x0201, 0x0202)
-DEEP_SIGNATURE_SCHEMES = (*_LEGACY_SIGNATURE_SCHEMES, 0x0503, 0x0603, 0x0804, 0x0805, 0x0806, 0x0807, 0x0808)
+DEEP_SIGNATURE_SCHEMES = (
+    *_LEGACY_SIGNATURE_SCHEMES, 0x0503, 0x0603,
+    0x0804, 0x0805, 0x0806,             # RSA-PSS with an rsaEncryption key (rsa_pss_rsae)
+    0x0809, 0x080A, 0x080B,             # RSA-PSS with an RSASSA-PSS key (rsa_pss_pss)
+    0x0807, 0x0808,                     # Ed25519, Ed448
+)
 
 # The groups the legacy hello offers. --deep offers every TLS 1.2 group common.yaml knows,
 # Brainpool and x448 included (deep_groups), so a server limited to one of those is not read as

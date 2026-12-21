@@ -1179,6 +1179,8 @@ def test_a_level_keeps_the_key_sizes_and_references_it_does_not_replace():
     assert changed == {
         "key_size_below_minimum", "key_exchange_not_approved", "unapproved_group_accepted", "ipsec_dh_group",
         "signature_not_approved",
+        # An accepted DHE suite barred for its modulus: ISM-0472, and ISM-1759 at S and TS.
+        "unapproved_cipher_accepted.dhe_modulus",
     }
     assert "certificate_key_not_accepted" in base["controls"]
     # One reference exists at S and TS only: what an SSH group exchange could not show.
