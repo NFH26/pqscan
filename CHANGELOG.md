@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-21
+
 ### Results that change
 
 - **What a server still accepts below TLS 1.3.** A server is now asked which older TLS versions
