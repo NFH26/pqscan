@@ -36,12 +36,13 @@ without any code changing.
   server out of band 2 on a `--deep` scan: an accepted ChaCha20 suite is
   `unapproved_cipher_accepted` (ISM-0471, 35 points); so is an accepted DHE suite whose modulus is
   below 2048 bits, or 3072 at SECRET and TOP SECRET (ISM-0472, ISM-1759; see below); and an
-  accepted AES-CCM suite, or AES-CBC on an ECDSA-only server, is `accepted_cipher_not_aes_gcm`
-  (ISM-1369, 20 points). Many modern servers accept ChaCha20, so many `--deep` ISM scans will
-  move from band 2 to band 1.** Bands 3 to 5 do not change. Under NCS-2, an accepted DHE suite,
+  accepted AES-CCM suite, ECDHE-ECDSA AES-CBC suite, ECDHE-RSA AES-CBC suite with SHA-256 or
+  SHA-384, or DHE AES-CBC suite is `accepted_cipher_not_aes_gcm` (ISM-1369, 20 points), so RSA
+  servers are affected as well as ECDSA-only ones. Many modern servers accept ChaCha20, so many
+  `--deep` ISM scans will move from band 2 to band 1.** Bands 3 to 5 do not change. Under NCS-2, an accepted DHE suite,
   ECDHE-ECDSA AES-CBC with SHA-1, an AES-CCM_8 suite, or a `TLS_RSA_` AES-GCM or AES-CCM suite
   (`TLS_RSA_WITH_AES_256_GCM_SHA384` among them) is `unapproved_cipher_accepted`, and so is any
-  AES-CBC suite at advanced.
+  AES-CBC suite, or AES-128-CCM, at advanced.
   The offers of one host, and the encrypt-then-MAC questions below, take at most three probe
   timeouts together (30 seconds at the default), and stop after three offers in a row get no
   answer: the suites not asked are "not observed". A server that stalls on every offer used to
