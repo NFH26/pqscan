@@ -93,6 +93,7 @@ user input or from a cache file.
 | `key_sizes` | if `certificate.key_size` is on | minimum and preferred key sizes |
 | `certificates` | if `certificate.validity` is on | lifetime limits by certificate role |
 | `certificate_hash_strength` | if `certificate.hash_strength` is on | hashes strong enough for each signing key |
+| `certificate_key_strength` | if `certificate.issuer_strength` is on | key strengths in bits: `curves` by name, `sizes` by key type and size |
 | `tls`, `ssh`, `ipsec`, `domain` | if any check of that protocol is on | protocol tables and parameters |
 | `levels` | no | changes that apply at one assurance level |
 | `not_observable` | no | requirements a scan cannot see, and why |
@@ -341,6 +342,7 @@ A domain check that is off sends no lookup at all. A family named by
 | `certificate.key_type` | `certificate_key_not_accepted: <type>`; `<role>_key_type_not_accepted` | `public_key_algorithms`; `certificates.<role>.not_accepted_key_types` | exists (0.7.0). The leaf key is classified by `public_key_algorithms` at the target's level. A class with the role `not_accepted` is named. The key counts in the authentication score on the scale of `signature_algorithm`, as the weaker of the chain's signatures and the leaf key, so a key no worse than the signatures adds nothing |
 | `certificate.validity` | `certificate_validity_too_long` | `certificates.<role>.max_days`. Weight `authentication.certificate_validity_too_long` | exists (0.7.0) |
 | `certificate.hash_strength` | `certificate_hash_below_key_strength`; `certificate_hash_strength (...) (not observed: ...)` for a certificate whose signer was not sent or has a key the table does not list | `certificate_hash_strength`: the signing key (a curve name, or the key type where there is no curve), then the hashes strong enough for it. Weight `authentication.certificate_hash_below_key_strength` | exists (0.10.0, R7). Every certificate the server sends, against the key of the certificate whose subject is its issuer, or its own key when it signs itself. A signature that names no hash, such as Ed448 or ML-DSA, is not asked. Charged once |
+| `certificate.issuer_strength` | `certificate_issuer_weaker_than_key`; `certificate_issuer_strength (...) (not observed: ...)` for a certificate whose signer was not sent, or where the table lists only one of the two keys or neither | `certificate_key_strength`: `curves` (curve name -> bits) and `sizes` (key type -> size -> bits, from that size up). Weight `authentication.certificate_issuer_weaker_than_key` | exists (0.10.0). Every certificate the server sends that does not sign itself, its key against the key of its signer, found as `certificate.hash_strength` finds it. Charged once |
 | `ssh.version` | `ssh_version_not_approved` | `ssh.approved_protocol_versions` | exists |
 | `ipsec.version` | `ike_version_not_approved` | `ipsec.approved_versions` | exists |
 | `ipsec.encryption_family` | `ipsec_encryption_not_aes_gcm` | `ipsec.required_encryption_family` | exists, wired in E11 |

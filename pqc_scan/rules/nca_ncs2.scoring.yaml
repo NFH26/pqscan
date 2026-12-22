@@ -106,6 +106,7 @@ authentication:
   certificate_validity_too_long: 20         # NCS2-5-2
   # NCS2-5-1-10. As little as an open reading: the standard names neither the key nor a table.
   certificate_hash_below_key_strength: 10
+  certificate_issuer_weaker_than_key: 10    # NCS2-6-2-3-6, the same: the strengths are NIST's
   informational_note_cap: 10
   unapproved_algorithm_offered: 15
   unapproved_algorithm_cap: 45

@@ -845,6 +845,7 @@ checks:
   # The ISM sets no limit on how long a certificate may be valid.
   "certificate.validity": "not_in_standard"
   "certificate.hash_strength": "not_in_standard"   # the hashes are judged by the hashes table
+  "certificate.issuer_strength": "not_in_standard"   # each key is judged by its own minimum
   "ssh.version": "on"                 # ISM-1506
   "ipsec.version": "on"               # ISM-1233
   "ipsec.encryption_family": "on"     # ISM-1771

@@ -313,6 +313,14 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
             for name in accepted or []:
                 if str(name).lower() not in known_hashes:
                     problems.append(f"{where}.{key}: {name} is not in the hashes table")
+    key_tables = [("certificate_key_strength", rules)]
+    key_tables += [(f"levels.{level}.certificate_key_strength", overlay)
+                   for level, overlay in (rules.get("levels") or {}).items()]
+    for where, block in key_tables:
+        for part, entries in (block.get("certificate_key_strength") or {}).items():
+            for key in entries or {}:
+                if str(canonical_group(canonical_key_type(key))).lower() not in known_keys:
+                    problems.append(f"{where}.{part}.{key}: not a key type in public_key_algorithms or a curve in common.yaml")
     size_tables = [("key_sizes", rules.get("key_sizes") or {})]
     size_tables += [(f"levels.{level}.key_sizes", overlay.get("key_sizes") or {})
                     for level, overlay in (rules.get("levels") or {}).items()]

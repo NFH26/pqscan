@@ -43,6 +43,12 @@ without any code changing.
   does not list, such as P-256, the row says `certificate_hash_strength` was not observed. Most
   servers do not send their root, so most rows carry that note; it does not count a row as partly
   observed.
+- **NCS-2: a CA's key is held against the key it signs** (NCS2-6-2-3-6):
+  `certificate_issuer_weaker_than_key`, 10 points once per host and no band change. RSA 3072 and
+  4096 are 128 bits by NIST SP 800-57 and P-384 is 192, so an RSA 4096 CA that signs a P-384 key
+  is a finding. The section gives no strengths, so the table is marked `verify:`. A signer that
+  was not sent, or a key the table does not list, such as P-256, is `certificate_issuer_strength`
+  "not observed", which does not count a row as partly observed.
 - **IKE names** (R12): `ENCR_CAMELLIA_CTR`, `ENCR_CAMELLIA_CCM_8`, `_12` and `_16`,
   `PRF_AES128_CMAC`, `AUTH_AES_CMAC_96`, and the groups `brainpoolP384r1` (29) and
   `brainpoolP512r1` (30), from the IANA IKEv2 registry. The probe does not offer them yet, so a
@@ -60,6 +66,7 @@ without any code changing.
   with a 256 set is `NOT_PAIRED`, and one with a 128 or 192 set is not accepted (NCS2-2-5-7-1).
 - New table `certificate_hash_strength` and check `certificate.hash_strength` (R7). SHAKE128 is
   accepted with RSA, and SHAKE256 with every listed key; the request did not name them.
+- New table `certificate_key_strength` and check `certificate.issuer_strength` (NCS2-6-2-3-6).
 
 ### Docs
 

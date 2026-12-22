@@ -266,6 +266,21 @@ certificate_hash_strength:                  # NCS2-5-1-10
   "p-521": ["sha512", "sha3-512", "shake256"]
   "brainpoolP512r1": ["sha512", "sha3-512", "shake256"]
 
+# verify: NCS2-6-2-3-6 asks that a mechanism that protects, transports or authenticates a key is at
+# least as strong as that key, and gives no strengths. A CA's signature authenticates the key in a
+# certificate, so the CA's key is held against it. Strengths in bits from NIST SP 800-57 part 1,
+# table 2; an RSA size between two entries has the strength of the lower one, so RSA 4096 is 128
+# and weaker than P-384. The keys are those of certificate_hash_strength; a key not listed here is
+# "not observed".
+certificate_key_strength:                   # NCS2-6-2-3-6
+  curves:
+    "secp384r1": 192
+    "brainpoolP384r1": 192
+    "p-521": 256
+    "brainpoolP512r1": 256
+  sizes:
+    "RSA": {1024: 80, 2048: 112, 3072: 128, 7680: 192, 15360: 256}
+
 # ---------------------------------------------------------------------------
 # Hashing
 # ---------------------------------------------------------------------------
@@ -1257,6 +1272,7 @@ checks:
   "certificate.milestones": "not_in_standard"  # the standard sets no date
   "certificate.validity": "on"        # NCS2-5-2
   "certificate.hash_strength": "on"   # NCS2-5-1-10 (R7)
+  "certificate.issuer_strength": "on"  # NCS2-6-2-3-6
   "ssh.version": "on"                 # NCS2-4-5-1
   "ipsec.version": "on"               # NCS2-3-5-3
   "ipsec.encryption_family": "not_in_standard"  # NCS2-4-2 accepts more than one family
@@ -1284,6 +1300,8 @@ controls:
   "certificate_validity_too_long": "NCS2-5-2"
   "certificate_hash_below_key_strength": "NCS2-5-1-10"
   "certificate_hash_strength": "NCS2-5-1-10"
+  "certificate_issuer_weaker_than_key": "NCS2-6-2-3-6"
+  "certificate_issuer_strength": "NCS2-6-2-3-6"
   "certificate_root": "NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1"
   "certificate_intermediate": "NCS2-5-1-4-1, NCS2-5-1-5-1, NCS2-5-2-2"
   "no_encryption": "NCS2-4-1-1"
@@ -1630,6 +1648,11 @@ remediation:
       effort: "vendor"
       action: "Ask your CA to sign with a hash as strong as its key: SHA-384 or stronger with P-384, and SHA-512 with P-521. An internal CA can change this now."
       why: "NCS2-5-1-10 asks for a hash that matches the strength of the key. It gives no table, so PQScan uses the strengths of NIST SP 800-57."
+    "certificate_issuer_weaker_than_key":
+      priority: 3
+      effort: "vendor"
+      action: "Use a CA whose key is at least as strong as the key it signs: P-384 or P-521 for a P-384 key, and P-521 for a P-521 key. RSA 3072 and RSA 4096 are weaker than P-384. An internal CA can change this now."
+      why: "NCS2-6-2-3-6 asks that what authenticates a key is at least as strong as the key. It gives no strengths, so PQScan uses those of NIST SP 800-57."
     "ca_signature_not_paired":
       priority: 4
       effort: "vendor"
@@ -1763,6 +1786,7 @@ text:
     "accepted_cbc_without_encrypt_then_mac": "CBC accepted without EtM"
     "certificate_validity_too_long": "lifetime too long"
     "certificate_hash_below_key_strength": "hash weaker than CA key"
+    "certificate_issuer_weaker_than_key": "CA key weaker than key"
     "classification_curve_violation": "curve not accepted"
     "incomplete_chain_or_unknown_issuer": "unknown issuer"
   domain_verdict_meaning: "HSTS, DNSSEC and ECH checks, no post-quantum verdict"
@@ -1775,8 +1799,8 @@ text:
 # list them beside the checks not assessed. NCS2-4-4-1 and NCS2-5-1-8 are not here: a scan can
 # see both, in a DNS answer and in a certificate. NCS2-4-4-1 is checked from 0.8.0 (R9).
 # NCS2-6-2 is listed by subsection, since part of it can be seen (Review, 2026-12-18):
-# NCS2-6-2-2-3 is measured, and NCS2-6-2-2-1, NCS2-6-2-3-4, NCS2-6-2-3-6 and NCS2-6-2-6 are on
-# the coverage page as observable but not checked.
+# NCS2-6-2-2-3 and NCS2-6-2-3-6 are measured, and NCS2-6-2-2-1, NCS2-6-2-3-4 and NCS2-6-2-6 are
+# on the coverage page as observable but not checked.
 not_observable:
   "NCS2-4-4-2": "Message authentication between DNS servers needs their shared key."
   "NCS2-4-4-3": "The same as NCS2-4-4-2, for the advanced level."

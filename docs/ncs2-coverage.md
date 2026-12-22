@@ -111,6 +111,7 @@ and the band stays where the key exchange puts it.
 | NCS2-2-3-3, NCS2-2-3-3-1, NCS2-2-3-3-2, NCS2-5-1-9 | SHAKE128 and SHAKE256 in certificate signatures | RSA-PSS and ECDSA with SHAKE (RFC 8692) are named, with SHAKE as the signature hash, and the hash is judged by the hash table. The signature itself reads as RSA-PSS, or REVIEW for ECDSA, which has no pattern with SHAKE yet. Ed448 signs with SHAKE256 inside and is judged as Ed448 |
 | NCS2-5-1-9 | Accepted hash functions | The signature hash of every certificate the server sends |
 | NCS2-5-1-10 | Key strength matches hash strength | R7. The hash of every certificate the server sends, against the key that signed it, by the strengths of NIST SP 800-57: SHA-384 or stronger with P-384, SHA-512 with P-521. A weaker one is the finding `certificate_hash_below_key_strength`, with a few points and no band change. "Not observed" where the signing certificate was not sent, as for a chain without its root, or its key is not listed, such as P-256. The section does not say whose key, and gives no table; both readings are in the request |
+| NCS2-6-2-3-6 | Keys protected by a mechanism at least as strong as the key | The key that signed each certificate the server sends, against the key in it, by the strengths of NIST SP 800-57: RSA 3072 and 4096 are 128 bits, P-384 is 192, P-521 is 256. A weaker one is the finding `certificate_issuer_weaker_than_key`, with a few points and no band change. "Not observed" where the signing certificate was not sent, or either key is not listed, such as P-256. Only this part can be seen: how private keys are wrapped or moved is internal |
 | NCS2-6-2-2-3 | Trusted certificate authorities | Validation against the public trust store: untrusted root, self-signed, missing issuer |
 | NCS2-2-4-2-2, NCS2-2-5-4-2, NCS2-3-6-2-2 | Key exchange by level | The TLS group, the SSH methods and the IKE group, by the table of the target's level. At advanced there is no FFDH, P-384 only in TLS, and ML-KEM-768 (X25519MLKEM768 included) is post-quantum below the level: band 4, and the finding `key_exchange_below_level`, with the fix to move to ML-KEM-1024 |
 
@@ -198,7 +199,6 @@ The second is asked for in a request, R19, planned for version 0.10.0.
 | NCS2-5-1-8 | Certificates and revocation lists follow RFC 5280 | Not checked. PQScan reads certificates and does not test them for conformance |
 | NCS2-6-2-6, NCS2-6-2-6-1, NCS2-6-2-6-2 | Revocation with CRL and OCSP | Not checked. PQScan does not fetch revocation data |
 | NCS2-6-2-2-1, NCS2-6-2-3-4 | Public keys bound to their owners, and carried, by certificates | Not checked as a rule of its own. A TLS server sends its key in a certificate, and PQScan validates the chain and the host name (NCS2-6-2-2-3) |
-| NCS2-6-2-3-6 | Keys protected by a mechanism at least as strong as the key | Not checked. The chain a server sends shows each key's strength and the key that signed it, and PQScan does not compare the two |
 
 ## Sections that set no requirement
 

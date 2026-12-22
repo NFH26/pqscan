@@ -274,6 +274,10 @@ _TABLES: dict[str, Any] = {
     # The key that signed a certificate (a curve for an elliptic-curve key, the key type for
     # any other) -> the hashes strong enough for it. A key not listed is not judged.
     "certificate_hash_strength": Map(Seq(STR)),
+    # Key strengths in bits, to hold a signing key against the key it signs: `curves` by curve
+    # name, and `sizes` by key type, then key size -> strength from that size up. A key in
+    # neither is not judged.
+    "certificate_key_strength": Struct({}, {"curves": Map(INT), "sizes": Map(Map(INT, key=INT))}),
     "tls": _TLS,
     "ssh": _SSH,
     "ipsec": _IPSEC,
@@ -422,6 +426,8 @@ SCORING = Struct({
             "certificate_validity_too_long": INT,
             # Needed when the check certificate.hash_strength is on.
             "certificate_hash_below_key_strength": INT,
+            # Needed when the check certificate.issuer_strength is on.
+            "certificate_issuer_weaker_than_key": INT,
         },
     ),
     "readiness_band": Struct({
@@ -554,6 +560,10 @@ CHECKS: dict[str, Check] = {
     # Whether the hash of each certificate's signature is as strong as the key that signed it.
     "certificate.hash_strength": Check(
         ("certificate_hash_strength",), ("authentication.certificate_hash_below_key_strength",)
+    ),
+    # Whether the key that signed each certificate is at least as strong as the key in it.
+    "certificate.issuer_strength": Check(
+        ("certificate_key_strength",), ("authentication.certificate_issuer_weaker_than_key",)
     ),
     # Its limits may exist at some levels only, so there is nothing it needs at the base.
     "certificate.curves": Check((), ("authentication.classification_curve_violation",)),

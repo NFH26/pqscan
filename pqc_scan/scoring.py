@@ -706,6 +706,13 @@ class Scorer:
         return following if following is not None and following is not certificate and following.subject is None else None
 
     @staticmethod
+    def _key_name(certificate: CertificateData) -> str:
+        """A certificate's key as the strength tables name it: the curve, or else the key type."""
+        return str(
+            canonical_group(certificate.pub_key_curve) or canonical_key_type(certificate.pub_key_algo) or "Unknown"
+        )
+
+    @staticmethod
     def _judge_hash_strength(
         finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine,
         auth_weights: dict[str, Any], explanation: list[str],
@@ -734,7 +741,7 @@ class Scorer:
             if signer is None:
                 unread.append(f"{name}, the certificate that signed it was not sent")
                 continue
-            key = str(canonical_group(signer.pub_key_curve) or canonical_key_type(signer.pub_key_algo) or "Unknown")
+            key = Scorer._key_name(signer)
             accepted = table.get(key.lower())
             if accepted is None:
                 unread.append(f"{name}, signed by a key the profile gives no strength for ({key})")
@@ -749,6 +756,68 @@ class Scorer:
         if unread:
             finding.rule_findings.append(
                 f"{engine.cite('certificate_hash_strength')} (not observed: {'; '.join(dict.fromkeys(unread))})"
+            )
+        return points
+
+    @staticmethod
+    def _key_strength(certificate: CertificateData, table: dict[str, Any]) -> int | None:
+        """The strength in bits of a certificate's key by certificate_key_strength, or None when
+        the table does not list it or its size was not read. A size between two entries has the
+        strength of the lower one, and a size below them all has none, 0."""
+        name = Scorer._key_name(certificate).lower()
+        for curve, strength in (table.get("curves") or {}).items():
+            if str(canonical_group(curve)).lower() == name:
+                return int(strength)
+        for key, sizes in (table.get("sizes") or {}).items():
+            if str(canonical_key_type(key)).lower() == name and certificate.pub_key_size is not None:
+                return max((int(value) for size, value in sizes.items() if int(size) <= certificate.pub_key_size), default=0)
+        return None
+
+    @staticmethod
+    def _judge_issuer_strength(
+        finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine,
+        auth_weights: dict[str, Any], explanation: list[str],
+    ) -> int:
+        """Hold the key that signed each certificate against the key in it.
+
+        A certificate that signs itself is not asked: it is one key. A signing key that was
+        not sent, or a key of either side that certificate_key_strength does not list, is not
+        observed. Charged once however many certificates raise it.
+        """
+        if not engine.check_on("certificate.issuer_strength"):
+            return 0
+        table = engine.rules.get("certificate_key_strength") or {}
+        chain = [certs_map[item] for item in finding.certificate_fingerprints if item in certs_map]
+
+        def shown(certificate: CertificateData) -> str:
+            key = Scorer._key_name(certificate)
+            return key if certificate.pub_key_curve or certificate.pub_key_size is None else f"{key} {certificate.pub_key_size}"
+
+        weak: list[str] = []
+        unread: list[str] = []
+        for index, certificate in enumerate(chain):
+            if certificate.is_self_signed:
+                continue
+            name = f"{engine.certificate_role(index, certificate)} {certificate.subject_cn or 'Unknown'}"
+            signer = Scorer._signer(index, chain)
+            if signer is None:
+                unread.append(f"{name}, the certificate that signed it was not sent")
+                continue
+            own, signing = Scorer._key_strength(certificate, table), Scorer._key_strength(signer, table)
+            if own is None or signing is None:
+                missing = dict.fromkeys(shown(item) for item, bits in ((certificate, own), (signer, signing)) if bits is None)
+                unread.append(f"{name}, the profile gives no strength for {' or '.join(missing)}")
+            elif signing < own:
+                weak.append(f"{name}, {shown(certificate)} signed by {shown(signer)}")
+        points = 0
+        if weak:
+            label = f"{engine.cite('certificate_issuer_weaker_than_key')}: {'; '.join(dict.fromkeys(weak))}"
+            points = int(auth_weights["certificate_issuer_weaker_than_key"])
+            finding.rule_findings.append(label)
+            explanation.append(f"{label} (+{points})")
+        if unread:
+            finding.rule_findings.append(
+                f"{engine.cite('certificate_issuer_strength')} (not observed: {'; '.join(dict.fromkeys(unread))})"
             )
         return points
 
@@ -1431,6 +1500,7 @@ class Scorer:
             finding.rule_findings.append(engine.cite("classification_curve_violation"))
         auth_score += self._judge_by_role(finding, certs_map, engine, auth_weights, auth_explanation)
         auth_score += self._judge_hash_strength(finding, certs_map, engine, auth_weights, auth_explanation)
+        auth_score += self._judge_issuer_strength(finding, certs_map, engine, auth_weights, auth_explanation)
         # ISM wording matters here: controls phrased "is used" are mandatory and carry a real
         # penalty, while "preferably" is a preference. The cap keeps preferences from adding
         # up to look like a breach.
