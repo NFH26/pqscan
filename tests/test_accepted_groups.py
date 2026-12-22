@@ -178,7 +178,7 @@ def test_a_profile_without_the_check_says_nothing(monkeypatch):
 def test_below_tls13_the_accepted_groups_are_not_observed(name, reference):
     for version in ("TLSv1.2", "TLSv1"):
         assert _lines(_row(name, "secp384r1", [], version=version), "accepted_groups") == [
-            f"accepted_groups ({reference}) (not observed: groups are asked for one by one on TLS 1.3 only)"]
+            f"accepted_groups ({reference}) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"]
     assert not _lines(_row(name, "secp384r1", ["secp384r1"]), "accepted_groups")
 
 

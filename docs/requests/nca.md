@@ -1055,7 +1055,7 @@ Answer: Built in 0.9.0 (Core, 2026-12-19).
    in `tls.approved_versions` is asked for in a connection that offers nothing newer. For this
    profile that is TLS 1.1, TLS 1.0 and SSLv3, as 4-3-1 has it, on a server that negotiates
    TLS 1.3 or TLS 1.2. An accepted one is `unapproved_tls_version_accepted` (4-3-2-1). Silence is
-   "not observed". SSLv2 is not asked about. (Under the ISM it is a note with no points.)
+   "not observed". SSLv2 is asked about since 0.10.0. (Under the ISM it is a note with no points.)
 2. `--deep` lists the TLS 1.2 suites of a server that negotiates TLS 1.3, judged by the TLS 1.2
    list (4-3-2-2). It offers the same 24 suites as before. Suites outside those 24, such as DHE
    with AES, are not found unless the server picks one.

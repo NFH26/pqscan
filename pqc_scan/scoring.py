@@ -495,6 +495,12 @@ class Scorer:
         return [name for name in names if canonical_group(name) != choice]
 
     @staticmethod
+    def _groups_accepted(finding: HostFinding) -> list[str]:
+        """Every group the server was seen to accept: on TLS 1.3, and with --deep on TLS 1.2."""
+        return list(dict.fromkeys(
+            [*finding.groups_supported, *(finding.observations.get("accepted_tls12_groups") or [])]))
+
+    @staticmethod
     def _choice_known(finding: HostFinding) -> bool:
         """Was the group the server picks read? Without it the row is not scored, and the
         findings by class are not raised."""
@@ -546,7 +552,7 @@ class Scorer:
                 # The groups accepted beside the one in use, whatever its class.
                 seen += [
                     (self.ACCEPTED_GROUPS, engine.classify_key_exchange(name), name)
-                    for name in self._groups_beside_choice(finding, engine, finding.groups_supported)
+                    for name in self._groups_beside_choice(finding, engine, self._groups_accepted(finding))
                 ]
             for index, fingerprint in enumerate(finding.certificate_fingerprints):
                 certificate = certs_map.get(fingerprint)
@@ -1102,27 +1108,35 @@ class Scorer:
     def _note_groups_not_heard(self, finding: HostFinding, engine: RuleEngine) -> None:
         """Say which groups the server may accept and the scan cannot tell. On TLS 1.3, those
         whose probe got no answer, or none that could be read, where accepting the group would
-        be a finding. Below it the groups are not asked for one by one."""
+        be a finding. Below it the groups are asked for one by one with --deep only, and a group
+        with no clear answer there is named the same way."""
         if not engine.check_on(self.ACCEPTED_GROUPS):
             return
         version = finding.tls_version or finding.max_supported_tls
-        if version and version != "TLSv1.3":
-            why = "groups are asked for one by one on TLS 1.3 only"
-        else:
-            unheard = [
-                name for name in self._groups_beside_choice(
-                    finding, engine, finding.observations.get("accepted_groups_unanswered") or [])
-                if engine.is_not_accepted(engine.classify_key_exchange(name)) or (
-                    self._choice_known(finding)
-                    and engine.class_findings(self.ACCEPTED_GROUPS, engine.classify_key_exchange(name))
+        accepted = self._groups_accepted(finding)
+
+        def unheard(key: str) -> list[str]:
+            return [
+                name for name in self._groups_beside_choice(finding, engine, finding.observations.get(key) or [])
+                if name not in accepted and (
+                    engine.is_not_accepted(engine.classify_key_exchange(name)) or (
+                        self._choice_known(finding)
+                        and engine.class_findings(self.ACCEPTED_GROUPS, engine.classify_key_exchange(name))
+                    )
                 )
             ]
-            if not unheard:
-                return
-            why = f"{self._names(unheard)[0]} got no answer"
-        note = f"{engine.cite('accepted_groups')} (not observed: {why})"
-        if note not in finding.rule_findings:
-            finding.rule_findings.append(note)
+
+        reasons: list[str] = []
+        if version and version != "TLSv1.3" and "accepted_tls12_groups" not in finding.observations:
+            reasons.append("below TLS 1.3, groups are asked for one by one with --deep only")
+        if silent := unheard("accepted_groups_unanswered"):
+            reasons.append(f"{self._names(silent)[0]} got no answer")
+        if unclear := unheard("accepted_tls12_groups_unanswered"):
+            reasons.append(f"{self._names(unclear)[0]} on TLS 1.2 got no clear answer")
+        for why in reasons:
+            note = f"{engine.cite('accepted_groups')} (not observed: {why})"
+            if note not in finding.rule_findings:
+                finding.rule_findings.append(note)
 
     def _score(self, finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine) -> None:
         # From here on `engine` is the rules at this target's level, and the target carries
@@ -1163,16 +1177,21 @@ class Scorer:
                 confidentiality_findings.append((label, points))
             elif label not in finding.rule_findings:
                 finding.rule_findings.append(label)
-        if engine.check_on("tls.dh_safe_prime") and finding.observations.get("dh_prime_status") == "not_safe":
-            # The prime was read off the wire, so the key exchange is named by its size.
-            measured = MEASURED_DHE.fullmatch(finding.negotiated_group or "")
-            label = engine.cite("dh_prime_not_safe") + (f": {measured[1]}-bit prime" if measured else "")
-            confidentiality_findings.append((label, protocol_weights["dh_prime_not_safe"]))
+        prime_finding = {
+            "not_safe": "dh_prime_not_safe", "bad_generator": "dh_generator_not_accepted",
+        }.get(str(finding.observations.get("dh_prime_status")))
+        if engine.check_on("tls.dh_safe_prime") and prime_finding:
+            # The prime was read off the wire, so it is named by its size: the key exchange in
+            # use, or with --deep the DHE the server accepts beside it.
+            measured = MEASURED_DHE.fullmatch(
+                finding.observations.get("dh_prime_accepted") or finding.negotiated_group or "")
+            label = engine.cite(prime_finding) + (f": {measured[1]}-bit prime" if measured else "")
+            confidentiality_findings.append((label, protocol_weights[prime_finding]))
         # The groups the server accepts beside the one it picks. Points where the scoring file
         # gives them, once for the host. Each group carries its own reference where it has one.
         barred = [
             self._cite_group(engine, "unapproved_group_accepted", name)
-            for name in self._groups_beside_choice(finding, engine, finding.groups_supported)
+            for name in self._groups_beside_choice(finding, engine, self._groups_accepted(finding))
             if engine.is_not_accepted(engine.classify_key_exchange(name))
         ]
         if barred:

@@ -860,6 +860,7 @@
    "action": "Take the listed groups out of the server's TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical.",
    "effort": "config",
    "hosts": [
+    "tls12-weak-suites-accepted.golden.example:443 (tls)",
     "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)",
     "tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)",
@@ -6161,7 +6162,7 @@
     "TLSv1.2",
     "secp256r1",
     "not_supported",
-    "tls_signature_scheme (NCS2-2-4-1-7, NCS2-3-8) (not observed: the signature probe timed out), encrypt_then_mac (NCS2-4-3-3) (not observed: the server did not answer the question), key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_not_rfc5280 (NCS2-5-1-8): leaf www.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1); root Golden RSA Root, a CA has no subject key identifier (RFC 5280, 4.2.1.2), certificate_no_revocation_address (NCS2-6-2-6-2): leaf www.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_signature_scheme (NCS2-2-4-1-7, NCS2-3-8) (not observed: the signature probe timed out), encrypt_then_mac (NCS2-4-3-3) (not observed: the server did not answer the question), key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_not_rfc5280 (NCS2-5-1-8): leaf www.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1); root Golden RSA Root, a CA has no subject key identifier (RFC 5280, 4.2.1.2), certificate_no_revocation_address (NCS2-6-2-6-2): leaf www.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "100",
     "80",
     "NOT_PSS (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6173,7 +6174,7 @@
     "TLSv1.2",
     "rsa_kx",
     "not_supported",
-    "no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_RSA_WITH_AES_256_GCM_SHA384, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_not_rfc5280 (NCS2-5-1-8): leaf www.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1); root Golden RSA Root, a CA has no subject key identifier (RFC 5280, 4.2.1.2), certificate_no_revocation_address (NCS2-6-2-6-2): leaf www.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_RSA_WITH_AES_256_GCM_SHA384, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_not_rfc5280 (NCS2-5-1-8): leaf www.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1); root Golden RSA Root, a CA has no subject key identifier (RFC 5280, 4.2.1.2), certificate_no_revocation_address (NCS2-6-2-6-2): leaf www.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "100",
     "80",
     "NOT_PSS (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6185,7 +6186,7 @@
     "TLSv1.2",
     "rsa_kx",
     "not_supported",
-    "no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_RSA_WITH_AES_256_GCM_SHA384, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_not_rfc5280 (NCS2-5-1-8): leaf www.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1); root Golden RSA Root, a CA has no subject key identifier (RFC 5280, 4.2.1.2), certificate_no_revocation_address (NCS2-6-2-6-2): leaf www.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_RSA_WITH_AES_256_GCM_SHA384, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_not_rfc5280 (NCS2-5-1-8): leaf www.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1); root Golden RSA Root, a CA has no subject key identifier (RFC 5280, 4.2.1.2), certificate_no_revocation_address (NCS2-6-2-6-2): leaf www.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "100",
     "80",
     "NOT_PSS (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6197,7 +6198,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "unapproved_cipher_accepted (NCS2-4-3-2-2): 4 suite(s), static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), x25519 (NCS2-2-4-3), unapproved_cipher_accepted (NCS2-4-3-2-2): 4 suite(s), static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA",
     "100",
     "60",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6209,7 +6210,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_issuer_weaker_than_key (NCS2-6-2-3-6): leaf rsa3072.golden.example, RSA 3072 signed by RSA 2048, certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only), tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)",
+    "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_issuer_weaker_than_key (NCS2-6-2-3-6): leaf rsa3072.golden.example, RSA 3072 signed by RSA 2048, certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only), tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)",
     "70",
     "100",
     "NOT_PSS (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6221,7 +6222,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_issuer_weaker_than_key (NCS2-6-2-3-6): leaf rsa3072.golden.example, RSA 3072 signed by RSA 2048, certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_issuer_weaker_than_key (NCS2-6-2-3-6): leaf rsa3072.golden.example, RSA 3072 signed by RSA 2048, certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "70",
     "100",
     "NOT_PSS (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6233,7 +6234,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only), accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer)",
+    "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: the probe for x25519 on TLS 1.2 got no clear answer), accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer)",
     "70",
     "60",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6245,7 +6246,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only), accepted_suites (not observed: no single-suite probe got an answer)",
+    "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: the probes for secp256r1, x25519 on TLS 1.2 got no clear answer), accepted_suites (not observed: no single-suite probe got an answer)",
     "70",
     "60",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6257,7 +6258,7 @@
     "TLSv1",
     "Obsolete TLS",
     "not_supported",
-    "symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5), no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), certificate (not observed: no certificate was read), accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only), obsolete_cipher (NCS2-4-3-2-2), obsolete_tls (TLSv1)",
+    "symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5), no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), certificate (not observed: no certificate was read), accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only), obsolete_cipher (NCS2-4-3-2-2), obsolete_tls (TLSv1)",
     "100",
     "40",
     "REVIEW (obsolete_tls (TLSv1))",
@@ -6269,7 +6270,7 @@
     "TLSv1.2",
     "Obsolete TLS",
     "not_supported",
-    "symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5), no_encryption (NCS2-4-1-1), no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), certificate (not observed: no certificate was read), accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only), null_or_export_cipher (NCS2-4-3-2-2), obsolete_tls (TLSv1.2)",
+    "symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5), no_encryption (NCS2-4-1-1), no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), certificate (not observed: no certificate was read), accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only), null_or_export_cipher (NCS2-4-3-2-2), obsolete_tls (TLSv1.2)",
     "100",
     "40",
     "REVIEW (obsolete_tls (TLSv1.2))",
@@ -6281,7 +6282,7 @@
     "TLSv1.2",
     "Obsolete TLS",
     "not_supported",
-    "symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5), no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), certificate (not observed: no certificate was read), accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only), broken_stream_cipher (NCS2-4-3-2-2), obsolete_tls (TLSv1.2)",
+    "symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5), no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), certificate (not observed: no certificate was read), accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only), broken_stream_cipher (NCS2-4-3-2-2), obsolete_tls (TLSv1.2)",
     "100",
     "40",
     "REVIEW (obsolete_tls (TLSv1.2))",
@@ -6341,7 +6342,7 @@
     "TLSv1.2",
     "unknown",
     "not_supported",
-    "key_exchange (not observed: the key exchange probe timed out), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_not_rfc5280 (NCS2-5-1-8): leaf www.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1); root Golden RSA Root, a CA has no subject key identifier (RFC 5280, 4.2.1.2), certificate_no_revocation_address (NCS2-6-2-6-2): leaf www.golden.example; intermediate Golden RSA Issuing CA, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "key_exchange (not observed: the key exchange probe timed out), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_not_rfc5280 (NCS2-5-1-8): leaf www.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1); root Golden RSA Root, a CA has no subject key identifier (RFC 5280, 4.2.1.2), certificate_no_revocation_address (NCS2-6-2-6-2): leaf www.golden.example; intermediate Golden RSA Issuing CA, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "",
     "80",
     "NOT_PSS (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6437,7 +6438,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "70",
     "60",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6509,7 +6510,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "unapproved_cipher_accepted (NCS2-4-3-2-2): 1 suite(s), accepted_cbc_without_encrypt_then_mac (NCS2-4-3-3): TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "unapproved_cipher_accepted (NCS2-4-3-2-2): 1 suite(s), accepted_cbc_without_encrypt_then_mac (NCS2-4-3-3): TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA",
     "100",
     "60",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6533,7 +6534,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_issuer_weaker_than_key (NCS2-6-2-3-6): leaf rsa3072.golden.example, RSA 3072 signed by RSA 2048, certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only), encrypt_then_mac (NCS2-4-3-3) (not observed: the question for TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256 got no answer)",
+    "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_issuer_weaker_than_key (NCS2-6-2-3-6): leaf rsa3072.golden.example, RSA 3072 signed by RSA 2048, certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA, encrypt_then_mac (NCS2-4-3-3) (not observed: the question for TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256 got no answer)",
     "70",
     "100",
     "NOT_PSS (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6545,7 +6546,7 @@
     "TLSv1.2",
     "dhe-3072",
     "not_supported",
-    "dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime, cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_issuer_weaker_than_key (NCS2-6-2-3-6): leaf rsa3072.golden.example, RSA 3072 signed by RSA 2048, certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "dh_prime_not_safe (NCS2-2-4-2-4): 3072-bit prime, cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_issuer_weaker_than_key (NCS2-6-2-3-6): leaf rsa3072.golden.example, RSA 3072 signed by RSA 2048, certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "100",
     "100",
     "NOT_PSS (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6994,7 +6995,7 @@
    "| `tls12-ecdhe-cbc.golden.example:443` | tls | secp256r1 | classical_only | 1 Dated | 100 | 80 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root |",
    "| `tls12-static-rsa.golden.example:443` | tls | rsa_kx | classical_only | 1 Dated | 100 | 80 | no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_RSA_WITH_AES_256_GCM_SHA384, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4) |",
    "| `tls12-static-rsa-no-named-curve.golden.example:443` | tls | rsa_kx | classical_only | 1 Dated | 100 | 80 | no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), cipher_suite_not_accepted (NCS2-4-3-3, NCS2-4-3-5): TLS_RSA_WITH_AES_256_GCM_SHA384, key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4) |",
-   "| `tls12-weak-suites-accepted.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | unapproved_cipher_accepted (NCS2-4-3-2-2): 4 suite(s), static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA |",
+   "| `tls12-weak-suites-accepted.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), x25519 (NCS2-2-4-3), unapproved_cipher_accepted (NCS2-4-3-2-2): 4 suite(s), static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7) |",
    "| `tls10-only-3des.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5), no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), obsolete_cipher (NCS2-4-3-2-2) |",
    "| `tls12-null-cipher.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5), no_encryption (NCS2-4-1-1), no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3) |",
    "| `tls12-rc4.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5), no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3), broken_stream_cipher (NCS2-4-3-2-2) |",
@@ -7166,7 +7167,7 @@
    "   - Applies to: `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-accepted-group-probes-not-answered.golden.example:443 (tls)`, `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-old-version-probe-not-answered.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
    "25. **Take the listed groups out of the server's TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical.** (config)",
    "   - Why: NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.",
-   "   - Applies to: `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)`, `tls13-certificate-not-read.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
+   "   - Applies to: `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)`, `tls13-certificate-not-read.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
    "26. **Remove the named transforms from the gateway proposal. At basic: AES-GCM-16 with any key length, HMAC-SHA2, P-384 or larger. At advanced: AES with a 256-bit key, HMAC-SHA2-512, P-521.** (config)",
    "   - Why: NCS2-4-2 lists the IKE transforms, and sections 2-2 to 2-5 set their sizes by level.",
    "   - Applies to: `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`",
@@ -9196,7 +9197,7 @@
         }
        ],
        "message": {
-        "text": "tls12-ecdhe-cbc.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-ecdhe-cbc.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 80,
@@ -9446,7 +9447,7 @@
         }
        ],
        "message": {
-        "text": "tls12-static-rsa.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-static-rsa.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 80,
@@ -9696,7 +9697,7 @@
         }
        ],
        "message": {
-        "text": "tls12-static-rsa-no-named-curve.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-static-rsa-no-named-curve.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 80,
@@ -9705,6 +9706,31 @@
         "readiness_band": 1
        },
        "ruleId": "accepted_groups"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls12-weak-suites-accepted.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls12-weak-suites-accepted.golden.example:443 (tls): unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), x25519 (NCS2-2-4-3)"
+       },
+       "properties": {
+        "authentication_score": 60,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "unapproved_group_accepted"
       },
       {
        "level": "error",
@@ -9955,31 +9981,6 @@
         "readiness_band": 1
        },
        "ruleId": "certificate_no_revocation_address"
-      },
-      {
-       "level": "note",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "tls://tls12-weak-suites-accepted.golden.example:443"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "tls12-weak-suites-accepted.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
-       },
-       "properties": {
-        "authentication_score": 60,
-        "confidentiality_score": 100,
-        "pq_readiness": "classical_only",
-        "readiness_band": 1
-       },
-       "ruleId": "accepted_groups"
       },
       {
        "level": "warning",
@@ -10246,7 +10247,7 @@
         }
        ],
        "message": {
-        "text": "tls12-signature-rsa-pkcs1.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-signature-rsa-pkcs1.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 100,
@@ -10546,7 +10547,7 @@
         }
        ],
        "message": {
-        "text": "tls12-signature-rsa-pss.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-signature-rsa-pss.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 100,
@@ -10771,7 +10772,7 @@
         }
        ],
        "message": {
-        "text": "tls12-deep-one-suite-not-answered.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-deep-one-suite-not-answered.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: the probe for x25519 on TLS 1.2 got no clear answer)"
        },
        "properties": {
         "authentication_score": 60,
@@ -11021,7 +11022,7 @@
         }
        ],
        "message": {
-        "text": "tls12-deep-no-suite-answered.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-deep-no-suite-answered.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: the probes for secp256r1, x25519 on TLS 1.2 got no clear answer)"
        },
        "properties": {
         "authentication_score": 60,
@@ -11146,7 +11147,7 @@
         }
        ],
        "message": {
-        "text": "tls10-only-3des.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls10-only-3des.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 40,
@@ -11296,7 +11297,7 @@
         }
        ],
        "message": {
-        "text": "tls12-null-cipher.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-null-cipher.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 40,
@@ -11421,7 +11422,7 @@
         }
        ],
        "message": {
-        "text": "tls12-rc4.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-rc4.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 40,
@@ -12221,7 +12222,7 @@
         }
        ],
        "message": {
-        "text": "tls12-key-exchange-not-observed.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-key-exchange-not-observed.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 80,
@@ -13246,7 +13247,7 @@
         }
        ],
        "message": {
-        "text": "tls12-p384-gcm.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-p384-gcm.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 60,
@@ -14632,31 +14633,6 @@
        "ruleId": "certificate_no_revocation_address"
       },
       {
-       "level": "note",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "tls://tls12-deep-ecdsa-only-cbc.golden.example:443"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "tls12-deep-ecdsa-only-cbc.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
-       },
-       "properties": {
-        "authentication_score": 60,
-        "confidentiality_score": 100,
-        "pq_readiness": "classical_only",
-        "readiness_band": 1
-       },
-       "ruleId": "accepted_groups"
-      },
-      {
        "level": "error",
        "locations": [
         {
@@ -15196,31 +15172,6 @@
         }
        ],
        "message": {
-        "text": "tls12-deep-cbc-etm-not-answered.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
-       },
-       "properties": {
-        "authentication_score": 100,
-        "confidentiality_score": 70,
-        "pq_readiness": "classical_only",
-        "readiness_band": 1
-       },
-       "ruleId": "accepted_groups"
-      },
-      {
-       "level": "note",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "tls://tls12-deep-cbc-etm-not-answered.golden.example:443"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
         "text": "tls12-deep-cbc-etm-not-answered.golden.example:443 (tls): encrypt_then_mac (NCS2-4-3-3) (not observed: the question for TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256 got no answer)"
        },
        "properties": {
@@ -15546,7 +15497,7 @@
         }
        ],
        "message": {
-        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 100,
@@ -19232,7 +19183,7 @@
         },
         {
          "fullDescription": {
-          "text": "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+          "text": "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
          },
          "id": "accepted_groups",
          "properties": {
@@ -21650,7 +21601,7 @@
      "key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf www.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1); root Golden RSA Root, a CA has no subject key identifier (RFC 5280, 4.2.1.2)",
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf www.golden.example; intermediate Golden RSA Issuing CA",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -21816,7 +21767,7 @@
      "key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf www.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1); root Golden RSA Root, a CA has no subject key identifier (RFC 5280, 4.2.1.2)",
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf www.golden.example; intermediate Golden RSA Issuing CA",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -21982,7 +21933,7 @@
      "key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf www.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1); root Golden RSA Root, a CA has no subject key identifier (RFC 5280, 4.2.1.2)",
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf www.golden.example; intermediate Golden RSA Issuing CA",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -22032,6 +21983,16 @@
      "priority": 1,
      "trigger": "static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7)",
      "why": "NCS2-4-3-3 and NCS2-4-3-4 do not list them, and they do not use the OAEP padding that NCS2-2-4-1-7 asks for. They also give no forward secrecy."
+    },
+    {
+     "action": "Take the listed groups out of the server's TLS group list. Keep SecP384r1MLKEM1024, and P-384 for clients that are still classical.",
+     "effort": "config",
+     "hosts": [
+      "tls12-weak-suites-accepted.golden.example:443 (tls)"
+     ],
+     "priority": 2,
+     "trigger": "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), x25519 (NCS2-2-4-3)",
+     "why": "NCS2-4-3-2-2 limits the server to accepted algorithms. It does not pick these groups for an ordinary client, and still uses one when a client offers nothing better."
     },
     {
      "action": "Reissue the certificate with a shorter lifetime: at most 2 years for a server certificate (1 year at the advanced level), 5 years for an intermediate CA and 20 years for a root CA.",
@@ -22094,7 +22055,7 @@
     "chain_classification": "NOT_QUANTUM_SAFE",
     "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
     "cipher_suite": "ECDHE-ECDSA-AES256-GCM-SHA384",
-    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    unapproved_cipher_accepted (NCS2-4-3-2-2): 4 suite(s) (+35)\n    static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7) (+40)\n    pq_state not_supported (+20)\n    subtotal 145 x criticality medium 1.0 = 100",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_QUANTUM_SAFE (+50)\n    unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), x25519 (NCS2-2-4-3) (+10)\n    unapproved_cipher_accepted (NCS2-4-3-2-2): 4 suite(s) (+35)\n    static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7) (+40)\n    pq_state not_supported (+20)\n    subtotal 155 x criticality medium 1.0 = 100",
     "confidentiality_score": 100,
     "groups_supported": [],
     "handshake_errors": [],
@@ -22102,8 +22063,13 @@
     "negotiated_group": "secp384r1",
     "not_testable_reason": null,
     "observations": {
+     "accepted_tls12_groups": [
+      "secp256r1",
+      "x25519"
+     ],
      "cipher_suite": "ECDHE-ECDSA-AES256-GCM-SHA384",
      "negotiated_group": "secp384r1",
+     "ocsp_stapled": false,
      "tls_signature_scheme": "ecdsa_secp384r1_sha384",
      "tls_signature_scheme_classification": "ACCEPTED",
      "tls_signature_scheme_status": "observed",
@@ -22125,6 +22091,7 @@
     "readiness_band": 1,
     "readiness_band_name": "Dated",
     "rule_findings": [
+     "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), x25519 (NCS2-2-4-3)",
      "unapproved_cipher_accepted (NCS2-4-3-2-2): 4 suite(s)",
      "static_rsa_key_transport_accepted (NCS2-4-3-3, NCS2-4-3-4, NCS2-2-4-1-7)",
      "ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA",
@@ -22134,8 +22101,7 @@
      "certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)",
      "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1)",
-     "certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA"
     ],
     "service": "tls",
     "target": {
@@ -22302,7 +22268,7 @@
      "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent)",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1)",
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+     "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
      "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)"
     ],
     "service": "tls",
@@ -22462,7 +22428,7 @@
      "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent)",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1)",
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -22562,8 +22528,13 @@
      "accepted_suites_not_observed": [
       "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
      ],
+     "accepted_tls12_groups": [],
+     "accepted_tls12_groups_unanswered": [
+      "x25519"
+     ],
      "cipher_suite": "ECDHE-ECDSA-AES256-GCM-SHA384",
      "negotiated_group": "secp384r1",
+     "ocsp_stapled": false,
      "tls_signature_scheme": "ecdsa_secp384r1_sha384",
      "tls_signature_scheme_classification": "ACCEPTED",
      "tls_signature_scheme_status": "observed",
@@ -22593,7 +22564,7 @@
      "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1)",
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+     "accepted_groups (NCS2-4-3-2-2) (not observed: the probe for x25519 on TLS 1.2 got no clear answer)",
      "accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer)"
     ],
     "service": "tls",
@@ -22695,6 +22666,11 @@
       "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
       "TLS_RSA_WITH_RC4_128_SHA"
      ],
+     "accepted_tls12_groups": [],
+     "accepted_tls12_groups_unanswered": [
+      "secp256r1",
+      "x25519"
+     ],
      "cipher_suite": "ECDHE-ECDSA-AES256-GCM-SHA384",
      "negotiated_group": "secp384r1",
      "tls_signature_scheme": "ecdsa_secp384r1_sha384",
@@ -22726,7 +22702,7 @@
      "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1)",
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+     "accepted_groups (NCS2-4-3-2-2) (not observed: the probes for secp256r1, x25519 on TLS 1.2 got no clear answer)",
      "accepted_suites (not observed: no single-suite probe got an answer)"
     ],
     "service": "tls",
@@ -22821,7 +22797,7 @@
      "symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5)",
      "no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3)",
      "certificate (not observed: no certificate was read)",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+     "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
      "obsolete_cipher (NCS2-4-3-2-2)"
     ],
     "service": "tls",
@@ -22931,7 +22907,7 @@
      "no_encryption (NCS2-4-1-1)",
      "no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3)",
      "certificate (not observed: no certificate was read)",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+     "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
      "null_or_export_cipher (NCS2-4-3-2-2)"
     ],
     "service": "tls",
@@ -23030,7 +23006,7 @@
      "symmetric_not_accepted (NCS2-4-3-3, NCS2-4-3-5)",
      "no_forward_secrecy (NCS2-3-6-3-2, NCS2-4-3-3)",
      "certificate (not observed: no certificate was read)",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
+     "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
      "broken_stream_cipher (NCS2-4-3-2-2)"
     ],
     "service": "tls",
@@ -23644,7 +23620,7 @@
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf www.golden.example; intermediate Golden RSA Issuing CA",
      "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root",
      "ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on www.golden.example, sha256WithRSAEncryption on Golden RSA Issuing CA, sha384WithRSAEncryption on Golden RSA Root",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -24487,7 +24463,7 @@
      "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1)",
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -25008,8 +24984,10 @@
     "negotiated_group": "secp384r1",
     "not_testable_reason": null,
     "observations": {
+     "accepted_tls12_groups": [],
      "cipher_suite": "TLS_AES_256_GCM_SHA384",
      "negotiated_group": "secp384r1",
+     "ocsp_stapled": false,
      "tls_version": "TLSv1.3"
     },
     "obsolete_tls_only": false,
@@ -25135,8 +25113,10 @@
     "negotiated_group": "secp384r1",
     "not_testable_reason": null,
     "observations": {
+     "accepted_tls12_groups": [],
      "cipher_suite": "TLS_AES_256_GCM_SHA384",
      "negotiated_group": "secp384r1",
+     "ocsp_stapled": false,
      "tls_version": "TLSv1.3"
     },
     "obsolete_tls_only": false,
@@ -25285,8 +25265,10 @@
       "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256": false,
       "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384": true
      },
+     "accepted_tls12_groups": [],
      "cipher_suite": "ECDHE-ECDSA-AES256-GCM-SHA384",
      "negotiated_group": "secp384r1",
+     "ocsp_stapled": false,
      "tls_signature_scheme": "ecdsa_secp384r1_sha384",
      "tls_signature_scheme_classification": "ACCEPTED",
      "tls_signature_scheme_status": "observed",
@@ -25317,8 +25299,7 @@
      "certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)",
      "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf p384.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1)",
-     "certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "certificate_no_revocation_address (NCS2-6-2-6-2): leaf p384.golden.example; intermediate Golden ECC Issuing CA"
     ],
     "service": "tls",
     "target": {
@@ -25459,8 +25440,12 @@
     "negotiated_group": "secp384r1",
     "not_testable_reason": null,
     "observations": {
+     "accepted_tls12_groups": [],
      "cipher_suite": "TLS_AES_256_GCM_SHA384",
+     "dh_prime_accepted": "dhe-2048",
+     "dh_prime_status": "safe",
      "negotiated_group": "secp384r1",
+     "ocsp_stapled": false,
      "tls_version": "TLSv1.3"
     },
     "obsolete_tls_only": false,
@@ -25621,8 +25606,10 @@
       "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256": null,
       "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384": true
      },
+     "accepted_tls12_groups": [],
      "cipher_suite": "ECDHE-RSA-AES256-GCM-SHA384",
      "negotiated_group": "secp384r1",
+     "ocsp_stapled": false,
      "tls_signature_scheme": "rsa_pss_rsae_sha384",
      "tls_signature_scheme_classification": "ACCEPTED",
      "tls_signature_scheme_status": "observed",
@@ -25654,7 +25641,6 @@
      "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent)",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1)",
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)",
      "encrypt_then_mac (NCS2-4-3-3) (not observed: the question for TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256 got no answer)"
     ],
     "service": "tls",
@@ -25835,7 +25821,7 @@
      "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent)",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1)",
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA",
-     "accepted_groups (NCS2-4-3-2-2) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {

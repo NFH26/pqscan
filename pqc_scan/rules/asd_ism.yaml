@@ -834,7 +834,7 @@ checks:
   "tls.accepted_versions": "on"
   # The ISM names no safe primes for TLS, so a server's own prime is judged by its size alone.
   "tls.dh_safe_prime": "not_in_standard"
-  # ISM-0471, for the groups a TLS 1.3 server accepts beside the one it picks. A finding with no
+  # ISM-0471, for the groups a server accepts beside the one it picks. A finding with no
   # points and no band change (Nayef, 2026-12-20).
   "tls.accepted_groups": "on"
   "tls.capability": "on"              # supports a stronger group than it negotiates
@@ -848,6 +848,7 @@ checks:
   "certificate.issuer_strength": "not_in_standard"   # each key is judged by its own minimum
   "certificate.rfc5280": "not_in_standard"
   "certificate.revocation_address": "not_in_standard"
+  "certificate.ocsp_stapling": "not_in_standard"
   "ssh.version": "on"                 # ISM-1506
   "ipsec.version": "on"               # ISM-1233
   "ipsec.encryption_family": "on"     # ISM-1771

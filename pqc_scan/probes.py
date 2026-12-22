@@ -203,6 +203,9 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         enumerate_suites = bool(takes_tls12)
     accepted_encrypt_then_mac: dict[str, bool | None] = {}
     accepted_dhe: dict[str, str | None] = {}
+    prime_observations: dict[str, str] = {}
+    tls12_groups: dict[str, list[str]] = {}
+    stapling: dict[str, bool | None] = {}
     if enumerate_suites:
         # Below 1.3 this tells you everything: which weak suites survive in the config behind
         # a strong default. The offers and the questions below share one deadline, inside
@@ -243,15 +246,44 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             suite for suite in accepted_suites
             if (rule_files.suite_key_exchange(suite, "TLSv1.2") or ("",))[0] == "dhe"
         ]
+        dhe_unread = bool(dhe_suites) and not rule_files.MEASURED_DHE.fullmatch(negotiated_group or "")
         if (
-            dhe_suites and engine.check_on("tls.accepted_suites")
-            and not rule_files.MEASURED_DHE.fullmatch(negotiated_group or "")
+            dhe_unread and engine.check_on("tls.accepted_suites")
             and (
                 not engine.check_on("tls.cipher_suites")
                 or any(engine.suite_accepted(suite, listed_for) for suite in dhe_suites)
             )
         ):
             accepted_dhe["accepted_dhe_group"] = await collector.dhe_group(target, timeout=deep_ends - loop.time())
+        # Whether that prime is a safe one is asked wherever the profile has the rule, even if
+        # its list leaves the suites out: the prime is a requirement of its own.
+        if dhe_unread and engine.check_on("tls.dh_safe_prime"):
+            modulus = await collector.accepted_dhe(target, timeout=deep_ends - loop.time())
+            prime_status, prime_reason = await collector.judge_prime(modulus, deep_ends - loop.time())
+            prime_observations = {
+                key: value for key, value in (
+                    ("dh_prime_status", prime_status), ("dh_prime_reason", prime_reason),
+                    ("dh_prime_accepted", modulus.group),
+                ) if value
+            }
+        # The curves the server takes from a TLS 1.2 client. Not asked where no ECDHE suite can
+        # be in use: there is no curve then.
+        ecdhe = any(
+            (rule_files.suite_key_exchange(suite, "TLSv1.2") or ("",))[0] == "ecdhe"
+            for suite in [*accepted_suites, *unanswered_suites]
+        )
+        if engine.check_on("tls.accepted_groups"):
+            leaf = context.certificates.get(fingerprints[0]) if fingerprints else None
+            taken, unclear = await collector.tls12_groups(
+                target, None if effective_version == "TLSv1.3" else negotiated_group, accepted_suites,
+                leaf.pub_key_curve if leaf and leaf.pub_key_algo == "ECDSA" else None, deep_ends - loop.time(),
+            ) if ecdhe else ([], [])
+            tls12_groups["accepted_tls12_groups"] = taken
+            if unclear:
+                tls12_groups["accepted_tls12_groups_unanswered"] = unclear
+        # Shown and not judged: no standard here asks a server to staple.
+        if engine.check_on("certificate.ocsp_stapling") and accepted_suites:
+            stapling["ocsp_stapled"] = await collector.staples_ocsp(target, accepted_suites, deep_ends - loop.time())
 
     # The post-quantum groups whose capability probe got no answer, where that leaves the
     # question open: the group in use is not post-quantum and no probe found one supported.
@@ -275,7 +307,6 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         ) if names
     }
     groups_unanswered = observation.groups_unanswered if engine.check_on("tls.accepted_groups") else []
-    prime_observations: dict[str, str] = {}
     if engine.check_on("tls.dh_safe_prime") and observation.dh_prime_status:
         prime_observations["dh_prime_status"] = observation.dh_prime_status
         if observation.dh_prime_reason:
@@ -303,6 +334,10 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             **older_version_observations,
             **prime_observations,
             **({"accepted_groups_unanswered": groups_unanswered} if groups_unanswered else {}),
+            # --deep: the curves the server takes on TLS 1.2, those it gave no clear answer
+            # about, and whether it staples an OCSP response there.
+            **tls12_groups,
+            **stapling,
             **({"accepted_suites_tls12_not_observed": True} if tls12_unheard else {}),
             # Only present when the validating connection gave no answer, so a finding that
             # was validated looks as it always did.

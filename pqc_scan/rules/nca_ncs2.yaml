@@ -1264,7 +1264,7 @@ checks:
   "tls.accepted_suites": "on"         # NCS2-4-3-2-2
   "tls.accepted_versions": "on"       # NCS2-4-3-2-1 (R14)
   "tls.dh_safe_prime": "on"           # NCS2-2-4-2-4 (R14)
-  "tls.accepted_groups": "on"         # NCS2-4-3-2-2 (R17), TLS 1.3 only
+  "tls.accepted_groups": "on"         # NCS2-4-3-2-2 (R17); on TLS 1.2 with --deep
   "tls.capability": "on"              # accepts a better group than it uses
   "certificate.key_size": "on"        # NCS2-5-1-4-1
   "certificate.curves": "on"          # NCS2-5-1-5-1
@@ -1278,6 +1278,8 @@ checks:
   # not say a certificate must name either. One that names neither cannot be checked, so it is
   # reported. The addresses are not contacted.
   "certificate.revocation_address": "on"  # NCS2-6-2-6-2
+  # Shown in the JSON output and not judged: the standard does not ask a server to staple.
+  "certificate.ocsp_stapling": "on"   # NCS2-6-2-6-2
   "ssh.version": "on"                 # NCS2-4-5-1
   "ipsec.version": "on"               # NCS2-3-5-3
   "ipsec.encryption_family": "not_in_standard"  # NCS2-4-2 accepts more than one family
@@ -1323,6 +1325,7 @@ controls:
   "unapproved_tls_version_accepted": "NCS2-4-3-2-1"
   "accepted_versions": "NCS2-4-3-2-1"
   "dh_prime_not_safe": "NCS2-2-4-2-4"
+  "dh_generator_not_accepted": "NCS2-2-4-2-4"
   "dh_prime": "NCS2-2-4-2-4"
   "unapproved_group_accepted": "NCS2-4-3-2-2"
   # The section that rules out each group the finding lists. levels.advanced.controls has the
@@ -1433,6 +1436,11 @@ remediation:
       effort: "config"
       action: "Remove the DHE cipher suites. NCS2-4-3 lists none at either level; until they are gone, use a group of RFC 7919 or RFC 3526 of at least 3072 bits at basic."
       why: "NCS2-2-4-2-4 asks for a safe prime, and the prime this server sends is not one."
+    "dh_generator_not_accepted":
+      priority: 1
+      effort: "config"
+      action: "Remove the DHE cipher suites. NCS2-4-3 lists none at either level; until they are gone, use a group of RFC 7919 or RFC 3526 of at least 3072 bits at basic, with its own generator."
+      why: "NCS2-2-4-2-4 asks for safe primes, which the standard defines with a generator of large order. This server's generator is 0, 1 or p - 1, so anyone can work out the shared secret."
     "unapproved_group_accepted":
       priority: 2
       effort: "config"
@@ -1784,6 +1792,7 @@ text:
     "unapproved_cipher_accepted": "weak suite accepted"
     "unapproved_tls_version_accepted": "old TLS accepted"
     "dh_prime_not_safe": "DH prime not safe"
+    "dh_generator_not_accepted": "DH generator is trivial"
     "unapproved_group_accepted": "weak group accepted"
     "nonconforming_post_quantum_group_accepted": "PQ group falls short"
     "static_rsa_key_transport_accepted": "static RSA accepted"

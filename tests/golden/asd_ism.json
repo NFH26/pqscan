@@ -6431,7 +6431,7 @@
     "TLSv1.2",
     "secp256r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), cipher_not_aes_gcm (ISM-1369), symmetric_not_approved_after_2030, key_size_below_preferred (informational), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_version_not_approved (ISM-1139), cipher_not_aes_gcm (ISM-1369), symmetric_not_approved_after_2030, key_size_below_preferred (informational), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "100",
     "65",
     "NOT_APPROVED_AFTER_2030 (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6443,7 +6443,7 @@
     "TLSv1.2",
     "rsa_kx",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471), key_size_below_preferred (informational), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471), key_size_below_preferred (informational), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "100",
     "65",
     "NOT_APPROVED_AFTER_2030 (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6455,7 +6455,7 @@
     "TLSv1.2",
     "rsa_kx",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471), key_size_below_preferred (informational), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471), key_size_below_preferred (informational), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "100",
     "65",
     "NOT_APPROVED_AFTER_2030 (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6467,7 +6467,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 2 suite(s), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA, static_rsa_key_transport_accepted (ISM-1372, ISM-1453), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 2 suite(s), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA, static_rsa_key_transport_accepted (ISM-1372, ISM-1453)",
     "100",
     "70",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6479,7 +6479,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "100",
     "60",
     "NOT_APPROVED_AFTER_2030 (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6491,7 +6491,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "100",
     "60",
     "NOT_APPROVED_AFTER_2030 (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6503,7 +6503,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer)",
+    "tls_version_not_approved (ISM-1139), accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer)",
     "100",
     "70",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6515,7 +6515,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), accepted_suites (not observed: no single-suite probe got an answer)",
+    "tls_version_not_approved (ISM-1139), accepted_suites (not observed: no single-suite probe got an answer)",
     "100",
     "70",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6527,7 +6527,7 @@
     "TLSv1",
     "Obsolete TLS",
     "not_supported",
-    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), obsolete_cipher, obsolete_tls (TLSv1)",
+    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only), obsolete_cipher, obsolete_tls (TLSv1)",
     "100",
     "40",
     "REVIEW (obsolete_tls (TLSv1))",
@@ -6539,7 +6539,7 @@
     "TLSv1.2",
     "Obsolete TLS",
     "not_supported",
-    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_encryption (ISM-0469, ISM-1369), no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), null_or_export_cipher, obsolete_tls (TLSv1.2)",
+    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_encryption (ISM-0469, ISM-1369), no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only), null_or_export_cipher, obsolete_tls (TLSv1.2)",
     "100",
     "40",
     "REVIEW (obsolete_tls (TLSv1.2))",
@@ -6551,7 +6551,7 @@
     "TLSv1.2",
     "Obsolete TLS",
     "not_supported",
-    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), broken_stream_cipher, obsolete_tls (TLSv1.2)",
+    "cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453), certificate (not observed: no certificate was read), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only), broken_stream_cipher, obsolete_tls (TLSv1.2)",
     "100",
     "40",
     "REVIEW (obsolete_tls (TLSv1.2))",
@@ -6611,7 +6611,7 @@
     "TLSv1.2",
     "unknown",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), key_exchange (not observed: the key exchange probe timed out), key_size_below_preferred (informational), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_version_not_approved (ISM-1139), key_exchange (not observed: the key exchange probe timed out), key_size_below_preferred (informational), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "",
     "65",
     "NOT_APPROVED_AFTER_2030 (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6803,7 +6803,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "100",
     "70",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6875,7 +6875,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384, accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_version_not_approved (ISM-1139), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384",
     "100",
     "70",
     "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -6911,7 +6911,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384, accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_version_not_approved (ISM-1139), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384",
     "100",
     "60",
     "NOT_APPROVED_AFTER_2030 (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -6923,7 +6923,7 @@
     "TLSv1.2",
     "dhe-3072",
     "not_supported",
-    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+    "tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
     "100",
     "60",
     "NOT_APPROVED_AFTER_2030 (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -7423,10 +7423,10 @@
    "| `tls12-static-rsa.golden.example:443` | tls | rsa_kx | classical_only | 1 Dated | 100 | 65 | tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471) |",
    "| `tls12-static-rsa-no-named-curve.golden.example:443` | tls | rsa_kx | classical_only | 1 Dated | 100 | 65 | tls_version_not_approved (ISM-1139), no_forward_secrecy (ISM-1372, ISM-1453), key_exchange_not_approved (ISM-0471) |",
    "| `tls12-weak-suites-accepted.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), unapproved_cipher_accepted (ISM-0471): 2 suite(s), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA |",
-   "| `tls12-signature-rsa-pkcs1.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
-   "| `tls12-signature-rsa-pss.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
-   "| `tls12-deep-one-suite-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer) |",
-   "| `tls12-deep-no-suite-answered.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only), accepted_suites (not observed: no single-suite probe got an answer) |",
+   "| `tls12-signature-rsa-pkcs1.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only) |",
+   "| `tls12-signature-rsa-pss.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only) |",
+   "| `tls12-deep-one-suite-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer) |",
+   "| `tls12-deep-no-suite-answered.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_suites (not observed: no single-suite probe got an answer) |",
    "| `tls10-only-3des.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453) |",
    "| `tls12-null-cipher.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_encryption (ISM-0469, ISM-1369) |",
    "| `tls12-rc4.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453) |",
@@ -7444,16 +7444,16 @@
    "| `tls13-secret-sha256.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 60 | none |",
    "| `tls13-top-secret-sha256.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471, ISM-1768) |",
    "| `tls13-top-secret-p256-group.golden.example:443` | tls | secp256r1 | classical_only | 1 Dated | 100 | 70 | capability_exceeds_default_negotiation, key_exchange_not_approved (ISM-0471, ISM-1759, ISM-1762) |",
-   "| `tls12-p384-gcm.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
+   "| `tls12-p384-gcm.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only) |",
    "| `tls13-accepts-tls12-and-tls10.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2, TLSv1 |",
    "| `tls13-old-version-probe-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | accepted_versions (ISM-1139) (not observed: the probe for TLSv1.1 got no answer) |",
    "| `tls13-deep-weak-tls12-suites.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | unapproved_cipher_accepted (ISM-0471): 1 suite(s), accepted_cipher_not_aes_gcm (ISM-1369): TLS_RSA_WITH_AES_128_CBC_SHA, static_rsa_key_transport_accepted (ISM-1372, ISM-1453) |",
    "| `tls13-deep-sound-tls12-suites.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2 |",
-   "| `tls12-deep-ecdsa-only-cbc.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384, accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
+   "| `tls12-deep-ecdsa-only-cbc.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 70 | tls_version_not_approved (ISM-1139), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384 |",
    "| `tls13-deep-chacha20-and-dhe.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | unapproved_cipher_accepted (ISM-0471): 2 suite(s), unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2 |",
    "| `tls13-deep-dhe-2048-at-secret.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | unapproved_cipher_accepted (ISM-0471, ISM-1759): 1 suite(s), unapproved_tls_version_accepted (ISM-1139, informational): TLSv1.2 |",
-   "| `tls12-deep-cbc-etm-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384, accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
-   "| `tls12-dhe-prime-not-safe.golden.example:443` | tls | dhe-3072 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only) |",
+   "| `tls12-deep-cbc-etm-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384 |",
+   "| `tls12-dhe-prime-not-safe.golden.example:443` | tls | dhe-3072 | classical_only | 1 Dated | 100 | 60 | tls_version_not_approved (ISM-1139), accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only) |",
    "| `ssh-legacy.golden.example:22` | ssh | ecdh-sha2-nistp256 | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (ISM-0471): diffie-hellman-group14-sha1, diffie-hellman-group1-sha1, 3des-cbc, hmac-sha1, hmac-md5, unapproved_algorithm_offered (ISM-0471): ssh-rsa, ssh-dss |",
    "| `ssh-version-1.golden.example:22` | ssh | diffie-hellman-group14-sha256 | classical_only | 1 Dated | 100 | 70 | ssh_version_not_approved (ISM-1506) |",
    "| `ssh-secret-classical.golden.example:22` | ssh | ecdh-sha2-nistp384 | classical_only | 1 Dated | 100 | 50 | unapproved_algorithm_offered (ISM-0471): curve25519-sha256, diffie-hellman-group14-sha256, ssh_key_exchange_strength (ISM-1759) (not observed: diffie-hellman-group-exchange-sha256, the server picks the DH modulus when the exchange runs) |",
@@ -8014,7 +8014,7 @@
         }
        ],
        "message": {
-        "text": "tls12-ecdhe-cbc.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-ecdhe-cbc.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 65,
@@ -8139,7 +8139,7 @@
         }
        ],
        "message": {
-        "text": "tls12-static-rsa.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-static-rsa.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 65,
@@ -8264,7 +8264,7 @@
         }
        ],
        "message": {
-        "text": "tls12-static-rsa-no-named-curve.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-static-rsa-no-named-curve.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 65,
@@ -8375,31 +8375,6 @@
        "ruleId": "static_rsa_key_transport_accepted"
       },
       {
-       "level": "note",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "tls://tls12-weak-suites-accepted.golden.example:443"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "tls12-weak-suites-accepted.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
-       },
-       "properties": {
-        "authentication_score": 70,
-        "confidentiality_score": 100,
-        "pq_readiness": "classical_only",
-        "readiness_band": 1
-       },
-       "ruleId": "accepted_groups"
-      },
-      {
        "level": "error",
        "locations": [
         {
@@ -8439,7 +8414,7 @@
         }
        ],
        "message": {
-        "text": "tls12-signature-rsa-pkcs1.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-signature-rsa-pkcs1.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 60,
@@ -8489,7 +8464,7 @@
         }
        ],
        "message": {
-        "text": "tls12-signature-rsa-pss.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-signature-rsa-pss.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 60,
@@ -8523,31 +8498,6 @@
         "readiness_band": 1
        },
        "ruleId": "tls_version_not_approved"
-      },
-      {
-       "level": "note",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "tls://tls12-deep-one-suite-not-answered.golden.example:443"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "tls12-deep-one-suite-not-answered.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
-       },
-       "properties": {
-        "authentication_score": 70,
-        "confidentiality_score": 100,
-        "pq_readiness": "classical_only",
-        "readiness_band": 1
-       },
-       "ruleId": "accepted_groups"
       },
       {
        "level": "note",
@@ -8598,31 +8548,6 @@
         "readiness_band": 1
        },
        "ruleId": "tls_version_not_approved"
-      },
-      {
-       "level": "note",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "tls://tls12-deep-no-suite-answered.golden.example:443"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "tls12-deep-no-suite-answered.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
-       },
-       "properties": {
-        "authentication_score": 70,
-        "confidentiality_score": 100,
-        "pq_readiness": "classical_only",
-        "readiness_band": 1
-       },
-       "ruleId": "accepted_groups"
       },
       {
        "level": "note",
@@ -8764,7 +8689,7 @@
         }
        ],
        "message": {
-        "text": "tls10-only-3des.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls10-only-3des.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 40,
@@ -8939,7 +8864,7 @@
         }
        ],
        "message": {
-        "text": "tls12-null-cipher.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-null-cipher.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 40,
@@ -9089,7 +9014,7 @@
         }
        ],
        "message": {
-        "text": "tls12-rc4.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-rc4.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 40,
@@ -9364,7 +9289,7 @@
         }
        ],
        "message": {
-        "text": "tls12-key-exchange-not-observed.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-key-exchange-not-observed.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 65,
@@ -9864,7 +9789,7 @@
         }
        ],
        "message": {
-        "text": "tls12-p384-gcm.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-p384-gcm.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 70,
@@ -10125,31 +10050,6 @@
        "ruleId": "accepted_cipher_not_aes_gcm"
       },
       {
-       "level": "note",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "tls://tls12-deep-ecdsa-only-cbc.golden.example:443"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "tls12-deep-ecdsa-only-cbc.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
-       },
-       "properties": {
-        "authentication_score": 70,
-        "confidentiality_score": 100,
-        "pq_readiness": "classical_only",
-        "readiness_band": 1
-       },
-       "ruleId": "accepted_groups"
-      },
-      {
        "level": "error",
        "locations": [
         {
@@ -10300,31 +10200,6 @@
        "ruleId": "accepted_cipher_not_aes_gcm"
       },
       {
-       "level": "note",
-       "locations": [
-        {
-         "physicalLocation": {
-          "artifactLocation": {
-           "uri": "tls://tls12-deep-cbc-etm-not-answered.golden.example:443"
-          },
-          "region": {
-           "startLine": 1
-          }
-         }
-        }
-       ],
-       "message": {
-        "text": "tls12-deep-cbc-etm-not-answered.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
-       },
-       "properties": {
-        "authentication_score": 60,
-        "confidentiality_score": 100,
-        "pq_readiness": "classical_only",
-        "readiness_band": 1
-       },
-       "ruleId": "accepted_groups"
-      },
-      {
        "level": "error",
        "locations": [
         {
@@ -10364,7 +10239,7 @@
         }
        ],
        "message": {
-        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+        "text": "tls12-dhe-prime-not-safe.golden.example:443 (tls): accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
        },
        "properties": {
         "authentication_score": 60,
@@ -12376,7 +12251,7 @@
         },
         {
          "fullDescription": {
-          "text": "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+          "text": "accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
          },
          "id": "accepted_groups",
          "properties": {
@@ -14283,7 +14158,7 @@
      "cipher_not_aes_gcm (ISM-1369)",
      "symmetric_not_approved_after_2030",
      "key_size_below_preferred (informational)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -14392,7 +14267,7 @@
      "no_forward_secrecy (ISM-1372, ISM-1453)",
      "key_exchange_not_approved (ISM-0471)",
      "key_size_below_preferred (informational)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -14501,7 +14376,7 @@
      "no_forward_secrecy (ISM-1372, ISM-1453)",
      "key_exchange_not_approved (ISM-0471)",
      "key_size_below_preferred (informational)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -14601,6 +14476,10 @@
     "negotiated_group": "secp384r1",
     "not_testable_reason": null,
     "observations": {
+     "accepted_tls12_groups": [
+      "secp256r1",
+      "x25519"
+     ],
      "cipher_suite": "ECDHE-ECDSA-AES256-GCM-SHA384",
      "negotiated_group": "secp384r1",
      "tls_version": "TLSv1.2"
@@ -14624,8 +14503,7 @@
      "tls_version_not_approved (ISM-1139)",
      "unapproved_cipher_accepted (ISM-0471): 2 suite(s)",
      "accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA",
-     "static_rsa_key_transport_accepted (ISM-1372, ISM-1453)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "static_rsa_key_transport_accepted (ISM-1372, ISM-1453)"
     ],
     "service": "tls",
     "target": {
@@ -14710,7 +14588,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -14795,7 +14673,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -14865,6 +14743,10 @@
      "accepted_suites_not_observed": [
       "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
      ],
+     "accepted_tls12_groups": [],
+     "accepted_tls12_groups_unanswered": [
+      "x25519"
+     ],
      "cipher_suite": "ECDHE-ECDSA-AES256-GCM-SHA384",
      "negotiated_group": "secp384r1",
      "tls_version": "TLSv1.2"
@@ -14886,7 +14768,6 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
      "accepted_suites (not observed: the single-suite probe for TLS_RSA_WITH_3DES_EDE_CBC_SHA got no answer)"
     ],
     "service": "tls",
@@ -14958,6 +14839,11 @@
       "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
       "TLS_RSA_WITH_RC4_128_SHA"
      ],
+     "accepted_tls12_groups": [],
+     "accepted_tls12_groups_unanswered": [
+      "secp256r1",
+      "x25519"
+     ],
      "cipher_suite": "ECDHE-ECDSA-AES256-GCM-SHA384",
      "negotiated_group": "secp384r1",
      "tls_version": "TLSv1.2"
@@ -14979,7 +14865,6 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
      "accepted_suites (not observed: no single-suite probe got an answer)"
     ],
     "service": "tls",
@@ -15075,7 +14960,7 @@
      "symmetric_not_approved",
      "no_forward_secrecy (ISM-1372, ISM-1453)",
      "certificate (not observed: no certificate was read)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+     "accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
      "obsolete_cipher"
     ],
     "service": "tls",
@@ -15174,7 +15059,7 @@
      "no_encryption (ISM-0469, ISM-1369)",
      "no_forward_secrecy (ISM-1372, ISM-1453)",
      "certificate (not observed: no certificate was read)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+     "accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
      "null_or_export_cipher"
     ],
     "service": "tls",
@@ -15272,7 +15157,7 @@
      "symmetric_not_approved",
      "no_forward_secrecy (ISM-1372, ISM-1453)",
      "certificate (not observed: no certificate was read)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)",
+     "accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
      "broken_stream_cipher"
     ],
     "service": "tls",
@@ -15712,7 +15597,7 @@
      "tls_version_not_approved (ISM-1139)",
      "key_exchange (not observed: the key exchange probe timed out)",
      "key_size_below_preferred (informational)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -16966,7 +16851,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {
@@ -17324,6 +17209,7 @@
     "negotiated_group": "secp384r1",
     "not_testable_reason": null,
     "observations": {
+     "accepted_tls12_groups": [],
      "cipher_suite": "TLS_AES_256_GCM_SHA384",
      "negotiated_group": "secp384r1",
      "older_versions_accepted": [
@@ -17418,6 +17304,7 @@
     "negotiated_group": "secp384r1",
     "not_testable_reason": null,
     "observations": {
+     "accepted_tls12_groups": [],
      "cipher_suite": "TLS_AES_256_GCM_SHA384",
      "negotiated_group": "secp384r1",
      "older_versions_accepted": [
@@ -17520,6 +17407,7 @@
     "negotiated_group": "secp384r1",
     "not_testable_reason": null,
     "observations": {
+     "accepted_tls12_groups": [],
      "cipher_suite": "ECDHE-ECDSA-AES256-GCM-SHA384",
      "negotiated_group": "secp384r1",
      "tls_version": "TLSv1.2"
@@ -17541,8 +17429,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
-     "accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384"
     ],
     "service": "tls",
     "target": {
@@ -17624,6 +17511,7 @@
     "not_testable_reason": null,
     "observations": {
      "accepted_dhe_group": "dhe-2048",
+     "accepted_tls12_groups": [],
      "cipher_suite": "TLS_AES_256_GCM_SHA384",
      "negotiated_group": "secp384r1",
      "older_versions_accepted": [
@@ -17728,6 +17616,7 @@
     "not_testable_reason": null,
     "observations": {
      "accepted_dhe_group": "dhe-2048",
+     "accepted_tls12_groups": [],
      "cipher_suite": "TLS_AES_256_GCM_SHA384",
      "negotiated_group": "secp384r1",
      "older_versions_accepted": [
@@ -17830,6 +17719,7 @@
     "negotiated_group": "secp384r1",
     "not_testable_reason": null,
     "observations": {
+     "accepted_tls12_groups": [],
      "cipher_suite": "ECDHE-RSA-AES256-GCM-SHA384",
      "negotiated_group": "secp384r1",
      "tls_version": "TLSv1.2"
@@ -17851,8 +17741,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
-     "accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_cipher_not_aes_gcm (ISM-1369): TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384"
     ],
     "service": "tls",
     "target": {
@@ -17937,7 +17826,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "tls_version_not_approved (ISM-1139)",
-     "accepted_groups (ISM-0471) (not observed: groups are asked for one by one on TLS 1.3 only)"
+     "accepted_groups (ISM-0471) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)"
     ],
     "service": "tls",
     "target": {

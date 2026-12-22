@@ -101,10 +101,10 @@ def test_every_earlier_hello_is_byte_identical(monkeypatch, name):
 # --------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize(("name", "negotiated", "asked"), [
-    ("asd_ism", "TLSv1.3", ["TLSv1.2", "TLSv1.1", "TLSv1", "SSLv3"]),
-    ("asd_ism", "TLSv1.2", ["TLSv1.1", "TLSv1", "SSLv3"]),
-    ("nca_ncs2", "TLSv1.3", ["TLSv1.1", "TLSv1", "SSLv3"]),
-    ("nca_ncs2", "TLSv1.2", ["TLSv1.1", "TLSv1", "SSLv3"]),
+    ("asd_ism", "TLSv1.3", ["TLSv1.2", "TLSv1.1", "TLSv1", "SSLv3", "SSLv2"]),
+    ("asd_ism", "TLSv1.2", ["TLSv1.1", "TLSv1", "SSLv3", "SSLv2"]),
+    ("nca_ncs2", "TLSv1.3", ["TLSv1.1", "TLSv1", "SSLv3", "SSLv2"]),
+    ("nca_ncs2", "TLSv1.2", ["TLSv1.1", "TLSv1", "SSLv3", "SSLv2"]),
     ("nca_ncs2", None, []),
 ])
 def test_only_older_versions_the_profile_does_not_approve_are_asked_about(name, negotiated, asked):

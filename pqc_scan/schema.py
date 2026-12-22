@@ -547,9 +547,13 @@ CHECKS: dict[str, Check] = {
     # The older TLS versions a server still accepts. A finding with the points of
     # confidentiality.protocol.unapproved_tls_version_accepted, or a note without them.
     "tls.accepted_versions": Check(("tls.approved_versions",)),
-    # Whether the prime a TLS 1.2 DHE server makes itself is a safe prime.
-    "tls.dh_safe_prime": Check((), ("confidentiality.protocol.dh_prime_not_safe",)),
-    # The groups a TLS 1.3 server accepts beside the one it picks. The points are optional:
+    # Whether the prime a TLS 1.2 DHE server makes itself is a safe prime, and its generator one
+    # of large order.
+    "tls.dh_safe_prime": Check((), (
+        "confidentiality.protocol.dh_prime_not_safe", "confidentiality.protocol.dh_generator_not_accepted",
+    )),
+    # The groups a server accepts beside the one it picks: on TLS 1.3, and with --deep the curves
+    # it takes on TLS 1.2. The points are optional:
     # confidentiality.protocol.unapproved_group_accepted.
     "tls.accepted_groups": Check(("key_exchange_groups",)),
     "tls.capability": Check(),
@@ -572,6 +576,8 @@ CHECKS: dict[str, Check] = {
     "certificate.rfc5280": Check((), ("authentication.certificate_not_rfc5280",)),
     # Whether each certificate names a CRL or an OCSP responder. Neither is contacted.
     "certificate.revocation_address": Check((), ("authentication.certificate_no_revocation_address",)),
+    # Whether the server staples an OCSP response, with --deep. An observation, never a finding.
+    "certificate.ocsp_stapling": Check(),
     # Its limits may exist at some levels only, so there is nothing it needs at the base.
     "certificate.curves": Check((), ("authentication.classification_curve_violation",)),
     "certificate.milestones": Check(("profile.milestones",), ("authentication.certificate_outlives",)),

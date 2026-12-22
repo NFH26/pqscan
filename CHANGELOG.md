@@ -56,6 +56,17 @@ without any code changing.
   `certificate_no_revocation_address`, 10 points once per host and no band change. The address is
   not contacted, so nothing here says whether a certificate was revoked. The reading is marked
   `verify:`.
+- **SSLv2 is asked about** (NCS2-4-3-2-1, ISM-1139), in one more connection for each server whose
+  older versions are asked for. A server that has it on is `unapproved_tls_version_accepted`, as
+  for SSLv3: 20 points and no band 2 under NCS-2, a note with no points under the ISM. A server
+  that says nothing is "not observed".
+- **`--deep` asks which curves a server takes on TLS 1.2** (NCS2-4-3-2-2, ISM-0471), also behind
+  TLS 1.3. They are judged as the groups accepted on TLS 1.3 are, once for the host. Without
+  `--deep`, a server below TLS 1.3 now says "groups are asked for one by one with --deep only".
+- **NCS-2: the Diffie-Hellman generator is checked** (NCS2-2-4-2-4): one that is 0, 1 or p - 1 is
+  `dh_generator_not_accepted`, with the points and band rule of `dh_prime_not_safe`. With `--deep`,
+  the prime and generator of a DHE suite the server only accepts are judged too.
+- **NCS-2: `--deep` records OCSP stapling** as `ocsp_stapled` in the JSON output. It is not a finding.
 - **IKE names** (R12): `ENCR_CAMELLIA_CTR`, `ENCR_CAMELLIA_CCM_8`, `_12` and `_16`,
   `PRF_AES128_CMAC`, `AUTH_AES_CMAC_96`, and the groups `brainpoolP384r1` (29) and
   `brainpoolP512r1` (30), from the IANA IKEv2 registry. The probe does not offer them yet, so a

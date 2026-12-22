@@ -32,6 +32,8 @@ class ProbeResult:
     reason: str | None = None
     # The prime a DHE server sent, for a profile that asks whether it is a safe one.
     dh_prime: int | None = field(default=None, repr=False)
+    # The generator sent with it. None when the message ended before it.
+    dh_generator: int | None = field(default=None, repr=False)
 
 
 ENCRYPT_THEN_MAC = 22  # the extension number, RFC 7366
@@ -303,18 +305,23 @@ MAX_FLIGHT_RECORDS = 64
 MAX_FLIGHT_BYTES = 256 * 1024
 
 
-async def _handshake_messages(reader: asyncio.StreamReader) -> AsyncIterator[tuple[int, bytes]]:
+async def _handshake_messages(
+    reader: asyncio.StreamReader, skip_warnings: bool = False,
+) -> AsyncIterator[tuple[int, bytes]]:
     """Each whole handshake message of the server's flight, as (type, body).
 
     A handshake message can start in one record and end in another, so the records are
-    joined before they are read. Stops at an alert. Raises ValueError on anything that is
-    not a handshake.
+    joined before they are read. Stops at an alert, or with `skip_warnings` at one that ends
+    the handshake: a server may warn that it does not know a name and then go on. Raises
+    ValueError on anything that is not a handshake.
     """
     pending = b""
     total = 0
     for _ in range(MAX_FLIGHT_RECORDS):
         record_type, payload = await _read_record(reader)
         if record_type == 0x15:
+            if skip_warnings and len(payload) == 2 and payload[0] == WARNING_ALERT and payload[1] != 0:
+                continue
             return
         if record_type != 0x16:
             raise ValueError("tls12_unexpected_record")
@@ -343,6 +350,14 @@ def _dh_prime(server_key_exchange: bytes) -> int:
     if number == 0:
         raise ValueError("empty_dh_prime")
     return number
+
+
+def _dh_generator(server_key_exchange: bytes) -> int | None:
+    """dh_g, which follows the prime behind its own two-byte length. None when it is cut short."""
+    position = 2 + int.from_bytes(server_key_exchange[0:2], "big")
+    length = int.from_bytes(server_key_exchange[position:position + 2], "big")
+    generator = server_key_exchange[position + 2:position + 2 + length]
+    return int.from_bytes(generator, "big") if length and len(generator) == length else None
 
 
 def _dh_modulus_bits(server_key_exchange: bytes) -> int:
@@ -555,7 +570,7 @@ async def probe_dhe_modulus(
                         prime = _dh_prime(body)
                         return ProbeResult(
                             measured_dhe_name(prime.bit_length()), "supported", "tls12_server_key_exchange",
-                            dh_prime=prime,
+                            dh_prime=prime, dh_generator=_dh_generator(body),
                         )
                     elif message_type == 14:
                         break
@@ -773,6 +788,7 @@ def _legacy_client_hello(
     host: str, record_version: int = 0x0301, only: list[int] | None = None,
     signature_schemes: tuple[int, ...] = _LEGACY_SIGNATURE_SCHEMES,
     groups: tuple[int, ...] | list[int] = _LEGACY_GROUPS,
+    more_extensions: bytes = b"",
 ) -> bytes:
     server_name = host.encode("idna")
     curves = tuple(groups)
@@ -784,7 +800,7 @@ def _legacy_client_hello(
             _extension(13, struct.pack(">H", 2 * len(signature_schemes))
                        + b"".join(struct.pack(">H", scheme) for scheme in signature_schemes)),
         )
-    )
+    ) + more_extensions
     codes = list(only) if only else list(LEGACY_CIPHER_SUITES)
     body = (
         struct.pack(">H", 0x0303) + os.urandom(32) + bytes([0])
@@ -1014,8 +1030,15 @@ async def enumerate_cipher_suites(
 # Older TLS versions a server still accepts
 # --------------------------------------------------------------------------------------
 
-# Newest first. SSLv2 is not here: it has a hello of another shape, which nothing here builds.
+# Newest first. SSLv2 is apart: its hello and its answer have another shape.
 OLDER_VERSIONS: dict[str, int] = {"TLSv1.2": 0x0303, "TLSv1.1": 0x0302, "TLSv1": 0x0301, "SSLv3": 0x0300}
+SSLV2 = "SSLv2"
+_SSLV2_NUMBER = 0x0002
+
+# Every cipher SSLv2 has, three bytes each: RC4, RC4 export, RC2, RC2 export, IDEA, DES, 3DES.
+_SSLV2_CIPHERS = bytes.fromhex("010080 020080 030080 040080 050080 060040 0700c0")
+_SSLV2_ERROR, _SSLV2_SERVER_HELLO = 0, 4
+_SSLV2_HELLO_HEAD = 11                      # the fixed part of a SERVER-HELLO
 
 # Suites offered beside the ones above, so a server is not read as refusing a version when it
 # only refused the suites: ECDHE with CBC-SHA2, ChaCha20-Poly1305 and CCM, by codepoint.
@@ -1026,7 +1049,7 @@ _VERSION_PROBE_SUITES = (
 
 def older_versions(than: str | None, approved: list[str]) -> list[str]:
     """The versions below `than` that are not approved: the ones to ask a server about."""
-    names = list(OLDER_VERSIONS)
+    names = [*OLDER_VERSIONS, SSLV2]
     if than == "TLSv1.3":
         below = names
     elif than in OLDER_VERSIONS:
@@ -1102,6 +1125,52 @@ async def _answered_version(reader: asyncio.StreamReader) -> int | None:
     raise ValueError("no_server_hello")
 
 
+def _sslv2_client_hello() -> bytes:
+    """An SSLv2 CLIENT-HELLO: its version, every cipher, no session and a 16-byte challenge."""
+    challenge = os.urandom(16)
+    body = (
+        bytes([1]) + struct.pack(">HHHH", _SSLV2_NUMBER, len(_SSLV2_CIPHERS), 0, len(challenge))
+        + _SSLV2_CIPHERS + challenge
+    )
+    return struct.pack(">H", 0x8000 | len(body)) + body
+
+
+def _is_sslv2_server_hello(body: bytes) -> bool:
+    """Is this a whole SERVER-HELLO for SSLv2? Its three lengths must fill the record exactly,
+    so random bytes and another protocol's answer are never taken for one."""
+    if len(body) < _SSLV2_HELLO_HEAD or body[0] != _SSLV2_SERVER_HELLO:
+        return False
+    version, certificate, ciphers, connection = struct.unpack(">HHHH", body[3:_SSLV2_HELLO_HEAD])
+    return (
+        version == _SSLV2_NUMBER and ciphers % 3 == 0
+        and len(body) == _SSLV2_HELLO_HEAD + certificate + ciphers + connection
+    )
+
+
+async def _answered_sslv2(reader: asyncio.StreamReader) -> int | None:
+    """SSLv2's number when the server answers with its SERVER-HELLO, None for a refusal: an
+    SSLv2 error, or the alert of a server that knows TLS only. A hello that lists no cipher
+    still shows SSLv2 switched on. One record is read, and its length field stops at 32 KiB."""
+    first = await reader.readexactly(1)     # a close before any answer is the caller's to read
+    try:
+        if first[0] == 0x15:
+            rest = await reader.readexactly(6)
+            if rest[0] != 3 or rest[2:4] != b"\x00\x02" or rest[4] not in (WARNING_ALERT, FATAL_ALERT):
+                raise ValueError("malformed_alert")
+            return None
+        if not first[0] & 0x80:
+            raise ValueError("unexpected_record")
+        length = (first[0] & 0x7F) << 8 | (await reader.readexactly(1))[0]
+        body = await reader.readexactly(length)
+    except asyncio.IncompleteReadError as error:
+        raise ValueError("truncated_record") from error
+    if len(body) == 3 and body[0] == _SSLV2_ERROR:
+        return None
+    if _is_sslv2_server_hello(body):
+        return _SSLV2_NUMBER
+    raise ValueError("malformed_sslv2_answer")
+
+
 async def probe_tls_version(
     host: str,
     port: int,
@@ -1115,8 +1184,11 @@ async def probe_tls_version(
 
     Accepted means its hello names this version. An alert is a refusal, and so is a reset or a
     close right after the hello that happens twice. Silence, a connection that could not be
-    made and an answer that cannot be read say nothing: `accepted` is None.
+    made and an answer that cannot be read say nothing: `accepted` is None. SSLv2 is asked for
+    with a hello of its own shape.
     """
+    number = _SSLV2_NUMBER if version == SSLV2 else OLDER_VERSIONS[version]
+
     async def ask() -> ExtensionResult:
         sent = False
         try:
@@ -1126,13 +1198,15 @@ async def probe_tls_version(
                     if protocol and protocol.startswith("starttls:") and starttls_prelude:
                         await starttls_prelude(reader, writer, protocol)
                     groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
-                    writer.write(_version_client_hello(host, version, groups))
+                    writer.write(
+                        _sslv2_client_hello() if version == SSLV2 else _version_client_hello(host, version, groups)
+                    )
                     sent = True
                     await writer.drain()
-                    answered = await _answered_version(reader)
+                    answered = await (_answered_sslv2(reader) if version == SSLV2 else _answered_version(reader))
                     if answered is None:
                         return ExtensionResult(False, "not_supported", "tls_alert")
-                    if answered == OLDER_VERSIONS[version]:
+                    if answered == number:
                         return ExtensionResult(True, "supported", "server_hello")
                     return ExtensionResult(False, "not_supported", f"selected_0x{answered:04x}")
                 finally:
@@ -1154,3 +1228,200 @@ async def probe_tls_version(
         if result.reason == "cut":
             return ExtensionResult(False, "not_supported", "cut")
     return result
+
+
+# --------------------------------------------------------------------------------------
+# --deep: the curves a server accepts on TLS 1.2, and whether it staples an OCSP response
+# --------------------------------------------------------------------------------------
+
+async def _upgrade(
+    reader: asyncio.StreamReader, writer: asyncio.StreamWriter, protocol: str | None, prelude: Prelude | None,
+) -> None:
+    """STARTTLS, where the target needs it. The prelude has errors of its own for a service that
+    declines this time. Here that is a question not put, and never the end of the host's row."""
+    if not (protocol and protocol.startswith("starttls:") and prelude):
+        return
+    try:
+        await prelude(reader, writer, protocol)
+    except (TimeoutError, OSError, asyncio.IncompleteReadError):
+        raise
+    except Exception as error:
+        raise ValueError(str(error) or type(error).__name__) from error
+
+
+def _suites_by_exchange(kind: str) -> dict[str, int]:
+    """Name -> codepoint of the --deep suites with this key exchange."""
+    return {
+        name: code for code, name in DEEP_CIPHER_SUITES.items()
+        if (profile.suite_key_exchange(name, "TLSv1.2") or ("",))[0] == kind
+    }
+
+
+def tls12_curves(names: list[str]) -> list[str]:
+    """Those of `names` a TLS 1.2 client can ask for as a curve. The ffdhe groups are left out:
+    a TLS 1.2 server names no DHE group, and its modulus is read instead."""
+    codes = tls_groups()
+    return [
+        name for name in profile.tls_group_names_for_version(names, "TLSv1.2")
+        if name in codes and not profile.is_post_quantum(name) and not name.startswith("ffdhe")
+    ]
+
+
+async def enumerate_tls12_groups(
+    host: str,
+    port: int,
+    groups: list[str],
+    timeout: float = 5.0,
+    protocol: str | None = None,
+    starttls_prelude: Prelude | None = None,
+    deadline: float = 0.0,
+    accepted_suites: list[str] | None = None,
+    certificate_curve: str | None = None,
+    silent_limit: int = SILENT_OFFERS_LIMIT,
+) -> tuple[list[str], list[str]]:
+    """(accepted, unanswered) curves on TLS 1.2, each offered alone in a connection of its own.
+
+    Accepted means the server's ServerKeyExchange names the curve. An alert is a refusal, and so
+    is a reset or a close that happens twice. The time limit and the stop after silence are those
+    of enumerate_cipher_suites, and so is the reason to ask one at a time.
+
+    `accepted_suites` are the suites already seen to be accepted: their ECDHE suites are offered.
+
+    A server with an ECDSA certificate may refuse a client that does not list the certificate's
+    own curve, as OpenSSL does, whatever it thinks of the curve asked about. So where such
+    a server took no other curve alone, each refused one is offered again with the certificate's
+    behind it. A server that then picks the certificate's curve has not said whether it would
+    take the other: unanswered.
+    """
+    codes = tls_groups()
+    known = _suites_by_exchange("ecdhe")
+    suites = [known[name] for name in accepted_suites or [] if name in known] or list(known.values())
+    loop = asyncio.get_running_loop()
+    ends = loop.time() + max(deadline, 0.0)
+
+    async def offer(offered: list[int]) -> str:
+        """"accepted", "refused", "unanswered", or "cut" for a reset or a close."""
+        wait = min(timeout, ends - loop.time())
+        if wait <= 0:
+            return "unanswered"
+        sent = heard = False
+        try:
+            async with asyncio.timeout(wait):
+                reader, writer = await asyncio.open_connection(host, port)
+                try:
+                    await _upgrade(reader, writer, protocol, starttls_prelude)
+                    writer.write(_legacy_client_hello(
+                        host, only=suites, signature_schemes=DEEP_SIGNATURE_SCHEMES, groups=offered,
+                    ))
+                    sent = True
+                    await writer.drain()
+                    async for message_type, body in _handshake_messages(reader, skip_warnings=True):
+                        heard = True
+                        if message_type == 12:
+                            if len(body) < 3 or body[0] != 3:
+                                return "unanswered"
+                            curve = int.from_bytes(body[1:3], "big")
+                            if curve == offered[0]:
+                                return "accepted"
+                            # Its certificate's curve, or one nobody offered: an old server that
+                            # does not read the list, and so has not taken this one.
+                            return "unanswered" if curve in offered else "refused"
+                        if message_type == 14:
+                            return "unanswered"
+                    return "refused"
+                finally:
+                    await close_quietly(writer)
+        except TimeoutError:
+            return "unanswered"
+        except OSError:
+            return "cut" if sent and not heard else "unanswered"
+        except asyncio.IncompleteReadError as error:
+            # A close where a record would begin is a cut. One inside a record is an answer that
+            # cannot be read, such as plain HTTP taken for a record header.
+            closed = error.expected == 5 and not error.partial
+            return "cut" if sent and not heard and closed else "unanswered"
+        except (asyncio.LimitOverrunError, ValueError, struct.error):
+            return "unanswered"
+
+    silent = 0
+
+    async def ask(offered: list[int]) -> str:
+        nonlocal silent
+        if silent >= silent_limit:
+            return "unanswered"
+        started = loop.time()
+        outcome = await offer(offered)
+        if outcome == "cut":
+            outcome = await offer(offered)
+            outcome = "refused" if outcome == "cut" else outcome
+        # Silence is a wait that ran out. An answer that says nothing clear is not silence.
+        silent = silent + 1 if outcome == "unanswered" and loop.time() - started >= timeout * 0.9 else 0
+        return outcome
+
+    # One at a time, as enumerate_cipher_suites does and for the same reason.
+    outcomes = {name: await ask([codes[name]]) for name in groups}
+    own = codes.get(certificate_curve or "")
+    if own is not None and not any(
+        outcome == "accepted" for name, outcome in outcomes.items() if codes[name] != own
+    ):
+        for name, outcome in outcomes.items():
+            if outcome == "refused" and codes[name] != own:
+                outcomes[name] = await ask([codes[name], own])
+    return (
+        [name for name, outcome in outcomes.items() if outcome == "accepted"],
+        [name for name, outcome in outcomes.items() if outcome == "unanswered"],
+    )
+
+
+# RFC 6066, section 8: status_request for one OCSP response, with no responder and no extension.
+_STATUS_REQUEST = _extension(5, bytes([1, 0, 0, 0, 0]))
+
+
+async def probe_ocsp_stapling(
+    host: str,
+    port: int,
+    suites: list[str],
+    timeout: float = 5.0,
+    protocol: str | None = None,
+    starttls_prelude: Prelude | None = None,
+) -> ExtensionResult:
+    """Does the server send an OCSP response with its certificate to a TLS 1.2 client that asks?
+
+    TLS 1.2 because its answer is in the clear. The response is not opened: what it says of the
+    certificate, and whether it is signed and up to date, is not looked at. Some servers fetch
+    the response only once asked, so "no" is the answer to this one connection.
+    """
+    codes = {name: code for code, name in DEEP_CIPHER_SUITES.items()}
+    offered = [codes[name] for name in suites if name in codes]
+    if not offered or timeout <= 0:
+        return ExtensionResult(None, "not_testable", "not_asked")
+    try:
+        async with asyncio.timeout(timeout):
+            reader, writer = await asyncio.open_connection(host, port)
+            try:
+                await _upgrade(reader, writer, protocol, starttls_prelude)
+                writer.write(_legacy_client_hello(
+                    host, only=offered, signature_schemes=DEEP_SIGNATURE_SCHEMES, groups=deep_groups(),
+                    more_extensions=_STATUS_REQUEST,
+                ))
+                await writer.drain()
+                certificate_seen = False
+                async for message_type, body in _handshake_messages(reader, skip_warnings=True):
+                    if message_type == 11:
+                        certificate_seen = True
+                    elif message_type == 22 and certificate_seen:
+                        length = int.from_bytes(body[1:4], "big")
+                        if len(body) < 5 or body[0] != 1 or length != len(body) - 4:
+                            raise ValueError("malformed_certificate_status")
+                        return ExtensionResult(True, "supported", "certificate_status")
+                    elif message_type in (12, 14) and certificate_seen:
+                        return ExtensionResult(False, "not_supported", "no_certificate_status")
+                return ExtensionResult(None, "not_testable", "no_certificate")
+            finally:
+                await close_quietly(writer)
+    except TimeoutError:
+        return ExtensionResult(None, "not_testable", "timeout")
+    except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
+        return ExtensionResult(None, "not_testable", str(error) or type(error).__name__)
+    except OSError as error:
+        return ExtensionResult(None, "not_testable", f"connection:{error}")

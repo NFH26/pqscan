@@ -191,7 +191,7 @@ and `pqc ...` are the same command.
 
 | Flag | Effect |
 |---|---|
-| `--deep` | Also test which of 52 listed cipher suites each host *accepts* on TLS 1.2 or older, not just the one it prefers. The offers of one host take at most three timeouts together (30 seconds at the default), and stop after three in a row get no answer; the suites not asked are "not observed". That includes hosts that negotiate TLS 1.3. A suite whose offer gets no answer is named on the row as not observed, never counted as refused. One connection per suite — slower, and the only way to find a server that leads with AES-GCM and still accepts 3DES |
+| `--deep` | Also test which of 52 listed cipher suites each host *accepts* on TLS 1.2 or older, not just the one it prefers. The offers of one host take at most three timeouts together (30 seconds at the default), and stop after three in a row get no answer; the suites not asked are "not observed". That includes hosts that negotiate TLS 1.3. A suite whose offer gets no answer is named on the row as not observed, never counted as refused. Within the same limit, it also asks which curves the host takes on TLS 1.2 and, where the profile has the rule, reads the prime of an accepted DHE suite and whether an OCSP response is stapled. One connection per suite — slower, and the only way to find a server that leads with AES-GCM and still accepts 3DES |
 | `--no-pq-probe` | Skip the capability probe. Faster, but you lose band 3 |
 | `--timeout SECONDS` | Per operation, default 10 |
 | `--concurrency N` | Hosts in parallel, default 20 |

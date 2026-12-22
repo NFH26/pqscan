@@ -22,13 +22,16 @@ from pqc_scan.tls_probe import (
     ProbeResult,
     deep_groups,
     enumerate_groups,
+    enumerate_tls12_groups,
     older_versions,
     probe_dhe_modulus,
     probe_encrypt_then_mac,
     probe_legacy_cipher,
     probe_negotiated,
+    probe_ocsp_stapling,
     probe_tls12_flight,
     probe_tls_version,
+    tls12_curves,
     tls_groups,
 )
 
@@ -92,7 +95,7 @@ class HostObservation:
     # The older TLS versions asked about that the server accepted, and those it did not answer.
     older_versions_accepted: list[str] = field(default_factory=list)
     older_versions_not_observed: list[str] = field(default_factory=list)
-    # "safe", "not_safe" or "not_observed", where the server sent a DH prime of its own and the
+    # "safe", "not_safe", "bad_generator" or "not_observed", where the server sent a DH prime of its own and the
     # profile asks about it.
     dh_prime_status: str | None = None
     dh_prime_reason: str | None = None
@@ -315,17 +318,44 @@ class NativeTLSCollector:
         """The DH modulus a server's DHE suites use, as "dhe-<bits>", for --deep: one
         connection that offers DHE suites only and reads the prime. None when it was not read
         or there was no time left. `timeout`, when given, is the most it may wait."""
+        return (await self.accepted_dhe(target, timeout)).group or None
+
+    async def accepted_dhe(self, target: Target, timeout: float | None = None) -> ProbeResult:
+        """What dhe_group reads, with the prime and the generator."""
         wait = self.timeout if timeout is None else min(self.timeout, timeout)
         if wait <= 0:
-            return None
+            return ProbeResult(None, "not_testable", "timeout")
         # Every classical TLS 1.2 group, as the --deep hello offers: the profile's own list can
         # stop short of ffdhe4096, and a server that knows RFC 7919 would then refuse DHE. The
         # size read is still judged by the profile's minimum.
-        modulus = await probe_dhe_modulus(
-            target.hostname, target.port, wait, target.protocol, self._perform_starttls,
-            profile_groups=self.groups, group_codes=deep_groups(),
+        try:
+            return await probe_dhe_modulus(
+                target.hostname, target.port, wait, target.protocol, self._perform_starttls,
+                profile_groups=self.groups, group_codes=deep_groups(),
+            )
+        except (ServiceUnavailable, NoTLSOffered) as error:
+            # A service that declines STARTTLS this time was measured before: only this is unread.
+            return ProbeResult(None, "not_testable", str(error))
+
+    async def tls12_groups(
+        self, target: Target, picked: str | None, accepted_suites: list[str], certificate_curve: str | None,
+        timeout: float,
+    ) -> tuple[list[str], list[str]]:
+        """(accepted, unanswered): the curves of the profile that the server takes on TLS 1.2,
+        for --deep. `picked`, the curve it is already known to use there, is not asked about."""
+        return await enumerate_tls12_groups(
+            target.hostname, target.port, [name for name in tls12_curves(self.groups) if name != picked],
+            self.timeout, target.protocol, self._perform_starttls, deadline=timeout,
+            accepted_suites=accepted_suites, certificate_curve=certificate_curve,
         )
-        return modulus.group or None
+
+    async def staples_ocsp(self, target: Target, accepted_suites: list[str], timeout: float) -> bool | None:
+        """Does the server staple an OCSP response on TLS 1.2? For --deep. None when it did not say."""
+        result = await probe_ocsp_stapling(
+            target.hostname, target.port, accepted_suites, min(self.timeout, timeout), target.protocol,
+            self._perform_starttls,
+        )
+        return result.accepted
 
     async def accepts_version(self, target: Target, version: str) -> bool | None:
         """Does the server accept this TLS version from a client with nothing newer? None when
@@ -336,21 +366,42 @@ class NativeTLSCollector:
         )
         return result.accepted
 
-    async def _judge_prime(self, modulus: ProbeResult) -> tuple[str | None, str | None]:
-        """(status, reason) for the prime a DHE server sent. Nothing when the profile does not
-        ask. In a thread, so a large prime does not hold up the other hosts of the scan, and for
+    async def judge_prime(
+        self, modulus: ProbeResult, timeout: float | None = None,
+    ) -> tuple[str | None, str | None]:
+        """(status, reason) for the prime and the generator a DHE server sent. Nothing when the
+        profile does not ask.
+
+        With a safe prime p every generator but 0, 1 and p - 1 has a large order, (p - 1) / 2 or
+        p - 1. Those three are of no use with any prime, so they count whether or not the prime
+        could be judged; a prime that is not safe is the worse of the two and is named instead.
+        """
+        status, reason = await self._judge_prime(modulus, timeout)
+        if status in (None, "not_safe") or modulus.dh_prime is None:
+            return status, reason
+        if modulus.dh_generator is None:
+            return "not_observed", reason or "the server's generator was not read"
+        if modulus.dh_generator % modulus.dh_prime in (0, 1, modulus.dh_prime - 1):
+            return "bad_generator", None
+        return status, reason
+
+    async def _judge_prime(self, modulus: ProbeResult, timeout: float | None = None) -> tuple[str | None, str | None]:
+        """(status, reason) for the prime alone. In a thread, so a large prime does not hold up the other hosts of the scan, and for
         no longer than one probe may take: after that the prime is not observed."""
         if not self.safe_prime_check:
             return None, None
         if modulus.dh_prime is None:
             return "not_observed", "the server's prime was not read"
+        wait = self.timeout if timeout is None else min(self.timeout, timeout)
+        if wait <= 0:
+            return "not_observed", "there was no time left to test the prime"
         stop = threading.Event()
         try:
-            async with asyncio.timeout(self.timeout):
+            async with asyncio.timeout(wait):
                 safe = await asyncio.get_running_loop().run_in_executor(
                     _PRIME_TESTS, is_safe_prime, modulus.dh_prime, stop)
         except TimeoutError:
-            return "not_observed", f"the test of a {modulus.dh_prime.bit_length()}-bit prime did not end in {self.timeout}s"
+            return "not_observed", f"the test of a {modulus.dh_prime.bit_length()}-bit prime did not end in {wait:.3g}s"
         finally:
             # Here too when the host's time is up: this coroutine is cancelled, its thread is not.
             stop.set()
@@ -599,7 +650,7 @@ class NativeTLSCollector:
                     target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls,
                     profile_groups=self.groups,
                 )
-                dh_prime_status, dh_prime_reason = await self._judge_prime(modulus)
+                dh_prime_status, dh_prime_reason = await self.judge_prime(modulus)
                 # On a DHE server the probe above was bound to learn nothing. This one
                 # decides whether the key exchange was heard.
                 if modulus.group:
@@ -678,7 +729,7 @@ class NativeTLSCollector:
                             target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls,
                             profile_groups=self.groups,
                         )
-                        dh_prime_status, dh_prime_reason = await self._judge_prime(modulus)
+                        dh_prime_status, dh_prime_reason = await self.judge_prime(modulus)
                         if modulus.group:
                             negotiated_group = modulus.group
                 except TimeoutError:

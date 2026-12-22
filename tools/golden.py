@@ -146,6 +146,7 @@ def _tls_samples() -> list[dict[str, Any]]:
              "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA",
              "TLS_RSA_WITH_AES_128_CBC_SHA", "TLS_RSA_WITH_3DES_EDE_CBC_SHA", "TLS_RSA_WITH_RC4_128_SHA",
          ],
+         "tls12_groups": ["secp256r1", "x25519"],
          "observation": HostObservation(
              pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.2",
              cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
@@ -168,6 +169,7 @@ def _tls_samples() -> list[dict[str, Any]]:
          "accepted": ["TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"],
          "refused": ["TLS_RSA_WITH_AES_128_CBC_SHA", "TLS_RSA_WITH_RC4_128_SHA"],
          "unanswered": ["TLS_RSA_WITH_3DES_EDE_CBC_SHA"],
+         "tls12_groups_unclear": ["x25519"],
          "observation": HostObservation(
              pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.2",
              cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
@@ -175,6 +177,7 @@ def _tls_samples() -> list[dict[str, Any]]:
              tls_signature_scheme_status="observed")},
         # --deep with no single-suite offer answered: the whole check is not observed.
         {"id": "tls12-deep-no-suite-answered", "target": {}, "deep": True,
+         "tls12_groups_unclear": ["secp256r1", "x25519"],
          "unanswered": [
              "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_RSA_WITH_AES_128_CBC_SHA",
              "TLS_RSA_WITH_3DES_EDE_CBC_SHA", "TLS_RSA_WITH_RC4_128_SHA",
@@ -906,8 +909,27 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
     async def dhe_group(self: Any, target: Target, timeout: float | None = None) -> str | None:
         return by_host[target.hostname].get("accepted_dhe")
 
+    # What --deep asks on TLS 1.2. A sample that says nothing refuses every other curve, has a
+    # named prime and staples nothing.
+    async def accepted_dhe(self: Any, target: Target, timeout: float | None = None) -> tls_probe.ProbeResult:
+        return tls_probe.ProbeResult(by_host[target.hostname].get("accepted_dhe", "dhe-2048"), "supported")
+
+    async def judge_prime(self: Any, *args: Any) -> tuple[str, None]:
+        return "safe", None
+
+    async def tls12_groups(self: Any, target: Target, *args: Any) -> tuple[list[str], list[str]]:
+        sample = by_host[target.hostname]
+        return list(sample.get("tls12_groups", [])), list(sample.get("tls12_groups_unclear", []))
+
+    async def staples_ocsp(self: Any, *args: Any) -> bool:
+        return False
+
     with (
         _replaced(collectors.NativeTLSCollector, "collect_tls", collect_tls),
+        _replaced(collectors.NativeTLSCollector, "accepted_dhe", accepted_dhe),
+        _replaced(collectors.NativeTLSCollector, "judge_prime", judge_prime),
+        _replaced(collectors.NativeTLSCollector, "tls12_groups", tls12_groups),
+        _replaced(collectors.NativeTLSCollector, "staples_ocsp", staples_ocsp),
         _replaced(collectors.NativeTLSCollector, "encrypt_then_mac", encrypt_then_mac),
         _replaced(collectors.NativeTLSCollector, "dhe_group", dhe_group),
         _replaced(collectors.NativeTLSCollector, "accepts_version", accepts_version),

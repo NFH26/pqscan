@@ -506,7 +506,7 @@ def test_no_dhe_suite_accepted_means_no_question(rsa_identity, monkeypatch):
     assert asked == [] and "accepted_dhe_group" not in finding.observations
 
 
-def test_ncs2_lists_no_dhe_suite_so_it_does_not_ask(rsa_identity, monkeypatch):
+def test_ncs2_lists_no_dhe_suite_so_it_does_not_judge_the_size(rsa_identity, monkeypatch):
     asked, finding = _dhe_asked(monkeypatch, "nca_ncs2", [ECDHE_GCM, DHE_GCM], rsa_identity)
     assert asked == [] and "accepted_dhe_group" not in finding.observations
     assert _named(finding, "unapproved_cipher_accepted")                 # barred by the list
