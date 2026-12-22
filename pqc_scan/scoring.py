@@ -687,6 +687,71 @@ class Scorer:
                         finding.rule_findings.append(note)
         return sum(charged.values())
 
+    @staticmethod
+    def _signer(index: int, chain: list[CertificateData]) -> CertificateData | None:
+        """The certificate whose key signed the one at `index`, or None when it was not sent.
+
+        A certificate that signs itself is its own. Otherwise it is the one whose subject is
+        this one's issuer, wherever the server put it, since servers do send chains out of
+        order. Data with no subject (read back from an export) goes by position: the next one.
+        """
+        certificate = chain[index]
+        if certificate.is_self_signed:
+            return certificate
+        for other in chain:
+            if other is not certificate and other.subject and other.subject == certificate.issuer:
+                return other
+        following = chain[index + 1] if index + 1 < len(chain) else None
+        # The same certificate sent twice did not sign itself.
+        return following if following is not None and following is not certificate and following.subject is None else None
+
+    @staticmethod
+    def _judge_hash_strength(
+        finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine,
+        auth_weights: dict[str, Any], explanation: list[str],
+    ) -> int:
+        """Hold the hash of each certificate's signature against the key that signed it.
+
+        The profile's certificate_hash_strength names the hashes strong enough for each key. A
+        signature that names no hash (Ed448, ML-DSA) has its own inside and is not asked. A
+        signing key that was not sent, or that the table does not list, is not observed.
+        Charged once however many certificates raise it.
+        """
+        if not engine.check_on("certificate.hash_strength"):
+            return 0
+        table = {
+            str(canonical_group(canonical_key_type(key))).lower(): {str(name).lower() for name in names or []}
+            for key, names in (engine.rules.get("certificate_hash_strength") or {}).items()
+        }
+        chain = [certs_map[item] for item in finding.certificate_fingerprints if item in certs_map]
+        weak: list[str] = []
+        unread: list[str] = []
+        for index, certificate in enumerate(chain):
+            if not certificate.sig_hash:
+                continue
+            name = f"{engine.certificate_role(index, certificate)} {certificate.subject_cn or 'Unknown'}"
+            signer = Scorer._signer(index, chain)
+            if signer is None:
+                unread.append(f"{name}, the certificate that signed it was not sent")
+                continue
+            key = str(canonical_group(signer.pub_key_curve) or canonical_key_type(signer.pub_key_algo) or "Unknown")
+            accepted = table.get(key.lower())
+            if accepted is None:
+                unread.append(f"{name}, signed by a key the profile gives no strength for ({key})")
+            elif certificate.sig_hash.lower() not in accepted:
+                weak.append(f"{name}, {certificate.sig_hash} signed by a {key} key")
+        points = 0
+        if weak:
+            label = f"{engine.cite('certificate_hash_below_key_strength')}: {'; '.join(dict.fromkeys(weak))}"
+            points = int(auth_weights["certificate_hash_below_key_strength"])
+            finding.rule_findings.append(label)
+            explanation.append(f"{label} (+{points})")
+        if unread:
+            finding.rule_findings.append(
+                f"{engine.cite('certificate_hash_strength')} (not observed: {'; '.join(dict.fromkeys(unread))})"
+            )
+        return points
+
     OLDER_VERSION_ACCEPTED = "unapproved_tls_version_accepted"
 
     def list_validation_failures(self, finding: HostFinding) -> None:
@@ -1365,6 +1430,7 @@ class Scorer:
             auth_explanation.append(f"{engine.cite('classification_curve_violation')} (+{points})")
             finding.rule_findings.append(engine.cite("classification_curve_violation"))
         auth_score += self._judge_by_role(finding, certs_map, engine, auth_weights, auth_explanation)
+        auth_score += self._judge_hash_strength(finding, certs_map, engine, auth_weights, auth_explanation)
         # ISM wording matters here: controls phrased "is used" are mandatory and carry a real
         # penalty, while "preferably" is a preference. The cap keeps preferences from adding
         # up to look like a breach.

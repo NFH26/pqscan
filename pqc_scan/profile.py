@@ -298,6 +298,21 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
         for role in table:
             if role not in schema.CERTIFICATE_ROLES:
                 problems.append(f"{where}.{role}: not a certificate role (leaf, intermediate, root)")
+    # A misspelt hash here would make every certificate with it a finding, and a misspelt key
+    # would leave its certificates not judged.
+    strength_tables = [("certificate_hash_strength", rules)]
+    strength_tables += [(f"levels.{level}.certificate_hash_strength", overlay)
+                        for level, overlay in (rules.get("levels") or {}).items()]
+    known_hashes = {str(name).lower() for names in rules["hashes"].values() for name in names or []}
+    known_keys = {str(name).lower() for name in rules["public_key_algorithms"]}
+    known_keys |= {str(name).lower() for name in common()["group_aliases"].values()}
+    for where, block in strength_tables:
+        for key, accepted in (block.get("certificate_hash_strength") or {}).items():
+            if str(canonical_group(canonical_key_type(key))).lower() not in known_keys:
+                problems.append(f"{where}.{key}: not a key type in public_key_algorithms or a curve in common.yaml")
+            for name in accepted or []:
+                if str(name).lower() not in known_hashes:
+                    problems.append(f"{where}.{key}: {name} is not in the hashes table")
     size_tables = [("key_sizes", rules.get("key_sizes") or {})]
     size_tables += [(f"levels.{level}.key_sizes", overlay.get("key_sizes") or {})
                     for level, overlay in (rules.get("levels") or {}).items()]

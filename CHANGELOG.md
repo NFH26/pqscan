@@ -35,6 +35,14 @@ without any code changing.
   `ssh-mldsa87-p384` is TRANSITIONAL, where it was APPROVED. `ssh-mldsa44-ed25519` is NOT
   APPROVED, where it was TRANSITIONAL, because neither half is approved; the name OpenSSH sends,
   `ssh-mldsa44-ed25519@openssh.com`, reads the same, where it read REVIEW.
+- **NCS-2: the hash of a certificate's signature is held against the key that signed it** (R7,
+  NCS2-5-1-10): `certificate_hash_below_key_strength`, 10 points once per host and no band change.
+  With a P-384 CA, SHA-256 is too weak; with P-521, SHA-512 is needed. The section does not say
+  whose key it means and gives no table, so the reading and the strengths (NIST SP 800-57) are
+  marked `verify:`. Where the certificate that signed was not sent, or its key is one the table
+  does not list, such as P-256, the row says `certificate_hash_strength` was not observed. Most
+  servers do not send their root, so most rows carry that note; it does not count a row as partly
+  observed.
 - **IKE names** (R12): `ENCR_CAMELLIA_CTR`, `ENCR_CAMELLIA_CCM_8`, `_12` and `_16`,
   `PRF_AES128_CMAC`, `AUTH_AES_CMAC_96`, and the groups `brainpoolP384r1` (29) and
   `brainpoolP512r1` (30), from the IANA IKEv2 registry. The probe does not offer them yet, so a
@@ -50,6 +58,8 @@ without any code changing.
 - SLH-DSA keys are judged by parameter set (R13). A root with a 128 or 192 set is
   `root_key_type_not_accepted` (NCS2-5-1-3-1), where it was not observed. At advanced a leaf key
   with a 256 set is `NOT_PAIRED`, and one with a 128 or 192 set is not accepted (NCS2-2-5-7-1).
+- New table `certificate_hash_strength` and check `certificate.hash_strength` (R7). SHAKE128 is
+  accepted with RSA, and SHAKE256 with every listed key; the request did not name them.
 
 ### Docs
 

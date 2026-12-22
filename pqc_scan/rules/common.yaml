@@ -378,6 +378,8 @@ risk_score_legend: "Risk 0 = no risk points under this profile. A row can still 
 # line never reads as good. {n} is a number of rows.
 #   neither   checks whose absence leaves both scores fully observed. A server is not meant to
 #             send its root, and the intermediate's signature already shows the root's key type.
+#             So the key that signed the last certificate sent is almost never there to hold its
+#             hash against. A missing intermediate still counts, as certificate_intermediate.
 partly_observed:
   confidentiality: ["key_exchange", "post_quantum_support", "accepted_suites", "encrypt_then_mac",
                     "ssh_key_exchange_strength", "ipsec_dh_group", "accepted_versions", "dh_prime",
@@ -386,7 +388,7 @@ partly_observed:
                    "leaf_key_type", "intermediate_key_type", "root_key_type",
                    "ike_peer_authentication", "spf", "dmarc", "dkim", "mta_sts", "hsts", "dnssec", "ech",
                    "tls_signature_scheme"]
-  neither: ["certificate_root"]
+  neither: ["certificate_root", "certificate_hash_strength"]
   words:
     partly: "{n} partly observed"
     over: "over {n} rows"

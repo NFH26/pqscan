@@ -125,7 +125,9 @@ def test_the_eight_open_points_are_each_marked_once():
     assert len(re.findall(r"verify: a classical DHKEM is accepted, as TLS accepts", text)) == 1
     assert len(re.findall(r"verify: the KDF follows the hash table of NCS2-2-3", text)) == 1
     assert len(re.findall(r"verify: SHAKE128, SHAKE256 and TurboSHAKE", text)) == 1
-    assert result.detail.startswith("12 entries")
+    # R7: whose key NCS2-5-1-10 means, and the strengths, which are NIST's.
+    assert len(re.findall(r"verify: NCS2-5-1-10 does not say whose key", text)) == 1
+    assert result.detail.startswith("13 entries")
 
 
 def test_the_coverage_page_lists_every_section_of_the_standard():

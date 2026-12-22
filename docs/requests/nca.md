@@ -669,7 +669,7 @@ The label of the key finding carries the type: `certificate_key_not_accepted (<r
 - A root's own rule is `not_accepted_key_types` in the change to R4.
 
 ## R7: hash strength against key strength (5-1-10)
-Status: answered
+Status: done in 0.10.0
 Asked: 2026-12-15, NCA profile
 **Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R7" below differ, the change is right.
 Need: 5-1-10 says the strength of the asymmetric key matches the strength of the hash. The key
@@ -694,7 +694,7 @@ done yet.
   NIST SP 800-57 and not the standard's own text.
 
 ### Change to R7: the two readings of 5-1-10 (from the inbox, 2026-12-15)
-Status: answered
+Status: done in 0.10.0
 Asked: 2026-12-15, NCA profile
 Need: a `verify:` comment with both readings. The table is unchanged.
 

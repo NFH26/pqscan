@@ -271,6 +271,9 @@ _TABLES: dict[str, Any] = {
         # names them. For a rule that holds for one role only.
         "not_accepted_key_types": Seq(STR),
     })),
+    # The key that signed a certificate (a curve for an elliptic-curve key, the key type for
+    # any other) -> the hashes strong enough for it. A key not listed is not judged.
+    "certificate_hash_strength": Map(Seq(STR)),
     "tls": _TLS,
     "ssh": _SSH,
     "ipsec": _IPSEC,
@@ -417,6 +420,8 @@ SCORING = Struct({
             "class_findings": Map(INT),
             # Needed when the check certificate.validity is on.
             "certificate_validity_too_long": INT,
+            # Needed when the check certificate.hash_strength is on.
+            "certificate_hash_below_key_strength": INT,
         },
     ),
     "readiness_band": Struct({
@@ -546,6 +551,10 @@ CHECKS: dict[str, Check] = {
     # How long a certificate may be valid, by role: certificates.<role>.max_days. The limits
     # may exist at some levels only, so there is nothing it needs at the base.
     "certificate.validity": Check((), ("authentication.certificate_validity_too_long",)),
+    # Whether the hash of each certificate's signature is as strong as the key that signed it.
+    "certificate.hash_strength": Check(
+        ("certificate_hash_strength",), ("authentication.certificate_hash_below_key_strength",)
+    ),
     # Its limits may exist at some levels only, so there is nothing it needs at the base.
     "certificate.curves": Check((), ("authentication.classification_curve_violation",)),
     "certificate.milestones": Check(("profile.milestones",), ("authentication.certificate_outlives",)),

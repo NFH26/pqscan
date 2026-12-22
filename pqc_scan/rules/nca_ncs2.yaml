@@ -254,6 +254,18 @@ certificates:
       "SLH-DSA-SHA2-192s", "SLH-DSA-SHA2-192f", "SLH-DSA-SHAKE-192s", "SLH-DSA-SHAKE-192f",
     ]
 
+# verify: NCS2-5-1-10 does not say whose key it means, and gives no table of strengths. Reading
+# one: the key that signed, so the issuer's, because the hash is part of that signature. Reading
+# two: the key in the certificate, so the subject's. Reading one is followed, with the strengths
+# of NIST SP 800-57 part 1: RSA 3072 is 128 bits, P-384 is 192 and P-521 is 256, and a hash gives
+# half its length. A stronger hash than needed passes. A key not listed here is "not observed".
+certificate_hash_strength:                  # NCS2-5-1-10
+  "RSA": ["sha256", "sha384", "sha512", "sha512-256", "sha3-256", "sha3-384", "sha3-512", "shake128", "shake256"]
+  "secp384r1": ["sha384", "sha512", "sha3-384", "sha3-512", "shake256"]
+  "brainpoolP384r1": ["sha384", "sha512", "sha3-384", "sha3-512", "shake256"]
+  "p-521": ["sha512", "sha3-512", "shake256"]
+  "brainpoolP512r1": ["sha512", "sha3-512", "shake256"]
+
 # ---------------------------------------------------------------------------
 # Hashing
 # ---------------------------------------------------------------------------
@@ -1244,6 +1256,7 @@ checks:
   "certificate.key_type": "on"        # NCS2-5-1-3-1, NCS2-5-1-4 to NCS2-5-1-6
   "certificate.milestones": "not_in_standard"  # the standard sets no date
   "certificate.validity": "on"        # NCS2-5-2
+  "certificate.hash_strength": "on"   # NCS2-5-1-10 (R7)
   "ssh.version": "on"                 # NCS2-4-5-1
   "ipsec.version": "on"               # NCS2-3-5-3
   "ipsec.encryption_family": "not_in_standard"  # NCS2-4-2 accepts more than one family
@@ -1269,6 +1282,8 @@ controls:
   "accepted_cbc_without_encrypt_then_mac": "NCS2-4-3-3"
   "encrypt_then_mac": "NCS2-4-3-3"
   "certificate_validity_too_long": "NCS2-5-2"
+  "certificate_hash_below_key_strength": "NCS2-5-1-10"
+  "certificate_hash_strength": "NCS2-5-1-10"
   "certificate_root": "NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1"
   "certificate_intermediate": "NCS2-5-1-4-1, NCS2-5-1-5-1, NCS2-5-2-2"
   "no_encryption": "NCS2-4-1-1"
@@ -1610,6 +1625,11 @@ remediation:
       effort: "vendor"
       action: "Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now."
       why: "NCS2-2-4-1-7 requires PSS for RSA signatures, and NCS2-3-8-2 lists no other RSA signature. The CA chooses the padding."
+    "certificate_hash_below_key_strength":
+      priority: 3
+      effort: "vendor"
+      action: "Ask your CA to sign with a hash as strong as its key: SHA-384 or stronger with P-384, and SHA-512 with P-521. An internal CA can change this now."
+      why: "NCS2-5-1-10 asks for a hash that matches the strength of the key. It gives no table, so PQScan uses the strengths of NIST SP 800-57."
     "ca_signature_not_paired":
       priority: 4
       effort: "vendor"
@@ -1742,6 +1762,7 @@ text:
     "cbc_without_encrypt_then_mac": "CBC without EtM"
     "accepted_cbc_without_encrypt_then_mac": "CBC accepted without EtM"
     "certificate_validity_too_long": "lifetime too long"
+    "certificate_hash_below_key_strength": "hash weaker than CA key"
     "classification_curve_violation": "curve not accepted"
     "incomplete_chain_or_unknown_issuer": "unknown issuer"
   domain_verdict_meaning: "HSTS, DNSSEC and ECH checks, no post-quantum verdict"

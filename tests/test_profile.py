@@ -948,7 +948,7 @@ def test_the_ism_runs_every_check_the_engine_has():
     assert engine.checks_off() == []
     assert engine.checks_not_in_standard() == [
         "tls.cipher_suites", "tls.signature_scheme", "tls.encrypt_then_mac",
-        "tls.dh_safe_prime", "certificate.validity", "domain.ech",
+        "tls.dh_safe_prime", "certificate.validity", "certificate.hash_strength", "domain.ech",
     ]
     assert not engine.check_on("tls.cipher_suites")
     # This host is built without a certificate, so it also carries the "not observed" line,

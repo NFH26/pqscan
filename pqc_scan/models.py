@@ -28,6 +28,9 @@ class CertificateData(BaseModel):
     subject_cn: str | None = None
     sans: list[str] = Field(default_factory=list)
     issuer: str = ""
+    # The whole subject name, to find which certificate issued which. Kept out of every output:
+    # the inventory shows the common name.
+    subject: str | None = Field(default=None, exclude=True)
     not_before: Any = None
     not_after: Any = None
     pub_key_algo: str = ""

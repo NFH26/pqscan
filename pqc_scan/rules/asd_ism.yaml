@@ -844,6 +844,7 @@ checks:
   "certificate.milestones": "on"      # the 2028 and 2030 dates
   # The ISM sets no limit on how long a certificate may be valid.
   "certificate.validity": "not_in_standard"
+  "certificate.hash_strength": "not_in_standard"   # the hashes are judged by the hashes table
   "ssh.version": "on"                 # ISM-1506
   "ipsec.version": "on"               # ISM-1233
   "ipsec.encryption_family": "on"     # ISM-1771

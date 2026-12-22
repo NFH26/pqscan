@@ -722,6 +722,7 @@ def parse_certificate_pem(pem_data: str, engine: RuleEngine) -> CertificateData:
         subject_cn=subject_cn,
         sans=sans,
         issuer=certificate.issuer.rfc4514_string(),
+        subject=certificate.subject.rfc4514_string(),
         not_before=not_before,
         not_after=not_after,
         pub_key_algo=public_key_algo,
