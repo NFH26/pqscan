@@ -366,6 +366,22 @@ def test_a_bare_name_is_not_given_an_openssh_suffix(ncs2: RuleEngine) -> None:
     assert ncs2.classify_ssh("host_keys", "sk-ssh-ed25519") == ncs2.unknown_class
 
 
+# ISM-1996: a hybrid SSH host key is judged as a hybrid certificate signature is.
+@pytest.mark.parametrize("level", ["P", "S", "TS"])
+@pytest.mark.parametrize("name, expected", [
+    ("ssh-mldsa87-p384", "TRANSITIONAL"),
+    ("ssh-mldsa44-ed25519", "NOT_APPROVED"),
+    ("ssh-mldsa44-ed25519@openssh.com", "NOT_APPROVED"),
+    ("ssh-mldsa-87", "APPROVED"),
+    ("ssh-mldsa-44", "NOT_APPROVED"),
+])
+def test_the_ism_judges_a_hybrid_ssh_host_key_by_ism_1996(
+    ism: RuleEngine, level: str, name: str, expected: str,
+) -> None:
+    engine = ism.for_target(Target(hostname="x", port=22, classification=level))
+    assert engine.classify_ssh("host_keys", name) == expected
+
+
 # R12: IKE transforms named from the IANA IKEv2 registry.
 def _transform(transform_type: int, transform_id: int, last: bool = False) -> bytes:
     return struct.pack(">BBHBBH", 0 if last else 3, 0, 8, transform_type, 0, transform_id)

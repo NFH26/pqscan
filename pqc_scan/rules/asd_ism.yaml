@@ -32,7 +32,8 @@ profile:
   # changes. No rule changed, so rules_version did not move; source_document,
   # source_published and last_reviewed did.
   # 2026.12.5, with PQScan 0.10.0: a hybrid certificate signature (composite ML-DSA, RFC 10073)
-  # is judged by ISM-1996, as a hybrid key exchange is. Read from the same ISM.
+  # is judged by ISM-1996, as a hybrid key exchange is, and so is a hybrid SSH host key. Read
+  # from the same ISM.
   rules_version: "2026.12.5"
   source_document: "ASD ISM, Guidelines for cryptography (December 2026)"
   source_url: "https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/ism/cyber-security-guidelines/guidelines-for-cryptography"
@@ -733,9 +734,9 @@ ssh:
       - "ssh-mldsa87"
       - "ssh-mldsa-87"
       - "mldsa-87"
-      - "ssh-mldsa87-p384"                # ML-DSA-87 + P-384 composite
     "TRANSITIONAL":
-      - "ssh-mldsa44-ed25519"             # composite whose classical half is Ed25519
+      # A hybrid is judged by ISM-1996, as in signature_patterns: allowed, not recommended.
+      - "ssh-mldsa87-p384"                # hybrid, ISM-1996 through both halves
     "NOT_APPROVED_AFTER_2030":
       - "rsa-sha2-256"                    # RSA, retires end of 2030 (ISM-0476)
       - "rsa-sha2-512"
@@ -756,6 +757,9 @@ ssh:
       - "mldsa-44"
       - "ssh-mldsa-44"
       - "ssh-mldsa44"
+      # A hybrid with no approved half: neither ML-DSA-44 nor Ed25519 is approved (ISM-1996).
+      - "ssh-mldsa44-ed25519"
+      - "ssh-mldsa44-ed25519@openssh.com"
 
   ciphers:
     # "The only approved symmetric cryptographic algorithm is Advanced Encryption Standard."

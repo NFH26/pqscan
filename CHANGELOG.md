@@ -31,6 +31,10 @@ without any code changing.
   `sk-ecdsa-sha2-nistp256-cert-v01@openssh.com`) are judged as their base key type (R21). Under
   NCS-2 that is not accepted (NCS2-4-5-2), where they read REVIEW before. The ISM lists neither
   base type, so they still read REVIEW there.
+- **Hybrid SSH host keys under the ISM** are judged by ISM-1996, as hybrid certificates are.
+  `ssh-mldsa87-p384` is TRANSITIONAL, where it was APPROVED. `ssh-mldsa44-ed25519` is NOT
+  APPROVED, where it was TRANSITIONAL, because neither half is approved; the name OpenSSH sends,
+  `ssh-mldsa44-ed25519@openssh.com`, reads the same, where it read REVIEW.
 - **IKE names** (R12): `ENCR_CAMELLIA_CTR`, `ENCR_CAMELLIA_CCM_8`, `_12` and `_16`,
   `PRF_AES128_CMAC`, `AUTH_AES_CMAC_96`, and the groups `brainpoolP384r1` (29) and
   `brainpoolP512r1` (30), from the IANA IKEv2 registry. The probe does not offer them yet, so a
@@ -39,6 +43,7 @@ without any code changing.
 ### Rule profile: asd_ism 2026.12.5
 
 - Patterns for hybrid certificate signatures, by ISM-1996, at every level.
+- Hybrid SSH host keys follow ISM-1996 too.
 
 ### Rule profile: nca_ncs2 2026.12.4
 
