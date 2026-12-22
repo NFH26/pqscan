@@ -31,6 +31,10 @@ without any code changing.
   `sk-ecdsa-sha2-nistp256-cert-v01@openssh.com`) are judged as their base key type (R21). Under
   NCS-2 that is not accepted (NCS2-4-5-2), where they read REVIEW before. The ISM lists neither
   base type, so they still read REVIEW there.
+- **IKE names** (R12): `ENCR_CAMELLIA_CTR`, `ENCR_CAMELLIA_CCM_8`, `_12` and `_16`,
+  `PRF_AES128_CMAC`, `AUTH_AES_CMAC_96`, and the groups `brainpoolP384r1` (29) and
+  `brainpoolP512r1` (30), from the IANA IKEv2 registry. The probe does not offer them yet, so a
+  responder cannot pick one; the names matter once it does.
 
 ### Rule profile: asd_ism 2026.12.5
 
@@ -45,7 +49,8 @@ without any code changing.
 ### Docs
 
 - `RELEASE_CHECKLIST.md` says releases go to PyPI, through the `pypi` job of `release.yml`.
-- `docs/ncs2-coverage.md`: SLH-DSA and SHAKE in certificates move to "Measured".
+- `docs/ncs2-coverage.md`: SLH-DSA and SHAKE in certificates move to "Measured", and the release
+  plan reads 0.10.0.
 
 ## [0.9.0] - 2026-12-21
 

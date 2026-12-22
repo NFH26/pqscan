@@ -1,4 +1,4 @@
-"""Names for algorithms the cryptography library does not name (R13, R21).
+"""Names for algorithms the cryptography library does not name (R12, R13, R21).
 
 Certificates here are built by hand: a real ECDSA certificate is made, and the OIDs of its
 signature or key are swapped in the DER. The signature no longer verifies, which does not
@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import datetime
 import random
+import struct
 
 import pytest
 from cryptography import x509
@@ -16,7 +17,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-from pqc_scan import parsers
+from pqc_scan import ike_probe, parsers
 from pqc_scan import profile as rule_files
 from pqc_scan.models import CertificateData, HostFinding, Target
 from pqc_scan.parsers import RuleEngine, parse_certificate_pem
@@ -363,3 +364,41 @@ def test_the_ncs2_security_key_certificates_are_not_accepted(ncs2: RuleEngine) -
 def test_a_bare_name_is_not_given_an_openssh_suffix(ncs2: RuleEngine) -> None:
     # Only a certificate name is tried again with @openssh.com.
     assert ncs2.classify_ssh("host_keys", "sk-ssh-ed25519") == ncs2.unknown_class
+
+
+# R12: IKE transforms named from the IANA IKEv2 registry.
+def _transform(transform_type: int, transform_id: int, last: bool = False) -> bytes:
+    return struct.pack(">BBHBBH", 0 if last else 3, 0, 8, transform_type, 0, transform_id)
+
+
+@pytest.mark.parametrize("transform_type, transform_id, field, name", [
+    (1, 24, "encryption", "ENCR_CAMELLIA_CTR"),
+    (1, 25, "encryption", "ENCR_CAMELLIA_CCM_8"),
+    (1, 26, "encryption", "ENCR_CAMELLIA_CCM_12"),
+    (1, 27, "encryption", "ENCR_CAMELLIA_CCM_16"),
+    (2, 8, "prf", "PRF_AES128_CMAC"),
+    (3, 8, "integrity", "AUTH_AES_CMAC_96"),
+    (4, 29, "dh_group", "brainpoolP384r1"),
+    (4, 30, "dh_group", "brainpoolP512r1"),
+])
+def test_ike_transforms_are_named(transform_type: int, transform_id: int, field: str, name: str) -> None:
+    observation = ike_probe.IKEObservation()
+    ike_probe._parse_transforms(_transform(transform_type, transform_id, last=True), observation)
+    assert getattr(observation, field) == name
+
+
+@pytest.mark.parametrize("category, name, basic, advanced", [
+    ("prf", "PRF_AES128_CMAC", "ACCEPTED", "NOT_ACCEPTED"),
+    ("integrity", "AUTH_AES_CMAC_96", "NOT_ACCEPTED", "NOT_ACCEPTED"),
+    ("dh_groups", "brainpoolP384r1", None, None),
+    ("dh_groups", "brainpoolP512r1", None, None),
+])
+def test_the_ncs2_tables_judge_the_new_ike_names(
+    ncs2: RuleEngine, category: str, name: str, basic: str | None, advanced: str | None,
+) -> None:
+    advanced_engine = ncs2.for_target(Target(hostname="x", port=500, classification="advanced"))
+    found_basic = ncs2.classify_ipsec(category, name)
+    found_advanced = advanced_engine.classify_ipsec(category, name)
+    assert found_basic != ncs2.unknown_class and found_advanced != ncs2.unknown_class
+    if basic:
+        assert (found_basic, found_advanced) == (basic, advanced)
