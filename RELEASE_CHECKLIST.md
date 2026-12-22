@@ -90,12 +90,12 @@ git push origin main --tags
 The release workflow builds, refuses to release if the tag and the packaged version disagree,
 and creates the GitHub release with the wheel and sdist attached.
 
-**No PyPI.** Installation is a clone and `./pqc setup`, so the GitHub page is the one place
-people land. If you want `pip install pqc-scan` later, register a trusted publisher at
-<https://pypi.org/manage/account/publishing/> for project `pqc-scan`, repository `pqscan`,
-workflow `release.yml`, environment `pypi`, create that environment under Settings >
-Environments, and add a job to `release.yml` running `pypa/gh-action-pypi-publish` against the
-existing build.
+**PyPI.** The `pypi` job of `release.yml` uploads every tagged release to PyPI as `pqscan`,
+through a trusted publisher (no token is stored): project `pqscan`, owner `NFH26`, repository
+`pqscan`, workflow `release.yml`, environment `pypi`, registered at
+<https://pypi.org/manage/account/publishing/>. A version on PyPI cannot be uploaded again, so
+a broken release is fixed by the next version number. Users install with `pipx install pqscan`;
+a clone and `./pqc setup` still works.
 
 ## Worth doing soon, not before launch
 
