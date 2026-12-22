@@ -6,6 +6,7 @@ import logging
 import re
 
 from cryptography import x509
+from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import dh, dsa, ec, ed448, ed25519, rsa
 from cryptography.x509.oid import NameOID
@@ -650,10 +651,32 @@ def _public_key_details(public_key: object) -> tuple[str, int | None, str | None
     return type(public_key).__name__, getattr(public_key, "key_size", None), None
 
 
+def _library_name(oid: x509.ObjectIdentifier) -> str | None:
+    """The library's name for an OID, or None where it has none. It says "Unknown OID" then,
+    which is not a name."""
+    name = getattr(oid, "_name", None)
+    return name if name and name != "Unknown OID" else None
+
+
 def parse_certificate_pem(pem_data: str, engine: RuleEngine) -> CertificateData:
     certificate = x509.load_pem_x509_certificate(pem_data.encode("ascii"))
-    public_key = certificate.public_key()
-    public_key_algo, public_key_size, public_key_curve = _public_key_details(public_key)
+    public_key: object | None
+    try:
+        public_key = certificate.public_key()
+        public_key_algo, public_key_size, public_key_curve = _public_key_details(public_key)
+    except (UnsupportedAlgorithm, ValueError) as error:
+        # Older versions of the library say "Unknown key type" with a ValueError. Any other
+        # ValueError is a broken key of a type it does know, which stays a parse error.
+        if isinstance(error, ValueError) and not str(error).startswith("Unknown key type"):
+            raise
+        # A key the library cannot read, such as SLH-DSA or a composite ML-DSA key. It is named
+        # by its OID, from common.yaml where it is there, so the certificate is still judged:
+        # a name no profile lists reads REVIEW. Until 0.10.0 the whole certificate was lost.
+        public_key = None
+        key_oid = certificate.public_key_algorithm_oid
+        known = profile.certificate_algorithm(key_oid.dotted_string)
+        public_key_algo = known[0] if known else (_library_name(key_oid) or key_oid.dotted_string)
+        public_key_size, public_key_curve = None, None
     try:
         raw_cn = certificate.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value
         subject_cn = raw_cn.decode("utf-8", "replace") if isinstance(raw_cn, bytes) else raw_cn
@@ -673,13 +696,20 @@ def parse_certificate_pem(pem_data: str, engine: RuleEngine) -> CertificateData:
     except AttributeError:
         not_before = certificate.not_valid_before.replace(tzinfo=datetime.UTC)
         not_after = certificate.not_valid_after.replace(tzinfo=datetime.UTC)
+    signature_oid = certificate.signature_algorithm_oid
+    known_signature = profile.certificate_algorithm(signature_oid.dotted_string)
     try:
         algorithm = certificate.signature_hash_algorithm
         sig_hash = algorithm.name if algorithm is not None else None
-    except (ValueError, AttributeError):
-        # Ed25519 and Ed448 have no separate signature hash; cryptography raises here.
+    except (ValueError, AttributeError, UnsupportedAlgorithm):
+        # Ed25519, Ed448, ML-DSA and SLH-DSA have no separate signature hash, and an algorithm
+        # the library does not know raises UnsupportedAlgorithm. The table may name the hash.
         sig_hash = None
-    sig_algo = certificate.signature_algorithm_oid._name or certificate.signature_algorithm_oid.dotted_string
+    if known_signature is not None:
+        sig_algo = known_signature[0]
+        sig_hash = sig_hash or known_signature[1]
+    else:
+        sig_algo = _library_name(signature_oid) or signature_oid.dotted_string
 
     return CertificateData(
         fingerprint_sha256=certificate.fingerprint(hashes.SHA256()).hex(),

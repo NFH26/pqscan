@@ -8,6 +8,41 @@ without any code changing.
 
 ## [Unreleased]
 
+### Results that change
+
+- **A certificate signed with SLH-DSA, a composite ML-DSA hybrid or SHAKE is read.** The
+  cryptography library names none of these, and it cannot read an SLH-DSA or composite key, so
+  until now such a certificate was dropped with "Cert parse error" and its host was judged
+  without it. They are named from their OIDs, checked against the published RFCs: SLH-DSA by
+  parameter set (RFC 9909), such as `SLH-DSA-SHA2-256s`; the 18 composites of RFC 10073, such
+  as `MLDSA87-ECDSA-P384-SHA512`; and RSA-PSS and ECDSA with SHAKE (RFC 8692), with SHAKE as
+  the signature hash. A key or signature with an OID nobody names is reported by its number and
+  reads REVIEW; it used to be dropped, or named "Unknown OID". **Under the ISM a composite is
+  judged by ISM-1996, as a hybrid key exchange is:** with ML-DSA-87 or ML-DSA-65 it is
+  TRANSITIONAL, never APPROVED. ML-DSA-44 is not approved, so with it the classical half decides:
+  RSA 2048 or ECDSA P-256 is NOT APPROVED AFTER 2030 (at S only P-256, at TS neither), and
+  Ed25519 is NOT APPROVED. Under NCS-2 a composite reads REVIEW until the profile gives hybrids
+  a pattern. One with ML-DSA-44 is not accepted, nor is one with ML-DSA-65 at advanced. ECDSA
+  with SHAKE reads REVIEW under both profiles, since neither has a pattern for it.
+- **`cryptography` 43 or newer is needed** (it was 42): 42 cannot say which algorithm a key it
+  does not know uses. This minimum is an assumption and may change; see
+  docs/getting-started.md.
+
+### Rule profile: asd_ism 2026.12.5
+
+- Patterns for hybrid certificate signatures, by ISM-1996, at every level.
+
+### Rule profile: nca_ncs2 2026.12.4
+
+- SLH-DSA keys are judged by parameter set (R13). A root with a 128 or 192 set is
+  `root_key_type_not_accepted` (NCS2-5-1-3-1), where it was not observed. At advanced a leaf key
+  with a 256 set is `NOT_PAIRED`, and one with a 128 or 192 set is not accepted (NCS2-2-5-7-1).
+
+### Docs
+
+- `RELEASE_CHECKLIST.md` says releases go to PyPI, through the `pypi` job of `release.yml`.
+- `docs/ncs2-coverage.md`: SLH-DSA and SHAKE in certificates move to "Measured".
+
 ## [0.9.0] - 2026-12-21
 
 ### Results that change

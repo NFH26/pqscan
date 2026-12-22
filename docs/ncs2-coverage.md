@@ -4,7 +4,7 @@ This page lists every numbered section of NCS-2:2026, the National Cryptographic
 the Saudi National Cybersecurity Authority (NCA). It says what PQScan measures, what waits for
 a change in the engine, and what a network scan cannot see.
 
-**Rule profile:** `nca_ncs2`, rules version `2026.12.3`
+**Rule profile:** `nca_ncs2`, rules version `2026.12.4`
 **Sections checked against:** the Arabic PDF, page by page
 
 A clean result means the host **meets the NCS-2:2026 items this tool can observe**. It is not a
@@ -105,7 +105,9 @@ and the band stays where the key exchange puts it.
 | NCS2-5-1-7 | CA signature made with PQC | The weakest signature in the chain the server sends. RSA and ECDSA fall short: the finding `ca_signature_not_post_quantum`. The band does not change |
 | NCS2-5-1-4, NCS2-5-1-6, NCS2-5-1-6-1, NCS2-2-4-1-2, NCS2-3-8-2-2 | Type of the end-user key; RSA at advanced | The key of the server certificate, by the table of the target's level. DSA, DH, Ed25519 and ML-DSA-44 are not accepted; ML-DSA-65 is not accepted at advanced (open point 8); ML-DSA or SLH-DSA alone is the finding `certificate_key_not_paired`. RSA stays at advanced, against 2-4-1-2 and 3-8-2-2, because 4-3-4 footnote 25 accepts it for certificates that meet 5-1. An intermediate's key type is judged by its curve and size only |
 | NCS2-2-4-1-6 | RSA public exponent, odd and larger than 2^16 | Every certificate the server sends |
-| NCS2-5-1-3, NCS2-5-1-3-1 | Root certificate with PQC: an advanced algorithm, also for a basic target | The key of a root the server sends. ML-DSA-65 or ML-DSA-44 is `root_key_type_not_accepted`. An SLH-DSA root is "not observed" until R13 names its parameter set, and a root not sent is "not observed" |
+| NCS2-5-1-3, NCS2-5-1-3-1 | Root certificate with PQC: an advanced algorithm, also for a basic target | The key of a root the server sends. ML-DSA-65, ML-DSA-44, and SLH-DSA with a 128 or 192 parameter set are `root_key_type_not_accepted`. A root not sent is "not observed" |
+| NCS2-2-5-7, NCS2-2-5-7-1, NCS2-2-5-7-2 | SLH-DSA | The signature and key of every certificate the server sends, named by parameter set from its OID (RFC 9909, R13), which the cryptography library does not name. SLH-DSA alone is not a hybrid: `NOT_PAIRED` at basic; at advanced the 256 sets are `NOT_PAIRED` and the 128 and 192 sets are not accepted (NCS2-2-5-7-1). Until 0.10.0 such a certificate was lost to a parse error |
+| NCS2-2-3-3, NCS2-2-3-3-1, NCS2-2-3-3-2, NCS2-5-1-9 | SHAKE128 and SHAKE256 in certificate signatures | RSA-PSS and ECDSA with SHAKE (RFC 8692) are named, with SHAKE as the signature hash, and the hash is judged by the hash table. The signature itself reads as RSA-PSS, or REVIEW for ECDSA, which has no pattern with SHAKE yet. Ed448 signs with SHAKE256 inside and is judged as Ed448 |
 | NCS2-5-1-9 | Accepted hash functions | The signature hash of every certificate the server sends |
 | NCS2-6-2-2-3 | Trusted certificate authorities | Validation against the public trust store: untrusted root, self-signed, missing issuer |
 | NCS2-2-4-2-2, NCS2-2-5-4-2, NCS2-3-6-2-2 | Key exchange by level | The TLS group, the SSH methods and the IKE group, by the table of the target's level. At advanced there is no FFDH, P-384 only in TLS, and ML-KEM-768 (X25519MLKEM768 included) is post-quantum below the level: band 4, and the finding `key_exchange_below_level`, with the fix to move to ML-KEM-1024 |
@@ -128,7 +130,6 @@ A scan from the network cannot see these. They need a review of the system or it
 | NCS2-2-1, NCS2-2-1-1, NCS2-2-1-1-1, NCS2-2-1-2, NCS2-2-1-2-1, NCS2-2-1-2-2 | SNOW 5G and SOSEMANUK | No TLS, SSH or IKE algorithm uses them |
 | NCS2-2-1-4, NCS2-2-1-4-1, NCS2-2-1-4-2, NCS2-2-1-4-3, NCS2-2-1-4-4, NCS2-2-1-4-5 | How stream ciphers are used | Nonce handling and data limits are inside the implementation |
 | NCS2-2-2-3, NCS2-2-2-3-1, NCS2-2-2-3-2 | Serpent | No accepted TLS suite or IKE transform uses it |
-| NCS2-2-3-3, NCS2-2-3-3-1, NCS2-2-3-3-2 | SHAKE128 and SHAKE256 | Used inside other algorithms. The profile classifies them, but no certificate signature with SHAKE is recognised |
 | NCS2-2-4-1-4, NCS2-2-4-1-5 | How RSA primes are chosen | The primes are secret |
 | NCS2-2-5-3 | Secure key combiner | Fixed by the definition of the TLS group or SSH method, so there is nothing separate to see |
 | NCS2-2-5-5, NCS2-2-5-5-1, NCS2-2-5-5-2 | FrodoKEM | No TLS group, SSH method or IKE group is registered for it at IANA (checked 2026-12-15) |
@@ -178,11 +179,10 @@ written out. Until then a clean result says nothing about them.
 
 | Section | Requirement | What is missing | Release |
 |---|---|---|---|
-| NCS2-5-1-10 | Key strength matches hash strength | R7. The section does not say whose key, and gives no table; both readings are in the request | 0.10.0 |
+| NCS2-5-1-10 | Key strength matches hash strength | R7. The section does not say whose key, and gives no table; both readings are in the request. A signing key the table does not list is "not observed" | 0.10.0 |
 | NCS2-2-2-2, NCS2-2-2-2-1, NCS2-2-2-2-2 | Camellia | R12. Used in IPsec only, and the probe neither offers nor names it | 0.11.0 |
 | NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-4 | CMAC in IKE: key length and tag | R12. The profile accepts `PRF_AES128_CMAC` at basic and does not accept `AUTH_AES_CMAC_96`, whose tag is 96 bits. The engine does not name either yet | 0.11.0 |
-| NCS2-2-5-7, NCS2-2-5-7-1, NCS2-2-5-7-2 | SLH-DSA certificate signatures | R13. The profile has the rule, but the engine does not name the algorithm | 0.10.0 |
-| NCS2-2-5-2, NCS2-5-1-7 | Certificate signatures that are a hybrid, such as ML-DSA-87 with ECDSA P-384 | R13. The only signatures that can meet both sections. Until the engine names them they are marked for review | 0.10.0 |
+| NCS2-2-5-2, NCS2-5-1-7 | Certificate signatures that are a hybrid, such as ML-DSA-87 with ECDSA P-384 | R13. The only signatures that can meet both sections. The engine names the 18 of RFC 10073 (0.10.0), such as `MLDSA87-ECDSA-P384-SHA512`. The profile has no pattern that accepts one yet, so they read REVIEW, never a pass; one with ML-DSA-44 is not accepted (open point 5), nor one with ML-DSA-65 at advanced (open point 8) | 0.10.0 |
 | NCS2-2-5-2, NCS2-2-5-4-2, NCS2-4-2 | IKE hybrids by additional key exchange (RFC 9370) | R22. Observable in IKE_SA_INIT (RFC 9370 section 2.1 and 2.2.1), but the probe offers no ADDKE transform. Until then a gateway with P-384 and ML-KEM-768 as ADDKE1 reads as P-384 alone, classical only | 0.11.0 |
 
 ## Observable, but not checked

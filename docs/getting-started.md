@@ -21,6 +21,12 @@ python -m pip install -e .
 pqc doctor
 ```
 
+The setup installs the Python packages PQScan uses. One minimum version is an **assumption, set on
+2026-12-22 and open to change**: `cryptography` 43.0.0 or newer. Version 42 cannot say which
+algorithm an unknown certificate key uses, so a certificate with an SLH-DSA or hybrid ML-DSA key
+would be dropped. The names were tested with 43.0.0, 46.0.0 and 50.0.1. To change it, edit
+`dependencies` in `pyproject.toml`, run `uv lock`, and update this paragraph.
+
 `pqc doctor` reports what this installation can do. It exits `0` even when OpenSSL is old or
 absent, because scanning never uses it — only `pqc verify` does.
 

@@ -964,6 +964,15 @@ def is_aead_transform(name: str | None) -> bool:
     return any(str(marker) in (name or "") for marker in common()["ipsec_aead_markers"])
 
 
+def certificate_algorithm(oid: str) -> tuple[str, str | None] | None:
+    """The name of a certificate signature or key algorithm by its dotted OID, and the hash
+    its signatures name, from common.yaml (certificate_algorithms). None for an OID not there."""
+    entry = common()["certificate_algorithms"].get(oid)
+    if entry is None:
+        return None
+    return str(entry["name"]), (str(entry["hash"]) if entry.get("hash") else None)
+
+
 def post_quantum_signature_keys() -> set[str]:
     """Certificate key types that are post-quantum signature algorithms, in upper case."""
     return {str(name).upper() for name in common()["post_quantum_signature_keys"]}

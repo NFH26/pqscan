@@ -444,6 +444,8 @@ COMMON = Struct({
     "default_client_groups": Seq(STR),
     "post_quantum_markers": Seq(STR),
     "post_quantum_signature_keys": Seq(STR),
+    # Certificate algorithms the library may not name, "OID" -> name, and the hash it names.
+    "certificate_algorithms": Map(Struct({"name": STR}, {"hash": STR})),
     "cipher_families": Map(Struct({}, {"tls": Seq(STR), "ipsec": Seq(STR)})),
     "ipsec_aead_markers": Seq(STR),
     "tls_suite_key_exchange": Seq(Struct({"pattern": STR, "kind": STR}, {"group": STR})),

@@ -31,7 +31,9 @@ profile:
   # comma aside, in ISM-1321, with no new revision), and none is in ASD's list of December 2026
   # changes. No rule changed, so rules_version did not move; source_document,
   # source_published and last_reviewed did.
-  rules_version: "2026.12.4"
+  # 2026.12.5, with PQScan 0.10.0: a hybrid certificate signature (composite ML-DSA, RFC 10073)
+  # is judged by ISM-1996, as a hybrid key exchange is. Read from the same ISM.
+  rules_version: "2026.12.5"
   source_document: "ASD ISM, Guidelines for cryptography (December 2026)"
   source_url: "https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/ism/cyber-security-guidelines/guidelines-for-cryptography"
   source_published: "December 2026"
@@ -267,6 +269,12 @@ levels:
       "NOT_APPROVED_AFTER_2030": ["sha256"]
       "NOT_APPROVED": ["sha224", "sha1", "md5", "sha3-256", "sha3-384", "sha3-512", "shake128", "shake256"]
     signature_patterns:
+      - pattern: "^mldsa(65|87)-"
+        classification: "TRANSITIONAL"         # hybrid, ISM-1996 through its ML-DSA half
+      - pattern: "^mldsa44-rsa2048-"
+        classification: "NOT_APPROVED"         # hybrid, no approved half: RSA 2048 is too small (ISM-1765)
+      - pattern: "^mldsa44-ecdsa-p256-"
+        classification: "NOT_APPROVED_AFTER_2030"   # hybrid, ISM-1996 through ECDSA (ISM-1763)
       - pattern: "ml-?dsa-?87"
         classification: "APPROVED"
       - pattern: "ml-?dsa-?65"
@@ -409,6 +417,12 @@ levels:
       "NOT_APPROVED_AFTER_2030": []
       "NOT_APPROVED": ["sha256", "sha224", "sha1", "md5", "sha3-256", "sha3-384", "sha3-512", "shake128", "shake256"]
     signature_patterns:
+      - pattern: "^mldsa(65|87)-"
+        classification: "TRANSITIONAL"         # hybrid, ISM-1996 through its ML-DSA half
+      - pattern: "^mldsa44-rsa2048-"
+        classification: "NOT_APPROVED"         # hybrid, no approved half: RSA 2048 is too small (ISM-1765)
+      - pattern: "^mldsa44-ecdsa-p256-"
+        classification: "NOT_APPROVED"         # hybrid, no approved half: P-256 is out (ISM-1764)
       - pattern: "ml-?dsa-?87"
         classification: "APPROVED"
       - pattern: "ml-?dsa-?65"
@@ -565,7 +579,21 @@ hashes:
 # "For interoperability and maintainability reasons, ML-DSA-65 will not be approved beyond 2030."
 # ISM-1991: "When using ML-DSA for digital signatures, ML-DSA-65 or ML-DSA-87 is used,
 #  preferably ML-DSA-87."
+#
+# Hybrid signatures (composite ML-DSA, RFC 10073) are named MLDSA87-ECDSA-P384-SHA512 and the like.
+# ISM-1996: "either the post-quantum cryptographic algorithm, the traditional cryptographic
+#  algorithm or both are AACAs", and hybrids are "not recommended; however, ... not prohibited".
+#  So, as for key exchange above, a hybrid with ML-DSA-65 or ML-DSA-87 is TRANSITIONAL, never
+#  APPROVED, whatever its other half. ML-DSA-44 is not approved, so such a hybrid rests on its
+#  traditional half: RSA or ECDSA until the end of 2030, and Ed25519 not at all. The levels
+#  below repeat this with their own limits on RSA and ECDSA.
 signature_patterns:
+  - pattern: "^mldsa(65|87)-"
+    classification: "TRANSITIONAL"         # hybrid, ISM-1996 through its ML-DSA half
+  - pattern: "^mldsa44-rsa2048-"
+    classification: "NOT_APPROVED_AFTER_2030"   # hybrid, ISM-1996 through RSA (ISM-0476)
+  - pattern: "^mldsa44-ecdsa-p256-"
+    classification: "NOT_APPROVED_AFTER_2030"   # hybrid, ISM-1996 through ECDSA (ISM-0475)
   - pattern: "ml-?dsa-?87"
     classification: "APPROVED"             # ISM-preferred signature algorithm (ISM-1917)
   - pattern: "ml-?dsa-?65"

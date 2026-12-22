@@ -5920,7 +5920,7 @@
      },
      {
       "name": "pqscan:ruleset",
-      "value": "2026.12.3"
+      "value": "2026.12.4"
      },
      {
       "name": "pqscan:operator",
@@ -6874,7 +6874,7 @@
   "markdown": [
    "# Post-quantum readiness: golden",
    "",
-   "Profile `nca_ncs2`, rules `2026.12.3`, scanned 2026-12-14T00:00:00+00:00 by golden.",
+   "Profile `nca_ncs2`, rules `2026.12.4`, scanned 2026-12-14T00:00:00+00:00 by golden.",
    "",
    "| Endpoint | Service | Key exchange | Readiness | Band | Conf | Auth | Findings |",
    "|---|---|---|---|---:|---:|---:|---|",
@@ -7128,7 +7128,7 @@
      "properties": {
       "profile": "nca_ncs2",
       "profile_title": "NCA NCS-2:2026",
-      "rules_version": "2026.12.3"
+      "rules_version": "2026.12.4"
      },
      "results": [
       {
@@ -16235,7 +16235,7 @@
    "│     Auth ready   4.5%  12 partly observed                    Auth spread   0-25 6  26-50 16  51-75 8  76-100 14                                              │",
    "│  Avg conf/auth   76.4 over 47 rows / 55.8 over 44 rows   Classical certs   35 of 39                                                                          │",
    "│   Not measured   10 of 76                                                                                                                                    │",
-   "│        Profile   nca_ncs2 2026.12.3                              OpenSSL   golden                                                                            │",
+   "│        Profile   nca_ncs2 2026.12.4                              OpenSSL   golden                                                                            │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
    "",
@@ -16580,7 +16580,7 @@
  },
  "profile": {
   "name": "nca_ncs2",
-  "rules_version": "2026.12.3"
+  "rules_version": "2026.12.4"
  },
  "samples": [
   {

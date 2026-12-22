@@ -994,7 +994,7 @@ For the profile, your call:
   want advice and a short label for it.
 
 ## R13: name SLH-DSA certificate signatures
-Status: answered
+Status: done in 0.10.0
 Asked: 2026-12-15, NCA profile
 **Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R13" below differ, the change is right.
 Need: NCS-2 2-5-7 accepts SLH-DSA. The `cryptography` library names the ML-DSA signature OIDs and
