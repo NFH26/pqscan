@@ -27,6 +27,10 @@ without any code changing.
 - **`cryptography` 43 or newer is needed** (it was 42): 42 cannot say which algorithm a key it
   does not know uses. This minimum is an assumption and may change; see
   docs/getting-started.md.
+- **SSH certificates of security keys** (`sk-ssh-ed25519-cert-v01@openssh.com`,
+  `sk-ecdsa-sha2-nistp256-cert-v01@openssh.com`) are judged as their base key type (R21). Under
+  NCS-2 that is not accepted (NCS2-4-5-2), where they read REVIEW before. The ISM lists neither
+  base type, so they still read REVIEW there.
 
 ### Rule profile: asd_ism 2026.12.5
 

@@ -1,4 +1,4 @@
-"""Names for algorithms the cryptography library does not name (R13).
+"""Names for algorithms the cryptography library does not name (R13, R21).
 
 Certificates here are built by hand: a real ECDSA certificate is made, and the OIDs of its
 signature or key are swapped in the DER. The signature no longer verifies, which does not
@@ -339,3 +339,27 @@ def test_composite_keys_count_as_post_quantum() -> None:
     keys = rule_files.post_quantum_signature_keys()
     for name in RFC_10073_COMPOSITE.values():
         assert any(name.upper().startswith(key + "-") for key in keys), name
+
+
+# R21: an OpenSSH certificate of a security key type.
+@pytest.mark.parametrize("name, base", [
+    ("sk-ssh-ed25519-cert-v01@openssh.com", "sk-ssh-ed25519@openssh.com"),
+    ("sk-ecdsa-sha2-nistp256-cert-v01@openssh.com", "sk-ecdsa-sha2-nistp256@openssh.com"),
+    ("ecdsa-sha2-nistp384-cert-v01@openssh.com", "ecdsa-sha2-nistp384"),
+    ("ssh-ed25519-cert-v01@openssh.com", "ssh-ed25519"),
+])
+@pytest.mark.parametrize("profile_name", ["nca_ncs2", "asd_ism"])
+def test_an_ssh_certificate_reads_as_its_base_key(name: str, base: str, profile_name: str) -> None:
+    engine = RuleEngine(profile_name)
+    assert engine.classify_ssh("host_keys", name) == engine.classify_ssh("host_keys", base)
+
+
+def test_the_ncs2_security_key_certificates_are_not_accepted(ncs2: RuleEngine) -> None:
+    # NCS2-4-5-2 lists neither security key type.
+    assert ncs2.classify_ssh("host_keys", "sk-ssh-ed25519-cert-v01@openssh.com") == "NOT_ACCEPTED"
+    assert ncs2.classify_ssh("host_keys", "sk-ecdsa-sha2-nistp256-cert-v01@openssh.com") == "NOT_ACCEPTED"
+
+
+def test_a_bare_name_is_not_given_an_openssh_suffix(ncs2: RuleEngine) -> None:
+    # Only a certificate name is tried again with @openssh.com.
+    assert ncs2.classify_ssh("host_keys", "sk-ssh-ed25519") == ncs2.unknown_class

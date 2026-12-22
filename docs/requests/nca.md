@@ -1353,7 +1353,7 @@ The `finding:` key on a readiness state, from R5, stays for what the ISM uses it
 `class_findings` and not that key for the rules above.
 
 ## R21: SSH certificate names of security keys read REVIEW
-Status: answered
+Status: done in 0.10.0
 Asked: 2026-12-15, NCA profile
 Need: `RuleEngine.classify_ssh` strips `-cert-v01@openssh.com` (and `-cert-v00`) to find the base
 host key type. For the security key types that gives a name that is in no table:

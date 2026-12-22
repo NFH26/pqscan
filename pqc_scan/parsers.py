@@ -542,19 +542,25 @@ class RuleEngine:
 
         `category` is key_exchange, host_keys, ciphers or macs. OpenSSH certificate host key
         types are the base algorithm with a suffix, so they inherit the base classification
-        rather than falling through to REVIEW.
+        rather than falling through to REVIEW. The base name of a security key type keeps its
+        own `@openssh.com`: `sk-ssh-ed25519-cert-v01@openssh.com` is a certificate of
+        `sk-ssh-ed25519@openssh.com`, so that name is tried when the bare one matches nothing.
         """
         if not name:
             return self.unknown_class
         cleaned = name.strip().lower()
+        candidates = [cleaned]
         for suffix in ("-cert-v01@openssh.com", "-cert-v00@openssh.com"):
             if cleaned.endswith(suffix):
-                cleaned = cleaned[: -len(suffix)]
+                base = cleaned[: -len(suffix)]
+                candidates = [base, base + "@openssh.com"]
+                break
         table = self.rules.get("ssh", {}).get(category, {})
-        for classification, entries in table.items():
-            for entry in entries or []:
-                if str(entry).strip().lower() == cleaned:
-                    return str(classification)
+        for candidate in candidates:
+            for classification, entries in table.items():
+                for entry in entries or []:
+                    if str(entry).strip().lower() == candidate:
+                        return str(classification)
         _log.warning("Unrecognised SSH %s algorithm: %r", category, name)
         return self.unknown_class
 

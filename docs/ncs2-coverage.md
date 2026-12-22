@@ -71,7 +71,7 @@ and the band stays where the key exchange puts it.
 | Section | Requirement | How it is measured |
 |---|---|---|
 | NCS2-4-5, NCS2-4-5-1 | SSH-2 only | Identification string |
-| NCS2-4-5-2, NCS2-4-5-2-1, NCS2-4-5-2-2 | Public key algorithms | Every host key type the server offers, by level. A certificate of a security key type (`sk-...-cert-v01`) reads REVIEW until R21 |
+| NCS2-4-5-2, NCS2-4-5-2-1, NCS2-4-5-2-2 | Public key algorithms | Every host key type the server offers, by level. An OpenSSH certificate is judged as its base key type, a security key type (`sk-...-cert-v01@openssh.com`) included (R21) |
 | NCS2-4-5-3, NCS2-4-5-3-1, NCS2-4-5-3-2 | Key exchange methods | Every method the server offers (open point 1), by the list of the target's level |
 | NCS2-4-5-4, NCS2-4-5-4-1, NCS2-4-5-4-2 | Encryption and MAC | Every cipher and MAC the server offers, by level. An HMAC-SHA2 MAC is not on the list: the finding `ssh_separate_mac_offered`, with a few points, and no band change |
 
