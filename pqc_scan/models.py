@@ -43,6 +43,11 @@ class CertificateData(BaseModel):
     sig_hash: str | None = None
     is_self_signed: bool = False
     is_ca: bool = False
+    # What the certificate's own bytes show of RFC 5280, and whether it names a CRL or an OCSP
+    # responder (rfc5280.py). None means the bytes were not read, as for data from an export:
+    # not observed, never a pass. Kept out of every output.
+    rfc5280_problems: list[str] | None = Field(default=None, exclude=True)
+    revocation_address: bool | None = Field(default=None, exclude=True)
     # Set by the parser from the profile's base tables. None means nobody classified it,
     # which the scorer treats as the profile's "unknown" classification, never as a pass.
     pub_key_classification: str | None = None

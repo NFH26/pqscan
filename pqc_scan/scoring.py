@@ -5,7 +5,7 @@ from typing import Any, ClassVar
 
 import yaml
 
-from pqc_scan import schema
+from pqc_scan import rfc5280, schema
 from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, VALIDATION_FINDINGS
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name, uses_dhe
@@ -821,6 +821,61 @@ class Scorer:
             )
         return points
 
+    @staticmethod
+    def _judge_certificate_form(
+        finding: HostFinding, certs_map: dict[str, CertificateData], engine: RuleEngine,
+        auth_weights: dict[str, Any], explanation: list[str],
+    ) -> int:
+        """Two rules on what a certificate says, for every certificate the server sends: those of
+        RFC 5280 its bytes show, and a CRL or OCSP address to ask whether it was revoked. A
+        self-signed certificate is not asked for an address: nobody above it can revoke it.
+        Each finding is charged once however many certificates raise it.
+        """
+        chain = [certs_map[item] for item in finding.certificate_fingerprints if item in certs_map]
+        names = [
+            f"{engine.certificate_role(index, item)} {item.subject_cn or 'Unknown'}" for index, item in enumerate(chain)
+        ]
+        broken: list[str] = []
+        unread: list[str] = []
+        no_address: list[str] = []
+        address_unread: list[str] = []
+        signers = [Scorer._signer(index, chain) for index, item in enumerate(chain) if not item.is_self_signed]
+        for index, (name, certificate) in enumerate(zip(names, chain, strict=True)):
+            if certificate.rfc5280_problems is None:
+                unread.append(name)
+            else:
+                rules = list(certificate.rfc5280_problems)
+                if not certificate.is_ca and any(signer is certificate for signer in signers):
+                    rules.append(rfc5280.NOT_A_CA)
+                if index == 0 and not certificate.sans:
+                    rules.append(rfc5280.NO_HOST_NAME)
+                if rules:
+                    broken.append(f"{name}, {', '.join(rules)}")
+            if not certificate.is_self_signed:
+                if certificate.revocation_address is None:
+                    address_unread.append(name)
+                elif not certificate.revocation_address:
+                    no_address.append(name)
+        points = 0
+        for check, key, note, found, missing in (
+            ("certificate.rfc5280", "certificate_not_rfc5280", "certificate_rfc5280", broken, unread),
+            ("certificate.revocation_address", "certificate_no_revocation_address", "certificate_revocation_address",
+             no_address, address_unread),
+        ):
+            if not engine.check_on(check):
+                continue
+            if found:
+                label = f"{engine.cite(key)}: {'; '.join(dict.fromkeys(found))}"
+                points += int(auth_weights[key])
+                finding.rule_findings.append(label)
+                explanation.append(f"{label} (+{auth_weights[key]})")
+            if missing:
+                finding.rule_findings.append(
+                    f"{engine.cite(note)} (not observed: the certificate itself was not read: "
+                    f"{'; '.join(dict.fromkeys(missing))})"
+                )
+        return points
+
     OLDER_VERSION_ACCEPTED = "unapproved_tls_version_accepted"
 
     def list_validation_failures(self, finding: HostFinding) -> None:
@@ -1501,6 +1556,7 @@ class Scorer:
         auth_score += self._judge_by_role(finding, certs_map, engine, auth_weights, auth_explanation)
         auth_score += self._judge_hash_strength(finding, certs_map, engine, auth_weights, auth_explanation)
         auth_score += self._judge_issuer_strength(finding, certs_map, engine, auth_weights, auth_explanation)
+        auth_score += self._judge_certificate_form(finding, certs_map, engine, auth_weights, auth_explanation)
         # ISM wording matters here: controls phrased "is used" are mandatory and carry a real
         # penalty, while "preferably" is a preference. The cap keeps preferences from adding
         # up to look like a breach.

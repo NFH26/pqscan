@@ -49,6 +49,13 @@ without any code changing.
   is a finding. The section gives no strengths, so the table is marked `verify:`. A signer that
   was not sent, or a key the table does not list, such as P-256, is `certificate_issuer_strength`
   "not observed", which does not count a row as partly observed.
+- **NCS-2: certificates are held against RFC 5280** (NCS2-5-1-8): `certificate_not_rfc5280`, 10
+  points once per host and no band change. A fixed list of the RFC's rules that a certificate shows
+  from its own bytes; docs/ncs2-coverage.md lists them. It is not a full conformance test.
+- **NCS-2: a certificate that names no CRL and no OCSP responder is reported** (NCS2-6-2-6-2):
+  `certificate_no_revocation_address`, 10 points once per host and no band change. The address is
+  not contacted, so nothing here says whether a certificate was revoked. The reading is marked
+  `verify:`.
 - **IKE names** (R12): `ENCR_CAMELLIA_CTR`, `ENCR_CAMELLIA_CCM_8`, `_12` and `_16`,
   `PRF_AES128_CMAC`, `AUTH_AES_CMAC_96`, and the groups `brainpoolP384r1` (29) and
   `brainpoolP512r1` (30), from the IANA IKEv2 registry. The probe does not offer them yet, so a
@@ -67,6 +74,8 @@ without any code changing.
 - New table `certificate_hash_strength` and check `certificate.hash_strength` (R7). SHAKE128 is
   accepted with RSA, and SHAKE256 with every listed key; the request did not name them.
 - New table `certificate_key_strength` and check `certificate.issuer_strength` (NCS2-6-2-3-6).
+- New checks `certificate.rfc5280` (NCS2-5-1-8) and `certificate.revocation_address`
+  (NCS2-6-2-6-2).
 
 ### Docs
 

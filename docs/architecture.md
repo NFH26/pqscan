@@ -152,6 +152,7 @@ pqc_scan/
   discovery.py      which services a host is running
   scoring.py        scores and the readiness band
   parsers.py        certificate parsing and classification
+  rfc5280.py        the rules of RFC 5280 a certificate shows from its own bytes
   reporters.py      terminal and HTML
   exporters.py      the format registry
   cbom.py           CycloneDX

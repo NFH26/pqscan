@@ -1273,6 +1273,11 @@ checks:
   "certificate.validity": "on"        # NCS2-5-2
   "certificate.hash_strength": "on"   # NCS2-5-1-10 (R7)
   "certificate.issuer_strength": "on"  # NCS2-6-2-3-6
+  "certificate.rfc5280": "on"         # NCS2-5-1-8: a fixed list of rules, docs/ncs2-coverage.md
+  # verify: NCS2-6-2-6-2 asks whoever relies on a certificate to check it by CRL or OCSP, and does
+  # not say a certificate must name either. One that names neither cannot be checked, so it is
+  # reported. The addresses are not contacted.
+  "certificate.revocation_address": "on"  # NCS2-6-2-6-2
   "ssh.version": "on"                 # NCS2-4-5-1
   "ipsec.version": "on"               # NCS2-3-5-3
   "ipsec.encryption_family": "not_in_standard"  # NCS2-4-2 accepts more than one family
@@ -1302,6 +1307,10 @@ controls:
   "certificate_hash_strength": "NCS2-5-1-10"
   "certificate_issuer_weaker_than_key": "NCS2-6-2-3-6"
   "certificate_issuer_strength": "NCS2-6-2-3-6"
+  "certificate_not_rfc5280": "NCS2-5-1-8"
+  "certificate_rfc5280": "NCS2-5-1-8"
+  "certificate_no_revocation_address": "NCS2-6-2-6-2"
+  "certificate_revocation_address": "NCS2-6-2-6-2"
   "certificate_root": "NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1"
   "certificate_intermediate": "NCS2-5-1-4-1, NCS2-5-1-5-1, NCS2-5-2-2"
   "no_encryption": "NCS2-4-1-1"
@@ -1653,6 +1662,16 @@ remediation:
       effort: "vendor"
       action: "Use a CA whose key is at least as strong as the key it signs: P-384 or P-521 for a P-384 key, and P-521 for a P-521 key. RSA 3072 and RSA 4096 are weaker than P-384. An internal CA can change this now."
       why: "NCS2-6-2-3-6 asks that what authenticates a key is at least as strong as the key. It gives no strengths, so PQScan uses those of NIST SP 800-57."
+    "certificate_not_rfc5280":
+      priority: 3
+      effort: "vendor"
+      action: "Ask your CA to issue the certificate by RFC 5280. The finding names each rule that is broken. For an internal CA, correct its certificate templates."
+      why: "NCS2-5-1-8 asks that certificates follow RFC 5280."
+    "certificate_no_revocation_address":
+      priority: 3
+      effort: "vendor"
+      action: "Ask your CA to put a CRL address or an OCSP address in the certificates it issues. For an internal CA, publish a CRL and add its address to the certificate templates."
+      why: "NCS2-6-2-6-2 asks that keys are checked by CRL or OCSP. A certificate that names neither gives clients nowhere to ask."
     "ca_signature_not_paired":
       priority: 4
       effort: "vendor"
@@ -1787,6 +1806,8 @@ text:
     "certificate_validity_too_long": "lifetime too long"
     "certificate_hash_below_key_strength": "hash weaker than CA key"
     "certificate_issuer_weaker_than_key": "CA key weaker than key"
+    "certificate_not_rfc5280": "not by RFC 5280"
+    "certificate_no_revocation_address": "no CRL or OCSP address"
     "classification_curve_violation": "curve not accepted"
     "incomplete_chain_or_unknown_issuer": "unknown issuer"
   domain_verdict_meaning: "HSTS, DNSSEC and ECH checks, no post-quantum verdict"
@@ -1797,10 +1818,11 @@ text:
 
 # Requirements of NCS-2 a scan cannot see, and why (R10, as the change to R10 has it). Reports
 # list them beside the checks not assessed. NCS2-4-4-1 and NCS2-5-1-8 are not here: a scan can
-# see both, in a DNS answer and in a certificate. NCS2-4-4-1 is checked from 0.8.0 (R9).
+# see both, in a DNS answer and in a certificate. NCS2-4-4-1 is checked from 0.8.0 (R9), and
+# NCS2-5-1-8 from 0.10.0.
 # NCS2-6-2 is listed by subsection, since part of it can be seen (Review, 2026-12-18):
-# NCS2-6-2-2-3 and NCS2-6-2-3-6 are measured, and NCS2-6-2-2-1, NCS2-6-2-3-4 and NCS2-6-2-6 are
-# on the coverage page as observable but not checked.
+# NCS2-6-2-2-1, NCS2-6-2-2-3, NCS2-6-2-3-4, NCS2-6-2-3-6 and NCS2-6-2-6-2 are on the coverage
+# page as measured, and NCS2-6-2-6-1 as observable but not checked.
 not_observable:
   "NCS2-4-4-2": "Message authentication between DNS servers needs their shared key."
   "NCS2-4-4-3": "The same as NCS2-4-4-2, for the advanced level."

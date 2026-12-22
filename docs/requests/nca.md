@@ -874,8 +874,9 @@ reads is the one that will be accepted.
 
 Changed in 0.8.0 after the Review of 2026-12-18 (Core, 2026-12-18): `NCS2-6-2` is listed by
 subsection, since part of it can be seen. NCS2-6-2-2-3 is measured, and NCS2-6-2-2-1,
-NCS2-6-2-3-4, NCS2-6-2-3-6 (measured from 0.10.0) and NCS2-6-2-6 are on the coverage page as observable but not
-checked. NCS2-4-4-3 and NCS2-7-2 are added. The profile has the block as it now stands; the one
+NCS2-6-2-3-4, NCS2-6-2-3-6 and NCS2-6-2-6 are on the coverage page as observable but not
+checked. From 0.10.0 all of these but NCS2-6-2-6-1 are measured, and NCS2-5-1-8 too.
+NCS2-4-4-3 and NCS2-7-2 are added. The profile has the block as it now stands; the one
 above is kept as it was asked.
 
 ## R11: Brainpool groups in common.yaml

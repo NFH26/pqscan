@@ -129,7 +129,9 @@ def test_the_eight_open_points_are_each_marked_once():
     assert len(re.findall(r"verify: NCS2-5-1-10 does not say whose key", text)) == 1
     # The strengths NCS2-6-2-3-6 is judged by, and that a CA's signature is what it means.
     assert len(re.findall(r"verify: NCS2-6-2-3-6 asks that a mechanism", text)) == 1
-    assert result.detail.startswith("14 entries")
+    # A certificate has to name a CRL or an OCSP responder to be checked by one.
+    assert len(re.findall(r"verify: NCS2-6-2-6-2 asks whoever relies", text)) == 1
+    assert result.detail.startswith("15 entries")
 
 
 def test_the_coverage_page_lists_every_section_of_the_standard():

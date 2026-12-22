@@ -846,6 +846,8 @@ checks:
   "certificate.validity": "not_in_standard"
   "certificate.hash_strength": "not_in_standard"   # the hashes are judged by the hashes table
   "certificate.issuer_strength": "not_in_standard"   # each key is judged by its own minimum
+  "certificate.rfc5280": "not_in_standard"
+  "certificate.revocation_address": "not_in_standard"
   "ssh.version": "on"                 # ISM-1506
   "ipsec.version": "on"               # ISM-1233
   "ipsec.encryption_family": "on"     # ISM-1771

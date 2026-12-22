@@ -428,6 +428,9 @@ SCORING = Struct({
             "certificate_hash_below_key_strength": INT,
             # Needed when the check certificate.issuer_strength is on.
             "certificate_issuer_weaker_than_key": INT,
+            # Needed when certificate.rfc5280 and certificate.revocation_address are on.
+            "certificate_not_rfc5280": INT,
+            "certificate_no_revocation_address": INT,
         },
     ),
     "readiness_band": Struct({
@@ -565,6 +568,10 @@ CHECKS: dict[str, Check] = {
     "certificate.issuer_strength": Check(
         ("certificate_key_strength",), ("authentication.certificate_issuer_weaker_than_key",)
     ),
+    # The rules of RFC 5280 a certificate shows from its own bytes (rfc5280.py).
+    "certificate.rfc5280": Check((), ("authentication.certificate_not_rfc5280",)),
+    # Whether each certificate names a CRL or an OCSP responder. Neither is contacted.
+    "certificate.revocation_address": Check((), ("authentication.certificate_no_revocation_address",)),
     # Its limits may exist at some levels only, so there is nothing it needs at the base.
     "certificate.curves": Check((), ("authentication.classification_curve_violation",)),
     "certificate.milestones": Check(("profile.milestones",), ("authentication.certificate_outlives",)),

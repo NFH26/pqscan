@@ -386,6 +386,7 @@ partly_observed:
                     "accepted_groups"]
   authentication: ["certificate", "certificate_validation", "certificate_leaf", "certificate_intermediate",
                    "leaf_key_type", "intermediate_key_type", "root_key_type",
+                   "certificate_rfc5280", "certificate_revocation_address",
                    "ike_peer_authentication", "spf", "dmarc", "dkim", "mta_sts", "hsts", "dnssec", "ech",
                    "tls_signature_scheme"]
   neither: ["certificate_root", "certificate_hash_strength", "certificate_issuer_strength"]

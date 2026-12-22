@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import dh, dsa, ec, ed448, ed25519, rsa
 from cryptography.x509.oid import NameOID
 
-from pqc_scan import profile, schema
+from pqc_scan import profile, rfc5280, schema
 from pqc_scan.models import CertificateData, HostFinding, Target
 
 # A named logger, so a library consumer can silence or route these without touching the
@@ -733,6 +733,8 @@ def parse_certificate_pem(pem_data: str, engine: RuleEngine) -> CertificateData:
         sig_hash=sig_hash,
         is_self_signed=certificate.subject == certificate.issuer,
         is_ca=is_ca,
+        rfc5280_problems=rfc5280.problems(certificate, not_before, not_after),
+        revocation_address=rfc5280.has_revocation_address(certificate),
         pub_key_classification=engine.classify_public_key(public_key_algo),
         sig_classification=engine.classify_signature(sig_algo),
     )
