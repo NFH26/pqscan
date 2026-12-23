@@ -207,10 +207,12 @@ cases:
     port: 500
     protocol: "ipsec"
     # Needs outbound UDP 500. A network that filters it gives UNREACHABLE, not FAIL.
+    # It picks P-384 with ML-KEM-1024 as an additional key exchange (RFC 9370), 2026-12-23.
     expect:
       service: "ipsec"
-      readiness: "classical_only"
+      readiness: "hybrid_accepted"
       measured: true
+      group_contains: "ML_KEM"
       absent: ["ike_version_not_approved"]
 
   # --- Web transport ------------------------------------------------------------------------------
