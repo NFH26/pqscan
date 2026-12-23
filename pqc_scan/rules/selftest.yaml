@@ -261,11 +261,12 @@ cases:
     port: 500
     protocol: "ipsec"
     # Needs outbound UDP 500. On a network that filters it this reports UNREACHABLE, not FAIL.
+    # It picks P-384 with ML-KEM-1024 as an additional key exchange (RFC 9370), 2026-12-23.
     expect:
       service: "ipsec"
-      readiness: "classical_only"
+      readiness: "hybrid_transitional"
       measured: true
-      group_contains: "ECP"
+      group_contains: "ML_KEM"
 
   # --- Domain controls --------------------------------------------------------------------------
   - name: "Domain with hard-fail SPF and DMARC reject"
