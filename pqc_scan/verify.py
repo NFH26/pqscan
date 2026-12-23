@@ -13,6 +13,8 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
+from pqc_scan.revocation import FINDING as REVOKED
+
 PQ_GROUPS = ["X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024", "MLKEM768", "MLKEM1024"]
 ALIASES = {
     "prime256v1": "secp256r1",
@@ -407,6 +409,7 @@ def compare_host(row: dict[str, str], scan_entry: tuple[dict[str, Any], dict[str
         "intermediate_hashes": [certificates.get(fingerprint, {}).get("sig_hash", "?") for fingerprint in scan_certs[1:]],
         "validation_failures": sorted(
             failure.split("(")[-1].rstrip(")") for failure in (finding or {}).get("validation_failures", [])
+            if not failure.startswith(REVOKED)
         ),
     }
     actual = {
@@ -428,6 +431,8 @@ def compare_host(row: dict[str, str], scan_entry: tuple[dict[str, Any], dict[str
         "intermediate_signatures": [fact["sig"] for fact in facts[1:]],
         "intermediate_hashes": [fact.get("hash", "?") for fact in facts[1:]],
         "validation_failures": sorted(parse_verify_failures(verify_output)),
+        # OpenSSL is not asked whether a certificate was revoked, so that is taken from the scan.
+        "revoked": any(failure.startswith(REVOKED) for failure in (finding or {}).get("validation_failures", [])),
         "chain": [certificate_details(pem, timeout) for pem in pems],
     }
     def _differs(name: str) -> bool:
@@ -551,7 +556,7 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
     validation_failures = actual.get("validation_failures", [])
     authentication += min(
         weights["authentication"]["validation_failure_cap"],
-        len(validation_failures) * weights["authentication"]["validation_failure_penalty"],
+        (len(validation_failures) + bool(actual.get("revoked"))) * weights["authentication"]["validation_failure_penalty"],
     )
     key_rules = engine.rules.get("key_sizes", {})
     key_name = str(actual.get("leaf_key", "")).lower()

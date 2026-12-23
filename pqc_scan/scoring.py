@@ -5,7 +5,7 @@ from typing import Any, ClassVar
 
 import yaml
 
-from pqc_scan import rfc5280, schema
+from pqc_scan import revocation, rfc5280, schema
 from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, VALIDATION_FINDINGS
 from pqc_scan.ike_probe import HYBRID_CHOSEN, HYBRID_UNCLEAR, IDENTITY_HASH, REFUSED
 from pqc_scan.models import MOST_LISTED, CertificateData, HostFinding, listed, shown_name
@@ -1053,7 +1053,10 @@ class Scorer:
         if blockers:
             engine = self.engine.at(self.engine.resolve_level(finding.target.classification))
             carried += self._unapproved_today(finding, blockers, engine)
-        carried += [item for item in finding.validation_failures if self._tag(item) in VALIDATION_FINDINGS]
+        carried += [
+            item if self._tag(item) != revocation.FINDING else revocation.FINDING
+            for item in finding.validation_failures if self._tag(item) in (*VALIDATION_FINDINGS, revocation.FINDING)
+        ]
         return list(dict.fromkeys(carried))
 
     def _sound_band_blockers(self) -> list[str]:
@@ -1069,7 +1072,7 @@ class Scorer:
         disqualifies it, and the breaches common.yaml lists that no band rule names."""
         model = self.weights.get("readiness_band", {})
         keys = {str(tag) for tag in model.get("disqualifiers", [])}
-        keys |= set(self._sound_band_blockers()) | set(VALIDATION_FINDINGS) | set(sarif_also_breach())
+        keys |= set(self._sound_band_blockers()) | {*VALIDATION_FINDINGS, revocation.FINDING} | set(sarif_also_breach())
         if model.get("disqualify_obsolete_protocol"):
             keys.add("obsolete_tls")
         return keys

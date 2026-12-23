@@ -64,6 +64,8 @@
     "tls12-weak-suites-accepted.golden.example:443 (tls)",
     "tls12-deep-one-suite-not-answered.golden.example:443 (tls)",
     "tls12-deep-no-suite-answered.golden.example:443 (tls)",
+    "tls13-certificate-revoked.golden.example:443 (tls)",
+    "tls13-revocation-not-observed.golden.example:443 (tls)",
     "tls13-validation-not-observed.golden.example:443 (tls)",
     "tls13-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls13-secret-p384.golden.example:443 (tls)",
@@ -395,6 +397,8 @@
     "tls12-weak-suites-accepted.golden.example:443 (tls)",
     "tls12-deep-one-suite-not-answered.golden.example:443 (tls)",
     "tls12-deep-no-suite-answered.golden.example:443 (tls)",
+    "tls13-certificate-revoked.golden.example:443 (tls)",
+    "tls13-revocation-not-observed.golden.example:443 (tls)",
     "tls13-validation-not-observed.golden.example:443 (tls)",
     "tls13-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls13-secret-p384.golden.example:443 (tls)",
@@ -612,6 +616,7 @@
     "tls13-accepts-tls12-and-tls10.golden.example:443 (tls)",
     "tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)",
     "tls13-certificate-not-read.golden.example:443 (tls)",
+    "tls13-certificate-revoked.golden.example:443 (tls)",
     "tls13-classical-chacha20.golden.example:443 (tls)",
     "tls13-classical-pq-capable.golden.example:443 (tls)",
     "tls13-deep-chacha20-and-dhe.golden.example:443 (tls)",
@@ -623,6 +628,7 @@
     "tls13-old-version-probe-not-answered.golden.example:443 (tls)",
     "tls13-p384-pq-capable.golden.example:443 (tls)",
     "tls13-post-quantum-probe-not-answered.golden.example:443 (tls)",
+    "tls13-revocation-not-observed.golden.example:443 (tls)",
     "tls13-secret-ffdhe2048.golden.example:443 (tls)",
     "tls13-secret-p384.golden.example:443 (tls)",
     "tls13-secret-sha256.golden.example:443 (tls)",
@@ -740,6 +746,16 @@
    "priority": 1,
    "trigger": "hostname_mismatch",
    "why": "Clients cannot confirm they reached the intended server."
+  },
+  {
+   "action": "Replace the revoked certificate, with a new key. Ask the CA why it was revoked.",
+   "effort": "certificate",
+   "hosts": [
+    "tls13-certificate-revoked.golden.example:443 (tls)"
+   ],
+   "priority": 1,
+   "trigger": "certificate_revoked: leaf p384.golden.example, by OCSP, since 2026-12-01",
+   "why": "Its CA says it must no longer be trusted, often because the private key was exposed. Clients that check refuse it."
   },
   {
    "action": "Reissue using a curve permitted at this data classification.",
@@ -1892,6 +1908,66 @@
       {
        "name": "pqscan:endpoint",
        "value": "tls13-expired-wrong-host.golden.example:443"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "classical_only"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "OS"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/tls13-certificate-revoked.golden.example/443/TLSv1.3",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "tls",
+       "version": "TLSv1.3"
+      }
+     },
+     "name": "TLSv1.3 on tls13-certificate-revoked.golden.example:443",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "tls13-certificate-revoked.golden.example:443"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "classical_only"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "OS"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/tls13-revocation-not-observed.golden.example/443/TLSv1.3",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "tls",
+       "version": "TLSv1.3"
+      }
+     },
+     "name": "TLSv1.3 on tls13-revocation-not-observed.golden.example:443",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "tls13-revocation-not-observed.golden.example:443"
       },
       {
        "name": "pqscan:pq-readiness",
@@ -6120,6 +6196,14 @@
       },
       {
        "name": "pqscan:used-by",
+       "value": "tls13-certificate-revoked.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-revocation-not-observed.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
        "value": "tls13-validation-not-observed.golden.example:443 (tls)"
       },
       {
@@ -6232,6 +6316,14 @@
       {
        "name": "pqscan:used-by",
        "value": "tls12-deep-no-suite-answered.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-certificate-revoked.golden.example:443 (tls)"
+      },
+      {
+       "name": "pqscan:used-by",
+       "value": "tls13-revocation-not-observed.golden.example:443 (tls)"
       },
       {
        "name": "pqscan:used-by",
@@ -7088,6 +7180,30 @@
     "100",
     "100",
     "NOT_APPROVED_AFTER_2030 (sha256WithRSAEncryption intermediate: Golden RSA Issuing CA)",
+    "None"
+   ],
+   [
+    "tls13-certificate-revoked.golden.example:443",
+    "tls",
+    "TLSv1.3",
+    "secp384r1",
+    "not_supported",
+    "certificate_revoked: leaf p384.golden.example, by OCSP, since 2026-12-01",
+    "100",
+    "90",
+    "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
+    "None"
+   ],
+   [
+    "tls13-revocation-not-observed.golden.example:443",
+    "tls",
+    "TLSv1.3",
+    "secp384r1",
+    "not_supported",
+    "certificate_revocation (not observed: leaf p384.golden.example, CRL: no answer in time)",
+    "100",
+    "70",
+    "NOT_APPROVED_AFTER_2030 (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
     "None"
    ],
    [
@@ -8037,6 +8153,8 @@
    "| `tls12-rc4.golden.example:443` | tls | rsa_kx | classical_only | 0 Unprotected | 100 | 40 | cipher_not_aes_gcm (ISM-1369), symmetric_not_approved, no_forward_secrecy (ISM-1372, ISM-1453) |",
    "| `starttls-refused.golden.example:21` | tls | unknown | classical_only | 0 Unprotected | 100 | n/a | no_tls_offered (ISM-1139) |",
    "| `tls13-expired-wrong-host.golden.example:443` | tls | x25519 | classical_only | 2 Sound classical | 100 | 100 | key_size_below_preferred (informational), expired, hostname_mismatch |",
+   "| `tls13-certificate-revoked.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 90 | certificate_revoked: leaf p384.golden.example, by OCSP, since 2026-12-01 |",
+   "| `tls13-revocation-not-observed.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | certificate_revocation (not observed: leaf p384.golden.example, CRL: no answer in time) |",
    "| `tls13-certificate-not-read.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | n/a | certificate (not observed: no certificate was read) |",
    "| `tls13-validation-not-observed.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | certificate_validation (not observed: the connection that checks the certificate failed) |",
    "| `tls13-post-quantum-probe-not-answered.golden.example:443` | tls | secp384r1 | classical_only | 2 Sound classical | 100 | 70 | post_quantum_support (not observed: the probe for X25519MLKEM768 got no answer) |",
@@ -8134,7 +8252,7 @@
    "   - Applies to: `starttls-refused.golden.example:21 (starttls:ftp)`",
    "2. **Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.** (config)",
    "   - Why: No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.",
-   "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-ecp384-gcm.golden.example:500 (ipsec)`, `ike-hybrid-no-clear-answer.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-secret-curve25519.golden.example:500 (ipsec)`, `ike-secret-modp2048.golden.example:500 (ipsec)`, `ike-top-secret-ecp256.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`, `ike-wider-aes-ctr-cmac.golden.example:500 (ipsec)`, `ike-wider-camellia-ccm.golden.example:500 (ipsec)`, `ssh-legacy.golden.example:22 (ssh)`, `ssh-p384-gcm.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`, `tls10-only-3des.golden.example:443 (tls)`, `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-certificate-not-read.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-old-version-probe-not-answered.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-secret-ffdhe2048.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`, `tls13-secret-sha256.golden.example:443 (tls)`, `tls13-secret-x25519.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`, `tls13-top-secret-p256-group.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`, `tls13-top-secret-sha256.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
+   "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-ecp384-gcm.golden.example:500 (ipsec)`, `ike-hybrid-no-clear-answer.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-secret-curve25519.golden.example:500 (ipsec)`, `ike-secret-modp2048.golden.example:500 (ipsec)`, `ike-top-secret-ecp256.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`, `ike-wider-aes-ctr-cmac.golden.example:500 (ipsec)`, `ike-wider-camellia-ccm.golden.example:500 (ipsec)`, `ssh-legacy.golden.example:22 (ssh)`, `ssh-p384-gcm.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`, `tls10-only-3des.golden.example:443 (tls)`, `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-certificate-not-read.golden.example:443 (tls)`, `tls13-certificate-revoked.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-old-version-probe-not-answered.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-revocation-not-observed.golden.example:443 (tls)`, `tls13-secret-ffdhe2048.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`, `tls13-secret-sha256.golden.example:443 (tls)`, `tls13-secret-x25519.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`, `tls13-top-secret-p256-group.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`, `tls13-top-secret-sha256.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
    "3. **Enable TLS 1.3 and disable TLS 1.2 and earlier.** (config)",
    "   - Why: ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.",
    "   - Applies to: `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`",
@@ -8159,46 +8277,49 @@
    "10. **Reissue with the correct subject alternative names, or serve the certificate on the right host.** (certificate)",
    "   - Why: Clients cannot confirm they reached the intended server.",
    "   - Applies to: `tls13-expired-wrong-host.golden.example:443 (tls)`",
-   "11. **Reissue using a curve permitted at this data classification.** (certificate)",
+   "11. **Replace the revoked certificate, with a new key. Ask the CA why it was revoked.** (certificate)",
+   "   - Why: Its CA says it must no longer be trusted, often because the private key was exposed. Clients that check refuse it.",
+   "   - Applies to: `tls13-certificate-revoked.golden.example:443 (tls)`",
+   "12. **Reissue using a curve permitted at this data classification.** (certificate)",
    "   - Why: ISM-1761 to ISM-1764 restrict curves at SECRET and TOP SECRET.",
    "   - Applies to: `tls13-top-secret-p256.golden.example:443 (tls)`",
-   "12. **Reissue this certificate with a key at or above the ISM minimum.** (certificate)",
+   "13. **Reissue this certificate with a key at or above the ISM minimum.** (certificate)",
    "   - Why: ISM-0472, ISM-0474, ISM-0475 and ISM-0476 set minimum key sizes.",
    "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`",
-   "13. **Reorder the server's group preference so the stronger group is negotiated by default.** (config)",
+   "14. **Reorder the server's group preference so the stronger group is negotiated by default.** (config)",
    "   - Why: Supporting a stronger group does not help if the server does not choose it for ordinary clients.",
    "   - Applies to: `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-secret-x25519.golden.example:443 (tls)`, `tls13-top-secret-p256-group.golden.example:443 (tls)`",
-   "14. **Restrict the cipher list to AES-GCM.** (config)",
+   "15. **Restrict the cipher list to AES-GCM.** (config)",
    "   - Why: ISM-1369 requires AES-GCM for TLS connections.",
    "   - Applies to: `tls10-only-3des.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`",
-   "15. **Remove TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384, TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET).** (config)",
+   "16. **Remove TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384, TLS_RSA_WITH_AES_128_CBC_SHA from the TLS cipher list, even if unused. Where TLS 1.2 is still on, keep only AES-GCM suites with ECDHE, or with DHE at 2048 bits or more (3072 at SECRET and TOP SECRET).** (config)",
    "   - Why: ISM-1369 requires AES-GCM for TLS connections. An ordinary client gets another suite, but a client can still ask for one outside AES-GCM and get it. ISM-0472 sets the DH modulus of at least 2048 bits, and ISM-1759 sets 3072 at SECRET and TOP SECRET.",
    "   - Applies to: `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
-   "16. **Remove diffie-hellman-group-exchange-sha256 from KexAlgorithms, or keep only moduli of 3072 bits or more in the server's moduli file and check it by hand.** (config)",
+   "17. **Remove diffie-hellman-group-exchange-sha256 from KexAlgorithms, or keep only moduli of 3072 bits or more in the server's moduli file and check it by hand.** (config)",
    "   - Why: ISM-1759 needs a DH modulus of at least 3072 bits at SECRET and TOP SECRET. The server picks the modulus when the exchange runs, so a scan cannot confirm it.",
    "   - Applies to: `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange-only.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`",
-   "17. **Take the listed groups out of the server's TLS group list.** (config)",
+   "18. **Take the listed groups out of the server's TLS group list.** (config)",
    "   - Why: ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.",
    "   - Applies to: `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`",
-   "18. **Replace with a certificate from a CA the relying clients trust.** (certificate)",
+   "19. **Replace with a certificate from a CA the relying clients trust.** (certificate)",
    "   - Why: A self-signed certificate provides no third-party identity assurance.",
    "   - Applies to: `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "19. **Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.** (design)",
+   "20. **Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.** (design)",
    "   - Why: ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.",
    "   - Applies to: `ike-hybrid-modp2048-mlkem768.golden.example:500 (ipsec)`, `ike-hybrid-p384-mlkem768.golden.example:500 (ipsec)`, `ike-hybrid-p521-mlkem1024.golden.example:500 (ipsec)`, `ike-mlkem768.golden.example:500 (ipsec)`, `ssh-approved-only.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `tls13-accepted-group-probes-not-answered.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`, `tls13-secret-hybrid.golden.example:443 (tls)`",
-   "20. **Disable the listed older TLS versions once every client speaks TLS 1.3.** (config)",
+   "21. **Disable the listed older TLS versions once every client speaks TLS 1.3.** (config)",
    "   - Why: ISM-1139 asks for only the latest version of TLS. The server negotiates TLS 1.3 or 1.2 with a current client and still accepts an older version from others.",
    "   - Applies to: `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`",
-   "21. **Prefer AES-256 over AES-128 in the cipher order.** (config)",
+   "22. **Prefer AES-256 over AES-128 in the cipher order.** (config)",
    "   - Why: AES-128 and AES-192 are not approved beyond 2030; ISM-1917 requires AES-256 support by then.",
    "   - Applies to: `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`",
-   "22. **At next renewal, move RSA keys to 3072 bits.** (certificate)",
+   "23. **At next renewal, move RSA keys to 3072 bits.** (certificate)",
    "   - Why: ISM-0476 prefers 3072 bits. This is a preference, not a breach.",
    "   - Applies to: `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
-   "23. **At next renewal, move to the P-384 curve.** (certificate)",
+   "24. **At next renewal, move to the P-384 curve.** (certificate)",
    "   - Why: ISM-0474 and ISM-0475 prefer P-384. This is a preference, not a breach.",
    "   - Applies to: `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`",
-   "24. **Key exchange meets the profile. Certificates are the remaining work.** (design)",
+   "25. **Key exchange meets the profile. Certificates are the remaining work.** (design)",
    "   - Why: ISM-1917 also requires ML-DSA-87 support by 2030; no public CA issues ML-DSA certificates yet.",
    "   - Applies to: `ike-mlkem1024.golden.example:500 (ipsec)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`"
   ],
@@ -9761,6 +9882,56 @@
         "readiness_band": 2
        },
        "ruleId": "hostname_mismatch"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-certificate-revoked.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-certificate-revoked.golden.example:443 (tls): certificate_revoked: leaf p384.golden.example, by OCSP, since 2026-12-01"
+       },
+       "properties": {
+        "authentication_score": 90,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "certificate_revoked"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "tls://tls13-revocation-not-observed.golden.example:443"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "tls13-revocation-not-observed.golden.example:443 (tls): certificate_revocation (not observed: leaf p384.golden.example, CRL: no answer in time)"
+       },
+       "properties": {
+        "authentication_score": 70,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 2
+       },
+       "ruleId": "certificate_revocation"
       },
       {
        "level": "note",
@@ -13563,6 +13734,38 @@
         },
         {
          "fullDescription": {
+          "text": "certificate_revoked: leaf p384.golden.example, by OCSP, since 2026-12-01"
+         },
+         "id": "certificate_revoked",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "certificate revoked"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "certificate_revocation (not observed: leaf p384.golden.example, CRL: no answer in time)"
+         },
+         "id": "certificate_revocation",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "certificate revocation"
+         }
+        },
+        {
+         "fullDescription": {
           "text": "certificate_validation (not observed: the connection that checks the certificate failed)"
          },
          "id": "certificate_validation",
@@ -14196,12 +14399,12 @@
   "terminal_details": [
    "╭─────────────────────────────────────────────────────────────── PQC Readiness  profile asd_ism ───────────────────────────────────────────────────────────────╮",
    "│                                                                                                                                                              │",
-   "│      Endpoints   97 on 97 host(s)                           PQ readiness   CLASSICAL 62  HYBRID 13  PQ 2  UNKNOWN 13                                         │",
-   "│       Services   domain 9  ipsec 21  ssh 11  tls 56                                                                                                          │",
-   "│     Conf ready   2.7%  2 partly observed                     Conf spread   0-25 11  26-50 3  51-75 2  76-100 59                                              │",
-   "│     Auth ready   6.8%  7 partly observed                     Auth spread   0-25 6  26-50 7  51-75 34  76-100 12                                              │",
-   "│  Avg conf/auth   84.0 over 75 rows / 65.1 over 59 rows   Classical certs   43 of 47                                                                          │",
-   "│   Not measured   13 of 97                                                                                                                                    │",
+   "│      Endpoints   99 on 99 host(s)                           PQ readiness   CLASSICAL 64  HYBRID 13  PQ 2  UNKNOWN 13                                         │",
+   "│       Services   domain 9  ipsec 21  ssh 11  tls 58                                                                                                          │",
+   "│     Conf ready   2.6%  2 partly observed                     Conf spread   0-25 11  26-50 3  51-75 2  76-100 61                                              │",
+   "│     Auth ready   6.6%  7 partly observed                     Auth spread   0-25 6  26-50 7  51-75 35  76-100 13                                              │",
+   "│  Avg conf/auth   84.4 over 77 rows / 65.5 over 61 rows   Classical certs   45 of 49                                                                          │",
+   "│   Not measured   13 of 99                                                                                                                                    │",
    "│        Profile   asd_ism 2026.12.5                               OpenSSL   golden                                                                            │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
@@ -14223,6 +14426,8 @@
    " tls12-rc4.golden.example:443 tls    TLSv1.2   obsolete TLS                        0 Unprotected                100          40   REVIEW                   nat…",
    " starttls-refused.golden.example:…   n/a       unknown                             0 Unprotected                100         n/a   none                     nat…",
    " tls13-expired-wrong-host.golden.…   TLSv1.3   x25519                              2 Sound classical            100         100   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-certificate-revoked.golden…   TLSv1.3   secp384r1                           2 Sound classical            100          90   NOT_APPROVED_AFTER_20…   nat…",
+   " tls13-revocation-not-observed.go…   TLSv1.3   secp384r1                           2 Sound classical            100          70   NOT_APPROVED_AFTER_20…   nat…",
    " tls13-certificate-not-read.golde…   TLSv1.3   secp384r1                           2 Sound classical            100         n/a   none                     nat…",
    " tls13-validation-not-observed.go…   TLSv1.3   secp384r1                           2 Sound classical            100          70   NOT_APPROVED_AFTER_20…   nat…",
    " tls13-post-quantum-probe-not-ans…   TLSv1.3   secp384r1                           2 Sound classical            100          70   NOT_APPROVED_AFTER_20…   nat…",
@@ -14319,7 +14524,7 @@
    "                                                                                   1 not observed",
    "",
    "Status key, endpoints in brackets: 5 = pure post-quantum, ASD-approved beyond 2030 (2)  4 = post-quantum in use (13)  3 = supports it but does not use it (2)",
-   "2 = sound classical (14)  1 = dated (40)  0 = unprotected (6)  UNKNOWN = not measured (13)",
+   "2 = sound classical (16)  1 = dated (40)  0 = unprotected (6)  UNKNOWN = not measured (13)",
    "email/web/DNS = domain row, DNS and HSTS controls only, no PQ verdict (7)",
    "Risk 0 = no risk points under this profile. A row can still list findings worth 0 points; see its findings. 100 is the worst. Lower is better.",
    "IKE rows: no Auth risk. Peer authentication is not observed, it needs credentials.",
@@ -14348,7 +14553,7 @@
    "                                                                                                                  ike-secret-curve25519.golden.example:500",
    "                                                                                                                  (ipsec),",
    "                                                                                                                  ike-secret-modp2048.golden.example:500",
-   "                                                                                                                  (ipsec) +49 more in the report",
+   "                                                                                                                  (ipsec) +51 more in the report",
    "  3   config        Enable TLS 1.3 and disable TLS 1.2 and earlier.                                               tls12-deep-cbc-etm-not-answered.golden.exampl",
    "                                                                                                                  e:443 (tls),",
    "                                                                                                                  tls12-deep-ecdsa-only-cbc.golden.example:443",
@@ -14464,6 +14669,7 @@
    " tls13-accepts-tls12-and-tls10.golden.ex…   Not ready                                   Enable a post-quantum key exchange.",
    " tls13-band-1-post-quantum-probe-not-ans…   Not ready                                   Enable a post-quantum key exchange.",
    " tls13-certificate-not-read.golden.examp…   Not ready                                   Enable a post-quantum key exchange.",
+   " tls13-certificate-revoked.golden.example   Not ready                                   Enable a post-quantum key exchange.",
    " tls13-classical-chacha20.golden.example    Not ready                                   Enable a post-quantum key exchange.",
    " tls13-deep-chacha20-and-dhe.golden.exam…   Not ready                                   Remove TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256,",
    "                                                                                        TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 from the TLS cipher list,",
@@ -14476,6 +14682,7 @@
    " tls13-expired-wrong-host.golden.example    Not ready                                   Enable a post-quantum key exchange.",
    " tls13-mlkem512.golden.example              Not ready                                   Enable a post-quantum key exchange.",
    " tls13-old-version-probe-not-answered.go…   Not ready                                   Enable a post-quantum key exchange.",
+   " tls13-revocation-not-observed.golden.ex…   Not ready                                   Enable a post-quantum key exchange.",
    " tls13-secret-ffdhe2048.golden.example      Not ready                                   Enable a post-quantum key exchange.",
    " tls13-secret-p384.golden.example           Not ready                                   Enable a post-quantum key exchange.",
    " tls13-secret-sha256.golden.example         Not ready                                   Enable a post-quantum key exchange.",
@@ -14536,7 +14743,7 @@
    " tls-dns-failure.golden.example             Not measured                                Could not find this host (DNS).",
    " tls12-key-exchange-not-observed.golden.…   Not measured                                The key exchange probe timed out.",
    "",
-   "97 endpoints checked: 6 unsafe today, 53 not ready, 2 quick fix, 13 almost ready, 2 ready, 1 post-quantum support could not be checked, 7 email/web/DNS, 13 not",
+   "99 endpoints checked: 6 unsafe today, 55 not ready, 2 quick fix, 13 almost ready, 2 ready, 1 post-quantum support could not be checked, 7 email/web/DNS, 13 not",
    "measured",
    "Unsafe today = weak or no encryption now, before any quantum computer",
    "Not ready = classical crypto only",
@@ -16503,6 +16710,195 @@
     "version": "TLSv1.3"
    },
    "id": "tls13-expired-wrong-host"
+  },
+  {
+   "actions": [
+    {
+     "action": "Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.",
+     "effort": "config",
+     "hosts": [
+      "tls13-certificate-revoked.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "classical_only",
+     "why": "No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists."
+    },
+    {
+     "action": "Replace the revoked certificate, with a new key. Ask the CA why it was revoked.",
+     "effort": "certificate",
+     "hosts": [
+      "tls13-certificate-revoked.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "certificate_revoked: leaf p384.golden.example, by OCSP, since 2026-12-01",
+     "why": "Its CA says it must no longer be trusted, often because the private key was exposed. Clients that check refuse it."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -> NOT_APPROVED_AFTER_2030 (+50)\n    worst hash in chain: APPROVED (+0)\n    notAfter > 2030 (+20)\n    validation failures ['certificate_revoked: leaf p384.golden.example, by OCSP, since 2026-12-01'] (+20)\n    subtotal 90 x criticality medium 1.0 = 90 (capped at 100)",
+    "authentication_score": 90,
+    "best_supported_group": "secp384r1",
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [
+     "2096e1c1e2e21825de216c51b76f4b8835e871ca87078a505238acd6c5f18b1b",
+     "bce58d0f0f702f0b96ead8964491bafe457dfd92bcf7b0f8c9ec446b3935e80b"
+    ],
+    "chain_classification": "NOT_APPROVED_AFTER_2030",
+    "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
+    "cipher_suite": "TLS_AES_256_GCM_SHA384",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_APPROVED_AFTER_2030 (+80)\n    pq_state not_supported (+20)\n    subtotal 100 x criticality medium 1.0 = 100",
+    "confidentiality_score": 100,
+    "groups_supported": [
+     "secp384r1"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "secp384r1",
+    "not_testable_reason": null,
+    "observations": {
+     "cipher_suite": "TLS_AES_256_GCM_SHA384",
+     "negotiated_group": "secp384r1",
+     "revocation": [
+      {
+       "certificate": "leaf p384.golden.example",
+       "since": "2026-12-01",
+       "source": "OCSP",
+       "status": "revoked"
+      },
+      {
+       "certificate": "intermediate Golden ECC Issuing CA",
+       "source": "CRL",
+       "status": "good"
+      }
+     ],
+     "tls_version": "TLSv1.3"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "SecP256r1MLKEM768",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_groups_supported": [],
+    "pq_readiness": "classical_only",
+    "pq_status": "not_supported",
+    "probe_method": "native",
+    "readiness_band": 2,
+    "readiness_band_name": "Sound classical",
+    "rule_findings": [
+     "certificate_revoked: leaf p384.golden.example, by OCSP, since 2026-12-01"
+    ],
+    "service": "tls",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "tls13-certificate-revoked.golden.example",
+     "owner": "Unknown",
+     "port": 443,
+     "protocol": "tls",
+     "system_name": "Unknown"
+    },
+    "tls_version": "TLSv1.3",
+    "validation_failures": [
+     "certificate_revoked: leaf p384.golden.example, by OCSP, since 2026-12-01"
+    ],
+    "version": "TLSv1.3"
+   },
+   "id": "tls13-certificate-revoked"
+  },
+  {
+   "actions": [
+    {
+     "action": "Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.",
+     "effort": "config",
+     "hosts": [
+      "tls13-revocation-not-observed.golden.example:443 (tls)"
+     ],
+     "priority": 1,
+     "trigger": "classical_only",
+     "why": "No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {},
+    "authentication_explanation": "weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -> NOT_APPROVED_AFTER_2030 (+50)\n    worst hash in chain: APPROVED (+0)\n    notAfter > 2030 (+20)\n    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)",
+    "authentication_score": 70,
+    "best_supported_group": "secp384r1",
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [
+     "2096e1c1e2e21825de216c51b76f4b8835e871ca87078a505238acd6c5f18b1b",
+     "bce58d0f0f702f0b96ead8964491bafe457dfd92bcf7b0f8c9ec446b3935e80b"
+    ],
+    "chain_classification": "NOT_APPROVED_AFTER_2030",
+    "chain_classification_reason": "ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA",
+    "cipher_suite": "TLS_AES_256_GCM_SHA384",
+    "confidentiality_explanation": "key exchange secp384r1 -> NOT_APPROVED_AFTER_2030 (+80)\n    pq_state not_supported (+20)\n    subtotal 100 x criticality medium 1.0 = 100",
+    "confidentiality_score": 100,
+    "groups_supported": [
+     "secp384r1"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "secp384r1",
+    "not_testable_reason": null,
+    "observations": {
+     "cipher_suite": "TLS_AES_256_GCM_SHA384",
+     "negotiated_group": "secp384r1",
+     "revocation": [
+      {
+       "certificate": "leaf p384.golden.example",
+       "reason": "CRL: no answer in time",
+       "status": "not_observed"
+      },
+      {
+       "certificate": "intermediate Golden ECC Issuing CA",
+       "source": "CRL",
+       "status": "good"
+      }
+     ],
+     "tls_version": "TLSv1.3"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "SecP256r1MLKEM768",
+     "X25519MLKEM768",
+     "SecP384r1MLKEM1024"
+    ],
+    "pq_groups_supported": [],
+    "pq_readiness": "classical_only",
+    "pq_status": "not_supported",
+    "probe_method": "native",
+    "readiness_band": 2,
+    "readiness_band_name": "Sound classical",
+    "rule_findings": [
+     "certificate_revocation (not observed: leaf p384.golden.example, CRL: no answer in time)"
+    ],
+    "service": "tls",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "tls13-revocation-not-observed.golden.example",
+     "owner": "Unknown",
+     "port": 443,
+     "protocol": "tls",
+     "system_name": "Unknown"
+    },
+    "tls_version": "TLSv1.3",
+    "validation_failures": [],
+    "version": "TLSv1.3"
+   },
+   "id": "tls13-revocation-not-observed"
   },
   {
    "actions": [

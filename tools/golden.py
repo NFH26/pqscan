@@ -48,6 +48,13 @@ from pqc_scan.ike_probe import IKEObservation  # noqa: E402
 from pqc_scan.models import CertificateData, HostFinding, Target  # noqa: E402
 from pqc_scan.parsers import RuleEngine  # noqa: E402
 from pqc_scan.remediation import actions_for, consolidate  # noqa: E402
+from pqc_scan.revocation import (  # noqa: E402
+    GOOD,
+    NOT_OBSERVED,
+    REVOKED,
+    Result,
+    RevocationChecker,
+)
 from pqc_scan.scoring import Scorer  # noqa: E402
 from pqc_scan.ssh_probe import SSHObservation  # noqa: E402
 from pqc_scan.verify import independent_scores  # noqa: E402
@@ -79,6 +86,17 @@ def _pems(name: str) -> list[str]:
 # --------------------------------------------------------------------------------------
 # Samples. Each one is what a low-level probe would have returned for one endpoint.
 # --------------------------------------------------------------------------------------
+
+class _Told(RevocationChecker):
+    """Gives a sample's answers in place of asking a CA."""
+
+    def __init__(self, answers: list[tuple[int, Result]]) -> None:
+        super().__init__()
+        self.answers = answers
+
+    async def check(self, chain: list[bytes], scanned_host: str, seconds: float) -> list[tuple[int, Result]]:
+        return self.answers
+
 
 def _tls_samples() -> list[dict[str, Any]]:
     modern_groups = ["X25519MLKEM768", "x25519", "secp256r1", "secp384r1"]
@@ -213,6 +231,19 @@ def _tls_samples() -> list[dict[str, Any]]:
              cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="x25519",
              supported_groups=["x25519", "secp256r1"],
              validation_failures=["expired", "hostname_mismatch"])},
+        # --revocation: the CA says the leaf was revoked, and one that gave no usable answer.
+        {"id": "tls13-certificate-revoked", "target": {},
+         "revocation": [(0, Result(REVOKED, "OCSP", "2026-12-01")), (1, Result(GOOD, "CRL"))],
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1"])},
+        {"id": "tls13-revocation-not-observed", "target": {},
+         "revocation": [(0, Result(NOT_OBSERVED, reason="CRL: no answer in time")), (1, Result(GOOD, "CRL"))],
+         "observation": HostObservation(
+             pems=_pems("ecdsa-p384-chain"), tls_version="TLSv1.3",
+             cipher_suite="TLS_AES_256_GCM_SHA384", negotiated_group="secp384r1",
+             supported_groups=["secp384r1"])},
         # The handshake was measured and no certificate was read. The band stays; the row
         # says the certificate was not observed.
         {"id": "tls13-certificate-not-read", "target": {},
@@ -993,6 +1024,7 @@ async def _probe_all(engine: RuleEngine) -> tuple[list[tuple[str, HostFinding]],
                 context = probes.ProbeContext(
                     engine=engine, certificates=certificates,
                     enumerate_ciphers=bool(sample.get("deep")),
+                    revocation=_Told(sample["revocation"]) if "revocation" in sample else None,
                 )
                 finding = await probes.probe_for(target.protocol)(target, context)
                 produced.append((sample["id"], finding))

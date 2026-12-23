@@ -889,6 +889,11 @@ class Reporter:
                 "probe_method": self.metadata.get("probe_method", "native"),
                 "openssl_version": self.metadata.get("openssl_version"),
                 "groups_offered": offered,
+                # The hosts --revocation contacted. Absent where it was not asked for.
+                **(
+                    {"revocation_hosts": self.metadata["revocation_hosts"]}
+                    if "revocation_hosts" in self.metadata else {}
+                ),
             },
             "summary": {
                 "total": total,

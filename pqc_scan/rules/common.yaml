@@ -389,7 +389,8 @@ partly_observed:
                    "certificate_rfc5280", "certificate_revocation_address",
                    "ike_peer_authentication", "ike_signature_hashes", "spf", "dmarc", "dkim", "mta_sts", "hsts", "dnssec", "ech",
                    "tls_signature_scheme"]
-  neither: ["certificate_root", "certificate_hash_strength", "certificate_issuer_strength"]
+  neither: ["certificate_root", "certificate_hash_strength", "certificate_issuer_strength",
+            "certificate_revocation"]
   words:
     partly: "{n} partly observed"
     over: "over {n} rows"

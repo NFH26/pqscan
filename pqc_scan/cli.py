@@ -29,6 +29,7 @@ from pqc_scan.parsers import RuleEngine
 from pqc_scan.probes import ProbeContext, run_probe
 from pqc_scan.profile import ProfileError
 from pqc_scan.reporters import Reporter
+from pqc_scan.revocation import RevocationChecker
 from pqc_scan.scoring import Scorer
 from pqc_scan.selection import choose_profile
 from pqc_scan.selftest import (
@@ -318,6 +319,7 @@ def scan(
     explain: bool = typer.Option(False, "--explain", hidden=True, help="Print detailed score breakdowns"),
     wide: bool = typer.Option(False, "--wide", hidden=True, help="Show every column, for wide terminals"),
     deep: bool = typer.Option(False, "--deep", hidden=True, help="Also test which cipher suites each host ACCEPTS, not just prefers"),
+    check_revocation: bool = typer.Option(False, "--revocation", hidden=True, help="Also ask each certificate's CA whether it was revoked. Sends requests to the addresses in the certificates"),
     fail_on_score: int | None = typer.Option(None, "--fail-on-score", hidden=True, help="Exit 1 when either score exceeds N"),
     fail_on_class: str | None = typer.Option(None, "--fail-on-class", hidden=True, help="Exit 1 when a chain has this class"),
     require_hybrid_kex: bool = typer.Option(False, "--require-hybrid-kex", hidden=True, help="Exit 1 when hybrid KEX is not supported"),
@@ -588,13 +590,15 @@ def scan(
 
     async def process_batch():
         semaphore = asyncio.Semaphore(concurrency)
+        # `is True`: a caller that leaves the option out hands over typer's own object.
+        checker = RevocationChecker() if check_revocation is True else None
         limiter = RateLimiter(rate_limit)
         findings: list[HostFinding] = []
         global_certs: dict[str, CertificateData] = {}
         context = ProbeContext(
             engine=engine, timeout=timeout, verbose=verbose,
             no_pq_probe=no_pq_probe, certificates=global_certs,
-            enumerate_ciphers=deep, resolver=resolver,
+            enumerate_ciphers=deep, resolver=resolver, revocation=checker,
         )
 
         async def work(t: Target):
@@ -626,9 +630,9 @@ def scan(
                     )
                 findings.append(finding)
         await asyncio.gather(*(work(t) for t in targets))
-        return findings, global_certs
+        return findings, global_certs, sorted(checker.hosts) if checker else None
 
-    findings, global_certs = asyncio.run(process_batch())
+    findings, global_certs, revocation_hosts = asyncio.run(process_batch())
 
     # One dictionary, written to the cache and handed to the reporter. These were two
     # hand-maintained copies of the same ten keys, and `pqc report` rebuilt a third from the
@@ -646,6 +650,8 @@ def scan(
         "probe_method": "native",
         # Only when one was named, so a report says which resolver its DNS answers came from.
         **({"resolver": resolver} if resolver else {}),
+        # Only with --revocation: the hosts it contacted, which the user did not name.
+        **({"revocation_hosts": revocation_hosts} if revocation_hosts is not None else {}),
     }
 
     os.makedirs(cache_dir, exist_ok=True)

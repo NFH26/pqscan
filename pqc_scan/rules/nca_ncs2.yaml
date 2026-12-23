@@ -1381,6 +1381,8 @@ controls:
   "certificate_rfc5280": "NCS2-5-1-8"
   "certificate_no_revocation_address": "NCS2-6-2-6-2"
   "certificate_revocation_address": "NCS2-6-2-6-2"
+  "certificate_revoked": "NCS2-6-2-6-2"
+  "certificate_revocation": "NCS2-6-2-6-2"
   "certificate_root": "NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1"
   "certificate_intermediate": "NCS2-5-1-4-1, NCS2-5-1-5-1, NCS2-5-2-2"
   "no_encryption": "NCS2-4-1-1"
@@ -1674,6 +1676,11 @@ remediation:
       effort: "config"
       action: "Use ENCR_AES_GCM_16, with a 128-bit or 256-bit key at basic and a 256-bit key at advanced, or add an HMAC-SHA2 integrity transform: SHA-256 or stronger at basic, SHA-512 at advanced."
       why: "NCS2-4-2-3 pairs this kind of cipher with a message authentication code."
+    "certificate_revoked":
+      priority: 1
+      effort: "certificate"
+      action: "Replace the revoked certificate, with a new key. Ask the CA why it was revoked."
+      why: "NCS2-6-2-6-2 asks that a certificate is checked by CRL or OCSP before it is relied on. Clients that check refuse this one."
     "expired":
       priority: 1
       effort: "certificate"

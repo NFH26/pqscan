@@ -56,7 +56,7 @@ without any code changing.
   from its own bytes; docs/ncs2-coverage.md lists them. It is not a full conformance test.
 - **NCS-2: a certificate that names no CRL and no OCSP responder is reported** (NCS2-6-2-6-2):
   `certificate_no_revocation_address`, 10 points once per host and no band change. The address is
-  not contacted, so nothing here says whether a certificate was revoked. A certificate whose CA says it publishes nothing (RFC 9608)
+  not contacted without `--revocation`. A certificate whose CA says it publishes nothing (RFC 9608)
   is not reported. The reading is marked `verify:`.
 - **SSLv2 is asked about** (NCS2-4-3-2-1, ISM-1139), in one more connection for each server whose
   older versions are asked for. A server that has it on is `unapproved_tls_version_accepted`, as
@@ -82,6 +82,11 @@ without any code changing.
   before. One that takes the first offer sees no change. A gateway that refuses both is not
   measured, and the row says so where it said "no IKE response".
 
+- **`--revocation` asks the CA whether a certificate was revoked**, by OCSP and then by CRL. Off by
+  default, because it contacts the addresses in the certificates, which are hosts you did not name.
+  A revoked certificate is `certificate_revoked` under every profile: 20 points, a breach, and no
+  band change. The lookups are limited in time, size and where they may go; an answer the CA did not
+  sign, or that is out of date, is "not observed". The reports list the hosts contacted.
 - **Hybrid certificate keys under the ISM** (composite ML-DSA, RFC 10073) are judged by ISM-1996, as
   their signatures are, at every level. They read REVIEW.
 - **The certificate that signed another is found by its signature**, not by its name alone. With two

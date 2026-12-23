@@ -192,6 +192,7 @@ and `pqc ...` are the same command.
 | Flag | Effect |
 |---|---|
 | `--deep` | Also test which of 52 listed cipher suites each host *accepts* on TLS 1.2 or older, not just the one it prefers. The offers of one host take at most three timeouts together (30 seconds at the default), and stop after three in a row get no answer; the suites not asked are "not observed". That includes hosts that negotiate TLS 1.3. A suite whose offer gets no answer is named on the row as not observed, never counted as refused. Within the same limit, it also asks which curves the host takes on TLS 1.2 and, where the profile has the rule, reads the prime of an accepted DHE suite and whether an OCSP response is stapled. One connection per suite — slower, and the only way to find a server that leads with AES-GCM and still accepts 3DES |
+| `--revocation` | Also ask each certificate's CA whether it was revoked. **This sends requests to hosts you did not name**: the OCSP and CRL addresses in the certificates the server sends. Off by default. See "Asking whether a certificate was revoked" |
 | `--no-pq-probe` | Skip the capability probe. Faster, but you lose band 3 |
 | `--timeout SECONDS` | Per operation, default 10 |
 | `--concurrency N` | Hosts in parallel, default 20 |
@@ -201,6 +202,24 @@ With `--deep`, a finding on the curves a host accepts can name one you did not e
 that uses a P-384 certificate on TLS 1.2 usually accepts P-384 for the key exchange too, and a
 server that prefers X25519 may still accept P-256 from an older client. The list is what the server
 takes, not what a modern browser gets.
+
+#### Asking whether a certificate was revoked
+
+`--revocation` asks the CA by OCSP, and by CRL where OCSP gives no answer. The server you scan
+chooses the addresses, so the lookups are limited:
+
+- http and https only, and a redirect is not followed.
+- Not to a private or local address, unless the host you scan is on a private network itself.
+  Never to a link-local address, where cloud metadata services are.
+- 3 seconds for each lookup and 12 for each host, inside the host's own limit. At most 64 KiB for
+  an OCSP answer and 10 MiB for a CRL, and the first four certificates of a chain.
+- An answer counts only if the CA signed it, it is about that certificate and it is in date.
+
+A revoked certificate is the finding `certificate_revoked`: 20 points on the authentication score, a
+breach for `--fail-on-breach`, and no change to the band. Everything else is "not observed" with the
+reason, never a pass. The top certificate of a chain usually reads so, because the root that signed
+it is not sent. The JSON and HTML reports list the hosts that were contacted. A scope file limits
+what is scanned, and not these lookups.
 
 ### Output
 

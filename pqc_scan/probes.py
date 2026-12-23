@@ -23,11 +23,13 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 from pqc_scan import profile as rule_files
+from pqc_scan import revocation
 from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, HostObservation, NativeTLSCollector
 from pqc_scan.domain_probe import DOMAIN_CHECKS, DomainObservation, probe_domain
 from pqc_scan.ike_probe import HYBRID_CHOSEN, probe_ike
-from pqc_scan.models import CertificateData, HostFinding, Target
+from pqc_scan.models import CertificateData, HostFinding, Target, listed, shown_name
 from pqc_scan.parsers import RuleEngine, parse_certificate_pem
+from pqc_scan.revocation import RevocationChecker
 from pqc_scan.ssh_probe import probe_ssh
 from pqc_scan.tls_probe import (
     DEEP_CIPHER_SUITES,
@@ -80,6 +82,9 @@ class ProbeContext:
     # Shared across hosts on purpose: one certificate can serve many endpoints, and the
     # inventory records every usage. Probes only ever ADD to it.
     certificates: dict[str, CertificateData] = field(default_factory=dict)
+    # Asks each certificate's CA whether it was revoked (--revocation). None, the default, asks
+    # nobody: the addresses are in the certificates, so they are hosts the user did not name.
+    revocation: RevocationChecker | None = None
     # The resolver PQScan's own DNS queries go to (--resolver). None is the system's. Host
     # names of the endpoints themselves are always looked up the system's way.
     resolver: str | None = None
@@ -125,6 +130,36 @@ def _tls_signature_scheme_result(
         elif engine.is_not_accepted(classification):
             failures.append("tls_signature_not_accepted")
     return details, findings, failures
+
+
+async def _revocation(
+    target: Target, context: ProbeContext, engine: RuleEngine, fingerprints: list[str],
+) -> tuple[list[dict[str, str]], list[str], list[str]]:
+    """What the CAs say of the certificates a server sent: the rows for the observations, what
+    was not observed, and the finding for those that were revoked."""
+    chain = [context.certificates[item] for item in dict.fromkeys(fingerprints)]
+    if context.revocation is None or not chain:
+        return [], [], []
+    host_ends = _HOST_ENDS.get()
+    left = host_ends - asyncio.get_running_loop().time() - 1.0 if host_ends is not None else revocation.HOST_SECONDS
+    answers = await context.revocation.check([item.der for item in chain if item.der is not None], target.hostname, left)
+    rows: list[dict[str, str]] = []
+    revoked: list[str] = []
+    unread: list[str] = []
+    for index, answer in answers:
+        name = f"{engine.certificate_role(index, chain[index])} {shown_name(chain[index])}"
+        rows.append({"certificate": name, "status": answer.status, **{
+            key: value for key, value in (("source", answer.source), ("since", answer.since), ("reason", answer.reason)) if value
+        }})
+        if answer.status == revocation.REVOKED:
+            revoked.append(f"{name}, by {answer.source}" + (f", since {answer.since}" if answer.since else ""))
+        elif answer.status == revocation.NOT_OBSERVED:
+            unread.append(f"{name}, {answer.reason}")
+    return (
+        rows,
+        [f"{engine.cite(revocation.NOTE)} (not observed: {listed(unread)})"] if unread else [],
+        [f"{engine.cite(revocation.FINDING)}: {listed(revoked)}"] if revoked else [],
+    )
 
 
 async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
@@ -285,6 +320,8 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         if engine.check_on("certificate.ocsp_stapling") and accepted_suites:
             stapling["ocsp_stapled"] = await collector.staples_ocsp(target, accepted_suites, deep_ends - loop.time())
 
+    revocation_rows, revocation_notes, revocation_failures = await _revocation(target, context, engine, fingerprints)
+
     # The post-quantum groups whose capability probe got no answer, where that leaves the
     # question open: the group in use is not post-quantum and no probe found one supported.
     pq_unheard = (
@@ -299,7 +336,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         signature_observations, signature_findings, signature_failures = (
             _tls_signature_scheme_result(observation, engine)
         )
-    validation_failures = [*observation.validation_failures, *signature_failures]
+    validation_failures = [*observation.validation_failures, *signature_failures, *revocation_failures]
     older_version_observations = {
         key: names for key, names in (
             ("older_versions_accepted", observation.older_versions_accepted),
@@ -338,6 +375,8 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             # about, and whether it staples an OCSP response there.
             **tls12_groups,
             **stapling,
+            # --revocation: what the CA of each certificate said, in the order of the chain.
+            **({"revocation": revocation_rows} if revocation_rows else {}),
             **({"accepted_suites_tls12_not_observed": True} if tls12_unheard else {}),
             # Only present when the validating connection gave no answer, so a finding that
             # was validated looks as it always did.
@@ -358,7 +397,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
                 if unanswered_suites else {}
             ),
         },
-        rule_findings=signature_findings,
+        rule_findings=[*signature_findings, *revocation_notes],
         not_testable_reason=_not_testable(errors, context.no_pq_probe),
         negotiated_group=negotiated_group,
         pq_groups_supported=pq_groups,

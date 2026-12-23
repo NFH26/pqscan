@@ -1063,6 +1063,11 @@ remediation:
       effort: "config"
       action: "Reorder the server's group preference so the stronger group is negotiated by default."
       why: "Supporting a stronger group does not help if the server does not choose it for ordinary clients."
+    "certificate_revoked":
+      priority: 1
+      effort: "certificate"
+      action: "Replace the revoked certificate, with a new key. Ask the CA why it was revoked."
+      why: "Its CA says it must no longer be trusted, often because the private key was exposed. Clients that check refuse it."
     "expired":
       priority: 1
       effort: "certificate"

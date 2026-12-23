@@ -136,6 +136,10 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
   Local OpenSSL was <span class="mono">{{ meta.openssl_version or "not recorded" }}</span>.</p>
   <p style="margin-bottom:0">Groups offered to every reachable endpoint:
   {% for group in meta.groups_offered %}<span class="tag mono">{{ group }}</span>{% else %}<span class="empty">not recorded</span>{% endfor %}</p>
+{%- if meta.revocation_hosts is defined %}
+  <p>Hosts asked whether a certificate was revoked, at the addresses in the certificates:
+  {% for host in meta.revocation_hosts %}<span class="tag mono">{{ host }}</span>{% else %}<span class="empty">none</span>{% endfor %}</p>
+{%- endif %}
 </div>
 
 <h2>Summary</h2>
