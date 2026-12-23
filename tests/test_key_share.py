@@ -231,9 +231,9 @@ def test_a_real_server_with_that_list_reads_as_the_hybrid(tmp_path):
     with socket.create_server(("127.0.0.1", 0)) as free:
         port = free.getsockname()[1]
     server = subprocess.Popen(
-        [openssl, "s_server", "-accept", str(port), "-cert", certificate, "-key", key, "-tls1_3", "-quiet",
+        [openssl, "s_server", "-accept", str(port), "-cert", certificate, "-key", key, "-tls1_3", "-quiet", "-www",
          "-groups", "X25519MLKEM768:X25519:secp256r1:secp384r1"],
-        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     try:
         for _ in range(100):
