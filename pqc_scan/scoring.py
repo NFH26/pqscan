@@ -7,7 +7,7 @@ import yaml
 
 from pqc_scan import rfc5280, schema
 from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, VALIDATION_FINDINGS
-from pqc_scan.ike_probe import IDENTITY_HASH
+from pqc_scan.ike_probe import IDENTITY_HASH, REFUSED
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name, uses_dhe
 from pqc_scan.profile import (
@@ -191,8 +191,9 @@ class Scorer:
 
         group = one("key_exchange")
         if group is None:
-            finding.confidentiality_explanation = "Not measured (no IKE response)."
-            finding.authentication_explanation = "Not measured (no IKE response)."
+            why = self.IKE_REFUSED if REFUSED in (finding.observations.get("notify") or []) else "no IKE response"
+            finding.confidentiality_explanation = f"Not measured ({why})."
+            finding.authentication_explanation = f"Not measured ({why})."
             finding.pq_readiness = "unknown"
             return
 
@@ -283,6 +284,9 @@ class Scorer:
             f"integrity transform {finding.observations.get('integrity')} -> "
             f"{integrity or 'none'}{engine.cited('ipsec_integrity')}, not scored",
         ])
+
+    # A gateway that answered, and took neither the first offer nor the wider one.
+    IKE_REFUSED = "the gateway refused every transform the scan offered"
 
     # What a row and its explanation say of the part of IKE the scan cannot reach.
     IKE_PEER_AUTH_NOTE = "not observed: it needs credentials"

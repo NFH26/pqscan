@@ -15,8 +15,7 @@ belongs to. R3 to R21 are the requests in [requests/nca.md](requests/nca.md), wh
 each one. Newer ones wait in [requests/nca-inbox.md](requests/nca-inbox.md). The release column
 below follows the current plan: R8, R11, R14 and R17 were built in 0.9.0. 0.10.0 names SLH-DSA,
 hybrid and SHAKE certificate signatures (R13), SSH certificates of security keys (R21) and the
-IKE transforms of R12 and builds R7 and R19, and is planned to build the wider IKE offer of R12
-and R22.
+IKE transforms of R12 and its wider offer, R7 and R19, and is planned to build R22.
 `pqc selftest --offline` checks that every section the profile cites exists and is on this page.
 
 Where a rule falls short by class (a hybrid that is not one, a CA signature, PSS, a separate SSH MAC,
@@ -44,7 +43,7 @@ and the band stays where the key exchange puts it.
 | NCS2-2-4, NCS2-2-4-1, NCS2-2-4-1-1, NCS2-2-4-1-3 | RSA, at least 3072 bits | Key size of the server certificate |
 | NCS2-2-4-1-7, NCS2-3-8, NCS2-3-8-2, NCS2-3-8-2-1 | PSS for RSA signatures | The signature algorithm of each certificate. PKCS#1 v1.5 from a CA falls short: the finding `ca_signature_not_pss`. The TLS 1.2 server's own RSA handshake signature is checked separately; PKCS#1 is a finding when PSS was offered |
 | NCS2-2-4-2, NCS2-2-4-2-1, NCS2-2-4-2-3, NCS2-3-6-2, NCS2-3-6-2-1 | Finite-field DH, at least 3072 bits | The named group, or the size of the prime the server sends. The other half of 2-4-2-3, 256 bits of entropy in the private key, cannot be seen. TLS groups from RFC 7919 are open point 7 |
-| NCS2-2-4-3, NCS2-2-4-3-1, NCS2-2-4-3-2, NCS2-3-6-3, NCS2-3-6-3-1 | Accepted elliptic curves | TLS group, SSH method, IKE group, certificate key. TLS Brainpool groups are named and probed by R11; the IKE group names follow R12 |
+| NCS2-2-4-3, NCS2-2-4-3-1, NCS2-2-4-3-2, NCS2-3-6-3, NCS2-3-6-3-1 | Accepted elliptic curves | TLS group, SSH method, IKE group, certificate key. TLS Brainpool groups are named and probed by R11; the IKE Brainpool groups are in the wider offer (R12) |
 | NCS2-3-6-3-2 | Forward secrecy from ephemeral keys | TLS 1.2 cipher suite; static RSA suites that are only accepted are found with `--deep` |
 | NCS2-2-5-4, NCS2-2-5-4-1 | ML-KEM | TLS group, SSH method, IKE group |
 | NCS2-2-5-6, NCS2-2-5-6-1, NCS2-2-5-6-2 | ML-DSA | Certificate signature and SSH host key. ML-DSA-44 is open point 5 |
@@ -96,6 +95,8 @@ and the band stays where the key exchange puts it.
 |---|---|---|
 | NCS2-4-2, NCS2-4-2-1, NCS2-4-2-2, NCS2-4-2-3, NCS2-4-2-4 | Authentication and encryption transforms | Only the transforms that protect the key exchange itself, from one `IKE_SA_INIT` exchange. See also "Not observable" |
 | NCS2-4-1-1, NCS2-2-3 | The hashes a gateway allows in signatures | The list a gateway sends in its first answer (RFC 7427), after the probe sends its own. SHA-256, SHA-384 or SHA-512 at basic, SHA-512 alone at advanced, as for the IKE PRF. Any other is `ike_signature_hash_not_accepted`. The list says what the gateway allows and not what a connection uses, so the finding has no points and moves no band. "Identity" (RFC 8420) names no hash and is not judged. No list is "not observed" |
+| NCS2-2-2-2, NCS2-2-2-2-1, NCS2-2-2-2-2 | Camellia | In IKE only. A gateway that refuses the first offer gets a wider one with Camellia, AES-CTR, AES-CCM, ChaCha20-Poly1305 and more groups. One that takes the first offer is not asked, so Camellia it also allows is not seen |
+| NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-4 | CMAC in IKE: key length and tag | In the same wider offer. `PRF_AES128_CMAC` is accepted at basic; `AUTH_AES_CMAC_96`, whose tag is 96 bits, is not accepted |
 
 ### Certificates
 
@@ -187,8 +188,6 @@ written out. Until then a clean result says nothing about them.
 
 | Section | Requirement | What is missing | Release |
 |---|---|---|---|
-| NCS2-2-2-2, NCS2-2-2-2-1, NCS2-2-2-2-2 | Camellia | R12. Used in IPsec only. The engine names the Camellia transforms (0.10.0), and the probe does not offer them yet: the wider offer of R12 | 0.10.0 |
-| NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-4 | CMAC in IKE: key length and tag | R12. The profile accepts `PRF_AES128_CMAC` at basic and does not accept `AUTH_AES_CMAC_96`, whose tag is 96 bits. The engine names both (0.10.0), and the probe does not offer them yet | 0.10.0 |
 | NCS2-2-5-2, NCS2-5-1-7 | Certificate signatures that are a hybrid, such as ML-DSA-87 with ECDSA P-384 | R13. The only signatures that can meet both sections. The engine names the 18 of RFC 10073 (0.10.0), such as `MLDSA87-ECDSA-P384-SHA512`. The profile has no pattern that accepts one yet, so they read REVIEW, never a pass; one with ML-DSA-44 is not accepted (open point 5), nor one with ML-DSA-65 at advanced (open point 8) | 0.10.0 |
 | NCS2-2-5-2, NCS2-2-5-4-2, NCS2-4-2 | IKE hybrids by additional key exchange (RFC 9370) | R22. Observable in IKE_SA_INIT (RFC 9370 section 2.1 and 2.2.1), but the probe offers no ADDKE transform. Until then a gateway with P-384 and ML-KEM-768 as ADDKE1 reads as P-384 alone, classical only | 0.10.0 |
 

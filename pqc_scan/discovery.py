@@ -40,7 +40,7 @@ async def _probe_port(host: str, port: int, protocol: str, timeout: float) -> Di
         # UDP has no connection to establish, so the only honest test is the real probe.
         from pqc_scan.ike_probe import probe_ike
 
-        observation = await probe_ike(host, port, timeout)
+        observation = await probe_ike(host, port, timeout, wider=False)
         return Discovered(port, protocol, "IKE_SA_INIT answered") if observation.responded else None
 
     writer = None

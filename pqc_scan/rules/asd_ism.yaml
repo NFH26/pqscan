@@ -1186,7 +1186,9 @@ ipsec:
     "TRANSITIONAL": ["ENCR_AES_GCM_12", "ENCR_AES_GCM_8", "ENCR_AES_CCM_16"]
     "NOT_APPROVED_AFTER_2030": ["ENCR_AES_CBC", "ENCR_AES_CTR", "ENCR_AES_CCM_12", "ENCR_AES_CCM_8"]
     "REVIEW": []
-    "NOT_APPROVED": ["ENCR_3DES", "ENCR_NULL", "ENCR_BLOWFISH", "ENCR_CAST", "ENCR_CAMELLIA_CBC", "ENCR_CHACHA20_POLY1305"]
+    "NOT_APPROVED": ["ENCR_3DES", "ENCR_NULL", "ENCR_BLOWFISH", "ENCR_CAST", "ENCR_CAMELLIA_CBC", "ENCR_CHACHA20_POLY1305",
+                     # Camellia is not AES. Offered since 0.10.0, to a gateway that refuses the first offer.
+                     "ENCR_CAMELLIA_CTR", "ENCR_CAMELLIA_CCM_8", "ENCR_CAMELLIA_CCM_12", "ENCR_CAMELLIA_CCM_16"]
 
   # ISM-1772: "PRF_HMAC_SHA2_256, PRF_HMAC_SHA2_384 or PRF_HMAC_SHA2_512 ... preferably
   # PRF_HMAC_SHA2_512."
@@ -1195,7 +1197,7 @@ ipsec:
     "TRANSITIONAL": ["PRF_HMAC_SHA2_384"]
     "NOT_APPROVED_AFTER_2030": ["PRF_HMAC_SHA2_256"]
     "REVIEW": []
-    "NOT_APPROVED": ["PRF_HMAC_SHA1", "PRF_HMAC_MD5", "PRF_AES128_XCBC"]
+    "NOT_APPROVED": ["PRF_HMAC_SHA1", "PRF_HMAC_MD5", "PRF_AES128_XCBC", "PRF_AES128_CMAC"]
 
   # ISM-0998: "AUTH_HMAC_SHA2_256_128, AUTH_HMAC_SHA2_384_192, AUTH_HMAC_SHA2_512_256 or
   # NONE (only with AES-GCM) is used ... preferably NONE." NONE is only correct alongside an
@@ -1205,7 +1207,7 @@ ipsec:
     "TRANSITIONAL": ["AUTH_HMAC_SHA2_384_192"]
     "NOT_APPROVED_AFTER_2030": ["AUTH_HMAC_SHA2_256_128"]
     "REVIEW": []
-    "NOT_APPROVED": ["AUTH_HMAC_SHA1_96", "AUTH_HMAC_MD5_96", "AUTH_AES_XCBC_96"]
+    "NOT_APPROVED": ["AUTH_HMAC_SHA1_96", "AUTH_HMAC_MD5_96", "AUTH_AES_XCBC_96", "AUTH_AES_CMAC_96"]
 
   # Readiness by group name. The dh_groups classifications below cannot answer it: ECP_384
   # is TRANSITIONAL because ISM-0999 prefers it, not because it is quantum-resistant, and

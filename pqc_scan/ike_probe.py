@@ -29,6 +29,8 @@ import socket
 import struct
 from dataclasses import dataclass, field
 
+from pqc_scan import profile as rule_files
+
 # RFC 7296 transform types
 TRANSFORM_ENCR, TRANSFORM_PRF, TRANSFORM_INTEG, TRANSFORM_DH = 1, 2, 3, 4
 
@@ -66,6 +68,24 @@ OFFERED_PRF = (7, 6, 5, 2)
 OFFERED_INTEGRITY = (14, 13, 12, 2, 0)
 OFFERED_DH = (20, 19, 15, 16, 14, 2)
 
+# The second offer, sent only to a gateway that refused the first, so a gateway that takes the
+# first is measured as before. It adds the ciphers, PRFs, integrity transforms and groups the
+# first leaves out. A cipher that protects integrity itself and one that does not go in a
+# proposal each, as RFC 7296 section 3.3 asks, and the first kind has no integrity transform.
+# Camellia needs a key length (RFC 5529) and ChaCha20-Poly1305 has none (RFC 7634). 192-bit keys
+# and the 6144 and 8192-bit groups are left out: they would push the request past one packet.
+WIDER_AEAD = (
+    (20, 256), (20, 128), (28, None), (16, 256), (16, 128), (27, 256), (27, 128),
+    (19, 256), (19, 128), (15, 256), (15, 128), (26, 256), (26, 128),
+    (18, 256), (18, 128), (14, 256), (14, 128), (25, 256), (25, 128),
+)
+WIDER_CIPHERS = (
+    (13, 256), (13, 128), (24, 256), (24, 128), (12, 256), (12, 128), (23, 256), (23, 128), (3, None),
+)
+WIDER_PRF = (7, 6, 5, 8, 4, 2, 1)
+WIDER_INTEGRITY = (14, 13, 12, 8, 5, 2, 1)
+WIDER_DH = (20, 21, 19, 30, 29, 32, 31, 16, 15, 14, 5, 2)
+
 # The group we actually send a KE payload for. If the responder wants a different one it
 # replies INVALID_KE_PAYLOAD naming its choice, which answers ISM-0999 just as well.
 KE_GROUP = 14
@@ -73,8 +93,11 @@ KE_GROUP = 14
 # Byte length of the KE public value for each group we can send one for. MODP values are
 # plain integers of the modulus size; ECP values are an uncompressed point with the leading
 # 0x04 tag stripped, per RFC 5903, so two coordinates and no tag.
-KE_LENGTHS = {2: 128, 14: 256, 15: 384, 16: 512, 19: 64, 20: 96, 21: 132, 31: 32, 32: 56}
-ECP_CURVES = {19: "SECP256R1", 20: "SECP384R1", 21: "SECP521R1"}
+KE_LENGTHS = {2: 128, 5: 192, 14: 256, 15: 384, 16: 512, 19: 64, 20: 96, 21: 132, 29: 96, 30: 128, 31: 32, 32: 56}
+ECP_CURVES = {
+    19: "SECP256R1", 20: "SECP384R1", 21: "SECP521R1",
+    29: "BrainpoolP384R1", 30: "BrainpoolP512R1",                # RFC 6954, in the same form
+}
 
 
 def _key_exchange_value(group: int) -> bytes:
@@ -99,6 +122,7 @@ def _key_exchange_value(group: int) -> bytes:
 
 
 # RFC 7296 notify message types we act on.
+NOTIFY_NO_PROPOSAL_CHOSEN = 14
 NOTIFY_INVALID_KE_PAYLOAD = 17
 NOTIFY_COOKIE = 16390
 NOTIFY_SIGNATURE_HASH_ALGORITHMS = 16431        # RFC 7427, section 4
@@ -117,6 +141,10 @@ IDENTITY_HASH = "Identity"
 OFFERED_SIGNATURE_HASHES = (4, 3, 2, 5, 1)
 # The registry holds seven. A list past this size is no list of hashes and is not read.
 MAX_SIGNATURE_HASHES = 64
+
+# What `notify_errors` says of a gateway that refused an offer, and of the second offer.
+REFUSED = "NO_PROPOSAL_CHOSEN"
+WIDER_OFFER_SENT = "WIDER_OFFER_SENT"
 
 
 @dataclass
@@ -146,29 +174,43 @@ def _transform(last: bool, transform_type: int, transform_id: int, key_bits: int
     return struct.pack(">BBHBBH", 0 if last else 3, 0, 8 + len(body), transform_type, 0, transform_id) + body
 
 
-def _proposal() -> bytes:
+def _proposal(
+    encryption: tuple[tuple[int, int | None], ...] = OFFERED_ENCRYPTION,
+    prf: tuple[int, ...] = OFFERED_PRF,
+    integrity: tuple[int, ...] = OFFERED_INTEGRITY,
+    groups: tuple[int, ...] = OFFERED_DH,
+    number: int = 1,
+    last: bool = True,
+) -> bytes:
     transforms: list[bytes] = []
-    for transform_id, key_bits in OFFERED_ENCRYPTION:
+    for transform_id, key_bits in encryption:
         transforms.append(_transform(False, TRANSFORM_ENCR, transform_id, key_bits))
-    for transform_id in OFFERED_PRF:
+    for transform_id in prf:
         transforms.append(_transform(False, TRANSFORM_PRF, transform_id, None))
-    for transform_id in OFFERED_INTEGRITY:
+    for transform_id in integrity:
         transforms.append(_transform(False, TRANSFORM_INTEG, transform_id, None))
-    for transform_id in OFFERED_DH:
+    for transform_id in groups:
         transforms.append(_transform(False, TRANSFORM_DH, transform_id, None))
     # Mark the final transform as last.
     tail = transforms[-1]
     transforms[-1] = bytes([0]) + tail[1:]
     blob = b"".join(transforms)
-    # Proposal: last(0), reserved, length, number, protocol IKE(1), SPI size 0, #transforms
-    return struct.pack(">BBHBBBB", 0, 0, 8 + len(blob), 1, 1, 0, len(transforms)) + blob
+    # Proposal: last(0) or more(2), reserved, length, number, protocol IKE(1), SPI size 0, #transforms
+    return struct.pack(">BBHBBBB", 0 if last else 2, 0, 8 + len(blob), number, 1, 0, len(transforms)) + blob
+
+
+def _wider_proposals() -> bytes:
+    return (
+        _proposal(WIDER_AEAD, WIDER_PRF, (), WIDER_DH, number=1, last=False)
+        + _proposal(WIDER_CIPHERS, WIDER_PRF, WIDER_INTEGRITY, WIDER_DH, number=2)
+    )
 
 
 def _payload(next_payload: int, body: bytes) -> bytes:
     return struct.pack(">BBH", next_payload, 0, 4 + len(body)) + body
 
 
-def _sa_init_body(group: int = KE_GROUP) -> bytes:
+def _sa_init_body(group: int = KE_GROUP, wider: bool = False) -> bytes:
     """The SA, KE, Nonce and signature-hash payloads of an IKE_SA_INIT, built once.
 
     Built separately because a cookie retry must resend the IDENTICAL body. The responder
@@ -176,7 +218,7 @@ def _sa_init_body(group: int = KE_GROUP) -> bytes:
     different request and simply earns another cookie - which is an infinite loop, not a
     probe.
     """
-    sa = _payload(34, _proposal())                                   # next: KE
+    sa = _payload(34, _wider_proposals() if wider else _proposal())  # next: KE
     ke = _payload(40, struct.pack(">HH", group, 0) + _key_exchange_value(group))  # next: Nonce
     nonce = _payload(41, os.urandom(32))                             # next: Notify
     hashes = _payload(0, struct.pack(                                # next: none
@@ -297,16 +339,45 @@ def _parse_response(data: bytes, observation: IKEObservation) -> None:
                     wanted = struct.unpack(">H", body[4:6])[0]
                     observation.dh_group = DH_GROUP_NAMES.get(wanted, f"GROUP_{wanted}")
                     observation.notify_errors.append(f"INVALID_KE_PAYLOAD:{observation.dh_group}")
+                elif notify_type == NOTIFY_NO_PROPOSAL_CHOSEN:
+                    observation.notify_errors.append(REFUSED)
                 else:
                     observation.notify_errors.append(f"NOTIFY_{notify_type}")
         position += length
 
 
-async def probe_ike(
+async def probe_ike(host: str, port: int = 500, timeout: float = 5.0, wider: bool = True) -> IKEObservation:
+    """Read the transforms a responder chooses, with a second, wider offer if it refuses the first.
+
+    The second offer has two timeouts for all its packets, so a gateway that refuses and then
+    stalls holds the scan no longer than one that never answers. Without an answer to it, the
+    refusal stands.
+    """
+    first = await _ask(host, port, timeout)
+    if not wider or first.encryption or REFUSED not in first.notify_errors:
+        return first
+    try:
+        async with asyncio.timeout(2 * timeout):
+            second = await _ask(host, port, timeout, wider=True)
+    except TimeoutError:
+        second = IKEObservation()
+    said = [*first.notify_errors, WIDER_OFFER_SENT, *second.notify_errors]
+    if not second.encryption:
+        first.notify_errors = said
+        return first
+    second.notify_errors = said
+    if second.integrity is None and rule_files.is_aead_transform(second.encryption):
+        # This offer had no integrity transform beside such a cipher, which means NONE.
+        second.integrity = INTEGRITY_NAMES[0]
+    return second
+
+
+async def _ask(
     host: str,
     port: int = 500,
     timeout: float = 5.0,
     group: int = KE_GROUP,
+    wider: bool = False,
     _retry: bool = True,
     _cookie: bytes | None = None,
     _spi: bytes | None = None,
@@ -315,7 +386,7 @@ async def probe_ike(
     """Send one IKE_SA_INIT and read the responder's chosen transforms."""
     observation = IKEObservation()
     initiator_spi = _spi or os.urandom(8)
-    body = _body if _body is not None else _sa_init_body(group)
+    body = _body if _body is not None else _sa_init_body(group, wider)
     packet = _ike_sa_init(initiator_spi, group, _cookie, body)
     if port == 4500:
         # RFC 3948: IKE on 4500 is prefixed with a four-byte zero non-ESP marker so it can be
@@ -356,8 +427,8 @@ async def probe_ike(
             # Not an error and not a finding: the gateway is asking us to prove we can
             # receive at the address we claimed. Any gateway under load does this, which is
             # most production gateways, so a probe that ignores it measures nothing there.
-            with_cookie = await probe_ike(
-                host, port, timeout, group=group, _retry=_retry,
+            with_cookie = await _ask(
+                host, port, timeout, group=group, wider=wider, _retry=_retry,
                 _cookie=observation.cookie, _spi=initiator_spi, _body=body,
             )
             if with_cookie.responded:
@@ -375,7 +446,7 @@ async def probe_ike(
                 (k for k, v in DH_GROUP_NAMES.items() if v == wanted.split(":", 1)[1]), None
             )
             if code is not None and code != group:
-                second = await probe_ike(host, port, timeout, group=code, _retry=False)
+                second = await _ask(host, port, timeout, group=code, wider=wider, _retry=False)
                 if second.responded and second.encryption:
                     second.notify_errors = observation.notify_errors + second.notify_errors
                     return second

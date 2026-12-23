@@ -584,6 +584,8 @@
     "ike-secret-modp2048.golden.example:500 (ipsec)",
     "ike-top-secret-ecp256.golden.example:500 (ipsec)",
     "ike-version-1.golden.example:500 (ipsec)",
+    "ike-wider-aes-ctr-cmac.golden.example:500 (ipsec)",
+    "ike-wider-camellia-ccm.golden.example:500 (ipsec)",
     "ssh-legacy.golden.example:22 (ssh)",
     "ssh-p384-gcm.golden.example:22 (ssh)",
     "ssh-secret-classical.golden.example:22 (ssh)",
@@ -5051,6 +5053,308 @@
      "type": "cryptographic-asset"
     },
     {
+     "bom-ref": "crypto/protocol/ike-wider-camellia-ccm.golden.example/500/IKEv2",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "ipsec",
+       "version": "IKEv2"
+      }
+     },
+     "name": "IKEv2 on ike-wider-camellia-ccm.golden.example:500",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "ike-wider-camellia-ccm.golden.example:500"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "classical_only"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "OS"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/algorithm/cipher/ENCR_CAMELLIA_CCM_16",
+     "cryptoProperties": {
+      "algorithmProperties": {
+       "cryptoFunctions": [
+        "encrypt"
+       ],
+       "executionEnvironment": "unknown",
+       "implementationPlatform": "unknown",
+       "primitive": "ae"
+      },
+      "assetType": "algorithm"
+     },
+     "name": "ENCR_CAMELLIA_CCM_16",
+     "properties": [
+      {
+       "name": "pqscan:ism-classification",
+       "value": "NOT_APPROVED"
+      },
+      {
+       "name": "pqscan:observed",
+       "value": "negotiated"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/ike-wider-aes-ctr-cmac.golden.example/500/IKEv2",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "ipsec",
+       "version": "IKEv2"
+      }
+     },
+     "name": "IKEv2 on ike-wider-aes-ctr-cmac.golden.example:500",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "ike-wider-aes-ctr-cmac.golden.example:500"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "classical_only"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "OS"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/algorithm/key_exchange/ECP_521",
+     "cryptoProperties": {
+      "algorithmProperties": {
+       "cryptoFunctions": [
+        "keygen"
+       ],
+       "executionEnvironment": "unknown",
+       "implementationPlatform": "unknown",
+       "primitive": "kem"
+      },
+      "assetType": "algorithm"
+     },
+     "name": "ECP_521",
+     "properties": [
+      {
+       "name": "pqscan:ism-classification",
+       "value": "NOT_APPROVED_AFTER_2030"
+      },
+      {
+       "name": "pqscan:observed",
+       "value": "negotiated"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/algorithm/cipher/ENCR_AES_CTR",
+     "cryptoProperties": {
+      "algorithmProperties": {
+       "cryptoFunctions": [
+        "encrypt"
+       ],
+       "executionEnvironment": "unknown",
+       "implementationPlatform": "unknown",
+       "primitive": "ae"
+      },
+      "assetType": "algorithm"
+     },
+     "name": "ENCR_AES_CTR",
+     "properties": [
+      {
+       "name": "pqscan:ism-classification",
+       "value": "NOT_APPROVED_AFTER_2030"
+      },
+      {
+       "name": "pqscan:observed",
+       "value": "negotiated"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/algorithm/mac/AUTH_AES_CMAC_96",
+     "cryptoProperties": {
+      "algorithmProperties": {
+       "cryptoFunctions": [
+        "encrypt"
+       ],
+       "executionEnvironment": "unknown",
+       "implementationPlatform": "unknown",
+       "primitive": "mac"
+      },
+      "assetType": "algorithm"
+     },
+     "name": "AUTH_AES_CMAC_96",
+     "properties": [
+      {
+       "name": "pqscan:ism-classification",
+       "value": "NOT_APPROVED"
+      },
+      {
+       "name": "pqscan:observed",
+       "value": "negotiated"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/algorithm/prf/PRF_AES128_CMAC",
+     "cryptoProperties": {
+      "algorithmProperties": {
+       "cryptoFunctions": [
+        "encrypt"
+       ],
+       "executionEnvironment": "unknown",
+       "implementationPlatform": "unknown",
+       "primitive": "kdf"
+      },
+      "assetType": "algorithm"
+     },
+     "name": "PRF_AES128_CMAC",
+     "properties": [
+      {
+       "name": "pqscan:ism-classification",
+       "value": "NOT_APPROVED"
+      },
+      {
+       "name": "pqscan:observed",
+       "value": "negotiated"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/ike-wider-chacha20-brainpool.golden.example/500/IKEv2",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "ipsec",
+       "version": "IKEv2"
+      }
+     },
+     "name": "IKEv2 on ike-wider-chacha20-brainpool.golden.example:500",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "ike-wider-chacha20-brainpool.golden.example:500"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "unknown"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "OS"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/algorithm/key_exchange/brainpoolP384r1",
+     "cryptoProperties": {
+      "algorithmProperties": {
+       "cryptoFunctions": [
+        "keygen"
+       ],
+       "executionEnvironment": "unknown",
+       "implementationPlatform": "unknown",
+       "primitive": "kem"
+      },
+      "assetType": "algorithm"
+     },
+     "name": "brainpoolP384r1",
+     "properties": [
+      {
+       "name": "pqscan:ism-classification",
+       "value": "REVIEW"
+      },
+      {
+       "name": "pqscan:observed",
+       "value": "negotiated"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/algorithm/cipher/ENCR_CHACHA20_POLY1305",
+     "cryptoProperties": {
+      "algorithmProperties": {
+       "cryptoFunctions": [
+        "encrypt"
+       ],
+       "executionEnvironment": "unknown",
+       "implementationPlatform": "unknown",
+       "primitive": "ae"
+      },
+      "assetType": "algorithm"
+     },
+     "name": "ENCR_CHACHA20_POLY1305",
+     "properties": [
+      {
+       "name": "pqscan:ism-classification",
+       "value": "NOT_APPROVED"
+      },
+      {
+       "name": "pqscan:observed",
+       "value": "negotiated"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
+     "bom-ref": "crypto/protocol/ike-refused-both-offers.golden.example/500/IKEv2",
+     "cryptoProperties": {
+      "assetType": "protocol",
+      "protocolProperties": {
+       "type": "ipsec",
+       "version": "IKEv2"
+      }
+     },
+     "name": "IKEv2 on ike-refused-both-offers.golden.example:500",
+     "properties": [
+      {
+       "name": "pqscan:endpoint",
+       "value": "ike-refused-both-offers.golden.example:500"
+      },
+      {
+       "name": "pqscan:pq-readiness",
+       "value": "unknown"
+      },
+      {
+       "name": "pqscan:system",
+       "value": "Unknown"
+      },
+      {
+       "name": "pqscan:classification",
+       "value": "OS"
+      }
+     ],
+     "type": "cryptographic-asset"
+    },
+    {
      "bom-ref": "crypto/protocol/direct-sha1-intermediate.golden.example/443/TLSv1.3",
      "cryptoProperties": {
       "assetType": "protocol",
@@ -7254,6 +7558,54 @@
     "None"
    ],
    [
+    "ike-wider-camellia-ccm.golden.example:500",
+    "ipsec",
+    "IKEv2",
+    "ECP_384",
+    "not_supported",
+    "ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_integrity_none_not_allowed (ISM-0998), ipsec_transform_not_accepted (ISM-0471): ENCR_CAMELLIA_CCM_16, ike_peer_authentication (not observed: it needs credentials)",
+    "100",
+    "",
+    "None",
+    "None"
+   ],
+   [
+    "ike-wider-aes-ctr-cmac.golden.example:500",
+    "ipsec",
+    "IKEv2",
+    "ECP_521",
+    "not_supported",
+    "ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_transform_not_accepted (ISM-0471): PRF_AES128_CMAC, AUTH_AES_CMAC_96, ike_peer_authentication (not observed: it needs credentials)",
+    "100",
+    "",
+    "None",
+    "None"
+   ],
+   [
+    "ike-wider-chacha20-brainpool.golden.example:500",
+    "ipsec",
+    "IKEv2",
+    "brainpoolP384r1",
+    "not_determinable",
+    "ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_integrity_none_not_allowed (ISM-0998), ipsec_transform_not_accepted (ISM-0471): ENCR_CHACHA20_POLY1305, ipsec_dh_group (ISM-0999) (not observed: this profile does not list IKE group brainpoolP384r1, so its strength is not known), ike_peer_authentication (not observed: it needs credentials)",
+    "",
+    "",
+    "None",
+    "None"
+   ],
+   [
+    "ike-refused-both-offers.golden.example:500",
+    "ipsec",
+    "IKEv2",
+    "unknown",
+    "not_determinable",
+    "None",
+    "",
+    "",
+    "None",
+    "None"
+   ],
+   [
     "domain-all-controls-met.golden.example:0",
     "domain",
     "domain",
@@ -7468,6 +7820,8 @@
    "| `ike-secret-modp2048.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | n/a | ipsec_transform_not_accepted (ISM-0471): MODP_2048, ike_peer_authentication (not observed: it needs credentials) |",
    "| `ike-secret-curve25519.golden.example:500` | ipsec | CURVE25519 | classical_only | 1 Dated | 100 | n/a | ipsec_transform_not_accepted (ISM-0471): CURVE25519, ike_peer_authentication (not observed: it needs credentials) |",
    "| `ike-top-secret-ecp256.golden.example:500` | ipsec | ECP_256 | classical_only | 1 Dated | 100 | n/a | ipsec_transform_not_accepted (ISM-0471): ECP_256, ike_peer_authentication (not observed: it needs credentials) |",
+   "| `ike-wider-camellia-ccm.golden.example:500` | ipsec | ECP_384 | classical_only | 1 Dated | 100 | n/a | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_integrity_none_not_allowed (ISM-0998), ipsec_transform_not_accepted (ISM-0471): ENCR_CAMELLIA_CCM_16 |",
+   "| `ike-wider-aes-ctr-cmac.golden.example:500` | ipsec | ECP_521 | classical_only | 1 Dated | 100 | n/a | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_transform_not_accepted (ISM-0471): PRF_AES128_CMAC, AUTH_AES_CMAC_96, ike_peer_authentication (not observed: it needs credentials) |",
    "| `direct-sha1-intermediate.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), key_size_below_preferred (informational) |",
    "| `direct-rsa1024-leaf.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | key_size_below_minimum (ISM-0472/0474/0475/0476) |",
    "| `direct-slh-dsa-chain.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | signature_not_approved (ISM-0471), certificate_key_not_accepted (ISM-0471): SLH-DSA |",
@@ -7497,6 +7851,8 @@
    "| `ike-mlkem1024.golden.example:500` | ipsec | ML_KEM_1024 | pure_pq_approved | 5 PQ approved | 0 | n/a | ike_peer_authentication (not observed: it needs credentials) |",
    "| `ike-no-response.golden.example:500` | ipsec | unknown | unknown | n/a | n/a | n/a | none |",
    "| `ike-unlisted-group.golden.example:500` | ipsec | GROUP_1040 | unknown | n/a | n/a | n/a | ipsec_dh_group (ISM-0999) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known), ike_peer_authentication (not observed: it needs credentials) |",
+   "| `ike-wider-chacha20-brainpool.golden.example:500` | ipsec | brainpoolP384r1 | unknown | n/a | n/a | n/a | ipsec_encryption_not_aes_gcm (ISM-1771), ipsec_integrity_none_not_allowed (ISM-0998), ipsec_transform_not_accepted (ISM-0471): ENCR_CHACHA20_POLY1305 |",
+   "| `ike-refused-both-offers.golden.example:500` | ipsec | unknown | unknown | n/a | n/a | n/a | none |",
    "| `domain-all-controls-met.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | none |",
    "| `domain-nothing-published.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 100 | spf_absent (ISM-0574), dmarc_absent (ISM-1540), mta_sts_absent (ISM-1589) |",
    "| `domain-soft-settings.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 78 | spf_not_hard_fail (ISM-1183), dmarc_policy_not_reject (ISM-1540): p=quarantine, mta_sts_not_enforcing (ISM-1589): mode=testing |",
@@ -7521,7 +7877,7 @@
    "   - Applies to: `starttls-refused.golden.example:21 (starttls:ftp)`",
    "2. **Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.** (config)",
    "   - Why: No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.",
-   "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-ecp384-gcm.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-secret-curve25519.golden.example:500 (ipsec)`, `ike-secret-modp2048.golden.example:500 (ipsec)`, `ike-top-secret-ecp256.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`, `ssh-legacy.golden.example:22 (ssh)`, `ssh-p384-gcm.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`, `tls10-only-3des.golden.example:443 (tls)`, `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-certificate-not-read.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-old-version-probe-not-answered.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-secret-ffdhe2048.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`, `tls13-secret-sha256.golden.example:443 (tls)`, `tls13-secret-x25519.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`, `tls13-top-secret-p256-group.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`, `tls13-top-secret-sha256.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
+   "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `ike-cbc-without-integrity.golden.example:500 (ipsec)`, `ike-ecp384-gcm.golden.example:500 (ipsec)`, `ike-mlkem512.golden.example:500 (ipsec)`, `ike-modp1024-3des.golden.example:500 (ipsec)`, `ike-modp2048-cbc.golden.example:500 (ipsec)`, `ike-secret-curve25519.golden.example:500 (ipsec)`, `ike-secret-modp2048.golden.example:500 (ipsec)`, `ike-top-secret-ecp256.golden.example:500 (ipsec)`, `ike-version-1.golden.example:500 (ipsec)`, `ike-wider-aes-ctr-cmac.golden.example:500 (ipsec)`, `ike-wider-camellia-ccm.golden.example:500 (ipsec)`, `ssh-legacy.golden.example:22 (ssh)`, `ssh-p384-gcm.golden.example:22 (ssh)`, `ssh-secret-classical.golden.example:22 (ssh)`, `ssh-secret-group-exchange.golden.example:22 (ssh)`, `ssh-top-secret-p256.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`, `tls10-only-3des.golden.example:443 (tls)`, `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-null-cipher.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-rc4.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-certificate-not-read.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-old-version-probe-not-answered.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-secret-ffdhe2048.golden.example:443 (tls)`, `tls13-secret-p384.golden.example:443 (tls)`, `tls13-secret-sha256.golden.example:443 (tls)`, `tls13-secret-x25519.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`, `tls13-top-secret-p256-group.golden.example:443 (tls)`, `tls13-top-secret-p256.golden.example:443 (tls)`, `tls13-top-secret-sha256.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
    "3. **Enable TLS 1.3 and disable TLS 1.2 and earlier.** (config)",
    "   - Why: ISM-1139 requires only the latest version of TLS. TLS 1.2 also cannot carry a post-quantum key exchange.",
    "   - Applies to: `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`",
@@ -11275,6 +11631,306 @@
        "ruleId": "ike_peer_authentication"
       },
       {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-wider-camellia-ccm.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-wider-camellia-ccm.golden.example:500 (ipsec): ipsec_encryption_not_aes_gcm (ISM-1771)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ipsec_encryption_not_aes_gcm"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-wider-camellia-ccm.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-wider-camellia-ccm.golden.example:500 (ipsec): ipsec_integrity_none_not_allowed (ISM-0998)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ipsec_integrity_none_not_allowed"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-wider-camellia-ccm.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-wider-camellia-ccm.golden.example:500 (ipsec): ipsec_transform_not_accepted (ISM-0471): ENCR_CAMELLIA_CCM_16"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ipsec_transform_not_accepted"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-wider-camellia-ccm.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-wider-camellia-ccm.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ike_peer_authentication"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-wider-aes-ctr-cmac.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-wider-aes-ctr-cmac.golden.example:500 (ipsec): ipsec_encryption_not_aes_gcm (ISM-1771)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ipsec_encryption_not_aes_gcm"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-wider-aes-ctr-cmac.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-wider-aes-ctr-cmac.golden.example:500 (ipsec): ipsec_transform_not_accepted (ISM-0471): PRF_AES128_CMAC, AUTH_AES_CMAC_96"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ipsec_transform_not_accepted"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-wider-aes-ctr-cmac.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-wider-aes-ctr-cmac.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ike_peer_authentication"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-wider-chacha20-brainpool.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-wider-chacha20-brainpool.golden.example:500 (ipsec): ipsec_encryption_not_aes_gcm (ISM-1771)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "ipsec_encryption_not_aes_gcm"
+      },
+      {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-wider-chacha20-brainpool.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-wider-chacha20-brainpool.golden.example:500 (ipsec): ipsec_integrity_none_not_allowed (ISM-0998)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "ipsec_integrity_none_not_allowed"
+      },
+      {
+       "level": "error",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-wider-chacha20-brainpool.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-wider-chacha20-brainpool.golden.example:500 (ipsec): ipsec_transform_not_accepted (ISM-0471): ENCR_CHACHA20_POLY1305"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "ipsec_transform_not_accepted"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-wider-chacha20-brainpool.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-wider-chacha20-brainpool.golden.example:500 (ipsec): ipsec_dh_group (ISM-0999) (not observed: this profile does not list IKE group brainpoolP384r1, so its strength is not known)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "ipsec_dh_group"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-wider-chacha20-brainpool.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-wider-chacha20-brainpool.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "ike_peer_authentication"
+      },
+      {
        "level": "warning",
        "locations": [
         {
@@ -12795,6 +13451,22 @@
         },
         {
          "fullDescription": {
+          "text": "ipsec_integrity_none_not_allowed (ISM-0998)"
+         },
+         "id": "ipsec_integrity_none_not_allowed",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "ASD-ISM"
+          ]
+         },
+         "shortDescription": {
+          "text": "ipsec integrity none not allowed"
+         }
+        },
+        {
+         "fullDescription": {
           "text": "spf_absent (ISM-0574)"
          },
          "id": "spf_absent",
@@ -13076,12 +13748,12 @@
   "terminal_details": [
    "╭─────────────────────────────────────────────────────────────── PQC Readiness  profile asd_ism ───────────────────────────────────────────────────────────────╮",
    "│                                                                                                                                                              │",
-   "│      Endpoints   89 on 89 host(s)                           PQ readiness   CLASSICAL 59  HYBRID 10  PQ 2  UNKNOWN 11                                         │",
-   "│       Services   domain 9  ipsec 13  ssh 11  tls 56                                                                                                          │",
-   "│     Conf ready   2.9%  1 partly observed                     Conf spread   0-25 8  26-50 3  51-75 2  76-100 57                                               │",
+   "│      Endpoints   93 on 93 host(s)                           PQ readiness   CLASSICAL 61  HYBRID 10  PQ 2  UNKNOWN 13                                         │",
+   "│       Services   domain 9  ipsec 17  ssh 11  tls 56                                                                                                          │",
+   "│     Conf ready   2.8%  1 partly observed                     Conf spread   0-25 8  26-50 3  51-75 2  76-100 59                                               │",
    "│     Auth ready   6.8%  7 partly observed                     Auth spread   0-25 6  26-50 7  51-75 34  76-100 12                                              │",
-   "│  Avg conf/auth   86.1 over 70 rows / 65.1 over 59 rows   Classical certs   43 of 47                                                                          │",
-   "│   Not measured   11 of 89                                                                                                                                    │",
+   "│  Avg conf/auth   86.5 over 72 rows / 65.1 over 59 rows   Classical certs   43 of 47                                                                          │",
+   "│   Not measured   13 of 93                                                                                                                                    │",
    "│        Profile   asd_ism 2026.12.5                               OpenSSL   golden                                                                            │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
@@ -13139,6 +13811,8 @@
    " ike-secret-modp2048.golden.examp…   IKEv2     MODP_2048                           1 Dated                      100         n/a   none                     nat…",
    " ike-secret-curve25519.golden.exa…   IKEv2     CURVE25519                          1 Dated                      100         n/a   none                     nat…",
    " ike-top-secret-ecp256.golden.exa…   IKEv2     ECP_256                             1 Dated                      100         n/a   none                     nat…",
+   " ike-wider-camellia-ccm.golden.ex…   IKEv2     ECP_384                             1 Dated                      100         n/a   none                     nat…",
+   " ike-wider-aes-ctr-cmac.golden.ex…   IKEv2     ECP_521                             1 Dated                      100         n/a   none                     nat…",
    " direct-sha1-intermediate.golden.…   TLSv1.3   x25519                              1 Dated                      100         100   NOT_APPROVED             nat…",
    " direct-rsa1024-leaf.golden.examp…   TLSv1.3   x25519                              1 Dated                      100         100   NOT_APPROVED_AFTER_20…   nat…",
    " direct-slh-dsa-chain.golden.exam…   TLSv1.3   x25519                              1 Dated                      100         100   NOT_APPROVED             nat…",
@@ -13171,6 +13845,8 @@
    " ssh-secret-group-exchange-only.g…   SSH-2.0   diffie-hellman-group-exchange-sh…   UNKNOWN                      n/a          50   none                     nat…",
    " ike-no-response.golden.example:5…   n/a       unknown                             UNKNOWN                      n/a         n/a   none                     nat…",
    " ike-unlisted-group.golden.exampl…   IKEv2     GROUP_1040                          UNKNOWN                      n/a         n/a   none                     nat…",
+   " ike-wider-chacha20-brainpool.gol…   IKEv2     brainpoolP384r1                     UNKNOWN                      n/a         n/a   none                     nat…",
+   " ike-refused-both-offers.golden.e…   IKEv2     unknown                             UNKNOWN                      n/a         n/a   none                     nat…",
    " domain-lookups-failed.golden.exa…   domain    n/a                                 UNKNOWN                      n/a         n/a   none                     nat…",
    " domain-no-system-resolver.golden…   domain    n/a                                 UNKNOWN                      n/a         n/a   none                     nat…",
    "",
@@ -13191,7 +13867,7 @@
    "                                                                                   1 not observed",
    "",
    "Status key, endpoints in brackets: 5 = pure post-quantum, ASD-approved beyond 2030 (2)  4 = post-quantum in use (10)  3 = supports it but does not use it (2)",
-   "2 = sound classical (13)  1 = dated (38)  0 = unprotected (6)  UNKNOWN = not measured (11)",
+   "2 = sound classical (13)  1 = dated (40)  0 = unprotected (6)  UNKNOWN = not measured (13)",
    "email/web/DNS = domain row, DNS and HSTS controls only, no PQ verdict (7)",
    "Risk 0 = no risk points under this profile. A row can still list findings worth 0 points; see its findings. 100 is the worst. Lower is better.",
    "IKE rows: no Auth risk. Peer authentication is not observed, it needs credentials.",
@@ -13220,7 +13896,7 @@
    "                                                                                                                  ike-secret-modp2048.golden.example:500",
    "                                                                                                                  (ipsec),",
    "                                                                                                                  ike-top-secret-ecp256.golden.example:500",
-   "                                                                                                                  (ipsec) +46 more in the report",
+   "                                                                                                                  (ipsec) +48 more in the report",
    "  3   config        Enable TLS 1.3 and disable TLS 1.2 and earlier.                                               tls12-deep-cbc-etm-not-answered.golden.exampl",
    "                                                                                                                  e:443 (tls),",
    "                                                                                                                  tls12-deep-ecdsa-only-cbc.golden.example:443",
@@ -13311,6 +13987,8 @@
    " ike-secret-curve25519.golden.example:50…   Not ready                                   Enable a post-quantum key exchange.",
    " ike-secret-modp2048.golden.example:500 …   Not ready                                   Enable a post-quantum key exchange.",
    " ike-top-secret-ecp256.golden.example:50…   Not ready                                   Enable a post-quantum key exchange.",
+   " ike-wider-aes-ctr-cmac.golden.example:5…   Not ready                                   Enable a post-quantum key exchange.",
+   " ike-wider-camellia-ccm.golden.example:5…   Not ready                                   Enable a post-quantum key exchange.",
    " ssh-legacy.golden.example:22 (ssh)         Not ready                                   Remove the listed algorithms from the service configuration.",
    " ssh-p384-gcm.golden.example:22 (ssh)       Not ready                                   Enable a post-quantum key exchange.",
    " ssh-secret-classical.golden.example:22 …   Not ready                                   Remove the listed algorithms from the service configuration.",
@@ -13388,8 +14066,11 @@
    " domain-no-system-resolver.golden.exampl…   Not measured                                No DNS resolver found; use --resolver.",
    " ike-no-response.golden.example:500 (ips…   Not measured                                Could not connect: no IKE response from",
    "                                                                                        ike-no-response.golden.example:500 after 10.0s...",
+   " ike-refused-both-offers.golden.example:…   Not measured                                The gateway refused every transform the scan offered.",
    " ike-unlisted-group.golden.example:500 (…   Not measured                                This profile does not list IKE group GROUP_1040, so its strength is not",
    "                                                                                        known.",
+   " ike-wider-chacha20-brainpool.golden.exa…   Not measured                                This profile does not list IKE group brainpoolP384r1, so its strength",
+   "                                                                                        is not known.",
    " ssh-no-kexinit.golden.example:22 (ssh)     Not measured                                No answer before the timeout.",
    " ssh-secret-group-exchange-only.golden.e…   Not measured                                Key exchange diffie-hellman-group-exchange-sha256: the server picks the",
    "                                                                                        DH modulus when the exchange runs.",
@@ -13399,7 +14080,7 @@
    " tls-dns-failure.golden.example             Not measured                                Could not find this host (DNS).",
    " tls12-key-exchange-not-observed.golden.…   Not measured                                The key exchange probe timed out.",
    "",
-   "89 endpoints checked: 6 unsafe today, 50 not ready, 2 quick fix, 10 almost ready, 2 ready, 1 post-quantum support could not be checked, 7 email/web/DNS, 11 not",
+   "93 endpoints checked: 6 unsafe today, 52 not ready, 2 quick fix, 10 almost ready, 2 ready, 1 post-quantum support could not be checked, 7 email/web/DNS, 13 not",
    "measured",
    "Unsafe today = weak or no encryption now, before any quantum computer",
    "Not ready = classical crypto only",
@@ -20670,6 +21351,394 @@
     "version": "IKEv2"
    },
    "id": "ike-unlisted-group"
+  },
+  {
+   "actions": [
+    {
+     "action": "Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.",
+     "effort": "config",
+     "hosts": [
+      "ike-wider-camellia-ccm.golden.example:500 (ipsec)"
+     ],
+     "priority": 1,
+     "trigger": "classical_only",
+     "why": "No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {
+     "cipher": [
+      {
+       "classification": "NOT_APPROVED",
+       "in_use": true,
+       "name": "ENCR_CAMELLIA_CCM_16"
+      }
+     ],
+     "key_exchange": [
+      {
+       "classification": "TRANSITIONAL",
+       "in_use": true,
+       "name": "ECP_384"
+      }
+     ],
+     "mac": [
+      {
+       "classification": "APPROVED",
+       "in_use": true,
+       "name": "NONE"
+      }
+     ],
+     "prf": [
+      {
+       "classification": "APPROVED",
+       "in_use": true,
+       "name": "PRF_HMAC_SHA2_512"
+      }
+     ]
+    },
+    "authentication_explanation": "Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).\n    integrity transform NONE -> APPROVED (ISM-0998), not scored",
+    "authentication_score": null,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": "ENCR_CAMELLIA_CCM_16",
+    "confidentiality_explanation": "IKE D-H group ECP_384 -> TRANSITIONAL (ISM-0999) (+20)\n    encryption ENCR_CAMELLIA_CCM_16 -> NOT_APPROVED (ISM-1771) (+40)\n    encryption is not AES-GCM (ISM-1771) (+20)\n    no post-quantum key exchange (+20)\n    subtotal 100 x criticality medium 1.0 = 100",
+    "confidentiality_score": 100,
+    "groups_supported": [
+     "ECP_384"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "ECP_384",
+    "not_testable_reason": null,
+    "observations": {
+     "controls_not_observable": {
+      "ISM-0494": "Tunnel vs transport mode is negotiated in IKE_AUTH, which requires credentials.",
+      "ISM-0496": "ESP vs AH is negotiated in IKE_AUTH, which requires credentials.",
+      "ISM-0498": "IKEv2 does not carry the SA lifetime in the SA payload; it is local policy.",
+      "ISM-1000": "Child SA Perfect Forward Secrecy appears only in CREATE_CHILD_SA."
+     },
+     "dh_group": "ECP_384",
+     "encryption": "ENCR_CAMELLIA_CCM_16",
+     "encryption_key_bits": 256,
+     "integrity": "NONE",
+     "notify": [
+      "NO_PROPOSAL_CHOSEN",
+      "WIDER_OFFER_SENT"
+     ],
+     "prf": "PRF_HMAC_SHA2_512"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "classical_only",
+    "pq_status": "not_supported",
+    "probe_method": "native",
+    "readiness_band": 1,
+    "readiness_band_name": "Dated",
+    "rule_findings": [
+     "ipsec_encryption_not_aes_gcm (ISM-1771)",
+     "ipsec_integrity_none_not_allowed (ISM-0998)",
+     "ipsec_transform_not_accepted (ISM-0471): ENCR_CAMELLIA_CCM_16",
+     "ike_peer_authentication (not observed: it needs credentials)"
+    ],
+    "service": "ipsec",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "ike-wider-camellia-ccm.golden.example",
+     "owner": "Unknown",
+     "port": 500,
+     "protocol": "ipsec",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [],
+    "version": "IKEv2"
+   },
+   "id": "ike-wider-camellia-ccm"
+  },
+  {
+   "actions": [
+    {
+     "action": "Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.",
+     "effort": "config",
+     "hosts": [
+      "ike-wider-aes-ctr-cmac.golden.example:500 (ipsec)"
+     ],
+     "priority": 1,
+     "trigger": "classical_only",
+     "why": "No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists."
+    }
+   ],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {
+     "cipher": [
+      {
+       "classification": "NOT_APPROVED_AFTER_2030",
+       "in_use": true,
+       "name": "ENCR_AES_CTR"
+      }
+     ],
+     "key_exchange": [
+      {
+       "classification": "NOT_APPROVED_AFTER_2030",
+       "in_use": true,
+       "name": "ECP_521"
+      }
+     ],
+     "mac": [
+      {
+       "classification": "NOT_APPROVED",
+       "in_use": true,
+       "name": "AUTH_AES_CMAC_96"
+      }
+     ],
+     "prf": [
+      {
+       "classification": "NOT_APPROVED",
+       "in_use": true,
+       "name": "PRF_AES128_CMAC"
+      }
+     ]
+    },
+    "authentication_explanation": "Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).\n    integrity transform AUTH_AES_CMAC_96 -> NOT_APPROVED (ISM-0998), not scored",
+    "authentication_score": null,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": "ENCR_AES_CTR",
+    "confidentiality_explanation": "IKE D-H group ECP_521 -> NOT_APPROVED_AFTER_2030 (ISM-0999) (+80)\n    encryption ENCR_AES_CTR -> NOT_APPROVED_AFTER_2030 (ISM-1771) (+40)\n    encryption is not AES-GCM (ISM-1771) (+20)\n    no post-quantum key exchange (+20)\n    subtotal 160 x criticality medium 1.0 = 100",
+    "confidentiality_score": 100,
+    "groups_supported": [
+     "ECP_521"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "ECP_521",
+    "not_testable_reason": null,
+    "observations": {
+     "controls_not_observable": {
+      "ISM-0494": "Tunnel vs transport mode is negotiated in IKE_AUTH, which requires credentials.",
+      "ISM-0496": "ESP vs AH is negotiated in IKE_AUTH, which requires credentials.",
+      "ISM-0498": "IKEv2 does not carry the SA lifetime in the SA payload; it is local policy.",
+      "ISM-1000": "Child SA Perfect Forward Secrecy appears only in CREATE_CHILD_SA."
+     },
+     "dh_group": "ECP_521",
+     "encryption": "ENCR_AES_CTR",
+     "encryption_key_bits": 256,
+     "integrity": "AUTH_AES_CMAC_96",
+     "notify": [
+      "NO_PROPOSAL_CHOSEN",
+      "WIDER_OFFER_SENT"
+     ],
+     "prf": "PRF_AES128_CMAC"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "classical_only",
+    "pq_status": "not_supported",
+    "probe_method": "native",
+    "readiness_band": 1,
+    "readiness_band_name": "Dated",
+    "rule_findings": [
+     "ipsec_encryption_not_aes_gcm (ISM-1771)",
+     "ipsec_transform_not_accepted (ISM-0471): PRF_AES128_CMAC, AUTH_AES_CMAC_96",
+     "ike_peer_authentication (not observed: it needs credentials)"
+    ],
+    "service": "ipsec",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "ike-wider-aes-ctr-cmac.golden.example",
+     "owner": "Unknown",
+     "port": 500,
+     "protocol": "ipsec",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [],
+    "version": "IKEv2"
+   },
+   "id": "ike-wider-aes-ctr-cmac"
+  },
+  {
+   "actions": [],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {
+     "cipher": [
+      {
+       "classification": "NOT_APPROVED",
+       "in_use": true,
+       "name": "ENCR_CHACHA20_POLY1305"
+      }
+     ],
+     "key_exchange": [
+      {
+       "classification": "REVIEW",
+       "in_use": true,
+       "name": "brainpoolP384r1"
+      }
+     ],
+     "mac": [
+      {
+       "classification": "APPROVED",
+       "in_use": true,
+       "name": "NONE"
+      }
+     ],
+     "prf": [
+      {
+       "classification": "APPROVED",
+       "in_use": true,
+       "name": "PRF_HMAC_SHA2_512"
+      }
+     ]
+    },
+    "authentication_explanation": "Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).\n    integrity transform NONE -> APPROVED (ISM-0998), not scored",
+    "authentication_score": null,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": "ENCR_CHACHA20_POLY1305",
+    "confidentiality_explanation": "Not measured (this profile does not list IKE group brainpoolP384r1, so its strength is not known).",
+    "confidentiality_score": null,
+    "groups_supported": [
+     "brainpoolP384r1"
+    ],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "brainpoolP384r1",
+    "not_testable_reason": null,
+    "observations": {
+     "controls_not_observable": {
+      "ISM-0494": "Tunnel vs transport mode is negotiated in IKE_AUTH, which requires credentials.",
+      "ISM-0496": "ESP vs AH is negotiated in IKE_AUTH, which requires credentials.",
+      "ISM-0498": "IKEv2 does not carry the SA lifetime in the SA payload; it is local policy.",
+      "ISM-1000": "Child SA Perfect Forward Secrecy appears only in CREATE_CHILD_SA."
+     },
+     "dh_group": "brainpoolP384r1",
+     "encryption": "ENCR_CHACHA20_POLY1305",
+     "encryption_key_bits": null,
+     "integrity": "NONE",
+     "notify": [
+      "NO_PROPOSAL_CHOSEN",
+      "WIDER_OFFER_SENT"
+     ],
+     "prf": "PRF_HMAC_SHA2_512"
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "unknown",
+    "pq_status": "not_determinable",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [
+     "ipsec_encryption_not_aes_gcm (ISM-1771)",
+     "ipsec_integrity_none_not_allowed (ISM-0998)",
+     "ipsec_transform_not_accepted (ISM-0471): ENCR_CHACHA20_POLY1305",
+     "ipsec_dh_group (ISM-0999) (not observed: this profile does not list IKE group brainpoolP384r1, so its strength is not known)",
+     "ike_peer_authentication (not observed: it needs credentials)"
+    ],
+    "service": "ipsec",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "ike-wider-chacha20-brainpool.golden.example",
+     "owner": "Unknown",
+     "port": 500,
+     "protocol": "ipsec",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [],
+    "version": "IKEv2"
+   },
+   "id": "ike-wider-chacha20-brainpool"
+  },
+  {
+   "actions": [],
+   "finding": {
+    "accepted_cipher_suites": [],
+    "algorithms": {
+     "cipher": [],
+     "key_exchange": [],
+     "mac": [],
+     "prf": []
+    },
+    "authentication_explanation": "Not measured (the gateway refused every transform the scan offered).",
+    "authentication_score": null,
+    "best_supported_group": null,
+    "capability_exceeds_default": false,
+    "certificate_fingerprints": [],
+    "chain_classification": null,
+    "chain_classification_reason": "standard",
+    "cipher_suite": null,
+    "confidentiality_explanation": "Not measured (the gateway refused every transform the scan offered).",
+    "confidentiality_score": null,
+    "groups_supported": [],
+    "handshake_errors": [],
+    "max_supported_tls": null,
+    "negotiated_group": "unknown",
+    "not_testable_reason": null,
+    "observations": {
+     "controls_not_observable": {
+      "ISM-0494": "Tunnel vs transport mode is negotiated in IKE_AUTH, which requires credentials.",
+      "ISM-0496": "ESP vs AH is negotiated in IKE_AUTH, which requires credentials.",
+      "ISM-0498": "IKEv2 does not carry the SA lifetime in the SA payload; it is local policy.",
+      "ISM-1000": "Child SA Perfect Forward Secrecy appears only in CREATE_CHILD_SA."
+     },
+     "dh_group": null,
+     "encryption": null,
+     "encryption_key_bits": null,
+     "integrity": null,
+     "notify": [
+      "NO_PROPOSAL_CHOSEN",
+      "WIDER_OFFER_SENT",
+      "NO_PROPOSAL_CHOSEN"
+     ],
+     "prf": null
+    },
+    "obsolete_tls_only": false,
+    "pq_groups_offered": [],
+    "pq_groups_supported": [],
+    "pq_readiness": "unknown",
+    "pq_status": "not_determinable",
+    "probe_method": "native",
+    "readiness_band": null,
+    "readiness_band_name": null,
+    "rule_findings": [],
+    "service": "ipsec",
+    "target": {
+     "classification": "OS",
+     "criticality": "medium",
+     "data_lifetime_years": 0,
+     "hostname": "ike-refused-both-offers.golden.example",
+     "owner": "Unknown",
+     "port": 500,
+     "protocol": "ipsec",
+     "system_name": "Unknown"
+    },
+    "tls_version": null,
+    "validation_failures": [],
+    "version": "IKEv2"
+   },
+   "id": "ike-refused-both-offers"
   },
   {
    "actions": [],

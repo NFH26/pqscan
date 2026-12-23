@@ -73,13 +73,20 @@ without any code changing.
   sends its own list (RFC 7427) in every IKE request, under both profiles.
 - **IKE names** (R12): `ENCR_CAMELLIA_CTR`, `ENCR_CAMELLIA_CCM_8`, `_12` and `_16`,
   `PRF_AES128_CMAC`, `AUTH_AES_CMAC_96`, and the groups `brainpoolP384r1` (29) and
-  `brainpoolP512r1` (30), from the IANA IKEv2 registry. The probe does not offer them yet, so a
-  responder cannot pick one; the names matter once it does.
+  `brainpoolP512r1` (30), from the IANA IKEv2 registry. They are offered in the wider offer below.
+- **An IKE gateway that refuses the first offer gets a second, wider one** (R12): Camellia, AES-CTR,
+  AES-CCM, ChaCha20-Poly1305, the short-tag GCM modes, CMAC, XCBC and MD5 transforms, and the
+  groups P-521, Curve25519, Curve448, Brainpool and MODP 1536. Such a gateway was not measured
+  before. One that takes the first offer sees no change. A gateway that refuses both is not
+  measured, and the row says so where it said "no IKE response".
 
 ### Rule profile: asd_ism 2026.12.5
 
 - Patterns for hybrid certificate signatures, by ISM-1996, at every level.
 - Hybrid SSH host keys follow ISM-1996 too.
+- The IKE tables list what the wider offer can bring back: Camellia CTR and CCM (ISM-1771),
+  `PRF_AES128_CMAC` (ISM-1772) and `AUTH_AES_CMAC_96` (ISM-0998) are NOT APPROVED. The Brainpool
+  groups are not listed, so a gateway that picks one gets no band.
 
 ### Rule profile: nca_ncs2 2026.12.4
 

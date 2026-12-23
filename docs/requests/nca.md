@@ -913,7 +913,7 @@ and only profiles that classify a group offer it. Certificate curve names stay
 `brainpoolP384r1` and `brainpoolP512r1`.
 
 ## R12: IKE transforms the probe does not name or offer
-Status: names done in 0.10.0; the wider offer is not built yet
+Status: done in 0.10.0, names and the wider offer
 Asked: 2026-12-15, NCA profile
 **Superseded in part on 2026-12-15.** This is the request as first asked. Where it and "Change to R12" below differ, the change is right.
 Need: names for these transforms, from the IANA IKEv2 registry, read on 2026-12-15. The profile

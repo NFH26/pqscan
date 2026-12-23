@@ -589,6 +589,24 @@ def _ipsec_samples() -> list[dict[str, Any]]:
         {"id": "ike-unlisted-group", "target": {},
          "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
                             prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="GROUP_1040")},
+        # Gateways that refuse the first offer and answer the wider one, and one that refuses both.
+        {"id": "ike-wider-camellia-ccm", "target": {},
+         "observation": ike(encryption="ENCR_CAMELLIA_CCM_16", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ECP_384",
+                            notify_errors=["NO_PROPOSAL_CHOSEN", "WIDER_OFFER_SENT"],
+                            signature_hashes=["SHA2-512"])},
+        {"id": "ike-wider-aes-ctr-cmac", "target": {},
+         "observation": ike(encryption="ENCR_AES_CTR", encryption_key_bits=256,
+                            prf="PRF_AES128_CMAC", integrity="AUTH_AES_CMAC_96", dh_group="ECP_521",
+                            notify_errors=["NO_PROPOSAL_CHOSEN", "WIDER_OFFER_SENT"],
+                            signature_hashes=["SHA2-512"])},
+        {"id": "ike-wider-chacha20-brainpool", "target": {},
+         "observation": ike(encryption="ENCR_CHACHA20_POLY1305",
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="brainpoolP384r1",
+                            notify_errors=["NO_PROPOSAL_CHOSEN", "WIDER_OFFER_SENT"],
+                            signature_hashes=["SHA2-512"])},
+        {"id": "ike-refused-both-offers", "target": {},
+         "observation": ike(notify_errors=["NO_PROPOSAL_CHOSEN", "WIDER_OFFER_SENT", "NO_PROPOSAL_CHOSEN"])},
     ]
 
 

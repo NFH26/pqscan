@@ -643,7 +643,7 @@ ipsec:
       - "ENCR_NULL"
 
   # The IKEv2 key derivation (NCS2-3-5-3) with HMAC (NCS2-3-3-1) and an accepted hash, or with CMAC
-  # (NCS2-3-3-2). The engine does not name the CMAC transforms yet (R12).
+  # (NCS2-3-3-2).
   prf:
     "ACCEPTED":
       - "PRF_HMAC_SHA2_256"                 # NCS2-2-3-1-1
@@ -698,8 +698,7 @@ ipsec:
 
   # There is no list of groups for IPsec, so sections 2-4 and 2-5 decide (NCS2-4-1-1). In IKEv2 a
   # hybrid is a classical group with ML-KEM as an additional key exchange (RFC 9370). ML-KEM as the
-  # only key exchange is not one, as in TLS. The engine does not name the Brainpool groups yet
-  # (R12).
+  # only key exchange is not one, as in TLS.
   dh_groups:
     "ACCEPTED": []
     "OPEN_READING": []
