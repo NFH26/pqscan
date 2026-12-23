@@ -136,16 +136,33 @@ def measured_dhe_name(bits: int) -> str:
 # prefers from our list, which measures server preference rather than what a real client gets.
 # ato.gov.au returned secp256r1 that way while every real client negotiates x25519.
 #
-# We only send an X25519 share. Any 32 bytes is a valid X25519 public key, so a server that
-# prefers x25519 uses it and names it in the ServerHello. An ML-KEM share cannot be faked:
-# FIPS 203 requires a well-formed encapsulation key, and random bytes fail that check, which
-# made hybrid-preferring servers abort and fall back to TLS 1.2. Instead we list the hybrid in
-# supported_groups WITHOUT a share, so a server that prefers it answers with a
-# HelloRetryRequest naming the group. Either way we learn the group a real client would get,
-# and we never complete the handshake.
+# The shares are those a post-quantum client sends, OpenSSL 3.5 and the browsers alike: the hybrid
+# X25519MLKEM768 and X25519. A server may take a group it has a share for before one it likes
+# better, as OpenSSL does with a plain list of groups, so a hybrid that was listed without a share
+# read as X25519 where such a client gets the hybrid. A server that wants another group of the
+# list names it in a HelloRetryRequest. Either way we learn the group a real client would get, and
+# we never complete the handshake.
+#
+# The hybrid's share makes the hello larger than one packet, which some servers and middleboxes
+# cannot take. A hello with no valid answer is therefore followed by one with X25519 alone.
 CLIENT_KEY_SHARE_SIZES = {
+    "X25519MLKEM768": 1184 + 32,
     "x25519": 32,
 }
+_X25519MLKEM768 = 0x11EC
+_PROTOCOL_VERSION = 70      # the alert of a server that has no TLS 1.3
+
+
+def _key_share(code: int, size: int) -> bytes:
+    """The bytes of a key share. Any 32 are an X25519 key. An ML-KEM key has a form that servers
+    check (FIPS 203, 7.2): 768 numbers below 3329 of 12 bits each, then 32 bytes. No one has the
+    private half of these, and no one needs it: the handshake stops at the server's choice."""
+    if code != _X25519MLKEM768:
+        return os.urandom(size)
+    drawn = os.urandom(4 * 768)
+    numbers = [int.from_bytes(drawn[at:at + 4], "big") % 3329 for at in range(0, len(drawn), 4)]
+    packed = b"".join((low | high << 12).to_bytes(3, "little") for low, high in zip(numbers[::2], numbers[1::2], strict=True))
+    return packed + os.urandom(32) + os.urandom(32)
 
 
 def _extension(extension_type: int, body: bytes) -> bytes:
@@ -174,7 +191,7 @@ def _client_hello(
         extensions.append(_extension(ENCRYPT_THEN_MAC, b""))
     if tls13:
         shares = b"".join(
-            struct.pack(">HH", code, size) + os.urandom(size)
+            struct.pack(">HH", code, size) + _key_share(code, size)
             for code, size in (key_shares or [])
         )
         extensions.extend(
@@ -628,6 +645,21 @@ async def probe_dhe_modulus(
         return ProbeResult(None, "not_testable", f"connection:{error}")
 
 
+async def _first_message(reader: asyncio.StreamReader) -> tuple[int, bytes]:
+    """The server's first record, with the records after it where its message goes on in them."""
+    record_type, payload = await _read_record(reader)
+    for _ in range(MAX_FLIGHT_RECORDS):
+        if record_type != 0x16 or (len(payload) >= 4 and len(payload) >= 4 + int.from_bytes(payload[1:4], "big")):
+            return record_type, payload
+        if len(payload) > MAX_FLIGHT_BYTES:
+            break
+        more_type, more = await _read_record(reader)
+        if more_type != 0x16:
+            break
+        payload += more
+    raise ValueError("truncated_server_hello")
+
+
 async def probe_negotiated(
     host: str,
     port: int,
@@ -636,46 +668,60 @@ async def probe_negotiated(
     starttls_prelude: Prelude | None = None,
     profile_groups: list[str] | None = None,
 ) -> ProbeResult:
+    """The group a post-quantum client gets from this server: by the key shares such a client
+    sends, and where that hello has no valid answer, by one with a share for X25519 alone."""
     groups = tls_groups()
     default_groups = default_client_groups()
-    try:
-        async with asyncio.timeout(timeout):
-            reader, writer = await asyncio.open_connection(host, port)
-            try:
-                if protocol and protocol.startswith("starttls:") and starttls_prelude:
-                    await starttls_prelude(reader, writer, protocol or "")
-                writer.write(
-                    _client_hello(
-                        host,
-                        _client_hello_group_codes(profile_groups, "TLSv1.3"),
-                        key_shares=[
-                            (groups[name], size)
-                            for name, size in CLIENT_KEY_SHARE_SIZES.items()
-                            if name in default_groups and name in groups
-                        ],
-                    )
-                )
-                await writer.drain()
-                record_type, payload = await _read_record(reader)
-                if record_type == 0x15:
-                    await close_quietly(writer)
-                    return await _probe_tls12(host, port, profile_groups, timeout, protocol, starttls_prelude)
-                if record_type != 0x16:
-                    return ProbeResult(None, "not_testable", "unexpected_record")
-                selected, _ = _selected_group(payload)
-                reverse = {code: name for name, code in groups.items()}
-                if selected is None:
-                    await close_quietly(writer)
-                    return await _probe_tls12(host, port, profile_groups, timeout, protocol, starttls_prelude)
-                return ProbeResult(reverse.get(selected), "supported", "server_hello")
-            finally:
+    offered = _client_hello_group_codes(profile_groups, "TLSv1.3")
+    shares = [
+        (groups[name], size) for name, size in CLIENT_KEY_SHARE_SIZES.items()
+        if name in default_groups and groups.get(name) in offered
+    ]
+    small = [share for share in shares if share[0] != _X25519MLKEM768]
+
+    async def ask(sent: list[tuple[int, int]], last: bool) -> ProbeResult | None:
+        """What the server chose, or None where the smaller hello is to be asked."""
+        reader, writer = await asyncio.open_connection(host, port)
+        try:
+            if protocol and protocol.startswith("starttls:") and starttls_prelude:
+                await starttls_prelude(reader, writer, protocol or "")
+            writer.write(_client_hello(host, offered, key_shares=sent))
+            await writer.drain()
+            record_type, payload = await _first_message(reader)
+            if record_type == 0x15:
+                if not last and payload[1:] != bytes([_PROTOCOL_VERSION]):
+                    return None
                 await close_quietly(writer)
-    except TimeoutError:
-        return ProbeResult(None, "not_testable", "timeout")
-    except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
-        return ProbeResult(None, "not_testable", str(error))
-    except OSError as error:
-        return ProbeResult(None, "not_testable", f"connection:{error}")
+                return await _probe_tls12(host, port, profile_groups, timeout, protocol, starttls_prelude)
+            if record_type != 0x16:
+                raise ValueError("unexpected_record")
+            selected, retry = _selected_group(payload)
+            if selected is None:
+                await close_quietly(writer)
+                return await _probe_tls12(host, port, profile_groups, timeout, protocol, starttls_prelude)
+            # A hello can only take a share that was sent, and a retry only ask for one that was
+            # not (RFC 8446, 4.1.4 and 4.2.8). Anything else is no choice of a group.
+            if selected not in offered or (selected in [code for code, _ in sent]) == retry:
+                raise ValueError("group_not_offered")
+            return ProbeResult({code: name for name, code in groups.items()}.get(selected), "supported", "server_hello")
+        finally:
+            await close_quietly(writer)
+
+    result = ProbeResult(None, "not_testable", "not_asked")
+    for sent in ([shares, small] if small != shares else [small]):
+        last = sent is small
+        try:
+            async with asyncio.timeout(timeout):
+                answer = await ask(sent, last)
+            if answer is not None:
+                return answer
+        except TimeoutError:
+            result = ProbeResult(None, "not_testable", "timeout")
+        except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
+            result = ProbeResult(None, "not_testable", str(error))
+        except OSError as error:
+            result = ProbeResult(None, "not_testable", f"connection:{error}")
+    return result
 
 
 # All the group probes of one host together may take this many probe timeouts: 20 seconds at

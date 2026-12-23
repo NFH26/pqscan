@@ -226,18 +226,17 @@ def test_best_supported_group_is_ranked_by_classification():
     assert _best_supported_group(["secp256r1", "x25519"], engine) in {"secp256r1", "x25519"}
 
 
-def test_client_hello_sends_x25519_key_share_but_not_mlkem():
+def test_client_hello_sends_the_key_shares_it_is_given():
     """A key share is what makes the measurement match real-world negotiation.
 
     With an empty key_share the server answers with its OWN preference, not what a client
     gets: ato.gov.au reported secp256r1 that way while every real client negotiates x25519.
-    An ML-KEM share cannot be faked (FIPS 203 rejects a malformed encapsulation key), so the
-    hybrid is offered WITHOUT a share and a server preferring it answers via HelloRetryRequest.
+    Which shares the probe sends is tested in test_key_share.py. This is the smaller hello.
     """
     from pqc_scan.tls_probe import CLIENT_KEY_SHARE_SIZES, _client_hello, tls_groups
 
     codes = tls_groups()
-    assert CLIENT_KEY_SHARE_SIZES == {"x25519": 32}
+    assert CLIENT_KEY_SHARE_SIZES == {"X25519MLKEM768": 1216, "x25519": 32}
 
     hello = _client_hello(
         "example.test",
