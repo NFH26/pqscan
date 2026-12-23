@@ -8,7 +8,11 @@ every step is bounded:
 - Its host must be on the public internet, unless the certificate came from a private address: a
   certificate must not be able to point a scan at the network it runs in. What counts is the
   address the scan was connected to, never the scanned name, whose DNS the server may control.
-  This machine is only asked where the certificate came from this machine.
+- An address this machine has itself, its own on the network or the internet included, is only
+  asked where the certificate came from this machine. The connection shows it, before anything is
+  sent. A public address that a router or a cloud keeps for this machine cannot be told from any
+  other, and is asked.
+- Link-local addresses and the known cloud metadata services are never asked.
 - The CA's name is looked up once, and the connection goes to the address that was checked.
 - A redirect is not followed. Each lookup has a time limit and each answer a size limit, and all
   the lookups for one host share one limit. Work that a limit cannot stop runs in a few threads
@@ -47,7 +51,7 @@ from cryptography.x509.oid import (
 )
 
 from pqc_scan import rfc5280
-from pqc_scan.netutil import close_quietly
+from pqc_scan.netutil import close_quietly, own_address
 
 _log = logging.getLogger(__name__)
 
@@ -73,6 +77,14 @@ _UNREADABLE = (
     x509.DuplicateExtension, x509.InvalidVersion, x509.UnsupportedGeneralNameType,
 )
 
+# Where clouds answer a virtual machine about itself, credentials included, outside link-local.
+_METADATA = tuple(ipaddress.ip_network(text) for text in (
+    "100.100.100.200/32",       # Alibaba Cloud
+    "168.63.129.16/32",         # Azure, a public address
+    "192.0.0.192/32",           # Oracle Cloud
+    "fd00:ec2::/32",            # AWS
+    "fd20:ce::254/128",         # Google Cloud
+))
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
 Address = ipaddress.IPv4Address | ipaddress.IPv6Address
 
@@ -192,9 +204,12 @@ class RevocationChecker:
         self.hosts.add(host)
         writer: asyncio.StreamWriter | None = None
         try:
-            reader, writer = await asyncio.open_connection(
-                address, port, ssl=ssl.create_default_context() if secure else None, server_hostname=host if secure else None,
-            )
+            reader, writer = await asyncio.open_connection(address, port)
+            # Before TLS starts, so that not even its first message is sent.
+            if not _may_ask(address, own_address(writer), peer):
+                raise LookupFailed("its host is the machine that runs the scan, and was not asked")
+            if secure:
+                await writer.start_tls(ssl.create_default_context(), server_hostname=host)
             named = f"[{host}]" if ":" in host else host
             named += "" if port == (443 if secure else 80) else f":{port}"
             # HTTP/1.0, so an answer is not sent in chunks.
@@ -286,13 +301,34 @@ def allowed(text: str, peer: str | None) -> bool:
     """May a lookup go to this IP address, for a certificate that came from the address `peer`?"""
     address = _read(text)
     if address.is_link_local or address.is_multicast or address.is_unspecified:
-        return False      # cloud metadata services among them, whatever the scanned host is
+        return False      # most cloud metadata services among them, whatever the scanned host is
+    if any(address in network for network in _METADATA):
+        return False
     if address.is_global:
         return True
     if peer is None:
         return False
     sender = _read(peer)
     return sender.is_loopback if address.is_loopback else not sender.is_global
+
+
+def _may_ask(address: str, own: str | None, peer: str | None) -> bool:
+    """May a request go over this connection, from the address `own` to `address`? A connection to
+    one of this machine's own addresses has that address at both ends, and no other does. Then the
+    certificate must have come from this machine too: from loopback, or from the same address."""
+    if own is None:
+        return False
+    there = _unmapped(address)
+    if _unmapped(own) != there:
+        return True
+    return peer is not None and (_read(peer).is_loopback or _unmapped(peer) == there)
+
+
+def _unmapped(text: str) -> Address:
+    """An IPv4 address written as IPv6 is the same address. One in 6to4 or NAT64 is not: many
+    hosts can carry the same one."""
+    address = ipaddress.ip_address(text.partition("%")[0])
+    return getattr(address, "ipv4_mapped", None) or address
 
 
 def _resolved(host: str, port: int) -> list[str]:

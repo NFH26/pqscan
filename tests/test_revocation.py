@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import random
+import socket
 import ssl
 import threading
 import time
@@ -24,6 +25,7 @@ from cryptography.x509.oid import (
 from pqc_scan import probes, revocation
 from pqc_scan.collectors import HostObservation
 from pqc_scan.models import HostFinding, Target
+from pqc_scan.netutil import own_address
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.revocation import GOOD, NOT_OBSERVED, REVOKED, LookupFailed, Result, RevocationChecker
 from pqc_scan.scoring import Scorer
@@ -214,6 +216,11 @@ def test_a_plain_address_is_taken_apart() -> None:
     # Never, whatever the scanned host is: the metadata service of a cloud, and no host at all.
     ("169.254.169.254", False, False, False), ("::ffff:169.254.169.254", False, False, False),
     ("fe80::1%en0", False, False, False), ("0.0.0.0", False, False, False), ("224.0.0.1", False, False, False),
+    ("100.100.100.200", False, False, False), ("::ffff:100.100.100.200", False, False, False),
+    ("168.63.129.16", False, False, False), ("::ffff:168.63.129.16", False, False, False),
+    ("192.0.0.192", False, False, False), ("fd00:ec2::254", False, False, False), ("fd00:ec2::23", False, False, False),
+    ("fd20:ce::254", False, False, False),
+    ("100.100.100.201", False, True, True), ("168.63.129.17", True, True, True), ("fd00:ec3::254", False, True, True),
 ])
 def test_a_certificate_cannot_point_a_scan_at_a_private_network(address: str, public: bool, private: bool, here: bool) -> None:
     assert [revocation.allowed(address, peer) for peer in ("93.184.216.34", "10.9.9.9", "127.0.0.1")] == [public, private, here]
@@ -436,6 +443,137 @@ def test_certificates_from_the_raw_hello_count_as_from_where_it_went(monkeypatch
     finally:
         server.listener.close()
     assert found.pems and found.peer == PUBLIC
+
+
+# --- This machine's own addresses -----------------------------------------------------------
+
+LAN, OTHER = "192.168.7.5", "192.168.7.9"
+
+
+@pytest.mark.parametrize("address, own, peer, may", [
+    # Another host, whatever sent the certificate.
+    (PUBLIC, LAN, PUBLIC, True), (OTHER, LAN, OTHER, True), ("2606:4700::1111", "2a00::5", None, True),
+    # This machine's own address on the network, and on the internet.
+    (LAN, LAN, OTHER, False), (PUBLIC, PUBLIC, "8.8.8.8", False), ("2a00::5", "2a00::5", "8.8.8.8", False),
+    (PUBLIC, PUBLIC, None, False),
+    # Each way to write one IPv4 address in IPv6, on each side.
+    ("::ffff:" + LAN, LAN, OTHER, False), (LAN, "::ffff:" + LAN, OTHER, False),
+    ("::ffff:" + LAN, "::ffff:" + LAN, OTHER, False), (LAN, LAN, "::ffff:" + OTHER, False),
+    # The certificate came from this machine.
+    (LAN, LAN, LAN, True), (LAN, LAN, "::ffff:" + LAN, True), (PUBLIC, PUBLIC, PUBLIC, True),
+    ("127.0.0.1", "127.0.0.1", "127.0.0.1", True), (LAN, LAN, "127.0.0.1", True), (LAN, LAN, "::1", True),
+    # Two hosts of one 6to4 site carry the same IPv4 address and are not one machine.
+    ("2002:5db8:d822:1::1", "2002:5db8:d822:2::1", PUBLIC, True),
+    # Nobody knows: nothing is sent.
+    (PUBLIC, None, PUBLIC, False),
+])
+def test_an_address_at_both_ends_is_this_machine(address: str, own: str | None, peer: str | None, may: bool) -> None:
+    assert revocation._may_ask(address, own, peer) is may
+
+
+def _own(monkeypatch: pytest.MonkeyPatch, address: str, peer: str | None, scheme: str = "http") -> tuple[Result, bytes, int]:
+    """Ask a CA whose name leads to `address`, which this machine has. A server on loopback stands
+    in for it. Returns the answer, every byte the server was sent, and its connections."""
+    heard, connections = bytearray(), 0
+    real = asyncio.open_connection
+
+    async def run() -> Result:
+        async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+            nonlocal connections
+            connections += 1
+            heard.extend(await reader.read(4096))
+            writer.write(_ok(_crl()))
+            writer.close()
+
+        server = await asyncio.start_server(serve, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+
+        async def connect(host: str, _: int, **options: Any) -> Any:
+            assert host == address
+            reader, writer = await real("127.0.0.1", port, **options)
+            told = {"sockname": (address, 50000), "peername": (address, 80)}
+            get = writer.get_extra_info
+            monkeypatch.setattr(writer, "get_extra_info", lambda name, default=None: told.get(name) or get(name, default))
+            return reader, writer
+
+        monkeypatch.setattr(revocation.asyncio, "open_connection", connect)
+        leaf = _certificate(crl=(f"{scheme}://ca.example/ca.crl",))
+        try:
+            [(_, found)] = await RevocationChecker().check([leaf.public_bytes(DER), CA.public_bytes(DER)], peer, 5.0)
+            await asyncio.sleep(0.05)
+        finally:
+            server.close()
+        return found
+
+    _dns(monkeypatch, [address])
+    return asyncio.run(run()), bytes(heard), connections
+
+
+@pytest.mark.parametrize("scheme", ["http", "https"])
+@pytest.mark.parametrize("address, peer", [(LAN, OTHER), (PUBLIC, "8.8.8.8"), ("::ffff:" + LAN, OTHER), ("2606:4700::1111", "8.8.8.8")])
+def test_this_machine_is_sent_nothing_at_its_own_address(
+    monkeypatch: pytest.MonkeyPatch, address: str, peer: str, scheme: str,
+) -> None:
+    found, heard, connections = _own(monkeypatch, address, peer, scheme)
+    assert found.status == NOT_OBSERVED and "the machine that runs the scan" in str(found.reason)
+    assert connections == 1 and heard == b""           # with https not even the TLS hello
+
+
+@pytest.mark.parametrize("address, peer", [(LAN, LAN), (LAN, "127.0.0.1"), (PUBLIC, PUBLIC)])
+def test_this_machine_is_asked_about_its_own_certificate(monkeypatch: pytest.MonkeyPatch, address: str, peer: str) -> None:
+    found, heard, _ = _own(monkeypatch, address, peer)
+    assert found == Result(GOOD, "CRL") and heard.startswith(b"GET /ca.crl")
+
+
+def test_the_system_gives_a_connection_to_its_own_address_that_address_at_both_ends() -> None:
+    """What the check rests on, with this machine's real address on the network."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        try:
+            probe.connect(("192.0.2.1", 9))            # sends nothing: it only picks the way out
+        except OSError:
+            pytest.skip("this machine is on no network")
+        address = probe.getsockname()[0]
+
+    async def run() -> tuple[str | None, bool]:
+        server = await asyncio.start_server(lambda _, writer: writer.close(), address, 0)
+        _, writer = await asyncio.open_connection(address, server.sockets[0].getsockname()[1])
+        own = own_address(writer)
+        writer.close()
+        server.close()
+        await asyncio.sleep(0.05)
+        return own, revocation._may_ask(address, own, "8.8.8.8")
+
+    assert asyncio.run(run()) == (address, False)
+
+
+def test_https_is_still_spoken_to_a_ca(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
+    from local_tls import make_identity
+
+    certificate, key = make_identity(tmp_path)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(certificate, key)
+
+    async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        await reader.readuntil(b"\r\n\r\n")
+        writer.write(_ok(b"body"))
+        await writer.drain()
+        writer.close()
+
+    async def run(client: ssl.SSLContext) -> bytes:
+        server = await asyncio.start_server(serve, "127.0.0.1", 0, ssl=context)
+        port = server.sockets[0].getsockname()[1]
+        monkeypatch.setattr(revocation.ssl, "create_default_context", lambda: client)
+        try:
+            return await RevocationChecker()._fetch(f"https://127.0.0.1:{port}/", 100, "127.0.0.1")
+        finally:
+            server.close()
+            await asyncio.sleep(0.05)                  # the server's side of the connection ends too
+
+    trusting, strict = ssl.create_default_context(cafile=certificate), ssl.create_default_context()
+    trusting.check_hostname = False                    # the test certificate has no subjectAltName
+    assert asyncio.run(run(trusting)) == b"body"
+    with pytest.raises(ssl.SSLCertVerificationError):
+        asyncio.run(run(strict))
 
 
 # --- Work that a time limit cannot stop -----------------------------------------------------

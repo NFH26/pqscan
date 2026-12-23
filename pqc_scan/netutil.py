@@ -25,6 +25,12 @@ def peer_address(writer: asyncio.StreamWriter) -> str | None:
     return str(peer[0]) if isinstance(peer, tuple) and peer else None
 
 
+def own_address(writer: asyncio.StreamWriter) -> str | None:
+    """The IP address at this end of a connection."""
+    own = writer.get_extra_info("sockname")
+    return str(own[0]) if isinstance(own, tuple) and own else None
+
+
 async def close_quietly(writer: asyncio.StreamWriter | None, timeout: float = 2.0) -> None:
     """Close a stream without letting the close itself hang the scan.
 

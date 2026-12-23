@@ -210,9 +210,13 @@ chooses the addresses, so the lookups are limited:
 
 - http and https only, and a redirect is not followed.
 - Not to a private address, unless the certificate came from one. What counts is the address the
-  scan was connected to, not what the scanned name says in DNS, which its owner controls. Not to
-  this machine, unless the certificate came from this machine. Never to a link-local address, where
-  cloud metadata services are.
+  scan was connected to, not what the scanned name says in DNS, which its owner controls.
+- Not to an address this machine has itself, unless the certificate came from this machine: not
+  loopback, and not its own address on the network or the internet. For the last two a connection
+  is opened, which shows whose address it is, and closed with nothing sent. A public address that a
+  router or a cloud keeps for this machine (NAT) looks like any other, and is asked.
+- Never to a link-local address, nor to the metadata services of Alibaba Cloud, AWS, Azure, Google
+  Cloud and Oracle Cloud at their other addresses.
 - 3 seconds for each lookup and 12 for each host, inside the host's own limit. At most 64 KiB for
   an OCSP answer and 10 MiB for a CRL, and the first four certificates of a chain.
 - An answer counts only if the CA signed it, it is about that certificate and it is in date.
