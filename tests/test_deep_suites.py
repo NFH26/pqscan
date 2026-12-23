@@ -496,7 +496,8 @@ def _dhe_asked(monkeypatch, name: str, accepted: list[str], rsa_identity, level:
 def test_the_ism_asks_once_for_the_modulus_within_the_deep_deadline(rsa_identity, monkeypatch):
     asked, finding = _dhe_asked(monkeypatch, "asd_ism", [ECDHE_GCM, DHE_GCM, "TLS_DHE_RSA_WITH_AES_128_GCM_SHA256"],
                                 rsa_identity, "S")
-    assert len(asked) == 1 and 0 < asked[0] <= tls_probe.SUITE_PROBES_TIMEOUTS * 5.0
+    # A clock that has not ticked gives the whole limit back, give or take the float rounding.
+    assert len(asked) == 1 and 0 < asked[0] <= tls_probe.SUITE_PROBES_TIMEOUTS * 5.0 + 1e-6
     assert finding.observations["accepted_dhe_group"] == "dhe-2048"
     assert _named(finding, "unapproved_cipher_accepted") == ["unapproved_cipher_accepted (ISM-0471, ISM-1759): 2 suite(s)"]
 
