@@ -309,12 +309,14 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
     known_keys = {str(name).lower() for name in rules["public_key_algorithms"]}
     known_keys |= {str(name).lower() for name in common()["group_aliases"].values()}
     for where, block in strength_tables:
-        for key, accepted in (block.get("certificate_hash_strength") or {}).items():
+        for row, accepted in (block.get("certificate_hash_strength") or {}).items():
+            # A row may be for keys of a size and up: "RSA 7680".
+            key = re.sub(r" [0-9]+$", "", str(row))
             if str(canonical_group(canonical_key_type(key))).lower() not in known_keys:
                 problems.append(f"{where}.{key}: not a key type in public_key_algorithms or a curve in common.yaml")
             for name in accepted or []:
                 if str(name).lower() not in known_hashes:
-                    problems.append(f"{where}.{key}: {name} is not in the hashes table")
+                    problems.append(f"{where}.{row}: {name} is not in the hashes table")
     key_tables = [("certificate_key_strength", rules)]
     key_tables += [(f"levels.{level}.certificate_key_strength", overlay)
                    for level, overlay in (rules.get("levels") or {}).items()]
@@ -996,6 +998,15 @@ def certificate_algorithm(oid: str) -> tuple[str, str | None] | None:
     if entry is None:
         return None
     return str(entry["name"]), (str(entry["hash"]) if entry.get("hash") else None)
+
+
+def is_composite_signature(name: str) -> bool:
+    """Is this a composite ML-DSA algorithm of RFC 10073, by its name in certificate_algorithms?
+    Its key and its signatures share one OID, and so one name."""
+    wanted = name.strip().lower()
+    return wanted.startswith("mldsa") and any(
+        str(entry["name"]).lower() == wanted for entry in common()["certificate_algorithms"].values()
+    )
 
 
 def post_quantum_signature_keys() -> set[str]:

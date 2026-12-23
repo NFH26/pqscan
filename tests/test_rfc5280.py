@@ -89,6 +89,8 @@ def _patched(certificate: x509.Certificate, old: bytes, new: bytes) -> x509.Cert
     _build(leave_out=("basic", "usage", "subject_key")),
     # A server's own certificate with the CA flag, as `openssl req -x509` makes it.
     _build("x", "x", ca=True, leave_out=("usage", "authority_key")),
+    # 4.2: a CA may use an extension the RFC does not define, and may mark it critical.
+    _build(extra=x509.UnrecognizedExtension(ObjectIdentifier("1.2.3.4"), b"\x05\x00")),
 ])
 def test_a_certificate_by_the_rfc_has_no_problem(certificate: x509.Certificate) -> None:
     assert _found(certificate) == []
@@ -101,7 +103,6 @@ def test_a_certificate_by_the_rfc_has_no_problem(certificate: x509.Certificate) 
     ({"ca": True, "leave_out": ("subject_key",)}, "4.2.1.2", "no subject key identifier"),
     ({"leave_out": ("authority_key",)}, "4.2.1.1", "no authority key identifier"),
     ({"usage": {"key_cert_sign": True}}, "4.2.1.9", "it is not a CA"),
-    ({"extra": x509.UnrecognizedExtension(ObjectIdentifier("1.2.3.4"), b"\x05\x00")}, "4.2", "1.2.3.4"),
 ])
 def test_each_rule_is_found_alone(change: dict[str, Any], section: str, words: str) -> None:
     found = _found(_build(**change))
@@ -141,16 +142,23 @@ def test_a_date_before_2050_in_the_long_format() -> None:
     assert found == ["a validity date is in the wrong time format (RFC 5280, 4.1.2.5)"]
 
 
-def test_an_older_version_is_reported_once() -> None:
+@pytest.mark.parametrize("issuer, found", [
+    ("ca", ["no authority key identifier (RFC 5280, 4.2.1.1)"]), ("leaf", []),
+])
+def test_an_older_version_is_no_problem_but_what_it_cannot_carry_is(issuer: str, found: list[str]) -> None:
+    """4.1.2.1 asks for version 3 only "when extensions are used". 4.2.1.1 asks every certificate
+    a CA issues for an extension."""
+    built = _build("leaf", issuer)
+
     class Old:
         serial_number, version = 1, x509.Version.v1
-        tbs_certificate_bytes = _build().tbs_certificate_bytes
+        tbs_certificate_bytes, subject, issuer = built.tbs_certificate_bytes, built.subject, built.issuer
 
         @property
         def extensions(self) -> None:
             raise AssertionError("an older version has none to read")
 
-    assert rfc5280.problems(Old(), START, START) == ["the version is not 3 (RFC 5280, 4.1.2.1)"]  # type: ignore[arg-type]
+    assert rfc5280.problems(Old(), START, START) == found  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("extension, there", [
@@ -258,3 +266,22 @@ def test_the_ism_has_neither_rule() -> None:
     engine = RuleEngine("asd_ism")
     finding = _score(engine, _read(engine, _build(leave_out=("authority_key", "revocation"))), level="P")
     assert not any(_lines(finding, key) for key in ALL)
+
+
+def test_a_certificate_whose_ca_publishes_nothing_is_not_asked_for_an_address(ncs2: RuleEngine) -> None:
+    """noRevAvail (RFC 9608), which a CA certificate may not carry."""
+    nothing = x509.UnrecognizedExtension(ObjectIdentifier("2.5.29.56"), b"\x05\x00")
+    chain = _read(ncs2, _build(leave_out=("revocation",), extra=nothing), _build("ca", "root", ca=True))
+    assert _lines(_score(ncs2, chain), ADDRESS) == []
+    authority = _read(ncs2, _build(), _build("ca", "root", ca=True, leave_out=("revocation",), extra=nothing))
+    assert _lines(_score(ncs2, authority), ADDRESS) == [f"{ADDRESS} (NCS2-6-2-6-2): intermediate ca"]
+
+
+def test_a_finding_has_a_length_a_person_can_read(ncs2: RuleEngine) -> None:
+    """The server chooses its certificates: the names in them, how many, and what they carry."""
+    long = _read(ncs2, *(_build("n" * 60 + str(n), "ca", leave_out=("authority_key", "revocation"), serial=n + 1) for n in range(40)))
+    long[0].subject_cn = "x" * 100_000
+    finding = _score(ncs2, long)
+    assert "and 30 more" in _lines(finding, FORM)[0] and "and 30 more" in _lines(finding, ADDRESS)[0]
+    assert max(len(line) for line in finding.rule_findings) < 3000
+    assert len(finding.rule_findings) < 60

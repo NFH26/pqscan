@@ -45,6 +45,7 @@ from pqc_scan.verify import (
     load_scan,
     openssl_display,
     openssl_version,
+    scan_profile,
     verify_hosts,
 )
 
@@ -861,13 +862,14 @@ def verify(
         raise typer.Exit(code=3)
     results = verify_hosts(input_file, scan_file, host, timeout, pq)
     scan_entries = load_scan(scan_file) if scores else {}
+    judged_by = scan_profile(scan_file) if scores else None
     differences = 0
     rows = []
     for result in results:
         if scores and result.status != "NOT_TESTABLE" and "validation_failures" not in result.fields and isinstance(result.values.get("openssl"), dict):
             finding, _ = scan_entries.get(result.host, ({}, {}))
             expected_scores = (finding.get("confidentiality_score"), finding.get("authentication_score"))
-            actual_scores = independent_scores(result.values.get("openssl", {}), finding.get("target", {}))
+            actual_scores = independent_scores(result.values.get("openssl", {}), finding.get("target", {}), judged_by)
             if expected_scores != actual_scores:
                 result.status = "DIFF"
                 result.fields.append("scores")

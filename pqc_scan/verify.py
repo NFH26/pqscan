@@ -6,6 +6,7 @@ import datetime
 import json
 import re
 import subprocess
+import tempfile
 from dataclasses import dataclass, field
 from decimal import Decimal
 from email.utils import parsedate_to_datetime
@@ -134,7 +135,8 @@ def certificate_facts(pem: str, timeout: float = 10.0) -> dict[str, str]:
     patterns = {
         "sig": r"Signature Algorithm:\s*(\S+)",
         "key": r"Public Key Algorithm:\s*(\S+)",
-        "bits": r"Public-Key:\s*\((\d+) bit\)",
+        # OpenSSL 4 says "(384 bit field, 192 bit security level)" for a curve.
+        "bits": r"Public-Key:\s*\((\d+) bit",
         "not_after": r"Not After\s*:\s*(.+)",
     }
     # Walrus, so each pattern is searched once rather than twice.
@@ -147,6 +149,177 @@ def certificate_facts(pem: str, timeout: float = 10.0) -> dict[str, str]:
     curve_match = re.search(r"ASN1 OID:\s*(\S+)", result.output, re.I)
     facts["curve"] = curve_match.group(1).lower() if curve_match else "?"
     return facts
+
+
+def _extension(text: str, name: str) -> tuple[bool, str] | None:
+    """One X.509 extension in `openssl x509 -text`: whether it is critical, and its lines."""
+    match = re.search(rf"^( +)(?:X509v3 )?{name}:(.*)\n((?:\1 +.*\n|\s*\n)*)", text, re.M)
+    return None if match is None else ("critical" in match.group(2), match.group(3))
+
+
+def certificate_details(pem: str, timeout: float = 10.0) -> dict[str, Any]:
+    """What the rules on certificates need to know of one, read by OpenSSL."""
+    text = run_command(["openssl", "x509", "-noout", "-text", "-nameopt", "RFC2253"], timeout, pem.encode()).output
+    times = re.findall(r"(UTCTIME|GENERALIZEDTIME)", run_command(["openssl", "asn1parse"], timeout, pem.encode()).output)
+
+    def one(pattern: str) -> str:
+        match = re.search(pattern, text)
+        return match.group(1).strip() if match else ""
+
+    def date(name: str) -> datetime.datetime | None:
+        try:
+            return datetime.datetime.strptime(
+                one(rf"{name}\s*:\s*(.+)").replace("GMT", "+0000"), "%b %d %H:%M:%S %Y %z",
+            )
+        except ValueError:
+            return None
+
+    basic, usage = _extension(text, "Basic Constraints"), _extension(text, "Key Usage")
+    names = {key: _extension(text, f"{key} Key Identifier") for key in ("Authority", "Subject")}
+    # A long serial number is on the next line in hex, and a negative one says so.
+    serial = re.search(r"Serial Number:\s*(\(Negative\))?\s*(-?\d+ \(|[0-9a-f]{2}(?::[0-9a-f]{2})+)", text)
+    algorithm = one(r"Signature Algorithm:\s*(\S+)")
+    digest = re.search(r"sha(?:3-|512-)?\d+|shake\d+|md5", (
+        one(r"Hash Algorithm:\s*(\S+)") if "pss" in algorithm.lower() else algorithm
+    ).lower())
+    return {
+        "pem": pem, "subject": one(r"Subject:\s*(.*)"), "issuer": one(r"Issuer:\s*(.*)"),
+        "version": one(r"Version:\s*(\d+)"), "hash": digest.group(0) if digest else None,
+        "serial": serial.group(2) if serial else "", "serial_negative": bool(serial and serial.group(1)),
+        "not_before": date("Not Before"), "not_after": date("Not After"), "times": times[:2],
+        "key": one(r"Public Key Algorithm:\s*(\S+)"), "bits": one(r"Public-Key:\s*\((\d+) bit"),
+        "curve": one(r"ASN1 OID:\s*(\S+)"), "exponent": one(r"Exponent:\s*(\d+)"),
+        "ca": bool(basic and "CA:TRUE" in basic[1]), "ca_critical": bool(basic and basic[0]),
+        "signs": bool(usage and "Certificate Sign" in usage[1]),
+        **{f"{key.lower()}_key": "".join(re.findall(r"\b[0-9A-F]{2}\b", found[1].split("DirName")[0])) if found else ""
+           for key, found in names.items()},
+        "names": bool(_extension(text, "Subject Alternative Name")),
+        "revocation": "URI:" in (_extension(text, "CRL Distribution Points") or (False, ""))[1]
+        or "OCSP - URI:" in (_extension(text, "Authority Information Access") or (False, ""))[1],
+        "no_revocation": bool(_extension(text, "(?:No Revocation Available|2\\.5\\.29\\.56)")),
+    }
+
+
+def _made_signature(issuer: dict[str, Any], certificate: dict[str, Any], timeout: float) -> bool:
+    """Whether OpenSSL accepts the certificate's signature under this issuer's key."""
+    with tempfile.TemporaryDirectory() as folder:
+        paths = [Path(folder) / name for name in ("issuer.pem", "certificate.pem")]
+        for path, item in zip(paths, (issuer, certificate), strict=True):
+            path.write_text(item["pem"], encoding="ascii")
+        result = run_command([
+            "openssl", "verify", "-partial_chain", "-no_check_time", "-auth_level", "0",
+            "-trusted", str(paths[0]), str(paths[1]),
+        ], timeout)
+    # An issuer that is not marked as a CA is rejected for that, after its key was found right.
+    return result.returncode == 0 or bool(re.search(r"error (?:24|79|32) at", result.output))
+
+
+def _certificate_points(engine: Any, chain: list[dict[str, Any]], weights: dict[str, Any], timeout: float = 10.0) -> int:
+    """The points for what a profile asks of the certificates themselves, worked out from
+    OpenSSL's reading of them: strength of the signing key and of the hash, RFC 5280, an address
+    for revocation, and the limits by role. Each finding counts once."""
+    from pqc_scan.profile import canonical_group, canonical_key_type
+
+    def itself(item: dict[str, Any]) -> bool:
+        same_key = not item["authority_key"] or not item["subject_key"] or item["authority_key"] == item["subject_key"]
+        return bool(item["subject"] == item["issuer"] and same_key)
+
+    def key_name(item: dict[str, Any]) -> str:
+        return str(canonical_group(item["curve"] or None) or canonical_key_type(item["key"]) or "").lower()
+
+    def signer(item: dict[str, Any]) -> dict[str, Any] | None:
+        if itself(item):
+            return item
+        named = [other for other in chain if other["pem"] != item["pem"] and other["subject"] == item["issuer"]]
+        return next((other for other in named[:4] if _made_signature(other, item, timeout)), None)
+
+    strengths = engine.rules.get("certificate_key_strength") or {}
+    curves = {str(canonical_group(name)).lower(): int(bits) for name, bits in (strengths.get("curves") or {}).items()}
+
+    def strength(item: dict[str, Any]) -> int | None:
+        if key_name(item) in curves:
+            return curves[key_name(item)]
+        for name, sizes in (strengths.get("sizes") or {}).items():
+            if str(name).lower() == key_name(item) and item["bits"]:
+                return max((int(bits) for size, bits in sizes.items() if int(size) <= int(item["bits"])), default=0)
+        return None
+
+    def accepted_hashes(item: dict[str, Any]) -> list[str] | None:
+        best: tuple[int, list[str]] | None = None
+        for row, names in (engine.rules.get("certificate_hash_strength") or {}).items():
+            name, _, size = str(row).partition(" ")
+            if str(canonical_group(name)).lower() == key_name(item) and int(size or 0) <= int(item["bits"] or 0):
+                best = max(best or (-1, []), (int(size or 0), names))
+        return best[1] if best else None
+
+    def breaks_the_rfc(item: dict[str, Any], leaf: bool) -> bool:
+        octets = item["serial"].split(":") if ":" in item["serial"] else []
+        long_serial = len(octets) + (bool(octets) and int(octets[0], 16) > 127) > 20
+        nothing = not octets and int(item["serial"].split(" ")[0] or 0) <= 0
+        wrong_time = any(
+            when is not None and kind != ("UTCTIME" if when.year < 2050 else "GENERALIZEDTIME")
+            for kind, when in zip(item["times"], (item["not_before"], item["not_after"]), strict=False)
+        )
+        if item["serial_negative"] or long_serial or nothing or wrong_time or (leaf and not item["names"]):
+            return True
+        if not itself(item) and not item["authority_key"]:
+            return True
+        if item["version"] != "3":
+            return False
+        if not item["ca"]:
+            return bool(item["signs"]) or any(made is item for made in signers.values())
+        return not item["ca_critical"] or not item["subject_key"] or (not item["signs"] and not itself(item))
+
+    signers = {index: signer(item) for index, item in enumerate(chain) if not itself(item)}
+    found: set[str] = set()
+    judged = engine.judged_roles()
+    for index, item in enumerate(chain):
+        made = signers.get(index, item)
+        if made is not None and item["hash"]:
+            accepted = accepted_hashes(made)
+            if engine.check_on("certificate.hash_strength") and accepted is not None and item["hash"] not in accepted:
+                found.add("certificate_hash_below_key_strength")
+        if made is not None and made is not item and engine.check_on("certificate.issuer_strength"):
+            own, signing = strength(item), strength(made)
+            if own is not None and signing is not None and signing < own:
+                found.add("certificate_issuer_weaker_than_key")
+        if engine.check_on("certificate.rfc5280") and breaks_the_rfc(item, index == 0):
+            found.add("certificate_not_rfc5280")
+        if (
+            engine.check_on("certificate.revocation_address") and not itself(item) and not item["revocation"]
+            and not (item["no_revocation"] and not item["ca"])
+        ):
+            found.add("certificate_no_revocation_address")
+        role = "leaf" if index == 0 else "root" if itself(item) else "intermediate"
+        limits = (engine.rules.get("certificates") or {}).get(role) or {}
+        if role not in judged:
+            continue
+        kind = canonical_key_type(item["key"])
+        rules = (engine.rules.get("key_sizes") or {}).get(kind) or {}
+        if engine.check_on("certificate.key_size"):
+            # The leaf's own size and curve are counted where they always were.
+            if rules and item["bits"] and int(item["bits"]) < engine.minimum_key_bits(kind, role):
+                found.add("leaf_size" if role == "leaf" else "size")
+            if rules.get("minimum_exponent") and item["exponent"] and int(item["exponent"]) < rules["minimum_exponent"]:
+                found.add("exponent")
+        allowed = limits.get("allowed_curves")
+        if (
+            engine.check_on("certificate.curves") and allowed is not None and item["curve"]
+            and canonical_group(item["curve"]) not in {canonical_group(name) for name in allowed}
+        ):
+            found.add("leaf_curve" if role == "leaf" else "curve")
+        if (
+            engine.check_on("certificate.validity") and limits.get("max_days") is not None
+            and item["not_before"] and item["not_after"]
+            and (item["not_after"] - item["not_before"]).days > limits["max_days"]
+        ):
+            found.add("certificate_validity_too_long")
+    small = (weights.get("key_size") or {}).get("below_minimum", 0)
+    points = {
+        "size": 0 if "leaf_size" in found else small, "exponent": small, "leaf_size": 0, "leaf_curve": 0,
+        "curve": 0 if "leaf_curve" in found else weights.get("classification_curve_violation", 0),
+    }
+    return sum(int(points[name]) if name in points else int(weights[name]) for name in found)
 
 
 def parse_verify_failures(output: str) -> set[str]:
@@ -190,6 +363,13 @@ def load_scan(path: str | Path) -> dict[str, tuple[dict[str, Any], dict[str, Any
         f"{finding['target']['hostname']}:{finding['target']['port']}": (finding, certificates)
         for finding in data.get("findings", [])
     }
+
+
+def scan_profile(path: str | Path) -> str | None:
+    """The profile a scan was judged by, so that a second look uses the same one."""
+    with Path(path).open() as handle:
+        name = json.load(handle).get("profile")
+    return str(name) if name else None
 
 
 def compare_host(row: dict[str, str], scan_entry: tuple[dict[str, Any], dict[str, Any]] | None, timeout: float, probe_pq: bool = False) -> VerifyResult:
@@ -248,6 +428,7 @@ def compare_host(row: dict[str, str], scan_entry: tuple[dict[str, Any], dict[str
         "intermediate_signatures": [fact["sig"] for fact in facts[1:]],
         "intermediate_hashes": [fact.get("hash", "?") for fact in facts[1:]],
         "validation_failures": sorted(parse_verify_failures(verify_output)),
+        "chain": [certificate_details(pem, timeout) for pem in pems],
     }
     def _differs(name: str) -> bool:
         want: Any = expected[name]
@@ -417,4 +598,6 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
                 authentication += weights["authentication"]["certificate_outlives"][outlived]["points"]
         except (TypeError, ValueError):
             pass
+    if actual.get("chain"):
+        authentication += _certificate_points(engine, actual["chain"], weights["authentication"])
     return confidentiality, min(weights["authentication"]["cap"], int(authentication * a_mult))

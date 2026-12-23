@@ -7,7 +7,7 @@ import re
 
 from cryptography import x509
 from cryptography.exceptions import UnsupportedAlgorithm
-from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import dh, dsa, ec, ed448, ed25519, rsa
 from cryptography.x509.oid import NameOID
 
@@ -550,7 +550,8 @@ class RuleEngine:
             return self.unknown_class
         cleaned = name.strip().lower()
         candidates = [cleaned]
-        for suffix in ("-cert-v01@openssh.com", "-cert-v00@openssh.com"):
+        # OpenSSH 10.6 names the certificates of its hybrid keys with "-cert" alone.
+        for suffix in ("-cert-v01@openssh.com", "-cert-v00@openssh.com", "-cert"):
             if cleaned.endswith(suffix):
                 base = cleaned[: -len(suffix)]
                 candidates = [base, base + "@openssh.com"]
@@ -627,6 +628,10 @@ class RuleEngine:
         family = max((name for name in algorithms if wanted.startswith(name + "-")), key=len, default=None)
         if family:
             return algorithms[family]
+        # A composite key (RFC 10073) has the name of the signatures it makes, and is judged by
+        # the same patterns, so a profile states its position on each hybrid once.
+        if profile.is_composite_signature(wanted):
+            return self.classify_signature(wanted)
         _log.warning("Unrecognised public key algorithm: %r. Classified as %s.", algorithm, self.unknown_class)
         return self.unknown_class
 
@@ -726,6 +731,7 @@ def parse_certificate_pem(pem_data: str, engine: RuleEngine) -> CertificateData:
     else:
         sig_algo = _library_name(signature_oid) or signature_oid.dotted_string
 
+    signer_key_id, own_key_id = rfc5280.key_identifiers(certificate)
     return CertificateData(
         fingerprint_sha256=certificate.fingerprint(hashes.SHA256()).hex(),
         subject_cn=subject_cn,
@@ -740,10 +746,14 @@ def parse_certificate_pem(pem_data: str, engine: RuleEngine) -> CertificateData:
         pub_key_exponent=public_key.public_numbers().e if isinstance(public_key, rsa.RSAPublicKey) else None,
         sig_algo=sig_algo,
         sig_hash=sig_hash,
-        is_self_signed=certificate.subject == certificate.issuer,
+        is_self_signed=rfc5280.self_signed(certificate),
         is_ca=is_ca,
         rfc5280_problems=rfc5280.problems(certificate, not_before, not_after),
         revocation_address=rfc5280.has_revocation_address(certificate),
+        no_revocation_available=rfc5280.says_no_revocation(certificate),
+        signer_key_id=signer_key_id,
+        own_key_id=own_key_id,
+        der=certificate.public_bytes(serialization.Encoding.DER),
         pub_key_classification=engine.classify_public_key(public_key_algo),
         sig_classification=engine.classify_signature(sig_algo),
     )

@@ -6611,7 +6611,7 @@
     "TLSv1.3",
     "X25519MLKEM768",
     "supported",
-    "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3), key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768, nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): MLKEM1024, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA256 on p256.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, classification_curve_violation (NCS2-5-1-5-1), certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_below_key_strength (NCS2-5-1-10): leaf p256.golden.example, sha256 signed by a secp384r1 key, certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_issuer_strength (NCS2-6-2-3-6) (not observed: leaf p256.golden.example, the profile gives no strength for secp256r1; intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf p256.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf p256.golden.example; intermediate Golden ECC Issuing CA",
+    "unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), secp256r1 (NCS2-2-4-3), key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): X25519MLKEM768, nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2): MLKEM1024, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA256 on p256.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, classification_curve_violation (NCS2-5-1-5-1), certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_below_key_strength (NCS2-5-1-10): leaf p256.golden.example, sha256 signed by a secp384r1 key, certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf p256.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf p256.golden.example; intermediate Golden ECC Issuing CA",
     "45",
     "100",
     "NOT_QUANTUM_SAFE (ecdsa-with-SHA384 intermediate: Golden ECC Issuing CA)",
@@ -8325,7 +8325,7 @@
         }
        ],
        "message": {
-        "text": "tls13-hybrid-stronger-group-available.golden.example:443 (tls): certificate_issuer_strength (NCS2-6-2-3-6) (not observed: leaf p256.golden.example, the profile gives no strength for secp256r1; intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)"
+        "text": "tls13-hybrid-stronger-group-available.golden.example:443 (tls): certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)"
        },
        "properties": {
         "authentication_score": 100,
@@ -20101,7 +20101,7 @@
         },
         {
          "fullDescription": {
-          "text": "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: leaf p256.golden.example, the profile gives no strength for secp256r1; intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)"
+          "text": "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)"
          },
          "id": "certificate_issuer_strength",
          "properties": {
@@ -21809,7 +21809,7 @@
      "certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate)",
      "certificate_hash_below_key_strength (NCS2-5-1-10): leaf p256.golden.example, sha256 signed by a secp384r1 key",
      "certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)",
-     "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: leaf p256.golden.example, the profile gives no strength for secp256r1; intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)",
+     "certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden ECC Issuing CA, the certificate that signed it was not sent)",
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf p256.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden ECC Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1)",
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf p256.golden.example; intermediate Golden ECC Issuing CA"
     ],

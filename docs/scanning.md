@@ -197,6 +197,11 @@ and `pqc ...` are the same command.
 | `--concurrency N` | Hosts in parallel, default 20 |
 | `--rate-limit N` | Maximum connections per second per host |
 
+With `--deep`, a finding on the curves a host accepts can name one you did not expect. A server
+that uses a P-384 certificate on TLS 1.2 usually accepts P-384 for the key exchange too, and a
+server that prefers X25519 may still accept P-256 from an older client. The list is what the server
+takes, not what a modern browser gets.
+
 ### Output
 
 | Flag | Effect |

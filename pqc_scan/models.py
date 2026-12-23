@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -48,11 +49,42 @@ class CertificateData(BaseModel):
     # not observed, never a pass. Kept out of every output.
     rfc5280_problems: list[str] | None = Field(default=None, exclude=True)
     revocation_address: bool | None = Field(default=None, exclude=True)
+    # The CA says it publishes nothing about revocation of this one (RFC 9608).
+    no_revocation_available: bool = Field(default=False, exclude=True)
+    # The key identifiers in hex, to find which key signed it: "" where the certificate has none,
+    # None where the bytes were not read.
+    signer_key_id: str | None = Field(default=None, exclude=True)
+    own_key_id: str | None = Field(default=None, exclude=True)
+    # The certificate itself, and what checking its signature with another one's key said, by the
+    # fingerprint of that one (Scorer._signer).
+    der: bytes | None = Field(default=None, exclude=True, repr=False)
+    signature_checks: dict[str, bool | None] = Field(default_factory=dict, exclude=True, repr=False)
     # Set by the parser from the profile's base tables. None means nobody classified it,
     # which the scorer treats as the profile's "unknown" classification, never as a pass.
     pub_key_classification: str | None = None
     sig_classification: str | None = None
     usages: list[str] = Field(default_factory=list)
+
+
+# A finding names what raised it. A server chooses what is in its certificates and how many it
+# sends, so the list is cut to a length a person can read.
+MOST_LISTED = 10
+_LONGEST_NAME = 80
+
+
+def listed(items: Iterable[str], between: str = "; ") -> str:
+    """The items of one finding, each once, with the count of those left out."""
+    each = list(dict.fromkeys(items))
+    rest = len(each) - MOST_LISTED
+    return between.join([*each[:MOST_LISTED], *([f"and {rest} more"] if rest > 0 else [])])
+
+
+def shown_name(certificate: CertificateData) -> str:
+    """A certificate's common name for a finding. X.520 allows 64 characters, and a server can
+    send any number."""
+    name = certificate.subject_cn or "Unknown"
+    return name if len(name) <= _LONGEST_NAME else name[:_LONGEST_NAME] + "..."
+
 
 class HostFinding(BaseModel):
     # Reject unknown constructor arguments. A mistyped or undeclared field used to be

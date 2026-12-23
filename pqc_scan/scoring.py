@@ -8,7 +8,7 @@ import yaml
 from pqc_scan import rfc5280, schema
 from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, VALIDATION_FINDINGS
 from pqc_scan.ike_probe import HYBRID_CHOSEN, HYBRID_UNCLEAR, IDENTITY_HASH, REFUSED
-from pqc_scan.models import CertificateData, HostFinding
+from pqc_scan.models import MOST_LISTED, CertificateData, HostFinding, listed, shown_name
 from pqc_scan.parsers import RuleEngine, cipher_match_name, uses_dhe
 from pqc_scan.profile import (
     MEASURED_DHE,
@@ -28,6 +28,9 @@ def scaled(subtotal: int, multiplier: float) -> int:
     just under 63, and rounding that down gave 62.
     """
     return int(subtotal * Decimal(str(multiplier)))
+
+
+_MOST_SIGNERS_TRIED = 4
 
 
 class Scorer:
@@ -601,7 +604,7 @@ class Scorer:
                 certificate = certs_map.get(fingerprint)
                 if certificate is None:
                     continue
-                name = certificate.subject_cn or "Unknown"
+                name = shown_name(certificate)
                 seen.append(("signature_patterns", engine.certificate_signature_class(certificate), f"{certificate.sig_algo} on {name}"))
                 if index == 0 and certificate.pub_key_algo and engine.check_on("certificate.key_type"):
                     seen.append((
@@ -627,7 +630,7 @@ class Scorer:
         total = 0
         for key, details in self._class_findings(finding, certs_map, engine).items():
             marker = "informational" if engine.is_class_note(key) else None
-            label = f"{engine.cite(key, marker)}: {', '.join(details)}"
+            label = f"{engine.cite(key, marker)}: {listed(details, ', ')}"
             if not any(self._tag(item) == key for item in finding.rule_findings):
                 finding.rule_findings.append(label)
             if key in own:
@@ -656,8 +659,9 @@ class Scorer:
 
         def raise_once(key: str, detail: str, points: int) -> None:
             label = f"{engine.cite(key)}: {detail}"
-            already = any(Scorer._tag(item) == key for item in finding.rule_findings)
-            if label not in finding.rule_findings:
+            before = sum(Scorer._tag(item) == key for item in finding.rule_findings)
+            already = bool(before)
+            if label not in finding.rule_findings and before < MOST_LISTED:
                 finding.rule_findings.append(label)
             if not already and key not in charged and points:
                 charged[key] = points
@@ -672,7 +676,7 @@ class Scorer:
             if role not in judged:
                 continue
             limits = role_rules.get(role) or {}
-            name = certificate.subject_cn or "Unknown"
+            name = shown_name(certificate)
             if role != "leaf":
                 algorithm, bits = canonical_key_type(certificate.pub_key_algo), certificate.pub_key_size
                 if (
@@ -741,18 +745,53 @@ class Scorer:
         """The certificate whose key signed the one at `index`, or None when it was not sent.
 
         A certificate that signs itself is its own. Otherwise it is the one whose subject is
-        this one's issuer, wherever the server put it, since servers do send chains out of
-        order. Data with no subject (read back from an export) goes by position: the next one.
+        this one's issuer and whose key made its signature, wherever the server put it, since
+        servers do send chains out of order. The name alone is not enough: a CA that changed its
+        key has two certificates of one name. Data whose bytes were not read goes by the name,
+        and data with no subject (read back from an export) goes by position: the next one.
         """
         certificate = chain[index]
         if certificate.is_self_signed:
             return certificate
-        for other in chain:
-            if other is not certificate and other.subject and other.subject == certificate.issuer:
+        named = Scorer._issuers_by_name(certificate, chain)
+        # A server may send any number of one name, and each check costs time, so a few are tried.
+        for other in named[:_MOST_SIGNERS_TRIED]:
+            if Scorer._made_signature(other, certificate):
                 return other
+        if named:
+            return None
         following = chain[index + 1] if index + 1 < len(chain) else None
         # The same certificate sent twice did not sign itself.
         return following if following is not None and following is not certificate and following.subject is None else None
+
+    @staticmethod
+    def _made_signature(signer: CertificateData, certificate: CertificateData) -> bool:
+        """Whether the key of `signer`, which has the issuer's name, signed the certificate. The
+        signature says so. Where the library cannot check one of its kind, the key identifiers
+        do (RFC 5280, 4.2.1.1). Data whose bytes were not read has neither, and goes by name."""
+        if signer.der is None or certificate.der is None:
+            return True
+        if signer.fingerprint_sha256 not in certificate.signature_checks:
+            certificate.signature_checks[signer.fingerprint_sha256] = rfc5280.signed_by(certificate.der, signer.der)
+        checked = certificate.signature_checks[signer.fingerprint_sha256]
+        if checked is None:
+            return bool(certificate.signer_key_id) and certificate.signer_key_id == signer.own_key_id
+        return checked
+
+    @staticmethod
+    def _issuers_by_name(certificate: CertificateData, chain: list[CertificateData]) -> list[CertificateData]:
+        return [
+            other for other in chain
+            if other is not certificate and other.fingerprint_sha256 != certificate.fingerprint_sha256
+            and other.subject and other.subject == certificate.issuer
+        ]
+
+    @staticmethod
+    def _no_signer(index: int, chain: list[CertificateData]) -> str:
+        """Why `_signer` found none."""
+        if Scorer._issuers_by_name(chain[index], chain):
+            return "no certificate sent under its issuer's name is shown to have signed it"
+        return "the certificate that signed it was not sent"
 
     @staticmethod
     def _key_name(certificate: CertificateData) -> str:
@@ -776,7 +815,7 @@ class Scorer:
         if not engine.check_on("certificate.hash_strength"):
             return 0
         table = {
-            str(canonical_group(canonical_key_type(key))).lower(): {str(name).lower() for name in names or []}
+            str(canonical_group(canonical_key_type(str(key)))).lower(): {str(name).lower() for name in names or []}
             for key, names in (engine.rules.get("certificate_hash_strength") or {}).items()
         }
         chain = [certs_map[item] for item in finding.certificate_fingerprints if item in certs_map]
@@ -785,26 +824,32 @@ class Scorer:
         for index, certificate in enumerate(chain):
             if not certificate.sig_hash:
                 continue
-            name = f"{engine.certificate_role(index, certificate)} {certificate.subject_cn or 'Unknown'}"
+            name = f"{engine.certificate_role(index, certificate)} {shown_name(certificate)}"
             signer = Scorer._signer(index, chain)
             if signer is None:
-                unread.append(f"{name}, the certificate that signed it was not sent")
+                unread.append(f"{name}, {Scorer._no_signer(index, chain)}")
                 continue
             key = Scorer._key_name(signer)
-            accepted = table.get(key.lower())
+            # The row of the largest size this key reaches ("RSA 7680"), else the row of its type.
+            reached = [
+                int(row.rpartition(" ")[2]) for row in table
+                if row.rpartition(" ")[0] == key.lower() and row.rpartition(" ")[2].isdigit()
+                and signer.pub_key_size is not None and int(row.rpartition(" ")[2]) <= signer.pub_key_size
+            ]
+            accepted = table.get(f"{key.lower()} {max(reached)}" if reached else key.lower())
             if accepted is None:
                 unread.append(f"{name}, signed by a key the profile gives no strength for ({key})")
             elif certificate.sig_hash.lower() not in accepted:
                 weak.append(f"{name}, {certificate.sig_hash} signed by a {key} key")
         points = 0
         if weak:
-            label = f"{engine.cite('certificate_hash_below_key_strength')}: {'; '.join(dict.fromkeys(weak))}"
+            label = f"{engine.cite('certificate_hash_below_key_strength')}: {listed(weak)}"
             points = int(auth_weights["certificate_hash_below_key_strength"])
             finding.rule_findings.append(label)
             explanation.append(f"{label} (+{points})")
         if unread:
             finding.rule_findings.append(
-                f"{engine.cite('certificate_hash_strength')} (not observed: {'; '.join(dict.fromkeys(unread))})"
+                f"{engine.cite('certificate_hash_strength')} (not observed: {listed(unread)})"
             )
         return points
 
@@ -847,10 +892,10 @@ class Scorer:
         for index, certificate in enumerate(chain):
             if certificate.is_self_signed:
                 continue
-            name = f"{engine.certificate_role(index, certificate)} {certificate.subject_cn or 'Unknown'}"
+            name = f"{engine.certificate_role(index, certificate)} {shown_name(certificate)}"
             signer = Scorer._signer(index, chain)
             if signer is None:
-                unread.append(f"{name}, the certificate that signed it was not sent")
+                unread.append(f"{name}, {Scorer._no_signer(index, chain)}")
                 continue
             own, signing = Scorer._key_strength(certificate, table), Scorer._key_strength(signer, table)
             if own is None or signing is None:
@@ -860,13 +905,13 @@ class Scorer:
                 weak.append(f"{name}, {shown(certificate)} signed by {shown(signer)}")
         points = 0
         if weak:
-            label = f"{engine.cite('certificate_issuer_weaker_than_key')}: {'; '.join(dict.fromkeys(weak))}"
+            label = f"{engine.cite('certificate_issuer_weaker_than_key')}: {listed(weak)}"
             points = int(auth_weights["certificate_issuer_weaker_than_key"])
             finding.rule_findings.append(label)
             explanation.append(f"{label} (+{points})")
         if unread:
             finding.rule_findings.append(
-                f"{engine.cite('certificate_issuer_strength')} (not observed: {'; '.join(dict.fromkeys(unread))})"
+                f"{engine.cite('certificate_issuer_strength')} (not observed: {listed(unread)})"
             )
         return points
 
@@ -882,7 +927,7 @@ class Scorer:
         """
         chain = [certs_map[item] for item in finding.certificate_fingerprints if item in certs_map]
         names = [
-            f"{engine.certificate_role(index, item)} {item.subject_cn or 'Unknown'}" for index, item in enumerate(chain)
+            f"{engine.certificate_role(index, item)} {shown_name(item)}" for index, item in enumerate(chain)
         ]
         broken: list[str] = []
         unread: list[str] = []
@@ -903,7 +948,7 @@ class Scorer:
             if not certificate.is_self_signed:
                 if certificate.revocation_address is None:
                     address_unread.append(name)
-                elif not certificate.revocation_address:
+                elif not certificate.revocation_address and not certificate.no_revocation_available:
                     no_address.append(name)
         points = 0
         for check, key, note, found, missing in (
@@ -914,14 +959,14 @@ class Scorer:
             if not engine.check_on(check):
                 continue
             if found:
-                label = f"{engine.cite(key)}: {'; '.join(dict.fromkeys(found))}"
+                label = f"{engine.cite(key)}: {listed(found)}"
                 points += int(auth_weights[key])
                 finding.rule_findings.append(label)
                 explanation.append(f"{label} (+{auth_weights[key]})")
             if missing:
                 finding.rule_findings.append(
                     f"{engine.cite(note)} (not observed: the certificate itself was not read: "
-                    f"{'; '.join(dict.fromkeys(missing))})"
+                    f"{listed(missing)})"
                 )
         return points
 

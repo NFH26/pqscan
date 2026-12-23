@@ -172,7 +172,33 @@ def test_a_composite_ml_dsa_certificate_is_read_and_named(
     # (open point 5), and every other reads REVIEW, never a pass.
     expected = "NOT_ACCEPTED" if name.startswith("MLDSA44") else "REVIEW"
     assert certificate.sig_classification == expected
-    assert certificate.pub_key_classification == "REVIEW"
+    # The key is the same hybrid, so it is judged the same.
+    assert certificate.pub_key_classification == expected
+
+
+@pytest.mark.parametrize("level", ["NC", "OS", "P", "S", "TS"])
+@pytest.mark.parametrize("name", sorted(RFC_10073_COMPOSITE.values()))
+def test_the_ism_judges_a_composite_key_as_its_signature(level: str, name: str) -> None:
+    """ISM-1996 through either half, with the limits of the level on RSA and ECDSA."""
+    engine = RuleEngine("asd_ism").at(level)
+    judged = engine.classify_public_key(name)
+    assert judged == engine.classify_signature(name) != engine.unknown_class
+    if not name.startswith("MLDSA44"):
+        assert judged == "TRANSITIONAL"
+    if name == "MLDSA44-RSA2048-PSS-SHA256":
+        assert judged == ("NOT_APPROVED" if level in ("S", "TS") else "NOT_APPROVED_AFTER_2030")
+
+
+def test_only_a_composite_name_borrows_the_signature_patterns() -> None:
+    engine = RuleEngine("asd_ism")
+    for name in ("MLDSA87", "MLDSA99-RSA2048-PSS-SHA256", "RSASSA-PSS-SHAKE128"):
+        assert engine.classify_public_key(name) == engine.unknown_class, name
+
+
+def test_a_composite_root_key_below_ml_dsa_87_is_barred(ncs2: RuleEngine) -> None:
+    # NCS2-5-1-3-1: a root uses PQC of the advanced level only.
+    barred = {name for name in ncs2.rules["certificates"]["root"]["not_accepted_key_types"] if name.startswith("MLDSA")}
+    assert barred == {name for name in RFC_10073_COMPOSITE.values() if not name.startswith("MLDSA87")}
 
 
 @pytest.mark.parametrize("number", sorted(RFC_8692_SHAKE))
@@ -348,11 +374,16 @@ def test_composite_keys_count_as_post_quantum() -> None:
     ("sk-ecdsa-sha2-nistp256-cert-v01@openssh.com", "sk-ecdsa-sha2-nistp256@openssh.com"),
     ("ecdsa-sha2-nistp384-cert-v01@openssh.com", "ecdsa-sha2-nistp384"),
     ("ssh-ed25519-cert-v01@openssh.com", "ssh-ed25519"),
+    # OpenSSH 10.6 names these two with "-cert" alone.
+    ("ssh-mldsa44-ed25519-cert", "ssh-mldsa44-ed25519"),
+    ("ssh-mldsa87-p384-cert", "ssh-mldsa87-p384"),
 ])
 @pytest.mark.parametrize("profile_name", ["nca_ncs2", "asd_ism"])
 def test_an_ssh_certificate_reads_as_its_base_key(name: str, base: str, profile_name: str) -> None:
     engine = RuleEngine(profile_name)
     assert engine.classify_ssh("host_keys", name) == engine.classify_ssh("host_keys", base)
+    if "mldsa" in name:
+        assert engine.classify_ssh("host_keys", name) != engine.unknown_class
 
 
 def test_the_ncs2_security_key_certificates_are_not_accepted(ncs2: RuleEngine) -> None:

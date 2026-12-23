@@ -34,7 +34,9 @@ without any code changing.
 - **Hybrid SSH host keys under the ISM** are judged by ISM-1996, as hybrid certificates are.
   `ssh-mldsa87-p384` is TRANSITIONAL, where it was APPROVED. `ssh-mldsa44-ed25519` is NOT
   APPROVED, where it was TRANSITIONAL, because neither half is approved; the name OpenSSH sends,
-  `ssh-mldsa44-ed25519@openssh.com`, reads the same, where it read REVIEW.
+  `ssh-mldsa44-ed25519@openssh.com`, reads the same, where it read REVIEW. The certificates of both,
+  which OpenSSH 10.6 names `ssh-mldsa44-ed25519-cert` and `ssh-mldsa87-p384-cert`, read as their
+  base key.
 - **NCS-2: the hash of a certificate's signature is held against the key that signed it** (R7,
   NCS2-5-1-10): `certificate_hash_below_key_strength`, 10 points once per host and no band change.
   With a P-384 CA, SHA-256 is too weak; with P-521, SHA-512 is needed. The section does not say
@@ -45,17 +47,17 @@ without any code changing.
   observed.
 - **NCS-2: a CA's key is held against the key it signs** (NCS2-6-2-3-6):
   `certificate_issuer_weaker_than_key`, 10 points once per host and no band change. RSA 3072 and
-  4096 are 128 bits by NIST SP 800-57 and P-384 is 192, so an RSA 4096 CA that signs a P-384 key
+  4096 are 128 bits by NIST SP 800-57, as P-256 is, P-384 is 192 and Curve448 is 224, so an RSA 4096 CA that signs a P-384 key
   is a finding. The section gives no strengths, so the table is marked `verify:`. A signer that
-  was not sent, or a key the table does not list, such as P-256, is `certificate_issuer_strength`
+  was not sent, or a key the table does not list, is `certificate_issuer_strength`
   "not observed", which does not count a row as partly observed.
 - **NCS-2: certificates are held against RFC 5280** (NCS2-5-1-8): `certificate_not_rfc5280`, 10
   points once per host and no band change. A fixed list of the RFC's rules that a certificate shows
   from its own bytes; docs/ncs2-coverage.md lists them. It is not a full conformance test.
 - **NCS-2: a certificate that names no CRL and no OCSP responder is reported** (NCS2-6-2-6-2):
   `certificate_no_revocation_address`, 10 points once per host and no band change. The address is
-  not contacted, so nothing here says whether a certificate was revoked. The reading is marked
-  `verify:`.
+  not contacted, so nothing here says whether a certificate was revoked. A certificate whose CA says it publishes nothing (RFC 9608)
+  is not reported. The reading is marked `verify:`.
 - **SSLv2 is asked about** (NCS2-4-3-2-1, ISM-1139), in one more connection for each server whose
   older versions are asked for. A server that has it on is `unapproved_tls_version_accepted`, as
   for SSLv3: 20 points and no band 2 under NCS-2, a note with no points under the ISM. A server
@@ -80,6 +82,18 @@ without any code changing.
   before. One that takes the first offer sees no change. A gateway that refuses both is not
   measured, and the row says so where it said "no IKE response".
 
+- **Hybrid certificate keys under the ISM** (composite ML-DSA, RFC 10073) are judged by ISM-1996, as
+  their signatures are, at every level. They read REVIEW.
+- **The certificate that signed another is found by its signature**, not by its name alone. With two
+  CA certificates of one name, the wrong one could be held against the leaf. A link certificate,
+  which a CA makes when it changes its key, no longer counts as self-signed.
+- **`pqc verify --scores` uses the profile of the scan**, and knows the findings on certificates
+  below. It used the default profile whatever the scan used. It also reads the key size of an
+  elliptic curve from OpenSSL 4, which words it another way. It does not ask which groups a
+  server accepts beside the one in use, so an NCS-2 host with points for those shows a difference
+  in `scores`.
+- A finding lists at most ten items and says how many more there are, and cuts a certificate's name
+  at 80 characters.
 - **IKE hybrids are seen** (R22, RFC 9370; ISM-1995, ISM-1996, NCS2-2-5-2). A gateway that answered gets
   one more offer: ML-KEM-1024 or ML-KEM-768 as an additional key exchange beside a classical group,
   and the same without it. One that takes the hybrid was read as its classical group alone. Under the

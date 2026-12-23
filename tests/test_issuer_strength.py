@@ -56,6 +56,9 @@ def _lines(finding: HostFinding, key: str) -> list[str]:
     ("secp384r1", "secp384r1", False), ("secp384r1", "brainpoolP384r1", False),
     ("secp384r1", "secp521r1", True), ("brainpoolP384r1", "brainpoolP512r1", True),
     ("secp521r1", "secp384r1", False), ("secp384r1", "RSA 4096", False),
+    # P-256 is 128 bits, and Curve448 is 224 (NCS2-2-4-3-2 footnote 9).
+    ("secp256r1", "secp384r1", True), ("secp384r1", "secp256r1", False), ("secp256r1", "RSA 4096", False),
+    ("Ed448 456", "secp384r1", False), ("Ed448 456", "secp521r1", True), ("secp384r1", "Ed448 456", True),
 ])
 def test_the_signing_key_is_held_against_the_key_it_signs(
     ncs2: RuleEngine, level: str, signer: str, key: str, weak: bool,
@@ -84,8 +87,8 @@ def test_the_finding_names_both_keys_and_costs_ten_once(ncs2: RuleEngine) -> Non
 
 
 @pytest.mark.parametrize("signer, key, named", [
-    ("secp256r1", "secp384r1", "secp256r1"), ("secp384r1", "secp256r1", "secp256r1"),
-    ("RSA ?", "secp384r1", "RSA"), ("Ed448 456", "secp384r1", "Ed448 456"),
+    ("secp224r1", "secp384r1", "secp224r1"), ("secp384r1", "secp224r1", "secp224r1"),
+    ("RSA ?", "secp384r1", "RSA"), ("Ed25519 256", "secp384r1", "Ed25519 256"),
 ])
 def test_a_key_the_table_does_not_list_is_not_observed(ncs2: RuleEngine, signer: str, key: str, named: str) -> None:
     finding = _score(ncs2, _certificate("leaf", "ca", key), _certificate("ca", "ca", signer))
@@ -112,9 +115,20 @@ def test_the_ism_has_no_such_rule() -> None:
     assert _lines(finding, WEAK) == [] and _lines(finding, NOTE) == []
 
 
-def test_both_strength_tables_list_the_same_keys(ncs2: RuleEngine) -> None:
+def test_both_strength_tables_agree(ncs2: RuleEngine) -> None:
+    """A hash gives half its length, SHAKE128 128 bits and SHAKE256 256, and each row lists the
+    accepted hashes that reach the strength the other table gives the key."""
     strengths = ncs2.rules["certificate_key_strength"]
-    assert {*strengths["curves"], *strengths["sizes"]} == set(ncs2.rules["certificate_hash_strength"])
+    given = {"sha256": 128, "sha512-256": 128, "sha3-256": 128, "shake128": 128, "sha384": 192, "sha3-384": 192,
+             "sha512": 256, "sha3-512": 256, "shake256": 256}
+    table = ncs2.rules["certificate_hash_strength"]
+    for row, names in table.items():
+        key, _, size = row.partition(" ")
+        needed = strengths["curves"].get(row) or strengths["sizes"][key][int(size or 3072)]
+        assert set(names) == {name for name, bits in given.items() if bits >= needed}, row
+    # Ed448 names no hash, and P-256 stays "not observed" there.
+    assert set(strengths["curves"]) - set(table) == {"secp256r1", "ed448"}
+    assert {f"RSA {size}" for size, bits in strengths["sizes"]["RSA"].items() if bits > 128} == {row for row in table if " " in row}
 
 
 @pytest.mark.parametrize("table, problem", [

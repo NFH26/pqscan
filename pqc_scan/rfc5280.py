@@ -1,7 +1,9 @@
 """What a certificate shows of RFC 5280, the certificate profile, from its own bytes.
 
-A fixed list of rules, each a MUST of the RFC with its section. It is not a full conformance
-test: rules that need the CA's records (a serial number used once) or another connection (a
+A fixed list of rules, each a MUST of the RFC with its section. Two things that look like rules
+are not in it, because the RFC does not make them so: a version below 3 is allowed where there are
+no extensions (4.1.2.1), and a CA may use an extension the RFC does not define, critical or not
+(4.2, which only cautions about it). It is not a full conformance test: rules that need the CA's records (a serial number used once) or another connection (a
 revocation list) cannot be read here. Nothing is fetched.
 """
 from __future__ import annotations
@@ -9,19 +11,18 @@ from __future__ import annotations
 import datetime
 
 from cryptography import x509
+from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.x509.oid import AuthorityInformationAccessOID, ExtensionOID
 
 _MAX_SERIAL_OCTETS = 20
 _SEQUENCE, _INTEGER, _UTC_TIME, _GENERALIZED_TIME, _VERSION = 0x30, 0x02, 0x17, 0x18, 0xA0
 
-# The extensions RFC 5280 defines (4.2.1 and 4.2.2). A critical one outside this list has to be
-# refused by software that follows the RFC alone (4.2).
-_DEFINED = {
-    f"2.5.29.{number}" for number in (9, 14, 15, 17, 18, 19, 30, 31, 32, 33, 35, 36, 37, 46, 54)
-} | {"1.3.6.1.5.5.7.1.1", "1.3.6.1.5.5.7.1.11"}
+# noRevAvail (RFC 9608): the CA says it will never publish whether this certificate was revoked.
+_NO_REVOCATION_AVAILABLE = "2.5.29.56"
 
 NOT_A_CA = "it signed another certificate and is not marked as a CA (RFC 5280, 4.2.1.9)"
 NO_HOST_NAME = "no subject alternative name (RFC 5280, 4.2.1.6)"
+NO_AUTHORITY_KEY = "no authority key identifier (RFC 5280, 4.2.1.1)"
 
 
 def _read(data: bytes, start: int) -> tuple[int, int, int] | None:
@@ -67,6 +68,41 @@ def validity_tags(tbs: bytes) -> tuple[int, int] | None:
     return before[0], after[0]
 
 
+def key_identifiers(certificate: x509.Certificate) -> tuple[str, str]:
+    """The key identifiers a certificate carries, in hex: of the key that signed it (4.2.1.1) and
+    of its own key (4.2.1.2). "" where it has none."""
+    signer, own = "", ""
+    if certificate.version is x509.Version.v3:
+        for item in certificate.extensions:
+            if isinstance(item.value, x509.AuthorityKeyIdentifier):
+                signer = (item.value.key_identifier or b"").hex()
+            elif isinstance(item.value, x509.SubjectKeyIdentifier):
+                own = item.value.digest.hex()
+    return signer, own
+
+
+def signed_by(certificate: bytes, issuer: bytes) -> bool | None:
+    """Whether the key in `issuer` made the signature on `certificate`, both in DER. None where the
+    library cannot check a signature of that kind."""
+    try:
+        x509.load_der_x509_certificate(certificate).verify_directly_issued_by(x509.load_der_x509_certificate(issuer))
+    except InvalidSignature:
+        return False
+    except (UnsupportedAlgorithm, TypeError, ValueError):
+        return None
+    return True
+
+
+def self_signed(certificate: x509.Certificate) -> bool:
+    """Whether a certificate is signed with its own key: it names itself as the issuer, and its
+    key identifiers do not say otherwise. They do in the link certificates a CA makes when it
+    changes its key, which have one name twice and two keys."""
+    if certificate.subject != certificate.issuer:
+        return False
+    signer, own = key_identifiers(certificate)
+    return not signer or not own or signer == own
+
+
 def problems(
     certificate: x509.Certificate, not_before: datetime.datetime, not_after: datetime.datetime,
 ) -> list[str]:
@@ -85,8 +121,9 @@ def problems(
     ):
         found.append("a validity date is in the wrong time format (RFC 5280, 4.1.2.5)")
     if certificate.version is not x509.Version.v3:
-        # An older version has no extensions, so every rule below would only say so again.
-        return [*found, "the version is not 3 (RFC 5280, 4.1.2.1)"]
+        # The version itself breaks no rule. It cannot hold an extension, and one of them is a
+        # MUST in every certificate a CA issues. A self-signed one may leave it out.
+        return found if self_signed(certificate) else [*found, NO_AUTHORITY_KEY]
 
     extensions = {item.oid.dotted_string: item for item in certificate.extensions}
     basic = extensions.get(ExtensionOID.BASIC_CONSTRAINTS.dotted_string)
@@ -98,7 +135,7 @@ def problems(
             found.append("a CA's basic constraints are not critical (RFC 5280, 4.2.1.9)")
         # The rule is for a key that signs other certificates. A self-signed one may sign none:
         # a server's own certificate often carries the CA flag by default.
-        if not signs and certificate.subject != certificate.issuer:
+        if not signs and not self_signed(certificate):
             found.append("a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3)")
         if ExtensionOID.SUBJECT_KEY_IDENTIFIER.dotted_string not in extensions:
             found.append("a CA has no subject key identifier (RFC 5280, 4.2.1.2)")
@@ -110,13 +147,19 @@ def problems(
         and authority.value.key_identifier is not None
     )
     # A self-signed certificate may leave it out.
-    if not identified and certificate.subject != certificate.issuer:
-        found.append("no authority key identifier (RFC 5280, 4.2.1.1)")
-    found += [
-        f"critical extension {oid} is not one the RFC defines (RFC 5280, 4.2)"
-        for oid, item in extensions.items() if item.critical and oid not in _DEFINED
-    ]
+    if not identified and not self_signed(certificate):
+        found.append(NO_AUTHORITY_KEY)
     return found
+
+
+def says_no_revocation(certificate: x509.Certificate) -> bool:
+    """Whether the CA says it publishes nothing about revocation of this certificate (RFC 9608),
+    so there is no address to name. A CA certificate may not carry it (section 2)."""
+    if certificate.version is not x509.Version.v3:
+        return False
+    found = {item.oid.dotted_string: item.value for item in certificate.extensions}
+    basic = found.get(ExtensionOID.BASIC_CONSTRAINTS.dotted_string)
+    return _NO_REVOCATION_AVAILABLE in found and not (isinstance(basic, x509.BasicConstraints) and basic.ca)
 
 
 def has_revocation_address(certificate: x509.Certificate) -> bool:

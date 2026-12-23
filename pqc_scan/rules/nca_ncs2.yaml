@@ -252,28 +252,48 @@ certificates:
       "ML-DSA-65", "ML-DSA-44",
       "SLH-DSA-SHA2-128s", "SLH-DSA-SHA2-128f", "SLH-DSA-SHAKE-128s", "SLH-DSA-SHAKE-128f",
       "SLH-DSA-SHA2-192s", "SLH-DSA-SHA2-192f", "SLH-DSA-SHAKE-192s", "SLH-DSA-SHAKE-192f",
+      # The hybrids of the same two ML-DSA sets (composite keys, RFC 10073).
+      "MLDSA44-RSA2048-PSS-SHA256",
+      "MLDSA44-RSA2048-PKCS15-SHA256",
+      "MLDSA44-Ed25519-SHA512",
+      "MLDSA44-ECDSA-P256-SHA256",
+      "MLDSA65-RSA3072-PSS-SHA512",
+      "MLDSA65-RSA3072-PKCS15-SHA512",
+      "MLDSA65-RSA4096-PSS-SHA512",
+      "MLDSA65-RSA4096-PKCS15-SHA512",
+      "MLDSA65-ECDSA-P256-SHA512",
+      "MLDSA65-ECDSA-P384-SHA512",
+      "MLDSA65-ECDSA-brainpoolP256r1-SHA512",
+      "MLDSA65-Ed25519-SHA512",
     ]
 
 # verify: NCS2-5-1-10 does not say whose key it means, and gives no table of strengths. Reading
 # one: the key that signed, so the issuer's, because the hash is part of that signature. Reading
 # two: the key in the certificate, so the subject's. Reading one is followed, with the strengths
 # of NIST SP 800-57 part 1: RSA 3072 is 128 bits, P-384 is 192 and P-521 is 256, and a hash gives
-# half its length. A stronger hash than needed passes. A key not listed here is "not observed".
+# half its length. A stronger hash than needed passes. A row with a size is for RSA keys of that
+# size and up, with the strengths certificate_key_strength gives them. A key not listed here is
+# "not observed". Ed448 needs no row: its signature has its own hash inside.
 certificate_hash_strength:                  # NCS2-5-1-10
   "RSA": ["sha256", "sha384", "sha512", "sha512-256", "sha3-256", "sha3-384", "sha3-512", "shake128", "shake256"]
+  "RSA 7680": ["sha384", "sha512", "sha3-384", "sha3-512", "shake256"]
+  "RSA 15360": ["sha512", "sha3-512", "shake256"]
   "secp384r1": ["sha384", "sha512", "sha3-384", "sha3-512", "shake256"]
   "brainpoolP384r1": ["sha384", "sha512", "sha3-384", "sha3-512", "shake256"]
   "p-521": ["sha512", "sha3-512", "shake256"]
   "brainpoolP512r1": ["sha512", "sha3-512", "shake256"]
 
 # verify: NCS2-6-2-3-6 asks that a mechanism that protects, transports or authenticates a key is at
-# least as strong as that key, and gives no strengths. A CA's signature authenticates the key in a
+# least as strong as that key, "or equal to the strength of the certificate owner's keys", and gives
+# no strengths but one: Curve448 works at 224 bits (NCS2-2-4-3-2 footnote 9). A CA's signature authenticates the key in a
 # certificate, so the CA's key is held against it. Strengths in bits from NIST SP 800-57 part 1,
 # table 2; an RSA size between two entries has the strength of the lower one, so RSA 4096 is 128
-# and weaker than P-384. The keys are those of certificate_hash_strength; a key not listed here is
-# "not observed".
+# and weaker than P-384. P-256 is not an accepted key, and has a strength here so that a key it
+# signs, or that signs it, is still compared. A key not listed here is "not observed".
 certificate_key_strength:                   # NCS2-6-2-3-6
   curves:
+    "secp256r1": 128
+    "ed448": 224                            # NCS2-2-4-3-2 footnote 9
     "secp384r1": 192
     "brainpoolP384r1": 192
     "p-521": 256

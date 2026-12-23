@@ -172,3 +172,14 @@ def test_a_misspelt_entry_stops_the_load(rules_copy, key: str, names: list[str],
     path.write_text(yaml.safe_dump(rules, sort_keys=False), encoding="utf-8")
     with pytest.raises(rule_files.ProfileError, match=problem):
         RuleEngine("nca_ncs2")
+
+
+@pytest.mark.parametrize("size, sig_hash, weak", [
+    (4096, "sha256", False), (7679, "sha256", False), (7680, "sha256", True), (7680, "sha384", False),
+    (15360, "sha384", True), (16384, "sha512", False),
+])
+def test_a_large_rsa_key_needs_the_hash_of_its_strength(ncs2: RuleEngine, size: int, sig_hash: str, weak: bool) -> None:
+    signer = _certificate("ca", "ca", "RSA", "sha512")
+    signer.pub_key_size = size
+    finding = _score(ncs2, _certificate("leaf", "ca", "secp384r1", sig_hash), signer)
+    assert bool(_lines(finding, WEAK)) == weak and _lines(finding, NOTE) == []
