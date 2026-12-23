@@ -83,13 +83,19 @@ def test_every_earlier_hello_is_byte_identical(monkeypatch, name):
     groups = RuleEngine(name).probe_groups()
     tls12 = tls_probe._client_hello_group_codes(groups, "TLSv1.2")
     hello = tls_probe._client_hello
-    schemes = profile.tls12_signature_scheme_offer() if name == "nca_ncs2" else None
+    # Every hello now offers more signatures. With the three it offered, nothing else differs.
+    three = [0x0403, 0x0804, 0x0401]
+    schemes = profile.tls12_signature_scheme_offer() if name == "nca_ncs2" else three
     built = {
-        "negotiated": hello("example.test", tls_probe._client_hello_group_codes(groups, "TLSv1.3"), key_shares=[(0x1D, 32)]),
-        "tls12_curve": hello("example.test", tls_probe._client_hello_group_codes(groups, "TLSv1.2", include_defaults=False), tls13=False),
-        "dhe": hello("example.test", tls12, tls13=False, suites=tls_probe.tls12_dhe_suites()),
+        "negotiated": hello(
+            "example.test", tls_probe._client_hello_group_codes(groups, "TLSv1.3"), key_shares=[(0x1D, 32)],
+            signature_schemes=three,
+        ),
+        "tls12_curve": hello("example.test", tls_probe._client_hello_group_codes(groups, "TLSv1.2", include_defaults=False), tls13=False, signature_schemes=three,
+                             suites=[0xC02F, 0xC02B, 0xC013, 0xC014]),
+        "dhe": hello("example.test", tls12, tls13=False, suites=tls_probe.tls12_dhe_suites(), signature_schemes=three),
         "flight": hello("example.test", tls12, tls13=False, suites=list(profile.tls12_fallback_suites()), signature_schemes=schemes),
-        "etm": hello("example.test", tls12, tls13=False, suites=[0xC027], encrypt_then_mac=True),
+        "etm": hello("example.test", tls12, tls13=False, suites=[0xC027], encrypt_then_mac=True, signature_schemes=three),
         "legacy": tls_probe._legacy_client_hello("example.test"),
         "single": tls_probe._legacy_client_hello("example.test", only=[0x000A]),
     }

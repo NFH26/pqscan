@@ -5,11 +5,14 @@ name: the addresses inside the certificates a server sent. A hostile server choo
 every step is bounded:
 
 - An address is used only if it is http or https and has nothing that could break a request.
-- Its host must be on the public internet, unless the scanned host is itself on a private
-  network: a certificate must not be able to point a scan at the network it runs in. The name is
-  looked up once, and the connection goes to the address that was checked.
+- Its host must be on the public internet, unless the certificate came from a private address: a
+  certificate must not be able to point a scan at the network it runs in. What counts is the
+  address the scan was connected to, never the scanned name, whose DNS the server may control.
+  This machine is only asked where the certificate came from this machine.
+- The CA's name is looked up once, and the connection goes to the address that was checked.
 - A redirect is not followed. Each lookup has a time limit and each answer a size limit, and all
-  the lookups for one host share one limit.
+  the lookups for one host share one limit. Work that a limit cannot stop runs in a few threads
+  of its own, so it cannot hold up the rest of the scan.
 - An answer counts only if the CA signed it, it is about this certificate, and it is in date.
 
 Anything else is "not observed" with the reason. No answer is ever read as "not revoked".
@@ -17,14 +20,19 @@ Anything else is "not observed" with the reason. No answer is ever read as "not 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import datetime
 import ipaddress
 import itertools
 import logging
 import re
+import socket
 import ssl
 import urllib.parse
+from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
+from typing import Any
 
 from cryptography import x509
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
@@ -52,6 +60,7 @@ _URL_CHARACTERS = 2048
 _MOST_CERTIFICATES = 4
 _MOST_ADDRESSES = 2       # of each kind, for one certificate
 _CRLS_AT_ONCE = 4         # so the memory they take has a limit, whatever the number of hosts
+_THREADS = 8              # more than the lists can take, so one is left for names and OCSP
 _CLOCK_SKEW = datetime.timedelta(minutes=5)
 _NO_NEXT_UPDATE = datetime.timedelta(days=1)
 
@@ -60,7 +69,7 @@ FINDING, NOTE = "certificate_revoked", "certificate_revocation"
 
 # What the library raises for bytes that are not what they should be.
 _UNREADABLE = (
-    ValueError, TypeError, OverflowError, UnsupportedAlgorithm,
+    ValueError, TypeError, KeyError, OverflowError, UnsupportedAlgorithm,
     x509.DuplicateExtension, x509.InvalidVersion, x509.UnsupportedGeneralNameType,
 )
 
@@ -88,10 +97,20 @@ class RevocationChecker:
     hosts: set[str] = field(default_factory=set)
     _answers: dict[str, Result] = field(default_factory=dict)
     _crls: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(_CRLS_AT_ONCE))
+    # Not asyncio's own threads: every name in the scan is looked up on those.
+    _threads: ThreadPoolExecutor = field(default_factory=lambda: ThreadPoolExecutor(_THREADS, "revocation"))
 
-    async def check(self, chain: list[bytes], scanned_host: str, seconds: float) -> list[tuple[int, Result]]:
+    def close(self) -> None:
+        """Drop what has not started. A thread cannot be stopped, so what has started ends by itself."""
+        self._threads.shutdown(wait=False, cancel_futures=True)
+
+    def _start(self, work: Callable[..., Any], *given: Any) -> Future[Any]:
+        return self._threads.submit(work, *given)
+
+    async def check(self, chain: list[bytes], peer: str | None, seconds: float) -> list[tuple[int, Result]]:
         """The answer for each certificate in `chain` (DER) that a CA above it could revoke, by
-        its place in the chain, within `seconds` together."""
+        its place in the chain, within `seconds` together. `peer` is the IP address that sent the
+        chain; without one, only public addresses are asked."""
         asked: list[tuple[int, x509.Certificate, x509.Certificate | None]] = []
         parsed = [x509.load_der_x509_certificate(der) for der in chain]
         # Each step costs time and a server can send any number, so the first few are asked about.
@@ -103,15 +122,14 @@ class RevocationChecker:
         found: list[tuple[int, Result]] = []
         try:
             async with asyncio.timeout(max(0.0, min(seconds, HOST_SECONDS))):
-                private = await _is_private(scanned_host)
                 for index, certificate, issuer in asked:
-                    found.append((index, await self._one(certificate, issuer, private)))
+                    found.append((index, await self._one(certificate, issuer, peer)))
         except TimeoutError:
             pass
         late = Result(NOT_OBSERVED, reason="no time was left to ask")
         return found + [(index, late) for index, _, _ in asked[len(found):]]
 
-    async def _one(self, certificate: x509.Certificate, issuer: x509.Certificate | None, private: bool) -> Result:
+    async def _one(self, certificate: x509.Certificate, issuer: x509.Certificate | None, peer: str | None) -> Result:
         if rfc5280.says_no_revocation(certificate):
             return Result(NOT_OBSERVED, reason="its CA publishes nothing about it (RFC 9608)")
         if issuer is None:
@@ -126,7 +144,7 @@ class RevocationChecker:
         for source, url in [("OCSP", url) for url in responders] + [("CRL", url) for url in lists]:
             try:
                 async with asyncio.timeout(LOOKUP_SECONDS):
-                    answer = await (self._ocsp if source == "OCSP" else self._crl)(url, certificate, issuer, private)
+                    answer = await (self._ocsp if source == "OCSP" else self._crl)(url, certificate, issuer, peer)
             except TimeoutError:
                 why = f"{source}: no answer in time"
             except (OSError, ssl.SSLError, asyncio.IncompleteReadError):
@@ -141,21 +159,36 @@ class RevocationChecker:
                 return answer
         return Result(NOT_OBSERVED, reason=why)
 
-    async def _ocsp(self, url: str, certificate: x509.Certificate, issuer: x509.Certificate, private: bool) -> Result:
+    async def _ocsp(self, url: str, certificate: x509.Certificate, issuer: x509.Certificate, peer: str | None) -> Result:
         # SHA-1 here names the CA and protects nothing. It is what responders answer (RFC 5019).
         request = ocsp.OCSPRequestBuilder().add_certificate(certificate, issuer, hashes.SHA1()).build()
-        data = await self._fetch(url, OCSP_BYTES, private, request.public_bytes(serialization.Encoding.DER))
-        return await asyncio.to_thread(read_ocsp, data, request, issuer, _now())
+        data = await self._fetch(url, OCSP_BYTES, peer, request.public_bytes(serialization.Encoding.DER))
+        return await asyncio.wrap_future(self._start(read_ocsp, data, request, issuer, _now()))
 
-    async def _crl(self, url: str, certificate: x509.Certificate, issuer: x509.Certificate, private: bool) -> Result:
-        async with self._crls:
-            data = await self._fetch(url, CRL_BYTES, private)
-            return await asyncio.to_thread(read_crl, data, certificate, issuer, _now())
+    async def _crl(self, url: str, certificate: x509.Certificate, issuer: x509.Certificate, peer: str | None) -> Result:
+        loop = asyncio.get_running_loop()
+        await self._crls.acquire()
+        reading: Future[Any] | None = None
+        try:
+            data = await self._fetch(url, CRL_BYTES, peer)
+            reading = self._start(read_crl, data, certificate, issuer, _now())
+            return await asyncio.wrap_future(reading)
+        finally:
+            # When the time is up the wait ends and the thread does not, so its place among the
+            # lists is given back only when the thread is done.
+            if reading is None:
+                self._crls.release()
+            else:
+                reading.add_done_callback(lambda _: self._give_back(loop))
 
-    async def _fetch(self, url: str, limit: int, private: bool, body: bytes | None = None) -> bytes:
+    def _give_back(self, loop: asyncio.AbstractEventLoop) -> None:
+        with contextlib.suppress(RuntimeError):     # the scan is over and its loop closed
+            loop.call_soon_threadsafe(self._crls.release)
+
+    async def _fetch(self, url: str, limit: int, peer: str | None, body: bytes | None = None) -> bytes:
         """One HTTP exchange: the body of a 200 answer, or LookupFailed."""
         host, port, path, secure = split(url)
-        address = await _address(host, port, private)
+        address = await self._address(host, port, peer)
         self.hosts.add(host)
         writer: asyncio.StreamWriter | None = None
         try:
@@ -173,6 +206,18 @@ class RevocationChecker:
             return await read_http(reader, limit)
         finally:
             await close_quietly(writer, 0.5)
+
+    async def _address(self, host: str, port: int, peer: str | None) -> str:
+        """The one address to connect to. It is used as it is: asking for the name again could give
+        another answer than the one that was checked."""
+        try:
+            found = await asyncio.wrap_future(self._start(_resolved, host, port))
+        except (OSError, UnicodeError):
+            raise LookupFailed("its host was not found") from None
+        usable = next((text for text in found if allowed(text, peer)), None)
+        if usable is None:
+            raise LookupFailed("its host is not on the public internet, and was not contacted")
+        return usable
 
 
 def _now() -> datetime.datetime:
@@ -233,37 +278,25 @@ def _inner(address: Address) -> Address:
     return address
 
 
-def allowed(text: str, private: bool) -> bool:
-    """May a lookup go to this IP address? `private`: the scanned host is on a private network."""
-    address = _inner(ipaddress.ip_address(text.partition("%")[0]))
+def _read(text: str) -> Address:
+    return _inner(ipaddress.ip_address(text.partition("%")[0]))
+
+
+def allowed(text: str, peer: str | None) -> bool:
+    """May a lookup go to this IP address, for a certificate that came from the address `peer`?"""
+    address = _read(text)
     if address.is_link_local or address.is_multicast or address.is_unspecified:
         return False      # cloud metadata services among them, whatever the scanned host is
-    return address.is_global or private
-
-
-async def _resolved(host: str, port: int) -> list[str]:
-    found = await asyncio.get_running_loop().getaddrinfo(host, port, type=1)      # SOCK_STREAM
-    return list(dict.fromkeys(str(item[4][0]) for item in found))
-
-
-async def _is_private(host: str) -> bool:
-    try:
-        return any(not _inner(ipaddress.ip_address(text.partition("%")[0])).is_global for text in await _resolved(host, 443))
-    except (OSError, ValueError, UnicodeError):
+    if address.is_global:
+        return True
+    if peer is None:
         return False
+    sender = _read(peer)
+    return sender.is_loopback if address.is_loopback else not sender.is_global
 
 
-async def _address(host: str, port: int, private: bool) -> str:
-    """The one address to connect to. It is used as it is: asking for the name again could give
-    another answer than the one that was checked."""
-    try:
-        found = await _resolved(host, port)
-    except (OSError, UnicodeError):
-        raise LookupFailed("its host was not found") from None
-    usable = [text for text in found if allowed(text, private)]
-    if not usable:
-        raise LookupFailed("its host is not on the public internet, and was not contacted")
-    return usable[0]
+def _resolved(host: str, port: int) -> list[str]:
+    return list(dict.fromkeys(str(item[4][0]) for item in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)))
 
 
 async def read_http(reader: asyncio.StreamReader, limit: int) -> bytes:
@@ -419,4 +452,13 @@ def _covers(point: x509.IssuingDistributionPoint, certificate: x509.Certificate)
         named = certificate.extensions.get_extension_for_class(x509.CRLDistributionPoints).value
     except x509.ExtensionNotFound:
         return False
-    return any(name in point.full_name for item in named for name in item.full_name or [])
+    # As sets of text: the server chose how many names there are on both sides, and comparing
+    # each with each took minutes. Text, because the library's own names can be made to collide.
+    return not _texts(point.full_name).isdisjoint(_texts([name for item in named for name in item.full_name or []]))
+
+
+def _texts(names: list[x509.GeneralName]) -> set[str | bytes]:
+    return {
+        name.value if isinstance(name, x509.UniformResourceIdentifier) else name.value.public_bytes()
+        for name in names if isinstance(name, x509.UniformResourceIdentifier | x509.DirectoryName)
+    }

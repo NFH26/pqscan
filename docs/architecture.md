@@ -138,8 +138,11 @@ Each host also has an overall time budget, because per-phase timeouts compose: a
 retry nested inside an `INVALID_KE` retry could otherwise hold a scan slot for minutes.
 
 **A server does not choose where the scan connects.** The one exception is `--revocation`, which is
-off by default: a certificate names its own OCSP and CRL addresses. Those lookups follow no redirect,
-do not reach a private address from a public host, and never reach a link-local one.
+off by default: a certificate names its own OCSP and CRL addresses. Those lookups follow no redirect
+and never reach a link-local address. They reach a private address only for a certificate that came
+from one, and this machine only for a certificate that came from it, judged by the address of the
+connection and not by the scanned name. They run in a few threads of their own, so a slow answer
+does not hold up the rest of the scan.
 
 ## Layout
 

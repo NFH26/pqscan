@@ -8,8 +8,11 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from cryptography import x509
+from cryptography.hazmat.primitives.asymmetric import ec
+
 from pqc_scan.models import Target
-from pqc_scan.netutil import close_quietly
+from pqc_scan.netutil import close_quietly, peer_address
 from pqc_scan.profile import (
     is_post_quantum,
     suite_key_exchange,
@@ -18,6 +21,8 @@ from pqc_scan.profile import (
 )
 from pqc_scan.safe_primes import is_safe_prime
 from pqc_scan.tls_probe import (
+    BRAINPOOL_CURVES,
+    ECDSA_SUITES,
     FlightResult,
     ProbeResult,
     deep_groups,
@@ -69,6 +74,8 @@ class HostObservation:
     """
 
     pems: list[str] = field(default_factory=list)
+    # The IP address of the connection `pems` came from.
+    peer: str | None = None
     tls_version: str | None = None
     cipher_suite: str | None = None
     negotiated_group: str = "unknown"
@@ -157,6 +164,18 @@ def _suite_code(name: str | None) -> int | None:
     except ssl.SSLError:
         return None
     return next((int(item["id"]) & 0xFFFF for item in context.get_ciphers() if item["name"] == name), None)
+
+
+def _brainpool_curve(flight: FlightResult) -> str | None:
+    """The Brainpool curve of the key exchange, or else of the server's certificate."""
+    if flight.curve in BRAINPOOL_CURVES:
+        return BRAINPOOL_CURVES[flight.curve]
+    try:
+        key = x509.load_der_x509_certificate(flight.certificates[0]).public_key()
+    except Exception:       # a certificate that cannot be read is on no curve known here
+        return None
+    name = key.curve.name if isinstance(key, ec.EllipticCurvePublicKey) else None
+    return name if name in BRAINPOOL_CURVES.values() else None
 
 
 def _signature_observation(flight: FlightResult) -> tuple[str | None, str, str | None]:
@@ -484,6 +503,7 @@ class NativeTLSCollector:
     async def collect_tls(self, target: Target) -> HostObservation:
         der_certs: list[bytes] = []
         pems: list[str] = []
+        peer: str | None = None
         errors: list[str] = []
         validation_failures: list[str] = []
         tls_version, cipher_suite, max_supported_tls = None, None, None
@@ -493,6 +513,7 @@ class NativeTLSCollector:
         # Set when the server was reached by a ClientHello built here: the one suite the
         # certificate check has to offer to get the same answer from the server.
         verify_ciphers: str | None = None
+        verify_curve: str | None = None
         validation_not_observed: str | None = None
         key_exchange_not_observed: str | None = None
         groups_not_observed: list[str] = []
@@ -509,7 +530,7 @@ class NativeTLSCollector:
 
         def observation() -> HostObservation:
             return HostObservation(
-                pems=pems, tls_version=tls_version, cipher_suite=cipher_suite,
+                pems=pems, peer=peer, tls_version=tls_version, cipher_suite=cipher_suite,
                 negotiated_group=negotiated_group, validation_failures=validation_failures,
                 errors=errors, obsolete_tls_only=obsolete_tls_only,
                 max_supported_tls=max_supported_tls, supported_groups=supported_groups,
@@ -558,6 +579,7 @@ class NativeTLSCollector:
                 if writer is None:  # open_connection returns a writer or raises; this is belt and braces.
                     errors.append("tcp connect returned no connection")
                     return observation()
+                peer = peer_address(writer)
                 if target.protocol and target.protocol.startswith("starttls:"):
                     phase_name = "STARTTLS negotiation"
                     phase_started = time.perf_counter()
@@ -695,6 +717,13 @@ class NativeTLSCollector:
                 cipher_suite, reached_pems = reached
                 verify_ciphers = cipher_suite
                 pems.extend(reached_pems)
+                # The certificates came over this connection, and the name may have led it elsewhere.
+                if signature_flight is not None:
+                    peer = signature_flight.peer
+                    if signature_flight.curve is not None:
+                        names = {**{code: name for name, code in tls_groups().items()}, **BRAINPOOL_CURVES}
+                        negotiated_group = names.get(signature_flight.curve, "unknown")
+                        verify_curve = _brainpool_curve(signature_flight)
             elif unheard:
                 # The raw hello got no answer, so nothing was learned about the server. The
                 # permissive fallback is not asked then: it reached a TLS 1.2 server on RSA key
@@ -791,6 +820,11 @@ class NativeTLSCollector:
                     # Same library, same rules for the chain; only the suite on offer differs,
                     # because this build's own list has none the server accepts.
                     strict_ctx.set_ciphers(verify_ciphers)
+                if verify_curve:
+                    # The ssl module can offer one curve only, so a server that has this one for its
+                    # certificate and not for the key exchange refuses: then nothing was observed.
+                    strict_ctx.maximum_version = ssl.TLSVersion.TLSv1_2
+                    strict_ctx.set_ecdh_curve(verify_curve)
                 phase_started = time.perf_counter()
                 sr, sw = await asyncio.wait_for(asyncio.open_connection(target.hostname, target.port), self.timeout)
                 if target.protocol and target.protocol.startswith("starttls:"):
@@ -895,17 +929,20 @@ class NativeTLSCollector:
         Offers the suites in common.yaml's tls12_fallback_suites, in the order OpenSSL would,
         so the server chooses as it would for a client on OpenSSL's list. The answer is used
         only when it is complete without further measurement: TLS 1.2, a certificate chain,
-        and a suite that settles the key exchange by itself (RSA key transport).
+        and a suite that settles the key exchange by itself (RSA key transport), or a key exchange
+        or certificate on a Brainpool curve. OpenSSL offers none of those curves on TLS 1.2, so
+        that is why the normal handshake was refused.
 
         Otherwise (None, why): why is "timed_out" or the connection error when the hello got
         no answer, and None when the server answered with something else. Only then does the
         caller carry on down the ladder: a hello with no answer learned nothing.
         """
-        suites = tls12_fallback_suites()
+        # In OpenSSL's order, so a server that follows the client picks what it would for OpenSSL.
+        suites = {**ECDSA_SUITES, **tls12_fallback_suites()}
         flight = await probe_tls12_flight(
             target.hostname, target.port, list(suites), self.timeout, target.protocol, self._perform_starttls,
             collect_signature=self.signature_scheme_check,
-            profile_groups=self.groups,
+            profile_groups=self.groups, brainpool=True,
         )
         if flight.status == "not_testable":
             silence = _no_answer(flight.reason)
@@ -921,7 +958,7 @@ class NativeTLSCollector:
             return None, None, flight
         name = suites[flight.suite]
         settled = suite_key_exchange(name, flight.version)
-        if not settled or not settled[1]:
+        if not (settled and settled[1]) and not (flight.curve is not None and _brainpool_curve(flight)):
             return None, None, flight
         return (name, [_pem(der) for der in flight.certificates]), None, flight
 

@@ -19,6 +19,12 @@ def _tls_never_came_up(writer: asyncio.StreamWriter) -> bool:
         return False
 
 
+def peer_address(writer: asyncio.StreamWriter) -> str | None:
+    """The IP address at the other end of a connection: where it went, whatever a name says."""
+    peer = writer.get_extra_info("peername")
+    return str(peer[0]) if isinstance(peer, tuple) and peer else None
+
+
 async def close_quietly(writer: asyncio.StreamWriter | None, timeout: float = 2.0) -> None:
     """Close a stream without letting the close itself hang the scan.
 

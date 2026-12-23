@@ -309,7 +309,10 @@ def test_the_group_probes_send_what_they_sent_before(monkeypatch, name):
     monkeypatch.setattr(tls_probe.os, "urandom", lambda length: bytes(length))
     codes = tls_probe.tls_groups()
     groups = profile.tls_group_names_for_version(RuleEngine(name).probe_groups(), "TLSv1.3")
-    built = b"".join(tls_probe._client_hello("example.test", [codes[group]]) for group in groups)
+    # The hello now offers more signatures. With the three it offered, nothing else differs.
+    built = b"".join(
+        tls_probe._client_hello("example.test", [codes[group]], signature_schemes=[0x0403, 0x0804, 0x0401]) for group in groups
+    )
     assert (len(groups), hashlib.sha256(built).hexdigest()) == SENT_BEFORE[name]
     expected = sorted(tls_probe._client_hello("127.0.0.1", [codes[group]]) for group in groups)
     with GroupServer(lambda hello: ALERT) as server:

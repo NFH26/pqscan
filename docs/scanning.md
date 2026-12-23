@@ -209,8 +209,10 @@ takes, not what a modern browser gets.
 chooses the addresses, so the lookups are limited:
 
 - http and https only, and a redirect is not followed.
-- Not to a private or local address, unless the host you scan is on a private network itself.
-  Never to a link-local address, where cloud metadata services are.
+- Not to a private address, unless the certificate came from one. What counts is the address the
+  scan was connected to, not what the scanned name says in DNS, which its owner controls. Not to
+  this machine, unless the certificate came from this machine. Never to a link-local address, where
+  cloud metadata services are.
 - 3 seconds for each lookup and 12 for each host, inside the host's own limit. At most 64 KiB for
   an OCSP answer and 10 MiB for a CRL, and the first four certificates of a chain.
 - An answer counts only if the CA signed it, it is about that certificate and it is in date.

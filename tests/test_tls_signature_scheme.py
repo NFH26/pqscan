@@ -1,10 +1,14 @@
 import asyncio
+import ssl
+import subprocess
 from pathlib import Path
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ec, ed448, ed25519, rsa
+from local_tls import against, make_identity
 
 from pqc_scan import probes, profile, tls_probe
-from pqc_scan.collectors import HostObservation
+from pqc_scan.collectors import HostObservation, NativeTLSCollector
 from pqc_scan.models import HostFinding, Target
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.probes import _tls_signature_scheme_result
@@ -72,9 +76,156 @@ def test_tls12_client_hello_offers_rsa_pss_pkcs1_and_ecdsa():
     assert offered == [codes[name] for name in names]
 
 
-def test_other_tls12_probes_keep_the_existing_signature_offer():
+def test_other_tls12_probes_offer_a_signature_for_every_kind_of_certificate():
     offered = _signature_algorithms_extension(tls_probe._client_hello("example.test", [0x0017], tls13=False))
-    assert offered == [0x0403, 0x0804, 0x0401]
+    assert offered[:3] == [0x0403, 0x0804, 0x0401] and len(offered) == len(set(offered))
+    assert set(offered) == set(tls_probe.DEEP_SIGNATURE_SCHEMES)       # those of TLS 1.3 alone are not offered
+
+
+def test_the_tls13_hello_offers_a_signature_for_every_kind_of_certificate():
+    offered = _signature_algorithms_extension(tls_probe._client_hello("example.test", [0x001D]))
+    assert offered[:3] == [0x0403, 0x0804, 0x0401] and len(offered) == len(set(offered))
+    assert set(tls_probe.DEEP_SIGNATURE_SCHEMES) < set(offered)
+    assert {0x081A, 0x081B, 0x081C, 0x0904, 0x0905, 0x0906} < set(offered)
+
+
+@pytest.mark.parametrize("make", [
+    lambda: ec.generate_private_key(ec.SECP384R1()), lambda: ec.generate_private_key(ec.SECP521R1()),
+    ed25519.Ed25519PrivateKey.generate, ed448.Ed448PrivateKey.generate,
+], ids=["p384", "p521", "ed25519", "ed448"])
+def test_a_tls13_server_with_one_certificate_is_measured_whatever_its_key(tmp_path, make):
+    """The hello offered P-256 and RSA signatures only. This server then ended the handshake,
+    and every group read as refused and the key exchange as not measured."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
+    context.load_cert_chain(*make_identity(tmp_path, make()))
+
+    async def ask(port):
+        collector = NativeTLSCollector(timeout=5, no_pq_probe=True, groups=["x25519", "secp256r1", "secp384r1"])
+        return await collector.collect_tls(Target(hostname="127.0.0.1", port=port))
+
+    found = against(context, ask)
+    assert found.tls_version == "TLSv1.3" and len(found.pems) == 1
+    assert found.negotiated_group not in ("unknown", None)
+    assert {"x25519", "secp256r1", "secp384r1"} <= set(found.supported_groups)
+
+
+def _tls12_server(folder, key, curve=None):
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.maximum_version = ssl.TLSVersion.TLSv1_2
+    context.set_ciphers("DEFAULT")                             # old CBC suites among them,
+    context.options &= ~ssl.OP_CIPHER_SERVER_PREFERENCE        # and it takes the client's first
+    if curve:
+        context.set_ecdh_curve(curve)
+    context.load_cert_chain(*make_identity(folder, key))
+    return context
+
+
+def _collect(profile_name):
+    async def ask(port):
+        engine = RuleEngine(profile_name)
+        collector = NativeTLSCollector(
+            timeout=5, no_pq_probe=True, groups=engine.probe_groups(),
+            signature_scheme_check=engine.check_on("tls.signature_scheme"),
+        )
+        target = Target(hostname="127.0.0.1", port=port)
+        return await collector.collect_tls(target), await collector.accepts_version(target, "TLSv1.2")
+    return ask
+
+
+@pytest.mark.parametrize("name", ["asd_ism", "nca_ncs2"])
+@pytest.mark.parametrize("make", [ed25519.Ed25519PrivateKey.generate, ed448.Ed448PrivateKey.generate], ids=["ed25519", "ed448"])
+def test_a_tls12_server_with_an_eddsa_certificate_is_measured(tmp_path, name, make):
+    """The handshake worked and the hello that reads the key exchange was refused."""
+    found, takes_tls12 = against(_tls12_server(tmp_path, make()), _collect(name))
+    assert (found.tls_version, len(found.pems)) == ("TLSv1.2", 1)
+    assert found.negotiated_group in ("x25519", "secp256r1")
+    assert found.errors == [] and found.validation_failures == ["self_signed"]
+    assert takes_tls12 is True
+
+
+def test_a_tls12_server_with_an_rsa_pss_certificate_is_measured(tmp_path):
+    """The library cannot make such a key, so OpenSSL's command does."""
+    certificate, key = tmp_path / "pss.pem", tmp_path / "pss.key"
+    try:
+        subprocess.run(
+            ["openssl", "req", "-x509", "-newkey", "rsa-pss", "-pkeyopt", "rsa_keygen_bits:2048", "-nodes", "-days", "30",
+             "-subj", "/CN=127.0.0.1", "-keyout", str(key), "-out", str(certificate)],
+            check=True, capture_output=True, timeout=60,
+        )
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.maximum_version = ssl.TLSVersion.TLSv1_2
+        context.load_cert_chain(certificate, key)
+    except (OSError, subprocess.SubprocessError, ssl.SSLError):
+        pytest.skip("no OpenSSL here that makes an RSA-PSS key")
+    found, takes_tls12 = against(context, _collect("asd_ism"))
+    assert (found.tls_version, found.negotiated_group, len(found.pems)) == ("TLSv1.2", "x25519", 1)
+    assert takes_tls12 is True
+
+
+@pytest.mark.parametrize("key, suite", [
+    (rsa, suite) for suite in ("ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-CHACHA20-POLY1305", "ECDHE-RSA-AES256-SHA384",
+                               "ECDHE-RSA-AES128-GCM-SHA256", "ECDHE-RSA-AES128-SHA256")
+] + [
+    (ec, suite) for suite in ("ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-ECDSA-CHACHA20-POLY1305", "ECDHE-ECDSA-AES256-SHA384",
+                              "ECDHE-ECDSA-AES256-CCM", "ECDHE-ECDSA-AES128-SHA256")
+], ids=lambda value: value if isinstance(value, str) else "")
+def test_a_tls12_server_with_one_suite_has_its_key_exchange_read(tmp_path, key, suite):
+    """Four suites were offered, none of them AES-256-GCM: a common hardened server read as unknown."""
+    made = rsa.generate_private_key(65537, 2048) if key is rsa else ec.generate_private_key(ec.SECP384R1())
+    context = _tls12_server(tmp_path, made)
+    context.set_ciphers(suite)
+
+    async def ask(port):
+        return await tls_probe.probe_negotiated("127.0.0.1", port, 5, profile_groups=RuleEngine("asd_ism").probe_groups())
+
+    found = against(context, ask)
+    assert (found.status, found.reason) == ("supported", "tls12_server_key_exchange")
+    assert found.group in ("x25519", "secp256r1")
+
+
+@pytest.mark.parametrize("name", ["asd_ism", "nca_ncs2"])
+def test_a_scan_of_an_aes256_gcm_only_server_names_the_group(tmp_path, name):
+    context = _tls12_server(tmp_path, ec.generate_private_key(ec.SECP384R1()))
+    context.set_ciphers("ECDHE-ECDSA-AES256-GCM-SHA384")
+    found, _ = against(context, _collect(name))
+    assert found.cipher_suite == "ECDHE-ECDSA-AES256-GCM-SHA384" and found.negotiated_group in ("x25519", "secp256r1")
+    assert found.key_exchange_not_observed is None and found.errors == []
+
+
+BRAINPOOL = [ec.BrainpoolP256R1, ec.BrainpoolP384R1, ec.BrainpoolP512R1]
+
+
+@pytest.mark.parametrize("name", ["asd_ism", "nca_ncs2"])
+@pytest.mark.parametrize("curve", BRAINPOOL, ids=lambda curve: curve.name)
+def test_a_tls12_server_with_a_brainpool_certificate_is_measured(tmp_path, name, curve):
+    """OpenSSL offers no Brainpool curve on TLS 1.2, so the normal handshake is refused and the host
+    was not measured at all."""
+    found, takes_tls12 = against(_tls12_server(tmp_path, ec.generate_private_key(curve())), _collect(name))
+    assert (found.tls_version, len(found.pems), found.obsolete_tls_only) == ("TLSv1.2", 1, False)
+    assert found.cipher_suite == "ECDHE-ECDSA-AES256-GCM-SHA384"        # the strong one, not the first old one
+    assert found.negotiated_group in ("x25519", "secp256r1")
+    assert found.peer == "127.0.0.1" and takes_tls12 is True
+    # This server has the curve for its certificate only, which the ssl module cannot ask for.
+    assert found.validation_failures == [] and found.validation_not_observed == "failed"
+
+
+@pytest.mark.parametrize("curve", BRAINPOOL, ids=lambda curve: curve.name)
+def test_a_brainpool_key_exchange_on_tls12_is_named_and_the_certificate_is_validated(tmp_path, curve):
+    server = _tls12_server(tmp_path, ec.generate_private_key(curve()), curve.name)
+    found, _ = against(server, _collect("asd_ism"))
+    assert found.negotiated_group == curve.name
+    assert found.validation_failures == ["self_signed"] and found.validation_not_observed is None
+
+
+def test_deep_reads_a_brainpool_server(tmp_path):
+    async def scan(port):
+        context = probes.ProbeContext(engine=RuleEngine("nca_ncs2"), timeout=5, enumerate_ciphers=True)
+        return await probes.run_probe(Target(hostname="127.0.0.1", port=port, protocol="tls"), context)
+
+    found = against(_tls12_server(tmp_path, ec.generate_private_key(ec.BrainpoolP256R1())), scan)
+    assert "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256" in found.observations["accepted_encrypt_then_mac"]
+    assert "secp384r1" in found.observations["accepted_tls12_groups"]
 
 
 @pytest.mark.parametrize("kind", ["ecdhe", "dhe"])

@@ -629,7 +629,11 @@ def scan(
                         ],
                     )
                 findings.append(finding)
-        await asyncio.gather(*(work(t) for t in targets))
+        try:
+            await asyncio.gather(*(work(t) for t in targets))
+        finally:
+            if checker:
+                checker.close()
         return findings, global_certs, sorted(checker.hosts) if checker else None
 
     findings, global_certs, revocation_hosts = asyncio.run(process_batch())

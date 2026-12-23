@@ -97,6 +97,18 @@ without any code changing.
 - **NCS-2: a classical TLS 1.2 handshake signature is named** (NCS2-4-1-2, NCS2-2-5). ECDSA and
   RSA-PSS were ACCEPTED and are now NOT_QUANTUM_SAFE, with the finding
   `tls_signature_not_post_quantum`. No points and no band change.
+- **A TLS server is read whatever its certificate is.** The scan's own TLS 1.3 hello offered
+  signatures by P-256 and RSA keys only. A server with nothing but a P-384, P-521, Brainpool,
+  Ed25519, Ed448, RSA-PSS or ML-DSA certificate ended the handshake, and so read as not measured or
+  as having no post-quantum key exchange, also in 0.9.0. On TLS 1.2 the key exchange was not read
+  with an Ed25519, Ed448 or RSA-PSS certificate, and nothing was with a Brainpool one; such a server
+  could also read as refusing TLS 1.2. **Such a host can change its band and score**, mostly from
+  "not measured" to what it is. Two things stay "not observed" on TLS 1.2: whether a Brainpool
+  certificate is valid, where the server does not use that curve for the key exchange too, and under
+  NCS-2 the handshake signature of an Ed25519 or Ed448 key.
+- **The key exchange of a TLS 1.2 server is read whatever its ECDHE suites are.** The hello that reads
+  it offered four suites, and none was AES-256-GCM. A server that takes only that, a common hardened
+  setup, read as not measured, also in 0.9.0. It now has a band and a score.
 - **`--revocation` asks the CA whether a certificate was revoked**, by OCSP and then by CRL. Off by
   default, because it contacts the addresses in the certificates, which are hosts you did not name.
   A revoked certificate is `certificate_revoked` under every profile: 20 points, a breach, and no
@@ -110,8 +122,10 @@ without any code changing.
 - **`pqc verify --scores` uses the profile of the scan**, and knows the findings on certificates
   above. It used the default profile whatever the scan used. It also reads the key size of an
   elliptic curve from OpenSSL 4, which words it another way. With `--scores` it asks a TLS 1.3
-  server for the groups that cost points, one connection each. A group accepted on TLS 1.2 only
-  (`--deep`) is not asked for, and shows as a difference in `scores`.
+  server for the groups that cost points, one connection each. Two gaps are known, and both show as
+  a difference on a correct scan. OpenSSL prints "DH, 2048 bits" for ffdhe2048 and the like, so the
+  RFC 7919 groups are not recognised, neither as the group chosen nor as one accepted. And a group
+  accepted on TLS 1.2 only (`--deep`) is not asked for.
 - A finding lists at most ten items and says how many more there are, and cuts a certificate's name
   at 80 characters.
 

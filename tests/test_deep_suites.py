@@ -220,7 +220,7 @@ def test_the_deep_offers_keep_inside_what_is_left_of_the_host_budget(rsa_identit
     assert asked["suites"] is tls_probe.DEEP_CIPHER_SUITES
     assert 0 < asked["deadline"] <= 4.0 - 1.0              # inside the budget, a second spare
     assert asked["deadline"] <= tls_probe.SUITE_PROBES_TIMEOUTS * 1.0
-    assert asked["groups"] == tls_probe.deep_groups()
+    assert asked["groups"] == [*tls_probe.deep_groups(), 0x001A]        # brainpoolP256r1, for its certificates
 
 
 # --------------------------------------------------------------------------------------

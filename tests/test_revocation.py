@@ -4,6 +4,8 @@ from __future__ import annotations
 import asyncio
 import datetime
 import random
+import ssl
+import threading
 import time
 from typing import Any
 
@@ -202,17 +204,21 @@ def test_a_plain_address_is_taken_apart() -> None:
     assert revocation.split("https://[2001:db8::1]:8443") == ("2001:db8::1", 8443, "/", True)
 
 
-@pytest.mark.parametrize("address, public, private", [
-    ("93.184.216.34", True, True), ("2606:4700::1111", True, True),
-    ("10.0.0.1", False, True), ("192.168.1.1", False, True), ("127.0.0.1", False, True), ("::1", False, True),
-    ("100.64.0.1", False, True), ("fd00::1", False, True), ("::ffff:10.0.0.1", False, True), ("64:ff9b::a00:1", False, True),
-    ("2002:a00:1::", False, True),
+@pytest.mark.parametrize("address, public, private, here", [
+    # Asked for a certificate that came from a public address, a private one, and this machine.
+    ("93.184.216.34", True, True, True), ("2606:4700::1111", True, True, True),
+    ("10.0.0.1", False, True, True), ("192.168.1.1", False, True, True), ("100.64.0.1", False, True, True),
+    ("fd00::1", False, True, True), ("::ffff:10.0.0.1", False, True, True), ("64:ff9b::a00:1", False, True, True),
+    ("2002:a00:1::", False, True, True),
+    ("127.0.0.1", False, False, True), ("::1", False, False, True), ("::ffff:127.0.0.1", False, False, True),
     # Never, whatever the scanned host is: the metadata service of a cloud, and no host at all.
-    ("169.254.169.254", False, False), ("::ffff:169.254.169.254", False, False), ("fe80::1%en0", False, False),
-    ("0.0.0.0", False, False), ("224.0.0.1", False, False),
+    ("169.254.169.254", False, False, False), ("::ffff:169.254.169.254", False, False, False),
+    ("fe80::1%en0", False, False, False), ("0.0.0.0", False, False, False), ("224.0.0.1", False, False, False),
 ])
-def test_a_certificate_cannot_point_a_scan_at_a_private_network(address: str, public: bool, private: bool) -> None:
-    assert (revocation.allowed(address, False), revocation.allowed(address, True)) == (public, private)
+def test_a_certificate_cannot_point_a_scan_at_a_private_network(address: str, public: bool, private: bool, here: bool) -> None:
+    assert [revocation.allowed(address, peer) for peer in ("93.184.216.34", "10.9.9.9", "127.0.0.1")] == [public, private, here]
+    assert revocation.allowed(address, "::ffff:10.9.9.9") == private and revocation.allowed(address, "::1") == here
+    assert revocation.allowed(address, None) == public           # an address nobody recorded gives no right
 
 
 def test_only_http_addresses_are_kept_and_a_few_of_them() -> None:
@@ -227,7 +233,7 @@ def _ok(body: bytes) -> bytes:
     return b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" % len(body) + body
 
 
-def _look(answers: dict[str, Any], *, crl: bool = True, responder: bool = False, host: str = "127.0.0.1",
+def _look(answers: dict[str, Any], *, crl: bool = True, responder: bool = False, peer: str | None = "127.0.0.1",
           seconds: float = 10.0, times: int = 1) -> tuple[Result, RevocationChecker, list[bytes]]:
     """Ask about a leaf whose addresses are a local server's. An answer is bytes, or a coroutine
     function that is given the writer."""
@@ -255,7 +261,7 @@ def _look(answers: dict[str, Any], *, crl: bool = True, responder: bool = False,
         checker = RevocationChecker()
         try:
             for _ in range(times):
-                found = await checker.check([leaf.public_bytes(DER), CA.public_bytes(DER)], host, seconds)
+                found = await checker.check([leaf.public_bytes(DER), CA.public_bytes(DER)], peer, seconds)
         finally:
             server.close()
         assert [index for index, _ in found] == [0]                  # the CA signs itself
@@ -322,8 +328,9 @@ def test_a_server_that_says_nothing_costs_a_limited_time(monkeypatch: pytest.Mon
     assert _look({}, seconds=-1.0)[0].status == NOT_OBSERVED
 
 
-def test_a_public_host_cannot_send_a_lookup_to_this_machine(monkeypatch: pytest.MonkeyPatch) -> None:
-    found, checker, seen = _look({"/ca.crl": _ok(_crl())}, host="93.184.216.34")
+@pytest.mark.parametrize("peer", ["93.184.216.34", "10.0.0.1", None])
+def test_only_a_certificate_from_this_machine_sends_a_lookup_to_it(peer: str | None) -> None:
+    found, checker, seen = _look({"/ca.crl": _ok(_crl())}, peer=peer)
     assert "not on the public internet" in str(found.reason)
     assert seen == [] and checker.hosts == set()
 
@@ -346,11 +353,179 @@ def test_an_rsa_ca_signs_with_pkcs1() -> None:
     assert not revocation._verifies(key.public_key(), b"y" * 256, b"x", hashes.SHA256())
 
 
+# --- A server that controls its DNS ---------------------------------------------------------
+
+PUBLIC = "93.184.216.34"
+
+
+def _dns(monkeypatch: pytest.MonkeyPatch, *answers: list[str]) -> list[str]:
+    """Every lookup of a name gets the next answer, and the last one again. Returns the names asked."""
+    asked: list[str] = []
+
+    def getaddrinfo(host: str, port: int, *_: Any, **__: Any) -> list[Any]:
+        asked.append(host)
+        return [(2, 1, 6, "", (address, port)) for address in answers[min(len(asked), len(answers)) - 1]]
+
+    monkeypatch.setattr(revocation.socket, "getaddrinfo", getaddrinfo)
+    return asked
+
+
+def _connected(monkeypatch: pytest.MonkeyPatch, peer: str | None, url: str = "http://ca.example/ca.crl") -> list[str]:
+    """The addresses the lookups for a certificate that came from `peer` try to reach."""
+    reached: list[str] = []
+
+    async def connect(host: str, port: int, **_: Any) -> Any:
+        reached.append(host)
+        raise ConnectionRefusedError
+
+    monkeypatch.setattr(revocation.asyncio, "open_connection", connect)
+    leaf = _certificate(crl=(url,))
+    asyncio.run(RevocationChecker().check([leaf.public_bytes(DER), CA.public_bytes(DER)], peer, 5.0))
+    return reached
+
+
+@pytest.mark.parametrize("private", ["127.0.0.1", "10.0.0.5", "::1"])
+def test_a_mixed_dns_answer_opens_nothing(monkeypatch: pytest.MonkeyPatch, private: str) -> None:
+    for answer in ([PUBLIC, private], [private, PUBLIC]):
+        _dns(monkeypatch, answer)
+        assert _connected(monkeypatch, PUBLIC) == [PUBLIC]
+    _dns(monkeypatch, [private])
+    assert _connected(monkeypatch, PUBLIC) == []
+
+
+def test_a_second_dns_answer_that_differs_opens_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = _dns(monkeypatch, [PUBLIC], ["127.0.0.1"])
+    assert _connected(monkeypatch, PUBLIC) == [PUBLIC]
+    assert asked == ["ca.example"]              # once, and the scanned host's name never
+
+
+@pytest.mark.parametrize("raw", [False, True])
+def test_the_scan_records_the_address_its_certificates_came_from(monkeypatch: pytest.MonkeyPatch, tmp_path: Any, raw: bool) -> None:
+    """The scanned name says a public address. The connection went to this machine, and that counts."""
+    from local_tls import against, make_identity
+
+    from pqc_scan import collectors, tls_probe
+
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(*make_identity(tmp_path))
+    if raw:
+        flight = against(context, lambda port: tls_probe.probe_tls12_flight("localhost", port, [0xC02F, 0xC030]))
+        assert flight.status == "supported" and flight.peer in ("127.0.0.1", "::1")
+        return
+    found = against(context, lambda port: collectors.NativeTLSCollector(timeout=5, no_pq_probe=True).collect_tls(
+        Target(hostname="localhost", port=port)))
+    assert found.pems and found.peer in ("127.0.0.1", "::1")
+
+
+def test_certificates_from_the_raw_hello_count_as_from_where_it_went(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The name leads the first connection to this machine and the second, which brings the
+    certificates, to a public address."""
+    from local_tls import ScriptedServer
+
+    from pqc_scan import collectors, tls_probe
+
+    async def reach(self: Any, target: Target) -> Any:
+        flight = tls_probe.FlightResult("supported", version="TLSv1.2", suite=0x009D, peer=PUBLIC)
+        return ("AES256-GCM-SHA384", [LEAF.public_bytes(serialization.Encoding.PEM).decode()]), None, flight
+
+    monkeypatch.setattr(collectors.NativeTLSCollector, "_reach_by_raw_hello", reach)
+    server = ScriptedServer(["alert"])
+    try:
+        found = asyncio.run(collectors.NativeTLSCollector(timeout=3, no_pq_probe=True).collect_tls(
+            Target(hostname="127.0.0.1", port=server.port)))
+    finally:
+        server.listener.close()
+    assert found.pems and found.peer == PUBLIC
+
+
+# --- Work that a time limit cannot stop -----------------------------------------------------
+
+
+def _split_crl(names: list[x509.GeneralName]) -> bytes:
+    builder = x509.CertificateRevocationListBuilder().issuer_name(_name("ca")).last_update(NOW - DAY).next_update(NOW + DAY)
+    point = x509.IssuingDistributionPoint(names, None, False, False, None, False, False)
+    return builder.add_extension(point, True).sign(CA_KEY, hashes.SHA256()).public_bytes(DER)
+
+
+def test_a_list_with_very_many_names_is_read_in_a_short_time() -> None:
+    """Each name was compared with each: these took over a minute, in a thread nothing stops."""
+    named = [x509.UniformResourceIdentifier(f"http://a.example/{n}") for n in range(20_000)]
+    leaf = _certificate(crl=tuple(f"http://b.example/{n}" for n in range(4_000)))
+    began = time.monotonic()
+    with pytest.raises(LookupFailed, match="does not cover"):
+        revocation.read_crl(_split_crl(named), leaf, CA, NOW)
+    assert time.monotonic() - began < 5
+    ours = _certificate(crl=("http://a.example/7",))
+    assert revocation.read_crl(_split_crl(named), ours, CA, NOW) == Result(GOOD, "CRL")
+
+
+def test_a_list_named_by_a_directory_name_is_the_one_for_a_certificate_that_names_it() -> None:
+    def leaf(name: str) -> x509.Certificate:
+        point = x509.DistributionPoint([x509.DirectoryName(_name(name))], None, None, None)
+        return (
+            x509.CertificateBuilder().subject_name(_name("leaf")).issuer_name(_name("ca")).public_key(KEY.public_key())
+            .serial_number(77).not_valid_before(NOW - DAY).not_valid_after(NOW + DAY)
+            .add_extension(x509.CRLDistributionPoints([point]), False).sign(CA_KEY, hashes.SHA256())
+        )
+    listed = _split_crl([x509.DirectoryName(_name("part 1"))])
+    assert revocation.read_crl(listed, leaf("part 1"), CA, NOW).status == GOOD
+    with pytest.raises(LookupFailed, match="does not cover"):
+        revocation.read_crl(listed, leaf("part 2"), CA, NOW)
+
+
+def test_a_list_keeps_its_place_until_its_thread_is_done(monkeypatch: pytest.MonkeyPatch) -> None:
+    done = threading.Event()
+    reading: list[str] = []
+
+    def slow(*_: Any) -> Result:
+        reading.append(threading.current_thread().name)
+        done.wait(20)
+        return Result(GOOD, "CRL")
+
+    async def fetch(self: Any, *_: Any) -> bytes:
+        return b""
+
+    async def run() -> None:
+        checker = RevocationChecker()
+        chains = [[_certificate(serial=n, crl=("http://ca.example/",)).public_bytes(DER), CA.public_bytes(DER)] for n in range(1, 8)]
+        found = await asyncio.gather(*(checker.check(chain, PUBLIC, 5.0) for chain in chains))
+        assert {answer.reason for [(_, answer)] in found} == {"CRL: no answer in time"}
+        assert len(reading) == revocation._CRLS_AT_ONCE and checker._crls.locked()
+        assert all(name.startswith("revocation") for name in reading)
+        # The rest of the scan still gets its names looked up, and so do the lookups.
+        await asyncio.wait_for(asyncio.to_thread(lambda: None), 2)
+        await asyncio.wait_for(asyncio.wrap_future(checker._start(lambda: None)), 2)
+        done.set()
+        async with asyncio.timeout(5):
+            while checker._crls.locked():
+                await asyncio.sleep(0.01)
+        checker.close()
+
+    monkeypatch.setattr(revocation, "LOOKUP_SECONDS", 0.3)
+    monkeypatch.setattr(revocation, "read_crl", slow)
+    monkeypatch.setattr(RevocationChecker, "_fetch", fetch)
+    try:
+        asyncio.run(run())
+    finally:
+        done.set()
+
+
+def test_a_scan_that_ends_first_leaves_no_error(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    done = threading.Event()
+    monkeypatch.setattr(revocation, "LOOKUP_SECONDS", 0.2)
+    monkeypatch.setattr(revocation, "read_crl", lambda *_: done.wait(10))
+    found, checker, _ = _look({"/ca.crl": _ok(b"x")})
+    assert found.reason == "CRL: no answer in time"
+    done.set()
+    checker._threads.shutdown(wait=True)
+    assert not caplog.records
+
+
 # --- In a scan ------------------------------------------------------------------------------
 
 
 class _Told(RevocationChecker):
-    async def check(self, chain: list[bytes], scanned_host: str, seconds: float) -> list[tuple[int, Result]]:
+    async def check(self, chain: list[bytes], peer: str | None, seconds: float) -> list[tuple[int, Result]]:
         assert len(chain) == 2 and seconds > 0
         return [(0, self.told)]  # type: ignore[attr-defined]
 
@@ -436,6 +611,15 @@ def test_the_option_turns_it_on_and_the_reports_list_the_hosts(tmp_path: Any, mo
     page = (tmp_path / "out" / "report.html").read_text()
     assert ("ocsp.ca.example" in page) == asked == ("Hosts asked whether a certificate was revoked" in page)
     assert ("ocsp.ca.example" in (tmp_path / "out" / "findings.json").read_text()) == asked
+
+
+def test_a_key_error_of_an_older_library_reads_as_unreadable(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(_: bytes) -> None:
+        raise KeyError("algorithm")
+
+    monkeypatch.setattr(revocation.x509, "load_der_x509_crl", broken)
+    with pytest.raises(LookupFailed, match="cannot be read"):
+        revocation.read_crl(b"x", LEAF, CA, NOW)
 
 
 def test_an_error_nobody_foresaw_does_not_lose_the_host(monkeypatch: pytest.MonkeyPatch) -> None:

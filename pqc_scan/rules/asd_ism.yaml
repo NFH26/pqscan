@@ -834,8 +834,8 @@ checks:
   "tls.accepted_versions": "on"
   # The ISM names no safe primes for TLS, so a server's own prime is judged by its size alone.
   "tls.dh_safe_prime": "not_in_standard"
-  # ISM-0471, for the groups a server accepts beside the one it picks. A finding with no
-  # points and no band change (Nayef, 2026-12-20).
+  # ISM-0471, for the groups a server accepts beside the one it picks. A finding with 35 points
+  # (scoring.yaml) and no band change.
   "tls.accepted_groups": "on"
   "tls.capability": "on"              # supports a stronger group than it negotiates
   "certificate.key_size": "on"        # ISM-0472, ISM-0474, ISM-0475, ISM-0476

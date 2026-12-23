@@ -22,7 +22,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 
 from pqc_scan import profile
-from pqc_scan.netutil import close_quietly
+from pqc_scan.netutil import close_quietly, peer_address
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,35 @@ class ProbeResult:
     dh_prime: int | None = field(default=None, repr=False)
     # The generator sent with it. None when the message ended before it.
     dh_generator: int | None = field(default=None, repr=False)
+
+
+# The Brainpool curves of TLS 1.2 (RFC 7027). A server whose certificate is on one of them refuses
+# every client that does not list it, so they stand behind the other groups wherever a refusal
+# would be read as an answer about something else. Not a list of groups that are asked about.
+BRAINPOOL_CURVES = {0x001A: "brainpoolP256r1", 0x001B: "brainpoolP384r1", 0x001C: "brainpoolP512r1"}
+
+# The ECDSA suites every OpenSSL offers, which tls12_fallback_suites leaves out for that reason. A
+# server with a Brainpool certificate refuses OpenSSL's hello for the curve, so they are needed.
+ECDSA_SUITES = {
+    0xC02C: "ECDHE-ECDSA-AES256-GCM-SHA384", 0xC02B: "ECDHE-ECDSA-AES128-GCM-SHA256",
+    0xCCA9: "ECDHE-ECDSA-CHACHA20-POLY1305", 0xC0AD: "ECDHE-ECDSA-AES256-CCM", 0xC0AC: "ECDHE-ECDSA-AES128-CCM",
+    0xC024: "ECDHE-ECDSA-AES256-SHA384", 0xC023: "ECDHE-ECDSA-AES128-SHA256",
+}
+
+
+# What the hello that reads the TLS 1.2 curve offers: the ECDHE suites a normal client
+# may have. It offered the first four only, and a server on AES-256-GCM alone refused them all.
+ECDHE_SUITES = [
+    0xC02F, 0xC02B, 0xC013, 0xC014,
+    0xC030, 0xC02C, 0xCCA8, 0xCCA9,             # AES-256-GCM, ChaCha20-Poly1305
+    0xC0AD, 0xC0AC, 0xC0AF, 0xC0AE,             # CCM and CCM_8, ECDSA only
+    0xC028, 0xC024, 0xC027, 0xC023,             # CBC with SHA-384 and SHA-256
+    0xC00A, 0xC009,                             # CBC with SHA-1, ECDSA
+]
+
+
+def with_brainpool(codes: list[int]) -> list[int]:
+    return [*codes, *(code for code in BRAINPOOL_CURVES if code not in codes)]
 
 
 ENCRYPT_THEN_MAC = 22  # the extension number, RFC 7366
@@ -133,7 +162,7 @@ def _client_hello(
     signature_schemes: list[int] | None = None,
 ) -> bytes:
     server_name = host.encode("idna")
-    signature_algorithms = signature_schemes or [0x0403, 0x0804, 0x0401]
+    signature_algorithms = signature_schemes or (TLS13_SIGNATURE_SCHEMES if tls13 else TLS12_SIGNATURE_SCHEMES)
     signature_bytes = b"".join(struct.pack(">H", code) for code in signature_algorithms)
     extensions = [
         _extension(0, struct.pack(">HBH", len(server_name) + 3, 0, len(server_name)) + server_name),
@@ -155,7 +184,7 @@ def _client_hello(
             )
         )
     extensions_blob = b"".join(extensions)
-    offered = suites or ([0x1301, 0x1302, 0x1303] if tls13 else [0xc02f, 0xc02b, 0xc013, 0xc014])
+    offered = suites or ([0x1301, 0x1302, 0x1303] if tls13 else ECDHE_SUITES)
     body = (
         struct.pack(">H", 0x0303) + os.urandom(32) + bytes([32]) + os.urandom(32)
         + struct.pack(">H", 2 * len(offered)) + b"".join(struct.pack(">H", code) for code in offered)
@@ -408,6 +437,10 @@ class FlightResult:
     signature_scheme: int | None = None
     signature_scheme_status: str | None = None
     signature_scheme_reason: str | None = None
+    # The IP address that answered.
+    peer: str | None = field(default=None, compare=False)
+    # The curve of an ECDHE key exchange.
+    curve: int | None = None
 
 
 def _certificate_chain(body: bytes) -> tuple[bytes, ...]:
@@ -436,6 +469,10 @@ def _certificate_chain(body: bytes) -> tuple[bytes, ...]:
     return tuple(chain)
 
 
+def _suite_exchange(suite: int) -> tuple[str, str | None] | None:
+    return profile.suite_key_exchange(profile.tls12_fallback_suites().get(suite) or ECDSA_SUITES.get(suite), "TLSv1.2")
+
+
 async def probe_tls12_flight(
     host: str,
     port: int,
@@ -446,6 +483,7 @@ async def probe_tls12_flight(
     collect_signature: bool = False,
     signature_kind: str | None = None,
     profile_groups: list[str] | None = None,
+    brainpool: bool = False,
 ) -> FlightResult:
     """Offer the given TLS 1.2 suites and read the server's answer: version, suite and
     certificate chain.
@@ -453,7 +491,7 @@ async def probe_tls12_flight(
     Whether a handshake completes through the ssl module depends on the cipher list that
     Python build offers. This asks the same question with a ClientHello built here, so the
     answer does not. The handshake is never finished: the server's first flight carries
-    everything read.
+    everything read. `brainpool` offers those curves too, behind the profile's groups.
     """
     try:
         async with asyncio.timeout(timeout):
@@ -463,12 +501,13 @@ async def probe_tls12_flight(
                     await starttls_prelude(reader, writer, protocol)
                 offered_groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
                 writer.write(_client_hello(
-                    host, offered_groups, tls13=False, suites=suites,
+                    host, with_brainpool(offered_groups) if brainpool else offered_groups, tls13=False, suites=suites,
                     signature_schemes=profile.tls12_signature_scheme_offer() if collect_signature else None,
                 ))
                 await writer.drain()
                 version: str | None = None
                 suite: int | None = None
+                curve: int | None = None
                 chain: tuple[bytes, ...] = ()
                 signature_scheme: int | None = None
                 signature_scheme_status: str | None = None
@@ -483,11 +522,14 @@ async def probe_tls12_flight(
                         if suite is None:
                             raise ValueError("tls12_certificate_before_hello")
                         chain = _certificate_chain(body)
-                    elif message_type == 12 and collect_signature:
+                    elif message_type == 12:
                         if suite is None:
                             raise ValueError("tls12_server_key_exchange_before_hello")
-                        suite_name = profile.tls12_fallback_suites().get(suite)
-                        exchange = profile.suite_key_exchange(suite_name, "TLSv1.2")
+                        exchange = _suite_exchange(suite)
+                        if exchange and exchange[0] == "ecdhe" and len(body) >= 3 and body[0] == 3:
+                            curve = int.from_bytes(body[1:3], "big")
+                        if not collect_signature:
+                            continue
                         kind = signature_kind or (exchange[0] if exchange else None)
                         if kind in ("ecdhe", "dhe"):
                             signature_scheme = _tls12_server_key_exchange_signature(body, kind)
@@ -500,8 +542,7 @@ async def probe_tls12_flight(
                 if suite is None:
                     return FlightResult("not_supported", "tls12_alert")
                 if collect_signature and signature_scheme_status is None:
-                    suite_name = profile.tls12_fallback_suites().get(suite)
-                    exchange = profile.suite_key_exchange(suite_name, "TLSv1.2")
+                    exchange = _suite_exchange(suite)
                     kind = signature_kind or (exchange[0] if exchange else None)
                     if kind in ("ecdhe", "dhe"):
                         signature_scheme_status = "not_observed"
@@ -511,7 +552,7 @@ async def probe_tls12_flight(
                         signature_scheme_reason = "the selected suite has no signed ServerKeyExchange"
                 return FlightResult(
                     "supported", "tls12_server_flight", version, suite, chain,
-                    signature_scheme, signature_scheme_status, signature_scheme_reason,
+                    signature_scheme, signature_scheme_status, signature_scheme_reason, peer_address(writer), curve,
                 )
             finally:
                 await close_quietly(writer)
@@ -768,6 +809,21 @@ DEEP_SIGNATURE_SCHEMES = (
     0x0807, 0x0808,                     # Ed25519, Ed448
 )
 
+# What the other hellos offer. A server that has no certificate for any scheme on offer ends the
+# handshake, and that alert used to read as a refusal of what was asked about. The first three
+# are what these hellos offered before.
+TLS12_SIGNATURE_SCHEMES = (
+    0x0403, 0x0804, 0x0401,
+    *(code for code in DEEP_SIGNATURE_SCHEMES if code not in (0x0403, 0x0804, 0x0401)),
+)
+
+# In TLS 1.3 the scheme names the curve too, so P-384 is a scheme of its own.
+TLS13_SIGNATURE_SCHEMES = (
+    *TLS12_SIGNATURE_SCHEMES,
+    0x081A, 0x081B, 0x081C,             # ECDSA with Brainpool P-256, P-384 and P-512 (RFC 8734)
+    0x0904, 0x0905, 0x0906,             # ML-DSA-44, ML-DSA-65, ML-DSA-87
+)
+
 # The groups the legacy hello offers. --deep offers every TLS 1.2 group common.yaml knows,
 # Brainpool and x448 included (deep_groups), so a server limited to one of those is not read as
 # refusing its ECDHE suites.
@@ -878,7 +934,9 @@ async def probe_encrypt_then_mac(
                 if protocol and protocol.startswith("starttls:") and starttls_prelude:
                     await starttls_prelude(reader, writer, protocol)
                 offered_groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
-                writer.write(_client_hello(host, offered_groups, tls13=False, suites=[suite], encrypt_then_mac=True))
+                writer.write(_client_hello(
+                    host, with_brainpool(offered_groups), tls13=False, suites=[suite], encrypt_then_mac=True,
+                ))
                 await writer.drain()
                 async for message_type, body in _handshake_messages(reader):
                     if message_type != 2:
@@ -1080,7 +1138,7 @@ def _version_client_hello(host: str, version: str, groups: list[int]) -> bytes:
             + _extension(11, bytes([1, 0]))
         )
         if version == "TLSv1.2":
-            schemes = profile.tls12_signature_scheme_offer()
+            schemes = list(dict.fromkeys((*profile.tls12_signature_scheme_offer(), *TLS12_SIGNATURE_SCHEMES)))
             extensions += _extension(
                 13, struct.pack(">H", 2 * len(schemes)) + b"".join(struct.pack(">H", item) for item in schemes)
             )
@@ -1197,7 +1255,7 @@ async def probe_tls_version(
                 try:
                     if protocol and protocol.startswith("starttls:") and starttls_prelude:
                         await starttls_prelude(reader, writer, protocol)
-                    groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
+                    groups = with_brainpool(_client_hello_group_codes(profile_groups, "TLSv1.2"))
                     writer.write(
                         _sslv2_client_hello() if version == SSLV2 else _version_client_hello(host, version, groups)
                     )
@@ -1360,7 +1418,7 @@ async def enumerate_tls12_groups(
 
     # One at a time, as enumerate_cipher_suites does and for the same reason.
     outcomes = {name: await ask([codes[name]]) for name in groups}
-    own = codes.get(certificate_curve or "")
+    own = codes.get(certificate_curve or "") or {name: code for code, name in BRAINPOOL_CURVES.items()}.get(certificate_curve or "")
     if own is not None and not any(
         outcome == "accepted" for name, outcome in outcomes.items() if codes[name] != own
     ):
@@ -1401,7 +1459,7 @@ async def probe_ocsp_stapling(
             try:
                 await _upgrade(reader, writer, protocol, starttls_prelude)
                 writer.write(_legacy_client_hello(
-                    host, only=offered, signature_schemes=DEEP_SIGNATURE_SCHEMES, groups=deep_groups(),
+                    host, only=offered, signature_schemes=DEEP_SIGNATURE_SCHEMES, groups=with_brainpool(deep_groups()),
                     more_extensions=_STATUS_REQUEST,
                 ))
                 await writer.drain()

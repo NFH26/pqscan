@@ -37,6 +37,7 @@ from pqc_scan.tls_probe import (
     SUITE_PROBES_TIMEOUTS,
     deep_groups,
     enumerate_cipher_suites,
+    with_brainpool,
 )
 
 # When the host's budget runs out, by the event loop's clock. Set by run_probe for the task
@@ -133,7 +134,7 @@ def _tls_signature_scheme_result(
 
 
 async def _revocation(
-    target: Target, context: ProbeContext, engine: RuleEngine, fingerprints: list[str],
+    target: Target, context: ProbeContext, engine: RuleEngine, fingerprints: list[str], peer: str | None,
 ) -> tuple[list[dict[str, str]], list[str], list[str]]:
     """What the CAs say of the certificates a server sent: the rows for the observations, what
     was not observed, and the finding for those that were revoked."""
@@ -142,7 +143,7 @@ async def _revocation(
         return [], [], []
     host_ends = _HOST_ENDS.get()
     left = host_ends - asyncio.get_running_loop().time() - 1.0 if host_ends is not None else revocation.HOST_SECONDS
-    answers = await context.revocation.check([item.der for item in chain if item.der is not None], target.hostname, left)
+    answers = await context.revocation.check([item.der for item in chain if item.der is not None], peer, left)
     rows: list[dict[str, str]] = []
     revoked: list[str] = []
     unread: list[str] = []
@@ -256,7 +257,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             target.hostname, target.port, timeout=context.timeout,
             protocol=target.protocol, starttls_prelude=collector._perform_starttls,
             suites=DEEP_CIPHER_SUITES, deadline=allowed, signature_schemes=DEEP_SIGNATURE_SCHEMES,
-            groups=deep_groups(),
+            groups=with_brainpool(deep_groups()),
         )
         none_answered = bool(unanswered_suites) and not accepted_suites and not refused
         # A CBC suite the server accepts and the profile lists is accepted only with
@@ -320,7 +321,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
         if engine.check_on("certificate.ocsp_stapling") and accepted_suites:
             stapling["ocsp_stapled"] = await collector.staples_ocsp(target, accepted_suites, deep_ends - loop.time())
 
-    revocation_rows, revocation_notes, revocation_failures = await _revocation(target, context, engine, fingerprints)
+    revocation_rows, revocation_notes, revocation_failures = await _revocation(target, context, engine, fingerprints, observation.peer)
 
     # The post-quantum groups whose capability probe got no answer, where that leaves the
     # question open: the group in use is not post-quantum and no probe found one supported.
