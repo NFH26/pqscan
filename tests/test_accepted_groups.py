@@ -342,7 +342,7 @@ def test_a_hello_whose_record_ends_early_is_never_accepted():
     _record(0x15, b""), _record(0x15, b"\x02"), _record(0x15, b"\x4d\x28"), _record(0x15, b"\x02\x28\x00"),
     _record(0x17, b"\x00" * 40), b"HTTP/1.1 400 Bad Request\r\n\r\n", _record(0x16, b""),
     b"\x16\x03\x03\xff\xff" + bytes(65_535), random.Random(17).randbytes(300_000),
-])
+], ids=lambda reply: f"{reply[:4].hex()}-{len(reply)}-bytes")
 def test_a_malformed_or_oversized_reply_is_no_answer(reply):
     assert _probe(reply).status == "not_testable"
 

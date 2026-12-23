@@ -540,13 +540,14 @@ def test_a_reply_cut_short_is_never_an_answer(whole):
     _record(0x16, b"") * 5000,                               # records with nothing in them
     WARNING * 5000,
     _record(0x16, b"\x02") + _record(0x16, b"") * 5000,
-])
+], ids=lambda reply: f"{reply[:4].hex()}-{len(reply)}-bytes")
 def test_an_endless_reply_is_given_up_on(reply):
     """The connection stays open, so only the reader's own limits can end this."""
     assert _read(reply, then_close=False) is ValueError
 
 
-@pytest.mark.parametrize("reply", [_hello(0x0301)[:-1], WARNING * 5000, random.Random(3).randbytes(200_000)])
+@pytest.mark.parametrize("reply", [_hello(0x0301)[:-1], WARNING * 5000, random.Random(3).randbytes(200_000)],
+                         ids=lambda reply: f"{reply[:4].hex()}-{len(reply)}-bytes")
 def test_a_bad_reply_on_a_real_connection_is_no_answer(reply):
     server = Replies(reply)
     try:
