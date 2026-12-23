@@ -204,6 +204,8 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
             classified(f"{prefix}public_key_algorithms.{algorithm}", value)
         for index, entry in enumerate(block.get("signature_patterns") or []):
             classified(f"{prefix}signature_patterns[{index}]", entry["classification"])
+        for index, entry in enumerate((block.get("ipsec") or {}).get("hybrids") or []):
+            classified(f"{prefix}ipsec.hybrids[{index}]", entry["classification"])
         for group, state in ((block.get("ipsec") or {}).get("pq_readiness") or {}).items():
             if state not in state_names:
                 problems.append(f"{prefix}ipsec.pq_readiness.{group}: {state!r} is not a declared readiness state")

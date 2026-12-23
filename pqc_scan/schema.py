@@ -229,6 +229,9 @@ _IPSEC = Struct({}, {
     "dh_groups": TABLE,
     # The hashes a gateway may allow in signatures, by their names in the IANA registry.
     "signature_hashes": TABLE,
+    # How a hybrid of a D-H group and an additional key exchange (RFC 9370) is judged: the first
+    # rule that has both. One without `groups` holds for every group.
+    "hybrids": Seq(Struct({"kems": Seq(STR), "classification": STR}, {"groups": Seq(STR)})),
 })
 
 # The domain checks that have rules beyond on and off.
@@ -591,6 +594,8 @@ CHECKS: dict[str, Check] = {
     "ipsec.integrity": Check(),
     # The hashes a gateway says it allows in signatures (RFC 7427). No points: IKE rows have no
     # authentication score, and allowed is not used.
+    # ML-KEM beside a classical group. The offer is sent only where this is on.
+    "ipsec.additional_key_exchange": Check(("ipsec.hybrids",)),
     "ipsec.signature_hashes": Check(("ipsec.signature_hashes",)),
     "domain.spf": Check(),
     "domain.dmarc": Check(),

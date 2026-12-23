@@ -52,7 +52,7 @@ def _proposals(packet: bytes) -> list[list[tuple[int, int, int | None]]]:
 
 
 def _wide(group: int = 14) -> bytes:
-    return _ike_sa_init(b"\x01" * 8, group, None, _sa_init_body(group, wider=True))
+    return _ike_sa_init(b"\x01" * 8, group, None, _sa_init_body(group, offer=ike_probe.WIDER))
 
 
 # --- What is sent ---------------------------------------------------------------------------
@@ -218,9 +218,9 @@ def test_a_gateway_that_goes_silent_at_the_second_offer_keeps_its_refusal_and_en
 def test_the_second_offer_has_one_time_limit_for_all_its_packets(monkeypatch):
     calls = []
 
-    async def slow(host, port, timeout, wider=False, **_):
-        calls.append(wider)
-        if wider:
+    async def slow(host, port, timeout, offer="first", **_):
+        calls.append(offer)
+        if offer == "wider":
             await asyncio.sleep(30)
         return ike_probe.IKEObservation(responded=True, version_major=2, notify_errors=["NO_PROPOSAL_CHOSEN"])
 
@@ -228,7 +228,7 @@ def test_the_second_offer_has_one_time_limit_for_all_its_packets(monkeypatch):
     began = time.monotonic()
     seen = asyncio.run(probe_ike("gw.example", 500, 0.1))
     assert time.monotonic() - began < 3
-    assert calls == [False, True]
+    assert calls == ["first", "wider"]
     assert seen.notify_errors == ["NO_PROPOSAL_CHOSEN", "WIDER_OFFER_SENT"]
 
 

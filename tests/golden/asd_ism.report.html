@@ -128,10 +128,10 @@ details pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, 
 
 <h2>Summary</h2>
 <div class="tiles">
-  <div class="tile"><div class="label">Endpoints</div><div class="value">93</div><div class="note">73 scored for confidentiality, 66 for authentication</div></div>
+  <div class="tile"><div class="label">Endpoints</div><div class="value">97</div><div class="note">77 scored for confidentiality, 66 for authentication</div></div>
   <div class="tile"><div class="label">Post-quantum today</div><div class="value" style="color:var(--good)">2</div><div class="note">negotiating a pure approved group</div></div>
-  <div class="tile"><div class="label">Hybrid, transitional</div><div class="value" style="color:var(--warning)">10</div><div class="note">approved now, not beyond 2030</div></div>
-  <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">61</div><div class="note">no post-quantum key exchange</div></div>
+  <div class="tile"><div class="label">Hybrid, transitional</div><div class="value" style="color:var(--warning)">13</div><div class="note">approved now, not beyond 2030</div></div>
+  <div class="tile"><div class="label">Classical only</div><div class="value" style="color:var(--critical)">62</div><div class="note">no post-quantum key exchange</div></div>
 </div>
 
 
@@ -160,7 +160,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
         <b style="color:#d03b3b">Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b>
         <div class="sub" style="margin-top:3px">No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</div>
       </td>
-      <td><a class="tag mono" href="#ep-direct-mldsa-parameter-set-not-read-golden-example-443-tls">direct-mldsa-parameter-set-not-read.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-slh-dsa-chain-golden-example-443-tls">direct-slh-dsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-ike-cbc-without-integrity-golden-example-500-ipsec">ike-cbc-without-integrity.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-ecp384-gcm-golden-example-500-ipsec">ike-ecp384-gcm.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-mlkem512-golden-example-500-ipsec">ike-mlkem512.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp1024-3des-golden-example-500-ipsec">ike-modp1024-3des.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp2048-cbc-golden-example-500-ipsec">ike-modp2048-cbc.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-secret-curve25519-golden-example-500-ipsec">ike-secret-curve25519.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-secret-modp2048-golden-example-500-ipsec">ike-secret-modp2048.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-top-secret-ecp256-golden-example-500-ipsec">ike-top-secret-ecp256.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-version-1-golden-example-500-ipsec">ike-version-1.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-wider-aes-ctr-cmac-golden-example-500-ipsec">ike-wider-aes-ctr-cmac.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-wider-camellia-ccm-golden-example-500-ipsec">ike-wider-camellia-ccm.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-legacy-golden-example-22-ssh">ssh-legacy.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-p384-gcm-golden-example-22-ssh">ssh-p384-gcm.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-classical-golden-example-22-ssh">ssh-secret-classical.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-group-exchange-golden-example-22-ssh">ssh-secret-group-exchange.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-top-secret-p256-golden-example-22-ssh">ssh-top-secret-p256.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-unknown-names-golden-example-22-ssh">ssh-unknown-names.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-version-1-golden-example-22-ssh">ssh-version-1.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-tls10-only-3des-golden-example-443-tls">tls10-only-3des.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-cbc-etm-not-answered-golden-example-443-tls">tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-ecdsa-only-cbc-golden-example-443-tls">tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-no-suite-answered-golden-example-443-tls">tls12-deep-no-suite-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-one-suite-not-answered-golden-example-443-tls">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-dhe-prime-not-safe-golden-example-443-tls">tls12-dhe-prime-not-safe.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-null-cipher-golden-example-443-tls">tls12-null-cipher.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-p384-gcm-golden-example-443-tls">tls12-p384-gcm.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-rc4-golden-example-443-tls">tls12-rc4.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pss-golden-example-443-tls">tls12-signature-rsa-pss.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-accepts-tls12-and-tls10-golden-example-443-tls">tls13-accepts-tls12-and-tls10.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-certificate-not-read-golden-example-443-tls">tls13-certificate-not-read.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-chacha20-and-dhe-golden-example-443-tls">tls13-deep-chacha20-and-dhe.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-dhe-2048-at-secret-golden-example-443-tls">tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-sound-tls12-suites-golden-example-443-tls">tls13-deep-sound-tls12-suites.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-weak-tls12-suites-golden-example-443-tls">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-old-version-probe-not-answered-golden-example-443-tls">tls13-old-version-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-p384-pq-capable-golden-example-443-tls">tls13-p384-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-post-quantum-probe-not-answered-golden-example-443-tls">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-ffdhe2048-golden-example-443-tls">tls13-secret-ffdhe2048.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-p384-golden-example-443-tls">tls13-secret-p384.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-sha256-golden-example-443-tls">tls13-secret-sha256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-x25519-golden-example-443-tls">tls13-secret-x25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-self-signed-ed25519-golden-example-443-tls">tls13-self-signed-ed25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-group-golden-example-443-tls">tls13-top-secret-p256-group.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-golden-example-443-tls">tls13-top-secret-p256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-sha256-golden-example-443-tls">tls13-top-secret-sha256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-validation-not-observed-golden-example-443-tls">tls13-validation-not-observed.golden.example:443 (tls)</a></td>
+      <td><a class="tag mono" href="#ep-direct-mldsa-parameter-set-not-read-golden-example-443-tls">direct-mldsa-parameter-set-not-read.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-rsa1024-leaf-golden-example-443-tls">direct-rsa1024-leaf.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-sha1-intermediate-golden-example-443-tls">direct-sha1-intermediate.golden.example:443 (tls)</a><a class="tag mono" href="#ep-direct-slh-dsa-chain-golden-example-443-tls">direct-slh-dsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-ike-cbc-without-integrity-golden-example-500-ipsec">ike-cbc-without-integrity.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-ecp384-gcm-golden-example-500-ipsec">ike-ecp384-gcm.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-hybrid-no-clear-answer-golden-example-500-ipsec">ike-hybrid-no-clear-answer.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-mlkem512-golden-example-500-ipsec">ike-mlkem512.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp1024-3des-golden-example-500-ipsec">ike-modp1024-3des.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-modp2048-cbc-golden-example-500-ipsec">ike-modp2048-cbc.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-secret-curve25519-golden-example-500-ipsec">ike-secret-curve25519.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-secret-modp2048-golden-example-500-ipsec">ike-secret-modp2048.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-top-secret-ecp256-golden-example-500-ipsec">ike-top-secret-ecp256.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-version-1-golden-example-500-ipsec">ike-version-1.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-wider-aes-ctr-cmac-golden-example-500-ipsec">ike-wider-aes-ctr-cmac.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-wider-camellia-ccm-golden-example-500-ipsec">ike-wider-camellia-ccm.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-legacy-golden-example-22-ssh">ssh-legacy.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-p384-gcm-golden-example-22-ssh">ssh-p384-gcm.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-classical-golden-example-22-ssh">ssh-secret-classical.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-secret-group-exchange-golden-example-22-ssh">ssh-secret-group-exchange.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-top-secret-p256-golden-example-22-ssh">ssh-top-secret-p256.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-unknown-names-golden-example-22-ssh">ssh-unknown-names.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-version-1-golden-example-22-ssh">ssh-version-1.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-tls10-only-3des-golden-example-443-tls">tls10-only-3des.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-cbc-etm-not-answered-golden-example-443-tls">tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-ecdsa-only-cbc-golden-example-443-tls">tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-no-suite-answered-golden-example-443-tls">tls12-deep-no-suite-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-deep-one-suite-not-answered-golden-example-443-tls">tls12-deep-one-suite-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-dhe-prime-not-safe-golden-example-443-tls">tls12-dhe-prime-not-safe.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-ecdhe-cbc-golden-example-443-tls">tls12-ecdhe-cbc.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-null-cipher-golden-example-443-tls">tls12-null-cipher.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-p384-gcm-golden-example-443-tls">tls12-p384-gcm.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-rc4-golden-example-443-tls">tls12-rc4.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pkcs1-golden-example-443-tls">tls12-signature-rsa-pkcs1.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-signature-rsa-pss-golden-example-443-tls">tls12-signature-rsa-pss.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-no-named-curve-golden-example-443-tls">tls12-static-rsa-no-named-curve.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-static-rsa-golden-example-443-tls">tls12-static-rsa.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls12-weak-suites-accepted-golden-example-443-tls">tls12-weak-suites-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-accepts-tls12-and-tls10-golden-example-443-tls">tls13-accepts-tls12-and-tls10.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-band-1-post-quantum-probe-not-answered-golden-example-443-tls">tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-certificate-not-read-golden-example-443-tls">tls13-certificate-not-read.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-chacha20-golden-example-443-tls">tls13-classical-chacha20.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-classical-pq-capable-golden-example-443-tls">tls13-classical-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-chacha20-and-dhe-golden-example-443-tls">tls13-deep-chacha20-and-dhe.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-dhe-2048-at-secret-golden-example-443-tls">tls13-deep-dhe-2048-at-secret.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-sound-tls12-suites-golden-example-443-tls">tls13-deep-sound-tls12-suites.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-deep-weak-tls12-suites-golden-example-443-tls">tls13-deep-weak-tls12-suites.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-expired-wrong-host-golden-example-443-tls">tls13-expired-wrong-host.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-golden-example-443-tls">tls13-mlkem512.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-old-version-probe-not-answered-golden-example-443-tls">tls13-old-version-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-p384-pq-capable-golden-example-443-tls">tls13-p384-pq-capable.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-post-quantum-probe-not-answered-golden-example-443-tls">tls13-post-quantum-probe-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-ffdhe2048-golden-example-443-tls">tls13-secret-ffdhe2048.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-p384-golden-example-443-tls">tls13-secret-p384.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-sha256-golden-example-443-tls">tls13-secret-sha256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-x25519-golden-example-443-tls">tls13-secret-x25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-self-signed-ed25519-golden-example-443-tls">tls13-self-signed-ed25519.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-group-golden-example-443-tls">tls13-top-secret-p256-group.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-p256-golden-example-443-tls">tls13-top-secret-p256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-top-secret-sha256-golden-example-443-tls">tls13-top-secret-sha256.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-validation-not-observed-golden-example-443-tls">tls13-validation-not-observed.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
@@ -330,7 +330,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
         <b style="color:#fab219">Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b>
         <div class="sub" style="margin-top:3px">ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</div>
       </td>
-      <td><a class="tag mono" href="#ep-ike-mlkem768-golden-example-500-ipsec">ike-mlkem768.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-approved-only-golden-example-22-ssh">ssh-approved-only.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-openssh-hybrid-golden-example-22-ssh">ssh-openssh-hybrid.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-tls13-accepted-group-probes-not-answered-golden-example-443-tls">tls13-accepted-group-probes-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-best-hybrid-weaker-groups-accepted-golden-example-443-tls">tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-accepted-golden-example-443-tls">tls13-mlkem512-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secp384r1mlkem1024-mldsa65-golden-example-443-tls">tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-hybrid-golden-example-443-tls">tls13-secret-hybrid.golden.example:443 (tls)</a></td>
+      <td><a class="tag mono" href="#ep-ike-hybrid-modp2048-mlkem768-golden-example-500-ipsec">ike-hybrid-modp2048-mlkem768.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-hybrid-p384-mlkem768-golden-example-500-ipsec">ike-hybrid-p384-mlkem768.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-hybrid-p521-mlkem1024-golden-example-500-ipsec">ike-hybrid-p521-mlkem1024.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ike-mlkem768-golden-example-500-ipsec">ike-mlkem768.golden.example:500 (ipsec)</a><a class="tag mono" href="#ep-ssh-approved-only-golden-example-22-ssh">ssh-approved-only.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-ssh-openssh-hybrid-golden-example-22-ssh">ssh-openssh-hybrid.golden.example:22 (ssh)</a><a class="tag mono" href="#ep-tls13-accepted-group-probes-not-answered-golden-example-443-tls">tls13-accepted-group-probes-not-answered.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-best-hybrid-weaker-groups-accepted-golden-example-443-tls">tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-rsa-chain-golden-example-443-tls">tls13-hybrid-rsa-chain.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">tls13-hybrid-stronger-group-available.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-mlkem512-accepted-golden-example-443-tls">tls13-mlkem512-accepted.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secp384r1mlkem1024-mldsa65-golden-example-443-tls">tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)</a><a class="tag mono" href="#ep-tls13-secret-hybrid-golden-example-443-tls">tls13-secret-hybrid.golden.example:443 (tls)</a></td>
     </tr>
   
     <tr>
@@ -391,12 +391,12 @@ it applies to, with the service each one runs; select an endpoint to jump to its
 <h2>Readiness mix</h2>
 <div class="card">
   <div class="stack">
-    <div class="seg" style="width:2%;background:#0ca30c" title="Post-quantum: 2 of 86"></div><div class="seg" style="width:12%;background:#fab219" title="Hybrid (transitional): 10 of 86"></div><div class="seg" style="width:71%;background:#d03b3b" title="Classical only: 61 of 86"></div><div class="seg" style="width:15%;background:#898781" title="Not determined: 13 of 86"></div>
+    <div class="seg" style="width:2%;background:#0ca30c" title="Post-quantum: 2 of 90"></div><div class="seg" style="width:14%;background:#fab219" title="Hybrid (transitional): 13 of 90"></div><div class="seg" style="width:69%;background:#d03b3b" title="Classical only: 62 of 90"></div><div class="seg" style="width:14%;background:#898781" title="Not determined: 13 of 90"></div>
   </div>
   <div class="legend">
-    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (2%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 10 (12%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 61 (71%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 13 (15%)</div>
+    <div><span class="sw" style="background:#0ca30c"></span>Post-quantum &mdash; 2 (2%)</div><div><span class="sw" style="background:#fab219"></span>Hybrid (transitional) &mdash; 13 (14%)</div><div><span class="sw" style="background:#d03b3b"></span>Classical only &mdash; 62 (69%)</div><div><span class="sw" style="background:#898781"></span>Not determined &mdash; 13 (14%)</div>
   </div>
-  <p class="sub" style="margin-top:10px">Percentages are of the 86 endpoints with a key exchange. 7 domain row(s) checked only email, web and DNS controls and are not counted.</p>
+  <p class="sub" style="margin-top:10px">Percentages are of the 90 endpoints with a key exchange. 7 domain row(s) checked only email, web and DNS controls and are not counted.</p>
 </div>
 
 <h2>Score distribution</h2>
@@ -408,8 +408,8 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:14%;background:#0ca30c"></div></div>
-      <div class="num">8</div>
+      <div class="track"><div class="fill" style="width:19%;background:#0ca30c"></div></div>
+      <div class="num">11</div>
       
       <div>26-50</div>
       <div class="track"><div class="fill" style="width:5%;background:#fab219"></div></div>
@@ -424,7 +424,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <div class="num">59</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 86.5 over 72 rows; 1 partly observed, left out.</p>
+    <p class="sub" style="margin-top:10px">Average 84.0 over 75 rows; 2 partly observed, left out.</p>
   </div>
   
   <div class="card">
@@ -1086,6 +1086,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
+    <tr data-readiness="classical_only" id="ep-ike-hybrid-no-clear-answer-golden-example-500-ipsec">
+      <td class="host">ike-hybrid-no-clear-answer.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv2</td>
+      <td class="mono">ECP_384</td>
+      <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
+      <td class="num"><span class="score" style="color:#fab219">40</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ipsec_hybrid (ISM-1995, ISM-1996) (not observed: the gateway gave no clear answer to the offer of a hybrid)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
+    </tr>
+  
     <tr data-readiness="hybrid_transitional" id="ep-tls13-hybrid-stronger-group-available-golden-example-443-tls">
       <td class="host">tls13-hybrid-stronger-group-available.golden.example:443<br><span class="sub">tls</span></td>
       <td class="mono">TLSv1.3</td>
@@ -1146,6 +1156,26 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="tag">key_exchange_transitional (ISM-1995, informational)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
+    <tr data-readiness="hybrid_transitional" id="ep-ike-hybrid-p384-mlkem768-golden-example-500-ipsec">
+      <td class="host">ike-hybrid-p384-mlkem768.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv2</td>
+      <td class="mono">ECP_384+ML_KEM_768</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">25</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">key_exchange_transitional (ISM-1995, informational)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
+    </tr>
+  
+    <tr data-readiness="hybrid_transitional" id="ep-ike-hybrid-modp2048-mlkem768-golden-example-500-ipsec">
+      <td class="host">ike-hybrid-modp2048-mlkem768.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv2</td>
+      <td class="mono">MODP_2048+ML_KEM_768</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">25</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">key_exchange_transitional (ISM-1995, informational)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
+    </tr>
+  
     <tr data-readiness="hybrid_transitional" id="ep-tls13-secp384r1mlkem1024-mldsa65-golden-example-443-tls">
       <td class="host">tls13-secp384r1mlkem1024-mldsa65.golden.example:443<br><span class="sub">tls</span></td>
       <td class="mono">TLSv1.3</td>
@@ -1184,6 +1214,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
       <td class="num"><span class="score" style="color:#ec835a">70</span></td>
       <td><span class="tag">accepted_groups (ISM-0471) (not observed: the probe for MLKEM512 got no answer)</span></td>
+    </tr>
+  
+    <tr data-readiness="hybrid_transitional" id="ep-ike-hybrid-p521-mlkem1024-golden-example-500-ipsec">
+      <td class="host">ike-hybrid-p521-mlkem1024.golden.example:500<br><span class="sub">ipsec</span></td>
+      <td class="mono">IKEv2</td>
+      <td class="mono">ECP_521+ML_KEM_1024</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
+      <td class="num"><span class="score" style="color:#898781">n/a</span></td>
+      <td><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="pure_pq_approved" id="ep-tls13-pure-mlkem1024-mldsa87-golden-example-443-tls">
@@ -2650,6 +2690,24 @@ Not measured (peer authentication is settled in IKE_AUTH, which needs credential
   </details>
 
   <details>
+    <summary>ike-hybrid-no-clear-answer.golden.example:500 &mdash; confidentiality risk 40, authentication risk n/a</summary>
+    <pre>Confidentiality:
+IKE D-H group ECP_384 -&gt; TRANSITIONAL (ISM-0999) (+20)
+    no post-quantum key exchange (+20)
+    subtotal 40 x criticality medium 1.0 = 40
+
+Authentication:
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Enable a post-quantum key exchange. On TLS 1.3 add X25519MLKEM768; on SSH add mlkem768x25519-sha256.</b> <span class="tag">config</span><br>No post-quantum key exchange means traffic captured today can be decrypted once a CRQC exists.</li>
+    </ul>
+    
+  </details>
+
+  <details>
     <summary>tls13-hybrid-stronger-group-available.golden.example:443 &mdash; confidentiality risk 58, authentication risk 84</summary>
     <pre>Confidentiality:
 key exchange X25519MLKEM768 -&gt; TRANSITIONAL (+20)
@@ -2767,6 +2825,42 @@ Not measured (peer authentication is settled in IKE_AUTH, which needs credential
   </details>
 
   <details>
+    <summary>ike-hybrid-p384-mlkem768.golden.example:500 &mdash; confidentiality risk 25, authentication risk n/a</summary>
+    <pre>Confidentiality:
+IKE hybrid ECP_384+ML_KEM_768 -&gt; TRANSITIONAL (ISM-1995, ISM-1996) (+20)
+    key_exchange_transitional (ISM-1995, informational) (+5)
+    subtotal 25 x criticality medium 1.0 = 25
+
+Authentication:
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ike-hybrid-modp2048-mlkem768.golden.example:500 &mdash; confidentiality risk 25, authentication risk n/a</summary>
+    <pre>Confidentiality:
+IKE hybrid MODP_2048+ML_KEM_768 -&gt; TRANSITIONAL (ISM-1995, ISM-1996) (+20)
+    key_exchange_transitional (ISM-1995, informational) (+5)
+    subtotal 25 x criticality medium 1.0 = 25
+
+Authentication:
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
+    </ul>
+    
+  </details>
+
+  <details>
     <summary>tls13-secp384r1mlkem1024-mldsa65.golden.example:443 &mdash; confidentiality risk 20, authentication risk 20</summary>
     <pre>Confidentiality:
 key exchange SecP384r1MLKEM1024 -&gt; TRANSITIONAL (+20)
@@ -2832,6 +2926,23 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_A
     worst hash in chain: APPROVED (+0)
     notAfter &gt; 2030 (+20)
     subtotal 70 x criticality medium 1.0 = 70 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
+    </ul>
+    
+  </details>
+
+  <details>
+    <summary>ike-hybrid-p521-mlkem1024.golden.example:500 &mdash; confidentiality risk 20, authentication risk n/a</summary>
+    <pre>Confidentiality:
+IKE hybrid ECP_521+ML_KEM_1024 -&gt; TRANSITIONAL (ISM-1995, ISM-1996) (+20)
+    subtotal 20 x criticality medium 1.0 = 20
+
+Authentication:
+Not measured (peer authentication is settled in IKE_AUTH, which needs credentials).
+    integrity transform NONE -&gt; APPROVED (ISM-0998), not scored</pre>
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">

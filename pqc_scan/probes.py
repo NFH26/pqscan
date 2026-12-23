@@ -25,7 +25,7 @@ from typing import Any, cast
 from pqc_scan import profile as rule_files
 from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, HostObservation, NativeTLSCollector
 from pqc_scan.domain_probe import DOMAIN_CHECKS, DomainObservation, probe_domain
-from pqc_scan.ike_probe import probe_ike
+from pqc_scan.ike_probe import HYBRID_CHOSEN, probe_ike
 from pqc_scan.models import CertificateData, HostFinding, Target
 from pqc_scan.parsers import RuleEngine, parse_certificate_pem
 from pqc_scan.ssh_probe import probe_ssh
@@ -440,7 +440,8 @@ async def probe_ipsec(target: Target, context: ProbeContext) -> HostFinding:
     # 0 means "not specified"; anything else is what the operator or the port map chose, and
     # a genuine IKE responder on a non-standard port must not be silently redirected to 500.
     port = target.port or 500
-    observation = await probe_ike(target.hostname, port, context.timeout)
+    hybrid = engine.check_on("ipsec.additional_key_exchange")
+    observation = await probe_ike(target.hostname, port, context.timeout, hybrid=hybrid)
 
     def entry(category: str, name: str | None, key_bits: int | None = None) -> list[dict]:
         if not name:
@@ -453,8 +454,18 @@ async def probe_ipsec(target: Target, context: ProbeContext) -> HostFinding:
             "in_use": True,
         }]
 
+    # A hybrid is one key exchange with two halves, judged as a pair. The probe reports one only
+    # where the gateway took exactly what was offered: one ML-KEM as ADDKE1.
+    key_exchange = entry("dh_groups", observation.dh_group)
+    group = observation.dh_group
+    if hybrid and observation.hybrid_offer == HYBRID_CHOSEN:
+        kem = observation.additional_key_exchange[0][1]
+        group = f"{observation.dh_group}+{kem}"
+        key_exchange = [{
+            "name": group, "classification": engine.classify_ike_hybrid(observation.dh_group, kem), "in_use": True,
+        }]
     algorithms = {
-        "key_exchange": entry("dh_groups", observation.dh_group),
+        "key_exchange": key_exchange,
         "cipher": entry("encryption", observation.encryption, observation.encryption_key_bits),
         "mac": entry("integrity", observation.integrity),
         "prf": entry("prf", observation.prf),
@@ -501,6 +512,9 @@ async def probe_ipsec(target: Target, context: ProbeContext) -> HostFinding:
             "prf": observation.prf,
             "integrity": observation.integrity,
             "dh_group": observation.dh_group,
+            **({"hybrid_offer": observation.hybrid_offer} if observation.hybrid_offer else {}),
+            **({"additional_key_exchange": [f"ADDKE{n}:{name}" for n, name in observation.additional_key_exchange]}
+               if observation.hybrid_offer == HYBRID_CHOSEN else {}),
             # The hashes the gateway allows in signatures, where the profile asks. None: no list.
             **({"signature_hashes": observation.signature_hashes}
                if observation.responded and engine.check_on("ipsec.signature_hashes") else {}),
@@ -510,8 +524,8 @@ async def probe_ipsec(target: Target, context: ProbeContext) -> HostFinding:
             "controls_not_observable": rules.get("not_observable", {}),
         },
         not_testable_reason=observation.not_testable_reason,
-        negotiated_group=observation.dh_group or "unknown",
-        groups_supported=[observation.dh_group] if observation.dh_group else [],
+        negotiated_group=group or "unknown",
+        groups_supported=[group] if group else [],
         probe_method="native",
         handshake_errors=list(observation.errors),
         validation_failures=validation_failures,

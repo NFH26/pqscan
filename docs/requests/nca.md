@@ -1383,7 +1383,7 @@ both `sk-` names read `REVIEW` today, and they still will, because that profile 
 neither. Whether the ISM should list them is Nayef's call and would be an ISM result change.
 
 ## R22: IKE hybrids by additional key exchange (RFC 9370)
-Status: answered
+Status: done
 Asked: 2026-12-15, NCA profile. For 0.7.1.
 Need: NCS2-2-5-2 asks for ML-KEM in a hybrid with an accepted classical algorithm. In IKEv2 that
 hybrid is RFC 9370: a classical group in Transform Type 4 and ML-KEM in an Additional Key Exchange
@@ -1442,3 +1442,8 @@ Answer: Accepted for 0.7.1 (Core, 2026-12-15; Nayef set the release on 2026-12-1
   that diff first.
 - Until then a gateway with an RFC 9370 hybrid reads as its classical group alone. Your note
   under NCS2-2-5-2 stays right for 0.7.0.
+
+Built in 0.10.0. The request without a hybrid still goes first, so a gateway that does not know the
+new types is measured as before. The pairs are rules in `ipsec.hybrids`, not derived from
+`ipsec.dh_groups`; a test holds the two together. A live gateway, vpn.strongswan.org, takes P-384 with
+ML-KEM-1024.

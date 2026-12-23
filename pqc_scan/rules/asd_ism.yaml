@@ -853,6 +853,7 @@ checks:
   "ipsec.version": "on"               # ISM-1233
   "ipsec.encryption_family": "on"     # ISM-1771
   "ipsec.integrity": "on"             # ISM-0998
+  "ipsec.additional_key_exchange": "on"   # ISM-1995, ISM-1996
   # The ISM's IPsec controls set the transforms and name no hash for IKE signatures.
   "ipsec.signature_hashes": "not_in_standard"
   "domain.spf": "on"                  # ISM-0574, ISM-1183
@@ -916,6 +917,7 @@ controls:
   "dnssec_not_signed": "ISM-2231"
   "dnssec_not_linked": "ISM-2231"
   "ipsec_dh_group": "ISM-0999"
+  "ipsec_hybrid": "ISM-1995, ISM-1996"
   "ipsec_encryption": "ISM-1771"
   "ipsec_integrity": "ISM-0998"
   "spf": "ISM-0574"
@@ -1216,6 +1218,13 @@ ipsec:
   pq_readiness:
     "ML_KEM_1024": "pure_pq_approved"
     "ML_KEM_768": "hybrid_transitional"
+
+  # A hybrid by RFC 9370: ML-KEM as an additional key exchange beside any group. Judged as the TLS
+  # hybrids are, at every level: it meets ISM-1996 through its ML-KEM half (ISM-1995), and is
+  # never APPROVED, because hybrids are not the recommended end state.
+  hybrids:
+    - kems: ["ML_KEM_1024", "ML_KEM_768"]
+      classification: "TRANSITIONAL"
 
   # ISM-0999: "DH or ECDH is used for key establishment ... preferably 384-bit random ECP
   # group, 3072-bit MODP Group or 4096-bit MODP Group."

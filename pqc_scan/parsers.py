@@ -580,6 +580,15 @@ class RuleEngine:
         _log.warning("Unrecognised IPsec %s transform: %r", category, name)
         return self.unknown_class
 
+    def classify_ike_hybrid(self, group: str | None, kem: str) -> str:
+        """Classify a D-H group with one additional key exchange beside it (RFC 9370), by the
+        first of the profile's rules that has both. A pair no rule has is unknown."""
+        for rule in self.rules.get("ipsec", {}).get("hybrids") or []:
+            groups = rule.get("groups")
+            if kem in rule["kems"] and (groups is None or group in groups):
+                return str(rule["classification"])
+        return self.unknown_class
+
     def _ipsec_listed(self, category: str) -> dict[str, str]:
         """One IKEv2 table at this level, as transform name -> classification."""
         table = self.rules.get("ipsec", {}).get(category, {})

@@ -580,7 +580,6 @@ ipsec:
   approved_versions: [2]
 
   not_observable:
-    "NCS2-2-5-2": "A hybrid adds ML-KEM in a second key exchange (RFC 9370) that this probe does not offer."
     "NCS2-4-2-1": "The authentication transform that protects the traffic is agreed in IKE_AUTH, which requires credentials."
     "NCS2-4-2-2": "The same as NCS2-4-2-1, for the advanced level."
     "NCS2-4-2-3": "The encryption that protects the traffic is agreed in IKE_AUTH, which requires credentials."
@@ -699,6 +698,23 @@ ipsec:
   # There is no list of groups for IPsec, so sections 2-4 and 2-5 decide (NCS2-4-1-1). In IKEv2 a
   # hybrid is a classical group with ML-KEM as an additional key exchange (RFC 9370). ML-KEM as the
   # only key exchange is not one, as in TLS.
+  # The pair is judged as a TLS hybrid is: accepted where the group is an accepted classical one, the
+  # NOT_QUANTUM_SAFE list of dh_groups (a test holds the two together), and NOT_PAIRED beside any other.
+  hybrids:
+    - groups:
+        - "ECP_384"
+        - "ECP_521"
+        - "CURVE448"
+        - "brainpoolP384r1"
+        - "brainpoolP512r1"
+        - "MODP_3072"
+        - "MODP_4096"
+        - "MODP_6144"
+        - "MODP_8192"
+      kems: ["ML_KEM_768", "ML_KEM_1024"]   # NCS2-2-5-4-1, NCS2-2-5-4-2
+      classification: "ACCEPTED"            # NCS2-2-5-2
+    - kems: ["ML_KEM_768", "ML_KEM_1024"]
+      classification: "NOT_PAIRED"
   dh_groups:
     "ACCEPTED": []
     "OPEN_READING": []
@@ -1133,6 +1149,15 @@ levels:
           - "MODP_6144"
           - "MODP_8192"
           - "ML_KEM_512"
+      # P-384 is not kept here as footnote 8 keeps it in TLS: IKE can use P-521.
+      hybrids:
+        - groups: ["ECP_521", "CURVE448", "brainpoolP512r1"]
+          kems: ["ML_KEM_1024"]             # NCS2-2-5-4-2
+          classification: "ACCEPTED"
+        - kems: ["ML_KEM_1024"]
+          classification: "NOT_PAIRED"
+        - kems: ["ML_KEM_768"]              # basic only
+          classification: "BELOW_LEVEL"
       prf:
         "ACCEPTED": ["PRF_HMAC_SHA2_512"]   # NCS2-2-3-1-2
         "REVIEW": []
@@ -1305,6 +1330,7 @@ checks:
   "ipsec.version": "on"               # NCS2-3-5-3
   "ipsec.encryption_family": "not_in_standard"  # NCS2-4-2 accepts more than one family
   "ipsec.integrity": "on"             # NCS2-4-2-3
+  "ipsec.additional_key_exchange": "on"   # NCS2-2-5-2 (R22)
   "ipsec.signature_hashes": "on"      # NCS2-4-1-1, NCS2-2-3 (R19): allowed, not used
   "domain.spf": "not_in_standard"     # NCS-2 does not cover email
   "domain.dmarc": "not_in_standard"
@@ -1400,6 +1426,7 @@ controls:
   "ipsec_tag_open_reading": "NCS2-4-2-4, NCS2-3-2-1-3, NCS2-3-2-2-2"
   # Names the engine uses for what it measured, not findings.
   "ipsec_dh_group": "NCS2-2-4, NCS2-2-5"
+  "ipsec_hybrid": "NCS2-2-5-2, NCS2-2-5-4"
   "ipsec_encryption": "NCS2-4-2"
   "ipsec_integrity": "NCS2-4-2"
   "hsts": "NCS2-4-3-2-3"

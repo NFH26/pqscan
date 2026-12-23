@@ -607,6 +607,31 @@ def _ipsec_samples() -> list[dict[str, Any]]:
                             signature_hashes=["SHA2-512"])},
         {"id": "ike-refused-both-offers", "target": {},
          "observation": ike(notify_errors=["NO_PROPOSAL_CHOSEN", "WIDER_OFFER_SENT", "NO_PROPOSAL_CHOSEN"])},
+        # ML-KEM as an additional key exchange beside a classical group (RFC 9370).
+        {"id": "ike-hybrid-p384-mlkem768", "target": {},
+         "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ECP_384",
+                            notify_errors=["HYBRID_OFFER_SENT"], signature_hashes=["SHA2-512"],
+                            additional_key_exchange=[(1, "ML_KEM_768")], intermediate_exchange=True,
+                            hybrid_offer="chosen")},
+        {"id": "ike-hybrid-p521-mlkem1024", "target": {},
+         "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ECP_521",
+                            notify_errors=["HYBRID_OFFER_SENT"], signature_hashes=["SHA2-512"],
+                            additional_key_exchange=[(1, "ML_KEM_1024")], intermediate_exchange=True,
+                            hybrid_offer="chosen")},
+        {"id": "ike-hybrid-modp2048-mlkem768", "target": {},
+         "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="MODP_2048",
+                            notify_errors=["HYBRID_OFFER_SENT"], signature_hashes=["SHA2-512"],
+                            additional_key_exchange=[(1, "ML_KEM_768")], intermediate_exchange=True,
+                            hybrid_offer="chosen")},
+        # One that answered before, and gave the offer of a hybrid no clear answer.
+        {"id": "ike-hybrid-no-clear-answer", "target": {},
+         "observation": ike(encryption="ENCR_AES_GCM_16", encryption_key_bits=256,
+                            prf="PRF_HMAC_SHA2_512", integrity="NONE", dh_group="ECP_384",
+                            notify_errors=["HYBRID_OFFER_SENT"], signature_hashes=["SHA2-512"],
+                            hybrid_offer="no_clear_answer")},
     ]
 
 

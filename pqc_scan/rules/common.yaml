@@ -382,7 +382,7 @@ risk_score_legend: "Risk 0 = no risk points under this profile. A row can still 
 #             hash or the key it signed against. A missing intermediate still counts, as certificate_intermediate.
 partly_observed:
   confidentiality: ["key_exchange", "post_quantum_support", "accepted_suites", "encrypt_then_mac",
-                    "ssh_key_exchange_strength", "ipsec_dh_group", "accepted_versions", "dh_prime",
+                    "ssh_key_exchange_strength", "ipsec_dh_group", "ipsec_hybrid", "accepted_versions", "dh_prime",
                     "accepted_groups"]
   authentication: ["certificate", "certificate_validation", "certificate_leaf", "certificate_intermediate",
                    "leaf_key_type", "intermediate_key_type", "root_key_type",

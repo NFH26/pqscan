@@ -15,7 +15,7 @@ belongs to. R3 to R21 are the requests in [requests/nca.md](requests/nca.md), wh
 each one. Newer ones wait in [requests/nca-inbox.md](requests/nca-inbox.md). The release column
 below follows the current plan: R8, R11, R14 and R17 were built in 0.9.0. 0.10.0 names SLH-DSA,
 hybrid and SHAKE certificate signatures (R13), SSH certificates of security keys (R21) and the
-IKE transforms of R12 and its wider offer, R7 and R19, and is planned to build R22.
+IKE transforms of R12 and its wider offer, R7, R19 and R22.
 `pqc selftest --offline` checks that every section the profile cites exists and is on this page.
 
 Where a rule falls short by class (a hybrid that is not one, a CA signature, PSS, a separate SSH MAC,
@@ -94,6 +94,7 @@ and the band stays where the key exchange puts it.
 | Section | Requirement | How it is measured |
 |---|---|---|
 | NCS2-4-2, NCS2-4-2-1, NCS2-4-2-2, NCS2-4-2-3, NCS2-4-2-4 | Authentication and encryption transforms | Only the transforms that protect the key exchange itself, from one `IKE_SA_INIT` exchange. See also "Not observable" |
+| NCS2-2-5-2, NCS2-2-5-4, NCS2-2-5-4-1, NCS2-2-5-4-2 | IKE hybrids: ML-KEM as an additional key exchange beside a classical group (RFC 9370) | A gateway that answered gets one more offer, with ML-KEM-1024 or ML-KEM-768 as the first additional key exchange, and the same without it. If it takes the hybrid, the pair is judged: accepted beside a group accepted at the level (P-384 with either at basic, P-521 with ML-KEM-1024 at advanced), else `key_exchange_not_paired`. A gateway that needs two or more additional key exchanges, or ML-KEM-512, reads as classical. No clear answer is "not observed" |
 | NCS2-4-1-1, NCS2-2-3 | The hashes a gateway allows in signatures | The list a gateway sends in its first answer (RFC 7427), after the probe sends its own. SHA-256, SHA-384 or SHA-512 at basic, SHA-512 alone at advanced, as for the IKE PRF. Any other is `ike_signature_hash_not_accepted`. The list says what the gateway allows and not what a connection uses, so the finding has no points and moves no band. "Identity" (RFC 8420) names no hash and is not judged. No list is "not observed" |
 | NCS2-2-2-2, NCS2-2-2-2-1, NCS2-2-2-2-2 | Camellia | In IKE only. A gateway that refuses the first offer gets a wider one with Camellia, AES-CTR, AES-CCM, ChaCha20-Poly1305 and more groups. One that takes the first offer is not asked, so Camellia it also allows is not seen |
 | NCS2-3-3-2, NCS2-3-3-2-1, NCS2-3-3-2-4 | CMAC in IKE: key length and tag | In the same wider offer. `PRF_AES128_CMAC` is accepted at basic; `AUTH_AES_CMAC_96`, whose tag is 96 bits, is not accepted |
@@ -189,7 +190,6 @@ written out. Until then a clean result says nothing about them.
 | Section | Requirement | What is missing | Release |
 |---|---|---|---|
 | NCS2-2-5-2, NCS2-5-1-7 | Certificate signatures that are a hybrid, such as ML-DSA-87 with ECDSA P-384 | R13. The only signatures that can meet both sections. The engine names the 18 of RFC 10073 (0.10.0), such as `MLDSA87-ECDSA-P384-SHA512`. The profile has no pattern that accepts one yet, so they read REVIEW, never a pass; one with ML-DSA-44 is not accepted (open point 5), nor one with ML-DSA-65 at advanced (open point 8) | 0.10.0 |
-| NCS2-2-5-2, NCS2-2-5-4-2, NCS2-4-2 | IKE hybrids by additional key exchange (RFC 9370) | R22. Observable in IKE_SA_INIT (RFC 9370 section 2.1 and 2.2.1), but the probe offers no ADDKE transform. Until then a gateway with P-384 and ML-KEM-768 as ADDKE1 reads as P-384 alone, classical only | 0.10.0 |
 
 ## Observable, but not checked
 

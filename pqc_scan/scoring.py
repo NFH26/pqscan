@@ -7,7 +7,7 @@ import yaml
 
 from pqc_scan import rfc5280, schema
 from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, VALIDATION_FINDINGS
-from pqc_scan.ike_probe import IDENTITY_HASH, REFUSED
+from pqc_scan.ike_probe import HYBRID_CHOSEN, HYBRID_UNCLEAR, IDENTITY_HASH, REFUSED
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name, uses_dhe
 from pqc_scan.profile import (
@@ -198,9 +198,16 @@ class Scorer:
             return
 
         conf_score = conf_weights["key_exchange"][group]
+        # A hybrid is named with both halves, ECP_384+ML_KEM_768, and judged as a pair.
+        hybrid = finding.observations.get("hybrid_offer") == HYBRID_CHOSEN
+        what, reference = ("hybrid", "ipsec_hybrid") if hybrid else ("D-H group", "ipsec_dh_group")
         conf_explanation = [
-            f"IKE D-H group {finding.negotiated_group} -> {group}{engine.cited('ipsec_dh_group')} (+{conf_score})"
+            f"IKE {what} {finding.negotiated_group} -> {group}{engine.cited(reference)} (+{conf_score})"
         ]
+        if finding.observations.get("hybrid_offer") == HYBRID_UNCLEAR:
+            note = f"{engine.cite('ipsec_hybrid')} (not observed: {self.IKE_HYBRID_UNCLEAR})"
+            if note not in finding.rule_findings:
+                finding.rule_findings.append(note)
         self._name_rejected_transforms(finding, engine)
         self._name_rejected_signature_hashes(finding, engine)
 
@@ -228,7 +235,7 @@ class Scorer:
         # ipsec.pq_readiness, and a group it does not name there is classical. A profile
         # without that map is judged by the classification, like every other protocol.
         by_group = (engine.rules.get("ipsec") or {}).get("pq_readiness")
-        if by_group is None:
+        if by_group is None or hybrid:                      # the map names groups, not pairs
             finding.pq_readiness = engine.readiness_of(group)
         else:
             named = {str(key).upper(): value for key, value in by_group.items()}
@@ -242,7 +249,8 @@ class Scorer:
             conf_score += conf_weights["no_pq_group_offered"]
             conf_explanation.append(f"no post-quantum key exchange (+{conf_weights['no_pq_group_offered']})")
         conf_score += self._readiness_finding(
-            finding, engine, finding.pq_readiness, [finding.negotiated_group or ""], conf_weights, conf_explanation,
+            finding, engine, finding.pq_readiness, [(finding.negotiated_group or "").rpartition("+")[2]],
+            conf_weights, conf_explanation,
         )
         conf_score += self._class_points(finding, {}, engine, conf_weights, conf_explanation)
 
@@ -258,7 +266,7 @@ class Scorer:
             # readiness, hence no band, the same as an SSH server whose key exchange could
             # not be measured. The other transforms were read and stay judged.
             why = self.IKE_GROUP_NOT_LISTED.format(group=finding.negotiated_group)
-            note = f"{engine.cite('ipsec_dh_group')} (not observed: {why})"
+            note = f"{engine.cite(reference)} (not observed: {why})"
             if note not in finding.rule_findings:
                 finding.rule_findings.append(note)
             finding.confidentiality_score = None
@@ -284,6 +292,9 @@ class Scorer:
             f"integrity transform {finding.observations.get('integrity')} -> "
             f"{integrity or 'none'}{engine.cited('ipsec_integrity')}, not scored",
         ])
+
+    # A gateway that answered before, and gave the offer of a hybrid no answer that can be read.
+    IKE_HYBRID_UNCLEAR = "the gateway gave no clear answer to the offer of a hybrid"
 
     # A gateway that answered, and took neither the first offer nor the wider one.
     IKE_REFUSED = "the gateway refused every transform the scan offered"

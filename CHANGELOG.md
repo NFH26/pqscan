@@ -80,6 +80,14 @@ without any code changing.
   before. One that takes the first offer sees no change. A gateway that refuses both is not
   measured, and the row says so where it said "no IKE response".
 
+- **IKE hybrids are seen** (R22, RFC 9370; ISM-1995, ISM-1996, NCS2-2-5-2). A gateway that answered gets
+  one more offer: ML-KEM-1024 or ML-KEM-768 as an additional key exchange beside a classical group,
+  and the same without it. One that takes the hybrid was read as its classical group alone. Under the
+  ISM it is now TRANSITIONAL and band 4, as a TLS hybrid is. Under NCS-2 it is accepted, band 5, with
+  P-384 at basic, or with P-521 and ML-KEM-1024 at advanced; beside a group that is not accepted it is
+  `key_exchange_not_paired`, band 4. A gateway that stays classical sees no change, and one that
+  gives no clear answer has `ipsec_hybrid` "not observed".
+
 ### Rule profile: asd_ism 2026.12.5
 
 - Patterns for hybrid certificate signatures, by ISM-1996, at every level.
@@ -87,6 +95,7 @@ without any code changing.
 - The IKE tables list what the wider offer can bring back: Camellia CTR and CCM (ISM-1771),
   `PRF_AES128_CMAC` (ISM-1772) and `AUTH_AES_CMAC_96` (ISM-0998) are NOT APPROVED. The Brainpool
   groups are not listed, so a gateway that picks one gets no band.
+- New rules `ipsec.hybrids` and check `ipsec.additional_key_exchange`.
 
 ### Rule profile: nca_ncs2 2026.12.4
 
@@ -100,6 +109,8 @@ without any code changing.
   (NCS2-6-2-6-2).
 - New table `ipsec.signature_hashes` and the check of the same name (R19). At advanced only SHA-512
   is accepted, as for the IKE PRF.
+- New rules `ipsec.hybrids` and check `ipsec.additional_key_exchange` (R22). NCS2-2-5-2 is no longer
+  listed as not observable for IPsec.
 
 ### Docs
 

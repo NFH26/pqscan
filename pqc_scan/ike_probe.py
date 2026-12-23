@@ -33,6 +33,8 @@ from pqc_scan import profile as rule_files
 
 # RFC 7296 transform types
 TRANSFORM_ENCR, TRANSFORM_PRF, TRANSFORM_INTEG, TRANSFORM_DH = 1, 2, 3, 4
+# RFC 9370: Additional Key Exchange 1 to 7, with the transform IDs of type 4.
+TRANSFORM_ADDKE1, TRANSFORM_ADDKE7 = 6, 12
 
 ENCRYPTION_NAMES = {
     3: "ENCR_3DES", 6: "ENCR_CAST", 7: "ENCR_BLOWFISH", 11: "ENCR_NULL",
@@ -86,6 +88,21 @@ WIDER_PRF = (7, 6, 5, 8, 4, 2, 1)
 WIDER_INTEGRITY = (14, 13, 12, 8, 5, 2, 1)
 WIDER_DH = (20, 21, 19, 30, 29, 32, 31, 16, 15, 14, 5, 2)
 
+# The hybrid offer, sent after the others to a gateway that answered: ML-KEM as an additional key
+# exchange beside a classical group (RFC 9370), and the same without it, for a gateway that would
+# rather stay classical or that does not know the new transform type and skips the proposal. So
+# the answer is what a client that can do a hybrid gets. It needs only IKE_SA_INIT: the ML-KEM
+# keys would travel later, in an encrypted exchange that is never started.
+HYBRID_KEMS = (37, 36)
+HYBRID_AEAD = ((20, 256), (20, 128), (28, None), (16, 256), (16, 128), (27, 256), (27, 128))
+HYBRID_CIPHERS = ((13, 256), (13, 128), (24, 256), (24, 128), (12, 256), (12, 128))
+HYBRID_PRF = (7, 6, 5)
+HYBRID_INTEGRITY = (14, 13, 12)
+HYBRID_DH = (20, 21, 19, 30, 29, 32, 31, 16, 15, 14)
+
+# Which offer a request carries.
+FIRST, WIDER, HYBRID = "first", "wider", "hybrid"
+
 # The group we actually send a KE payload for. If the responder wants a different one it
 # replies INVALID_KE_PAYLOAD naming its choice, which answers ISM-0999 just as well.
 KE_GROUP = 14
@@ -126,6 +143,7 @@ NOTIFY_NO_PROPOSAL_CHOSEN = 14
 NOTIFY_INVALID_KE_PAYLOAD = 17
 NOTIFY_COOKIE = 16390
 NOTIFY_SIGNATURE_HASH_ALGORITHMS = 16431        # RFC 7427, section 4
+NOTIFY_INTERMEDIATE_EXCHANGE_SUPPORTED = 16438  # RFC 9242; both sides send it for a hybrid
 
 # The hashes a peer says it accepts in the signatures that prove who the other side is, by the
 # IANA registry "IKEv2 Hash Algorithms" (checked 2026-12-22). Identity means the signature
@@ -145,6 +163,11 @@ MAX_SIGNATURE_HASHES = 64
 # What `notify_errors` says of a gateway that refused an offer, and of the second offer.
 REFUSED = "NO_PROPOSAL_CHOSEN"
 WIDER_OFFER_SENT = "WIDER_OFFER_SENT"
+HYBRID_OFFER_SENT = "HYBRID_OFFER_SENT"
+
+# What came of the hybrid offer. No clear answer is not a refusal: silence, or an answer that
+# breaks the RFC, says nothing of what the gateway can do.
+HYBRID_CHOSEN, HYBRID_DECLINED, HYBRID_UNCLEAR = "chosen", "declined", "no_clear_answer"
 
 
 @dataclass
@@ -160,6 +183,10 @@ class IKEObservation:
     cookie: bytes | None = None
     # The hashes the gateway allows in signatures. None: it sent no list, or one that cannot be read.
     signature_hashes: list[str] | None = None
+    # The additional key exchanges in the answer, as (1 to 7, name), and what came of the offer.
+    additional_key_exchange: list[tuple[int, str]] = field(default_factory=list)
+    intermediate_exchange: bool = False
+    hybrid_offer: str | None = None
     errors: list[str] = field(default_factory=list)
     not_testable_reason: str | None = None
 
@@ -181,6 +208,7 @@ def _proposal(
     groups: tuple[int, ...] = OFFERED_DH,
     number: int = 1,
     last: bool = True,
+    additional: tuple[int, ...] = (),
 ) -> bytes:
     transforms: list[bytes] = []
     for transform_id, key_bits in encryption:
@@ -191,6 +219,8 @@ def _proposal(
         transforms.append(_transform(False, TRANSFORM_INTEG, transform_id, None))
     for transform_id in groups:
         transforms.append(_transform(False, TRANSFORM_DH, transform_id, None))
+    for transform_id in additional:
+        transforms.append(_transform(False, TRANSFORM_ADDKE1, transform_id, None))
     # Mark the final transform as last.
     tail = transforms[-1]
     transforms[-1] = bytes([0]) + tail[1:]
@@ -206,11 +236,24 @@ def _wider_proposals() -> bytes:
     )
 
 
+def _hybrid_proposals() -> bytes:
+    def pair(number: int, last: bool, additional: tuple[int, ...]) -> bytes:
+        return (
+            _proposal(HYBRID_AEAD, HYBRID_PRF, (), HYBRID_DH, number, False, additional)
+            + _proposal(HYBRID_CIPHERS, HYBRID_PRF, HYBRID_INTEGRITY, HYBRID_DH, number + 1, last, additional)
+        )
+
+    return pair(1, False, HYBRID_KEMS) + pair(3, True, ())
+
+
+OFFERS = {FIRST: _proposal, WIDER: _wider_proposals, HYBRID: _hybrid_proposals}
+
+
 def _payload(next_payload: int, body: bytes) -> bytes:
     return struct.pack(">BBH", next_payload, 0, 4 + len(body)) + body
 
 
-def _sa_init_body(group: int = KE_GROUP, wider: bool = False) -> bytes:
+def _sa_init_body(group: int = KE_GROUP, offer: str = FIRST) -> bytes:
     """The SA, KE, Nonce and signature-hash payloads of an IKE_SA_INIT, built once.
 
     Built separately because a cookie retry must resend the IDENTICAL body. The responder
@@ -218,11 +261,14 @@ def _sa_init_body(group: int = KE_GROUP, wider: bool = False) -> bytes:
     different request and simply earns another cookie - which is an infinite loop, not a
     probe.
     """
-    sa = _payload(34, _wider_proposals() if wider else _proposal())  # next: KE
+    sa = _payload(34, OFFERS[offer]())                               # next: KE
     ke = _payload(40, struct.pack(">HH", group, 0) + _key_exchange_value(group))  # next: Nonce
     nonce = _payload(41, os.urandom(32))                             # next: Notify
-    hashes = _payload(0, struct.pack(                                # next: none
+    more = offer == HYBRID
+    hashes = _payload(41 if more else 0, struct.pack(                # next: Notify, or none
         f">BBH{len(OFFERED_SIGNATURE_HASHES)}H", 0, 0, NOTIFY_SIGNATURE_HASH_ALGORITHMS, *OFFERED_SIGNATURE_HASHES))
+    if more:                                                         # RFC 9370, 2.2.1: or it is skipped
+        hashes += _payload(0, struct.pack(">BBH", 0, 0, NOTIFY_INTERMEDIATE_EXCHANGE_SUPPORTED))
     return sa + ke + nonce + hashes
 
 
@@ -272,6 +318,9 @@ def _parse_transforms(blob: bytes, observation: IKEObservation, limit: int = 255
             observation.integrity = INTEGRITY_NAMES.get(transform_id, f"INTEG_{transform_id}")
         elif transform_type == TRANSFORM_DH:
             observation.dh_group = DH_GROUP_NAMES.get(transform_id, f"GROUP_{transform_id}")
+        elif TRANSFORM_ADDKE1 <= transform_type <= TRANSFORM_ADDKE7 and transform_id != 0:      # 0 is NONE
+            observation.additional_key_exchange.append((
+                transform_type - TRANSFORM_ADDKE1 + 1, DH_GROUP_NAMES.get(transform_id, f"GROUP_{transform_id}")))
         position += length
         if last == 0:
             break
@@ -334,6 +383,8 @@ def _parse_response(data: bytes, observation: IKEObservation) -> None:
                 observation.cookie = body[4:]
             elif notify_type == NOTIFY_SIGNATURE_HASH_ALGORITHMS:
                 observation.signature_hashes = _signature_hashes(body)
+            elif notify_type == NOTIFY_INTERMEDIATE_EXCHANGE_SUPPORTED:
+                observation.intermediate_exchange = True
             elif notify_type < 16384:                        # error range
                 if notify_type == NOTIFY_INVALID_KE_PAYLOAD and len(body) >= 6:
                     wanted = struct.unpack(">H", body[4:6])[0]
@@ -346,7 +397,52 @@ def _parse_response(data: bytes, observation: IKEObservation) -> None:
         position += length
 
 
-async def probe_ike(host: str, port: int = 500, timeout: float = 5.0, wider: bool = True) -> IKEObservation:
+async def probe_ike(
+    host: str, port: int = 500, timeout: float = 5.0, wider: bool = True, hybrid: bool = False,
+) -> IKEObservation:
+    """Read the transforms a responder chooses. With `hybrid`, a gateway that answered is then
+    offered ML-KEM beside a classical group; if it takes that, its answer is the result."""
+    observation = await _classical_answer(host, port, timeout, wider)
+    if not hybrid or observation.version_major != 2 or not (observation.encryption or REFUSED in observation.notify_errors):
+        return observation
+    return await _with_hybrid(host, port, timeout, observation)
+
+
+async def _with_hybrid(host: str, port: int, timeout: float, before: IKEObservation) -> IKEObservation:
+    """What a client that can do a hybrid gets, or `before` where that is not a hybrid. The offer
+    has two timeouts for all its packets."""
+    # The group the gateway took a moment ago, so it need not ask for another one.
+    group = next((k for k, name in DH_GROUP_NAMES.items() if name == before.dh_group and k in HYBRID_DH), HYBRID_DH[0])
+    try:
+        async with asyncio.timeout(2 * timeout):
+            answer = await _ask(host, port, timeout, group=group, offer=HYBRID)
+    except TimeoutError:
+        answer = IKEObservation()
+    before.notify_errors = [*before.notify_errors, HYBRID_OFFER_SENT, *answer.notify_errors]
+    offered = [[(1, DH_GROUP_NAMES[kem])] for kem in HYBRID_KEMS]
+    if (
+        answer.encryption and answer.dh_group and answer.intermediate_exchange
+        and answer.additional_key_exchange in offered and not answer.errors
+    ):
+        answer.hybrid_offer = HYBRID_CHOSEN
+        answer.notify_errors = before.notify_errors
+        if answer.signature_hashes is None:
+            answer.signature_hashes = before.signature_hashes
+        return _with_none_named(answer)
+    declined = not answer.additional_key_exchange and (answer.encryption or REFUSED in answer.notify_errors)
+    before.hybrid_offer = HYBRID_DECLINED if declined else HYBRID_UNCLEAR
+    return before
+
+
+def _with_none_named(observation: IKEObservation) -> IKEObservation:
+    """The wider and the hybrid offer have no integrity transform beside a cipher that protects
+    integrity itself, so an answer without one means NONE."""
+    if observation.integrity is None and rule_files.is_aead_transform(observation.encryption):
+        observation.integrity = INTEGRITY_NAMES[0]
+    return observation
+
+
+async def _classical_answer(host: str, port: int, timeout: float, wider: bool) -> IKEObservation:
     """Read the transforms a responder chooses, with a second, wider offer if it refuses the first.
 
     The second offer has two timeouts for all its packets, so a gateway that refuses and then
@@ -358,7 +454,7 @@ async def probe_ike(host: str, port: int = 500, timeout: float = 5.0, wider: boo
         return first
     try:
         async with asyncio.timeout(2 * timeout):
-            second = await _ask(host, port, timeout, wider=True)
+            second = await _ask(host, port, timeout, offer=WIDER)
     except TimeoutError:
         second = IKEObservation()
     said = [*first.notify_errors, WIDER_OFFER_SENT, *second.notify_errors]
@@ -366,10 +462,7 @@ async def probe_ike(host: str, port: int = 500, timeout: float = 5.0, wider: boo
         first.notify_errors = said
         return first
     second.notify_errors = said
-    if second.integrity is None and rule_files.is_aead_transform(second.encryption):
-        # This offer had no integrity transform beside such a cipher, which means NONE.
-        second.integrity = INTEGRITY_NAMES[0]
-    return second
+    return _with_none_named(second)
 
 
 async def _ask(
@@ -377,7 +470,7 @@ async def _ask(
     port: int = 500,
     timeout: float = 5.0,
     group: int = KE_GROUP,
-    wider: bool = False,
+    offer: str = FIRST,
     _retry: bool = True,
     _cookie: bytes | None = None,
     _spi: bytes | None = None,
@@ -386,7 +479,7 @@ async def _ask(
     """Send one IKE_SA_INIT and read the responder's chosen transforms."""
     observation = IKEObservation()
     initiator_spi = _spi or os.urandom(8)
-    body = _body if _body is not None else _sa_init_body(group, wider)
+    body = _body if _body is not None else _sa_init_body(group, offer)
     packet = _ike_sa_init(initiator_spi, group, _cookie, body)
     if port == 4500:
         # RFC 3948: IKE on 4500 is prefixed with a four-byte zero non-ESP marker so it can be
@@ -428,7 +521,7 @@ async def _ask(
             # receive at the address we claimed. Any gateway under load does this, which is
             # most production gateways, so a probe that ignores it measures nothing there.
             with_cookie = await _ask(
-                host, port, timeout, group=group, wider=wider, _retry=_retry,
+                host, port, timeout, group=group, offer=offer, _retry=_retry,
                 _cookie=observation.cookie, _spi=initiator_spi, _body=body,
             )
             if with_cookie.responded:
@@ -446,7 +539,7 @@ async def _ask(
                 (k for k, v in DH_GROUP_NAMES.items() if v == wanted.split(":", 1)[1]), None
             )
             if code is not None and code != group:
-                second = await _ask(host, port, timeout, group=code, wider=wider, _retry=False)
+                second = await _ask(host, port, timeout, group=code, offer=offer, _retry=False)
                 if second.responded and second.encryption:
                     second.notify_errors = observation.notify_errors + second.notify_errors
                     return second
