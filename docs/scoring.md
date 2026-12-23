@@ -97,6 +97,14 @@ Each algorithm is classified against the rule profile:
 | `REVIEW` | Not named in the ISM; judge it yourself |
 | `NOT_APPROVED` | Not an ASD-approved algorithm |
 
+### What a server accepts and does not pick
+
+A server that picks a strong group and still accepts a weak one is charged for the weak one: 35
+points, once for the host, as for a weak cipher suite. The band does not move, because it describes
+what an ordinary client gets. Which groups are weak depends on the profile and the level. Under the
+ISM they are P-224 and ML-KEM-512, and at `S` and `TS` also X25519. Under NCS-2 X25519 and P-256 are
+among them, so most public sites carry the finding.
+
 ### Mandatory versus preferred
 
 The ISM's wording decides the weight. A control phrased *"is used"* is mandatory and carries a

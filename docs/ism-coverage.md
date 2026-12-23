@@ -87,7 +87,7 @@ in ASD's catalog" until the catalog has them.
 | ISM-1917 | Support for ML-DSA-87, ML-KEM-1024, SHA-384, SHA-512, AES-256 by 2030 |
 | ISM-1991 | ML-DSA-65 or ML-DSA-87, preferably 87 |
 | ISM-1995 | ML-KEM-768 or ML-KEM-1024, preferably 1024. A key exchange built on ML-KEM-768 gets the note `key_exchange_transitional` |
-| ISM-1996 | A hybrid has at least one approved half. A hybrid certificate signature (composite ML-DSA) is judged the same way: `TRANSITIONAL` with ML-DSA-65 or ML-DSA-87. So is a hybrid SSH host key, and an IKE gateway that takes ML-KEM as an additional key exchange beside a classical group (RFC 9370) |
+| ISM-1996 | A hybrid has at least one approved half. A hybrid certificate signature or key (composite ML-DSA) is judged the same way: `TRANSITIONAL` with ML-DSA-65 or ML-DSA-87. So is a hybrid SSH host key, and an IKE gateway that takes ML-KEM as an additional key exchange beside a classical group (RFC 9370) |
 | ISM-2073 | A post-quantum transition plan exists |
 | ISM-2082, ISM-2083 | Cryptographic bill of materials — see [Output formats](outputs.md#cbom) |
 
@@ -142,13 +142,13 @@ run under this profile and no report mentions them.
 | `certificate.hash_strength` | Holds the hash of a certificate's signature against the strength of the key that signed it. The ISM asks this only of pre-hashed ML-DSA, which certificates do not use. Its approved hashes are measured above |
 | `certificate.issuer_strength` | Holds the key that signed a certificate against the strength of the key in it. The ISM sets a minimum for each key and does not compare a CA's key with the keys it signs |
 | `certificate.rfc5280` | Holds a certificate against a fixed list of rules of RFC 5280. The ISM has no such rule in the controls this profile measures |
-| `certificate.revocation_address` | Whether a certificate names a CRL or an OCSP responder. The ISM has no such rule in the controls this profile measures |
+| `certificate.revocation_address` | Whether a certificate names a CRL or an OCSP responder. The ISM has no such rule in the controls this profile measures. `--revocation` asks the CA itself, under every profile: a revoked certificate is `certificate_revoked`, a failure of validation like an expired one, with no ISM reference |
 | `certificate.ocsp_stapling` | Whether a server staples an OCSP response, with `--deep`. An observation and never a finding. The ISM has no such rule in the controls this profile measures, so it is not asked |
 | `ipsec.signature_hashes` | Reads the hashes an IKE gateway says it allows in signatures (RFC 7427). The ISM's IPsec controls set the transforms and name no hash for these signatures, so the list is not judged |
 | `domain.ech` | Reads the HPKE KEM, KDF and AEAD of the ECH configs in a domain's HTTPS record and judges them against a list. The ISM has no rule for Encrypted Client Hello, so the record is not read |
 | `tls.encrypt_then_mac` | Asks a server that chose a CBC suite whether it uses encrypt-then-MAC (RFC 7366). The ISM accepts no CBC suite for TLS: ISM-1369 asks for AES-GCM, and a CBC suite is already reported as `cipher_not_aes_gcm` |
 | `tls.dh_safe_prime` | Whether the prime a TLS 1.2 DHE server sends is a safe prime. The ISM sets the size of a DH modulus (ISM-0472, ISM-1759), which is measured above, and names no safe primes. ISM-1629 refers to NIST SP 800-56A for the parameters and this profile does not assess it |
-| `tls.signature_scheme` | The TLS 1.2 handshake signature scheme. The ISM has no rule for it, so ISM scans don't run this probe. |
+| `tls.signature_scheme` | The TLS 1.2 handshake signature scheme. The ISM has no rule for it, so ISM scans don't run this probe |
 
 ## Observable, but not measured yet
 

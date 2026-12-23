@@ -68,9 +68,9 @@ confidentiality:
     # ISM-1369, for a suite the server accepts and does not pick, such as AES-CBC. The same
     # points as cipher_not_aes_gcm: the control is the same, and the client chooses.
     "accepted_cipher_not_aes_gcm": 20
-    # ISM-0471, for a group the server accepts and does not pick, such as X25519: the points of
-    # an unapproved suite it accepts (Nayef, 2026-12-21). Once for the host. No band rule names
-    # it: most public sites accept X25519.
+    # ISM-0471, for a group the server accepts and does not pick, such as ML-KEM-512, or X25519 at
+    # S and TS: the points of an unapproved suite it accepts (Nayef, 2026-12-21). Once for the
+    # host, and no band rule names it.
     "unapproved_group_accepted": 35
     # ISM-1372 (ephemeral DH or ECDH) and ISM-1453 (Perfect Forward Secrecy).
     "no_forward_secrecy": 40

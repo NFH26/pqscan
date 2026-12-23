@@ -10,6 +10,12 @@ without any code changing.
 
 ### Results that change
 
+- **A weak group a server accepts costs what a weak suite costs**: `unapproved_group_accepted` is 35
+  points once for the host, under both profiles, and the band does not change. Every scan asks for
+  the TLS 1.3 groups, so **plain scans can score higher**. Under NCS-2 it was 10 points, and most
+  public sites raise it, since they accept X25519 or P-256 beside a better group. Under the ISM it
+  had no points. There it is raised for P-224 and ML-KEM-512, and at `S` and `TS` also for X25519,
+  X448, 2048-bit DH and, at `TS`, P-256, so most public sites see no change at the default level.
 - **A certificate signed with SLH-DSA, a composite ML-DSA hybrid or SHAKE is read.** The
   cryptography library names none of these, and it cannot read an SLH-DSA or composite key, so
   until now such a certificate was dropped with "Cert parse error" and its host was judged
@@ -46,11 +52,11 @@ without any code changing.
   servers do not send their root, so most rows carry that note; it does not count a row as partly
   observed.
 - **NCS-2: a CA's key is held against the key it signs** (NCS2-6-2-3-6):
-  `certificate_issuer_weaker_than_key`, 10 points once per host and no band change. RSA 3072 and
-  4096 are 128 bits by NIST SP 800-57, as P-256 is, P-384 is 192 and Curve448 is 224, so an RSA 4096 CA that signs a P-384 key
-  is a finding. The section gives no strengths, so the table is marked `verify:`. A signer that
-  was not sent, or a key the table does not list, is `certificate_issuer_strength`
-  "not observed", which does not count a row as partly observed.
+  `certificate_issuer_weaker_than_key`, 10 points once per host and no band change. By NIST SP
+  800-57, RSA 3072, RSA 4096 and P-256 are 128 bits and P-384 is 192; Curve448 is 224. So an RSA
+  4096 CA that signs a P-384 key is a finding. The section gives no strengths, so the table is
+  marked `verify:`. A signer that was not sent, or a key the table does not list, is
+  `certificate_issuer_strength` "not observed", which does not count a row as partly observed.
 - **NCS-2: certificates are held against RFC 5280** (NCS2-5-1-8): `certificate_not_rfc5280`, 10
   points once per host and no band change. A fixed list of the RFC's rules that a certificate shows
   from its own bytes; docs/ncs2-coverage.md lists them. It is not a full conformance test.
@@ -81,11 +87,13 @@ without any code changing.
   groups P-521, Curve25519, Curve448, Brainpool and MODP 1536. Such a gateway was not measured
   before. One that takes the first offer sees no change. A gateway that refuses both is not
   measured, and the row says so where it said "no IKE response".
-
-- **A weak group a server accepts costs what a weak suite costs**: `unapproved_group_accepted` is 35
-  points once for the host, under both profiles. It was a finding with no points under the ISM and
-  10 points under NCS-2. The band does not change. Every scan asks for the TLS 1.3 groups, so
-  **plain scans score higher**: most public sites accept X25519 or P-256 beside a better group.
+- **IKE hybrids are seen** (R22, RFC 9370; ISM-1995, ISM-1996, NCS2-2-5-2). A gateway that answered gets
+  one more offer: ML-KEM-1024 or ML-KEM-768 as an additional key exchange beside a classical group,
+  and the same without it. One that takes the hybrid was read as its classical group alone. Under the
+  ISM it is now TRANSITIONAL and band 4, as a TLS hybrid is. Under NCS-2 it is accepted, band 5, with
+  P-384 at basic, or with P-521 and ML-KEM-1024 at advanced; beside a group that is not accepted it is
+  `key_exchange_not_paired`, band 4. A gateway that stays classical sees no change, and one that
+  gives no clear answer has `ipsec_hybrid` "not observed".
 - **NCS-2: a classical TLS 1.2 handshake signature is named** (NCS2-4-1-2, NCS2-2-5). ECDSA and
   RSA-PSS were ACCEPTED and are now NOT_QUANTUM_SAFE, with the finding
   `tls_signature_not_post_quantum`. No points and no band change.
@@ -100,24 +108,18 @@ without any code changing.
   CA certificates of one name, the wrong one could be held against the leaf. A link certificate,
   which a CA makes when it changes its key, no longer counts as self-signed.
 - **`pqc verify --scores` uses the profile of the scan**, and knows the findings on certificates
-  below. It used the default profile whatever the scan used. It also reads the key size of an
+  above. It used the default profile whatever the scan used. It also reads the key size of an
   elliptic curve from OpenSSL 4, which words it another way. With `--scores` it asks a TLS 1.3
   server for the groups that cost points, one connection each. A group accepted on TLS 1.2 only
   (`--deep`) is not asked for, and shows as a difference in `scores`.
 - A finding lists at most ten items and says how many more there are, and cuts a certificate's name
   at 80 characters.
-- **IKE hybrids are seen** (R22, RFC 9370; ISM-1995, ISM-1996, NCS2-2-5-2). A gateway that answered gets
-  one more offer: ML-KEM-1024 or ML-KEM-768 as an additional key exchange beside a classical group,
-  and the same without it. One that takes the hybrid was read as its classical group alone. Under the
-  ISM it is now TRANSITIONAL and band 4, as a TLS hybrid is. Under NCS-2 it is accepted, band 5, with
-  P-384 at basic, or with P-521 and ML-KEM-1024 at advanced; beside a group that is not accepted it is
-  `key_exchange_not_paired`, band 4. A gateway that stays classical sees no change, and one that
-  gives no clear answer has `ipsec_hybrid` "not observed".
 
 ### Rule profile: asd_ism 2026.12.5
 
 - Patterns for hybrid certificate signatures, by ISM-1996, at every level.
-- Hybrid SSH host keys follow ISM-1996 too.
+- Hybrid SSH host keys and hybrid certificate keys follow ISM-1996 too.
+- Advice for `certificate_revoked`, which `--revocation` raises.
 - The IKE tables list what the wider offer can bring back: Camellia CTR and CCM (ISM-1771),
   `PRF_AES128_CMAC` (ISM-1772) and `AUTH_AES_CMAC_96` (ISM-0998) are NOT APPROVED. The Brainpool
   groups are not listed, so a gateway that picks one gets no band.
@@ -131,9 +133,11 @@ without any code changing.
   with a 256 set is `NOT_PAIRED`, and one with a 128 or 192 set is not accepted (NCS2-2-5-7-1).
 - New table `certificate_hash_strength` and check `certificate.hash_strength` (R7). SHAKE128 is
   accepted with RSA, and SHAKE256 with every listed key; the request did not name them.
+- A root whose key is a hybrid with ML-DSA-44 or ML-DSA-65 is `root_key_type_not_accepted`
+  (NCS2-5-1-3-1).
 - New table `certificate_key_strength` and check `certificate.issuer_strength` (NCS2-6-2-3-6).
 - New checks `certificate.rfc5280` (NCS2-5-1-8) and `certificate.revocation_address`
-  (NCS2-6-2-6-2).
+  (NCS2-6-2-6-2). `certificate_revoked` and `certificate_revocation` cite NCS2-6-2-6-2.
 - `unapproved_group_accepted` (NCS2-4-3-2-2) has 35 points, where it had 10.
 - `tls.signature_schemes` lists ECDSA and RSA-PSS as NOT_QUANTUM_SAFE, and `class_findings` can
   now attach findings to that table.
@@ -147,6 +151,8 @@ without any code changing.
 - `RELEASE_CHECKLIST.md` says releases go to PyPI, through the `pypi` job of `release.yml`.
 - `docs/ncs2-coverage.md`: SLH-DSA and SHAKE in certificates move to "Measured", and the release
   plan reads 0.10.0.
+- `docs/scanning.md` says what `--revocation` contacts and its limits, and `docs/outputs.md` where
+  the reports show it. `docs/scoring.md` says what a weak accepted group costs.
 
 ## [0.9.0] - 2026-12-21
 

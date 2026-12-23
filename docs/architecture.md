@@ -127,7 +127,8 @@ endpoint score better than a 3DES one. `pqc selftest --offline` now checks for i
 
 ## Hostile input
 
-Every parser reads bytes from a server that may be hostile. All five are fuzzed, and a local
+Every parser reads bytes from a server that may be hostile. Each one is fuzzed: TLS, SSH, IKE, DNS,
+ECH, certificates, and the OCSP and CRL answers of `--revocation`. A local
 server that misbehaves on purpose — accepts and never speaks, hangs up mid-handshake, floods a
 banner, declares a length far larger than its payload, fakes an SSH banner then talks nonsense —
 runs in the test suite. Nothing may hang, crash, allocate on a declared length, or produce a
@@ -135,6 +136,10 @@ confident wrong answer.
 
 Each host also has an overall time budget, because per-phase timeouts compose: an IKE cookie
 retry nested inside an `INVALID_KE` retry could otherwise hold a scan slot for minutes.
+
+**A server does not choose where the scan connects.** The one exception is `--revocation`, which is
+off by default: a certificate names its own OCSP and CRL addresses. Those lookups follow no redirect,
+do not reach a private address from a public host, and never reach a link-local one.
 
 ## Layout
 
@@ -153,6 +158,7 @@ pqc_scan/
   scoring.py        scores and the readiness band
   parsers.py        certificate parsing and classification
   rfc5280.py        the rules of RFC 5280 a certificate shows from its own bytes
+  revocation.py     --revocation: asks a certificate's CA by OCSP and CRL
   reporters.py      terminal and HTML
   exporters.py      the format registry
   cbom.py           CycloneDX

@@ -76,6 +76,11 @@ capability probe results, and per-host errors.
 jq '.findings[] | select(.readiness_band <= 1) | .target.hostname' findings.json
 ```
 
+With `--revocation`, `metadata.revocation_hosts` lists the hosts that were contacted, and a TLS row's
+`observations.revocation` holds one entry per certificate asked about: `status` (`good`, `revoked`
+or `not_observed`), `source` (`OCSP` or `CRL`), `since` for a revoked one and `reason` for one with
+no answer. The HTML report lists the hosts too.
+
 ## CBOM
 
 A [CycloneDX 1.6](https://cyclonedx.org/) **Cryptographic Bill of Materials** — an inventory of

@@ -8,10 +8,11 @@ import asyncio
 import datetime
 import logging
 import re
+from pathlib import Path
 
 import pytest
 
-from pqc_scan import collectors, profile, tls_probe
+from pqc_scan import collectors, profile, schema, tls_probe
 from pqc_scan.collectors import NativeTLSCollector
 from pqc_scan.models import Target
 from pqc_scan.parsers import RuleEngine
@@ -3306,3 +3307,10 @@ def test_only_a_certificate_line_counts_as_a_certificate_not_judged(monkeypatch)
     finding = _probed(monkeypatch, engine, "ipsec", _ike_choosing("ECP_384"))
     assert any("(not observed" in item for item in finding.rule_findings)
     assert not Scorer(engine).certificate_not_judged(finding)
+
+
+def test_the_spec_names_every_table_class_findings_can_use():
+    text = (Path(__file__).parent.parent / "docs" / "profile-spec.md").read_text(encoding="utf-8")
+    listed = text[text.index("  - Tables: `key_exchange_groups`"):]
+    listed = listed[:listed.index("Any other name stops the load")]
+    assert tuple(re.findall(r"`([a-z_.]+)`", listed)) == schema.CLASS_FINDING_TABLES

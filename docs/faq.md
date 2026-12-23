@@ -16,6 +16,13 @@ domains in the statement of work.
 Scanning infrastructure you are not authorised to test may be a criminal offence. `-y` exists so
 that consent is an explicit act.
 
+### Does it contact anyone but the hosts I name?
+
+Only your DNS resolver, and for a domain target the web host that serves its MTA-STS policy.
+`--revocation`, off by default, also asks the CAs behind the certificates, at addresses the scanned
+servers send. [Scanning](scanning.md#asking-whether-a-certificate-was-revoked) has the limits, and
+the reports list the hosts contacted.
+
 ### Why is a working post-quantum endpoint not scored 0?
 
 Because ASD does not approve today's default hybrid beyond 2030. `X25519MLKEM768` has two halves

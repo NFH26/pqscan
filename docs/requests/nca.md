@@ -1036,6 +1036,9 @@ Answer to this change: Moved to 0.7.1 by Nayef (Core, 2026-12-15). Core will che
 OID against the published RFC and the IANA registry before a name goes into `common.yaml`,
 and has not done that yet. Until then these signatures read `REVIEW`, as you say.
 
+Built in 0.10.0: the engine names the 18 of RFC 10073, signatures and keys. The profile has no
+pattern that accepts one yet, so they still read `REVIEW`. That part is the profile's.
+
 ## R14: what a TLS 1.3 server still accepts below TLS 1.3, and safe primes
 Status: done in 0.9.0
 Asked: 2026-12-15, NCA profile
@@ -1212,6 +1215,10 @@ group is a finding whatever the pick is, for example X25519MLKEM768 beside P-384
 `nonconforming_post_quantum_group_accepted`, still 5 points once per host and no band. It cites
 NCS2-2-5-4-2 at advanced only. `unapproved_group_accepted` cites NCS2-4-3-2-2, and each group it
 lists carries its own section. No ISM result changes.
+
+### Changed in 0.10.0
+`unapproved_group_accepted` has 35 points under both profiles, as `unapproved_cipher_accepted` has
+(Nayef, 2026-12-21). Still once per host, and still no band rule names it.
 
 ## R18: the HPKE algorithms in an ECH config (3-7-2-1)
 Status: answered
