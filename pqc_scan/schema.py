@@ -619,7 +619,7 @@ CERTIFICATE_ROLES = ("leaf", "intermediate", "root")
 # The tables a profile may attach findings to by classification, and what the scan sees of
 # each: the one algorithm in use, or every algorithm on offer.
 CLASS_FINDING_TABLES = (
-    "key_exchange_groups", "tls.accepted_groups", "signature_patterns", "public_key_algorithms",
+    "key_exchange_groups", "tls.accepted_groups", "tls.signature_schemes", "signature_patterns", "public_key_algorithms",
     "ssh.key_exchange", "ssh.host_keys", "ssh.ciphers", "ssh.macs",
     "ipsec.dh_groups", "ipsec.encryption", "ipsec.prf", "ipsec.integrity",
 )

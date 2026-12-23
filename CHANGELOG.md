@@ -82,6 +82,13 @@ without any code changing.
   before. One that takes the first offer sees no change. A gateway that refuses both is not
   measured, and the row says so where it said "no IKE response".
 
+- **A weak group a server accepts costs what a weak suite costs**: `unapproved_group_accepted` is 35
+  points once for the host, under both profiles. It was a finding with no points under the ISM and
+  10 points under NCS-2. The band does not change. Every scan asks for the TLS 1.3 groups, so
+  **plain scans score higher**: most public sites accept X25519 or P-256 beside a better group.
+- **NCS-2: a classical TLS 1.2 handshake signature is named** (NCS2-4-1-2, NCS2-2-5). ECDSA and
+  RSA-PSS were ACCEPTED and are now NOT_QUANTUM_SAFE, with the finding
+  `tls_signature_not_post_quantum`. No points and no band change.
 - **`--revocation` asks the CA whether a certificate was revoked**, by OCSP and then by CRL. Off by
   default, because it contacts the addresses in the certificates, which are hosts you did not name.
   A revoked certificate is `certificate_revoked` under every profile: 20 points, a breach, and no
@@ -94,9 +101,9 @@ without any code changing.
   which a CA makes when it changes its key, no longer counts as self-signed.
 - **`pqc verify --scores` uses the profile of the scan**, and knows the findings on certificates
   below. It used the default profile whatever the scan used. It also reads the key size of an
-  elliptic curve from OpenSSL 4, which words it another way. It does not ask which groups a
-  server accepts beside the one in use, so an NCS-2 host with points for those shows a difference
-  in `scores`.
+  elliptic curve from OpenSSL 4, which words it another way. With `--scores` it asks a TLS 1.3
+  server for the groups that cost points, one connection each. A group accepted on TLS 1.2 only
+  (`--deep`) is not asked for, and shows as a difference in `scores`.
 - A finding lists at most ten items and says how many more there are, and cuts a certificate's name
   at 80 characters.
 - **IKE hybrids are seen** (R22, RFC 9370; ISM-1995, ISM-1996, NCS2-2-5-2). A gateway that answered gets
@@ -115,6 +122,7 @@ without any code changing.
   `PRF_AES128_CMAC` (ISM-1772) and `AUTH_AES_CMAC_96` (ISM-0998) are NOT APPROVED. The Brainpool
   groups are not listed, so a gateway that picks one gets no band.
 - New rules `ipsec.hybrids` and check `ipsec.additional_key_exchange`.
+- `unapproved_group_accepted` (ISM-0471) has 35 points, as `unapproved_cipher_accepted` has.
 
 ### Rule profile: nca_ncs2 2026.12.4
 
@@ -126,6 +134,9 @@ without any code changing.
 - New table `certificate_key_strength` and check `certificate.issuer_strength` (NCS2-6-2-3-6).
 - New checks `certificate.rfc5280` (NCS2-5-1-8) and `certificate.revocation_address`
   (NCS2-6-2-6-2).
+- `unapproved_group_accepted` (NCS2-4-3-2-2) has 35 points, where it had 10.
+- `tls.signature_schemes` lists ECDSA and RSA-PSS as NOT_QUANTUM_SAFE, and `class_findings` can
+  now attach findings to that table.
 - New table `ipsec.signature_hashes` and the check of the same name (R19). At advanced only SHA-512
   is accepted, as for the IKE PRF.
 - New rules `ipsec.hybrids` and check `ipsec.additional_key_exchange` (R22). NCS2-2-5-2 is no longer

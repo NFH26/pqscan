@@ -374,7 +374,7 @@ def scan_profile(path: str | Path) -> str | None:
     return str(name) if name else None
 
 
-def compare_host(row: dict[str, str], scan_entry: tuple[dict[str, Any], dict[str, Any]] | None, timeout: float, probe_pq: bool = False) -> VerifyResult:
+def compare_host(row: dict[str, str], scan_entry: tuple[dict[str, Any], dict[str, Any]] | None, timeout: float, probe_pq: bool = False, ask_groups: list[str] | None = None) -> VerifyResult:
     host = row["hostname"]
     port = int(row.get("port") or 443)
     protocol = row.get("protocol") or ""
@@ -452,14 +452,42 @@ def compare_host(row: dict[str, str], scan_entry: tuple[dict[str, Any], dict[str
     ]
     if probe_pq and actual["tls_version"] == "TLSv1.3":
         actual["pq_groups"] = [group for group in PQ_GROUPS if normalize_group(parse_group(s_client(host, port, protocol, timeout, ("-groups", group, "-tls1_3")).output)) == group.lower()]
+    if ask_groups and actual["tls_version"] == "TLSv1.3":
+        actual["accepted_groups"] = [
+            group for group in ask_groups if normalize_group(group) != actual["group"]
+            and normalize_group(parse_group(s_client(host, port, protocol, timeout, ("-groups", group, "-tls1_3")).output)) == normalize_group(group)
+        ]
     return VerifyResult(key, "DIFF" if differences else "MATCH", differences, {"scan": expected, "openssl": actual})
 
 
-def verify_hosts(input_path: str, scan_path: str, host: str | None = None, timeout: float = 15.0, probe_pq: bool = False) -> list[VerifyResult]:
+def _groups_to_ask(profile_name: str | None, level: str | None) -> list[str]:
+    """The TLS 1.3 groups that cost points under this profile where a server accepts them."""
+    from pqc_scan.parsers import RuleEngine
+    from pqc_scan.tls_probe import tls_groups
+
+    engine = RuleEngine(profile_name).at(level or None)
+    if not engine.check_on("tls.accepted_groups"):
+        return []
+    classes = {name: engine.classify_key_exchange(name) for name in tls_groups()}
+    return [name for name, found in classes.items()
+            if engine.is_not_accepted(found) or engine.class_findings("tls.accepted_groups", found)]
+
+
+def verify_hosts(input_path: str, scan_path: str, host: str | None = None, timeout: float = 15.0, probe_pq: bool = False, scores: bool = False) -> list[VerifyResult]:
+    """Compare each host. With `scores`, a TLS 1.3 server is also asked for the groups that cost
+    points, one connection each."""
     scan = load_scan(scan_path)
+    judged_by = scan_profile(scan_path) if scores else None
     with Path(input_path).open() as handle:
         rows = list(csv.DictReader(line for line in handle if not line.lstrip().startswith("#")))
-    return [compare_host(row, scan.get(f"{row['hostname']}:{int(row.get('port') or 443)}"), timeout, probe_pq) for row in rows if not host or row["hostname"] == host]
+    results = []
+    for row in rows:
+        if host and row["hostname"] != host:
+            continue
+        entry = scan.get(f"{row['hostname']}:{int(row.get('port') or 443)}")
+        ask = _groups_to_ask(judged_by, (entry[0].get("target") or {}).get("classification")) if scores and entry else []
+        results.append(compare_host(row, entry, timeout, probe_pq, ask))
+    return results
 
 
 def _class_finding_points(engine: Any, side: dict[str, Any], seen: list[tuple[str, str | None]]) -> int:
@@ -535,7 +563,11 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
             base += weights["confidentiality"]["data_lifetime_years"]["over_10"]
         elif lifetime >= 5:
             base += weights["confidentiality"]["data_lifetime_years"]["5_to_10"]
-        base += _class_finding_points(engine, weights["confidentiality"], [("key_exchange_groups", group_class)])
+        accepted = [engine.classify_key_exchange(name) for name in actual.get("accepted_groups") or []]
+        if engine.check_on("tls.accepted_groups") and any(engine.is_not_accepted(found) for found in accepted):
+            base += protocol_weights.get("unapproved_group_accepted", 0)
+        base += _class_finding_points(engine, weights["confidentiality"], [
+            ("key_exchange_groups", group_class), *(("tls.accepted_groups", found) for found in accepted)])
         confidentiality = min(weights["confidentiality"]["cap"], int(base * c_mult))
 
     signatures = [actual.get("leaf_signature", "?"), *list(actual.get("intermediate_signatures", []))]

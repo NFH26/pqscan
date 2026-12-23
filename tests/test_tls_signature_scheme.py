@@ -9,6 +9,7 @@ from pqc_scan.models import HostFinding, Target
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.probes import _tls_signature_scheme_result
 from pqc_scan.reporters import Reporter
+from pqc_scan.scoring import Scorer
 
 
 def _signature_algorithms_extension(hello: bytes) -> list[int]:
@@ -92,13 +93,13 @@ def test_malformed_tls12_server_key_exchange_signature_is_not_accepted_as_observ
 def test_ncs2_signature_schemes_follow_hash_and_level_rules():
     engine = RuleEngine("nca_ncs2")
     assert engine.classify_tls_signature_scheme("rsa_pkcs1_sha256") == "NOT_ACCEPTED"
-    assert engine.classify_tls_signature_scheme("rsa_pss_rsae_sha256") == "ACCEPTED"
-    assert engine.classify_tls_signature_scheme("ecdsa_secp256r1_sha256") == "ACCEPTED"
+    assert engine.classify_tls_signature_scheme("rsa_pss_rsae_sha256") == "NOT_QUANTUM_SAFE"
+    assert engine.classify_tls_signature_scheme("ecdsa_secp256r1_sha256") == "NOT_QUANTUM_SAFE"
     advanced = engine.at("advanced")
     assert advanced.classify_tls_signature_scheme("ecdsa_secp256r1_sha256") == "NOT_ACCEPTED"
     assert advanced.classify_tls_signature_scheme("rsa_pss_rsae_sha256") == "NOT_ACCEPTED"
-    assert advanced.classify_tls_signature_scheme("ecdsa_secp384r1_sha384") == "ACCEPTED"
-    assert advanced.classify_tls_signature_scheme("rsa_pss_rsae_sha384") == "ACCEPTED"
+    assert advanced.classify_tls_signature_scheme("ecdsa_secp384r1_sha384") == "NOT_QUANTUM_SAFE"
+    assert advanced.classify_tls_signature_scheme("rsa_pss_rsae_sha384") == "NOT_QUANTUM_SAFE"
 
 
 def test_basic_accepts_ecdsa_sha256_with_a_p384_certificate(monkeypatch):
@@ -133,7 +134,7 @@ def test_basic_accepts_ecdsa_sha256_with_a_p384_certificate(monkeypatch):
     ))
 
     assert next(iter(context.certificates.values())).pub_key_curve == "secp384r1"
-    assert finding.observations["tls_signature_scheme_classification"] == "ACCEPTED"
+    assert finding.observations["tls_signature_scheme_classification"] == "NOT_QUANTUM_SAFE"
     assert "tls_signature_not_accepted" not in finding.validation_failures
 
 
@@ -209,7 +210,7 @@ def test_ecdsa_sha256_handshake_signature_is_accepted_at_basic_and_rejected_at_a
         ),
         RuleEngine("nca_ncs2"),
     )
-    assert details["tls_signature_scheme_classification"] == "ACCEPTED"
+    assert details["tls_signature_scheme_classification"] == "NOT_QUANTUM_SAFE"
     assert findings == []
     assert failures == []
 
@@ -232,7 +233,7 @@ def test_advanced_accepts_sha384_ecdsa_and_rejects_sha256_pss():
             HostObservation(tls_signature_scheme=scheme, tls_signature_scheme_status="observed"),
             advanced,
         )
-        assert details["tls_signature_scheme_classification"] == "ACCEPTED"
+        assert details["tls_signature_scheme_classification"] == "NOT_QUANTUM_SAFE"
         assert findings == [] and failures == []
     details, findings, failures = _tls_signature_scheme_result(
         HostObservation(
@@ -247,3 +248,31 @@ def test_advanced_accepts_sha384_ecdsa_and_rejects_sha256_pss():
 
 def test_static_rsa_suite_has_no_server_key_exchange_signature():
     assert profile.suite_key_exchange("AES256-GCM-SHA384", "TLSv1.2") == ("rsa_key_transport", "rsa_kx")
+
+
+@pytest.mark.parametrize("level", ["basic", "advanced"])
+@pytest.mark.parametrize("scheme", profile.common()["tls12_signature_schemes"])
+def test_a_classical_handshake_signature_is_named_and_costs_nothing(level, scheme):
+    """NCS2-4-1-2: no TLS 1.2 signature is quantum-safe. It is said, and moves nothing."""
+    engine = RuleEngine("nca_ncs2")
+    judged = engine.at(level).classify_tls_signature_scheme(scheme)
+    assert judged in ("NOT_QUANTUM_SAFE", "NOT_ACCEPTED")
+
+    def row(**seen):
+        finding = HostFinding(
+            target=Target(hostname="x.example", classification=level), tls_version="TLSv1.2",
+            cipher_suite="ECDHE-RSA-AES256-GCM-SHA384", negotiated_group="secp384r1", pq_status="not_supported",
+            observations=seen,
+        )
+        scorer = Scorer(engine)
+        scorer.calculate_scores(finding, {}, engine)
+        scorer.assign_readiness_band(finding)
+        return finding, scorer
+
+    bare, _ = row()
+    found, scorer = row(tls_signature_scheme=scheme, tls_signature_scheme_classification=judged)
+    lines = [line for line in found.rule_findings if line.startswith("tls_signature_not_post_quantum")]
+    assert lines == ([f"tls_signature_not_post_quantum (NCS2-4-1-2, NCS2-2-5): {scheme}"] if judged == "NOT_QUANTUM_SAFE" else [])
+    assert (found.confidentiality_score, found.authentication_score, found.readiness_band) == (
+        bare.confidentiality_score, bare.authentication_score, bare.readiness_band)
+    assert "tls_signature_not_post_quantum" not in scorer.breaches(found)

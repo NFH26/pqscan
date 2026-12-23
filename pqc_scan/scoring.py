@@ -600,6 +600,11 @@ class Scorer:
                     (self.ACCEPTED_GROUPS, engine.classify_key_exchange(name), name)
                     for name in self._groups_beside_choice(finding, engine, self._groups_accepted(finding))
                 ]
+            # The signature a TLS 1.2 server made in the handshake, where it was read.
+            if engine.check_on("tls.signature_scheme") and (
+                made := finding.observations.get("tls_signature_scheme_classification")
+            ):
+                seen.append(("tls.signature_schemes", str(made), str(finding.observations.get("tls_signature_scheme"))))
             for index, fingerprint in enumerate(finding.certificate_fingerprints):
                 certificate = certs_map.get(fingerprint)
                 if certificate is None:

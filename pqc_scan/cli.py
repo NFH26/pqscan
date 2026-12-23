@@ -866,7 +866,7 @@ def verify(
     print(f"CA bundle: {__import__('ssl').get_default_verify_paths().cafile or 'system default'}")
     if pq and (version is None or version < (3, 5)):
         raise typer.Exit(code=3)
-    results = verify_hosts(input_file, scan_file, host, timeout, pq)
+    results = verify_hosts(input_file, scan_file, host, timeout, pq, scores)
     scan_entries = load_scan(scan_file) if scores else {}
     judged_by = scan_profile(scan_file) if scores else None
     differences = 0

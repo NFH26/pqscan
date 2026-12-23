@@ -418,23 +418,23 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     <div class="bars">
       
       <div>0-25</div>
-      <div class="track"><div class="fill" style="width:18%;background:#0ca30c"></div></div>
-      <div class="num">11</div>
+      <div class="track"><div class="fill" style="width:16%;background:#0ca30c"></div></div>
+      <div class="num">10</div>
       
       <div>26-50</div>
       <div class="track"><div class="fill" style="width:5%;background:#fab219"></div></div>
       <div class="num">3</div>
       
       <div>51-75</div>
-      <div class="track"><div class="fill" style="width:3%;background:#ec835a"></div></div>
-      <div class="num">2</div>
+      <div class="track"><div class="fill" style="width:5%;background:#ec835a"></div></div>
+      <div class="num">3</div>
       
       <div>76-100</div>
       <div class="track"><div class="fill" style="width:100%;background:#d03b3b"></div></div>
       <div class="num">61</div>
       
     </div>
-    <p class="sub" style="margin-top:10px">Average 84.4 over 77 rows; 2 partly observed, left out.</p>
+    <p class="sub" style="margin-top:10px">Average 84.9 over 77 rows; 2 partly observed, left out.</p>
   </div>
   
   <div class="card">
@@ -1136,6 +1136,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="tag">symmetric_not_approved_after_2030</span><span class="tag">capability_exceeds_default_negotiation</span><span class="tag">key_exchange_transitional (ISM-1995, informational)</span><span class="tag">curve_below_preferred (informational)</span></td>
     </tr>
   
+    <tr data-readiness="hybrid_transitional" id="ep-tls13-mlkem512-accepted-golden-example-443-tls">
+      <td class="host">tls13-mlkem512-accepted.golden.example:443<br><span class="sub">tls</span></td>
+      <td class="mono">TLSv1.3</td>
+      <td class="mono">SecP384r1MLKEM1024</td>
+      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">55</span></td>
+      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
+      <td><span class="tag">unapproved_group_accepted (ISM-0471): MLKEM512</span></td>
+    </tr>
+  
     <tr data-readiness="hybrid_transitional" id="ep-ssh-openssh-hybrid-golden-example-22-ssh">
       <td class="host">ssh-openssh-hybrid.golden.example:22<br><span class="sub">ssh</span></td>
       <td class="mono">SSH-2.0</td>
@@ -1224,16 +1234,6 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
       <td class="num"><span class="score" style="color:#ec835a">70</span></td>
       <td><span class="empty">none</span></td>
-    </tr>
-  
-    <tr data-readiness="hybrid_transitional" id="ep-tls13-mlkem512-accepted-golden-example-443-tls">
-      <td class="host">tls13-mlkem512-accepted.golden.example:443<br><span class="sub">tls</span></td>
-      <td class="mono">TLSv1.3</td>
-      <td class="mono">SecP384r1MLKEM1024</td>
-      <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Hybrid (transitional)</span></td>
-      <td class="num"><span class="score" style="color:#0ca30c">20</span></td>
-      <td class="num"><span class="score" style="color:#ec835a">70</span></td>
-      <td><span class="tag">unapproved_group_accepted (ISM-0471): MLKEM512</span></td>
     </tr>
   
     <tr data-readiness="hybrid_transitional" id="ep-tls13-accepted-group-probes-not-answered-golden-example-443-tls">
@@ -1958,8 +1958,9 @@ weakest signature in chain: ed25519 on ed25519.golden.example -&gt; NOT_APPROVED
     <summary>tls13-secret-p384.golden.example:443 &mdash; confidentiality risk 100, authentication risk 70</summary>
     <pre>Confidentiality:
 key exchange secp384r1 -&gt; NOT_APPROVED_AFTER_2030 (+80)
+    unapproved_group_accepted (ISM-0471, ISM-1759, ISM-1761): x25519 (+35)
     pq_state not_supported (+20)
-    subtotal 100 x criticality medium 1.0 = 100
+    subtotal 135 x criticality medium 1.0 = 100
 
 Authentication:
 weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
@@ -2801,6 +2802,26 @@ weakest signature in chain: ecdsa-with-SHA256 on p256.golden.example -&gt; NOT_A
   </details>
 
   <details>
+    <summary>tls13-mlkem512-accepted.golden.example:443 &mdash; confidentiality risk 55, authentication risk 70</summary>
+    <pre>Confidentiality:
+key exchange SecP384r1MLKEM1024 -&gt; TRANSITIONAL (+20)
+    unapproved_group_accepted (ISM-0471): MLKEM512 (+35)
+    subtotal 55 x criticality medium 1.0 = 55
+
+Authentication:
+weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
+    worst hash in chain: APPROVED (+0)
+    notAfter &gt; 2030 (+20)
+    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)</pre>
+    
+    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
+    <ul class="prose" style="margin:0">
+      <li><b>Take the listed groups out of the server&#39;s TLS group list.</b> <span class="tag">config</span><br>ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</li><li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
+    </ul>
+    
+  </details>
+
+  <details>
     <summary>ssh-openssh-hybrid.golden.example:22 &mdash; confidentiality risk 40, authentication risk 100</summary>
     <pre>Confidentiality:
 best key exchange offered -&gt; TRANSITIONAL (+20)
@@ -2963,25 +2984,6 @@ weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_A
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
       <li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
-    </ul>
-    
-  </details>
-
-  <details>
-    <summary>tls13-mlkem512-accepted.golden.example:443 &mdash; confidentiality risk 20, authentication risk 70</summary>
-    <pre>Confidentiality:
-key exchange SecP384r1MLKEM1024 -&gt; TRANSITIONAL (+20)
-    subtotal 20 x criticality medium 1.0 = 20
-
-Authentication:
-weakest signature in chain: ecdsa-with-SHA384 on p384.golden.example -&gt; NOT_APPROVED_AFTER_2030 (+50)
-    worst hash in chain: APPROVED (+0)
-    notAfter &gt; 2030 (+20)
-    subtotal 70 x criticality medium 1.0 = 70 (capped at 100)</pre>
-    
-    <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
-    <ul class="prose" style="margin:0">
-      <li><b>Take the listed groups out of the server&#39;s TLS group list.</b> <span class="tag">config</span><br>ISM-0471 allows only approved algorithms. The server does not pick these groups for an ordinary client, and still uses one when a client offers nothing better.</li><li><b>Plan the move to pure ML-KEM-1024. Keep the hybrid running until your clients support it.</b> <span class="tag">design</span><br>ISM-1995 prefers ML-KEM-1024, and both halves of a 768 hybrid stop being approved after 2030.</li>
     </ul>
     
   </details>

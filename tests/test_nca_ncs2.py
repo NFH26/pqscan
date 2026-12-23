@@ -451,8 +451,7 @@ def test_tls12_rsa_pkcs1_handshake_signature_uses_the_validation_penalty(engine)
     assert rejected.authentication_score == clean.authentication_score + 20
     assert "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)" in rejected.rule_findings
     assert "tls_signature_not_accepted" not in clean.validation_failures
-    assert "tls.signature_schemes" not in engine.rules.get("class_findings", {})
-    assert engine.classify_tls_signature_scheme("rsa_pss_rsae_sha256") == "ACCEPTED"
+    assert engine.classify_tls_signature_scheme("rsa_pss_rsae_sha256") == "NOT_QUANTUM_SAFE"
     assert engine.classify_tls_signature_scheme("rsa_pkcs1_sha256") == "NOT_ACCEPTED"
     advice = [
         item for item in actions_for(rejected, engine)

@@ -141,7 +141,7 @@ def test_the_points_are_charged_once_and_no_band_moves():
     below = _row("nca_ncs2", BEST, [BEST, HYBRID, "SecP256r1MLKEM768", "MLKEM768"])
     both = _row("nca_ncs2", BEST, [BEST, HYBRID, "x25519"])
     extra = [row.confidentiality_score - clean.confidentiality_score for row in (barred, below, both)]
-    assert extra == [10, 5, 15]
+    assert extra == [35, 5, 40]
     assert {row.readiness_band for row in (clean, barred, below, both)} == {5}
     scorer = Scorer(RuleEngine("nca_ncs2"))
     assert {scorer.finding_kind(line) for line in (*_lines(both, BARRED), *_lines(both, SHORT))} == {"finding"}
@@ -156,10 +156,29 @@ def test_beside_a_classical_pick_the_points_are_charged_once_and_no_band_moves()
     assert len(_lines(short, SHORT)) == 1
 
 
-def test_under_the_ism_it_is_a_finding_with_no_points_and_no_band_change():
-    clean, barred = _row("asd_ism", BEST, [BEST]), _row("asd_ism", BEST, [BEST, "MLKEM512"])
+def test_under_the_ism_it_has_the_points_of_an_unapproved_suite_and_no_band_change():
+    clean, barred = _row("asd_ism", BEST, [BEST]), _row("asd_ism", BEST, [BEST, "MLKEM512", "x25519"])
     assert Scorer(RuleEngine("asd_ism")).finding_kind(_lines(barred, BARRED)[0]) == "finding"
-    assert (clean.confidentiality_score, clean.readiness_band) == (barred.confidentiality_score, barred.readiness_band)
+    assert barred.confidentiality_score - clean.confidentiality_score == 35
+    assert clean.readiness_band == barred.readiness_band
+
+
+@pytest.mark.parametrize("name", ["asd_ism", "nca_ncs2"])
+def test_an_accepted_group_costs_what_an_accepted_suite_costs(name):
+    points = RuleEngine(name).scoring["confidentiality"]["protocol"]
+    assert points[BARRED] == points["unapproved_cipher_accepted"] == 35
+
+
+@pytest.mark.parametrize("name", ["asd_ism", "nca_ncs2"])
+@pytest.mark.parametrize("accepts", [[BEST], [BEST, "x25519"], [BEST, HYBRID], [BEST, HYBRID, "x25519", "MLKEM512"]])
+def test_verify_charges_the_same_for_the_groups_openssl_was_given(name, accepts):
+    from pqc_scan.verify import _groups_to_ask, independent_scores
+
+    row = _row(name, BEST, accepts)
+    asked = _groups_to_ask(name, None)
+    facts = {"group": BEST, "pq_groups": [BEST], "tls_version": "TLSv1.3", "cipher_suite": "TLS_AES_256_GCM_SHA384",
+             "accepted_groups": [group for group in accepts if group in asked]}
+    assert independent_scores(facts, {}, name)[0] == row.confidentiality_score
 
 
 def test_a_profile_without_the_check_says_nothing(monkeypatch):

@@ -383,10 +383,14 @@ tls:
   # NCS2-4-3-1: TLS 1.3 is recommended and TLS 1.2 is accepted for legacy systems.
   # NCS2-4-3-2-1: older TLS and SSL versions are disabled.
   approved_versions: ["TLSv1.3", "TLSv1.2"]
-  # RSA signatures use PSS. ECDSA handshake schemes are judged by their hash; the curve in the
-  # scheme name does not identify the certificate key's curve, which is checked separately.
+  # The signature a TLS 1.2 server makes in the handshake. RSA uses PSS. An ECDSA scheme takes the
+  # worse of its class here and the class of its hash; the curve in its name does not identify the
+  # certificate key's curve, which is checked separately. All are classical (NCS2-4-1-2, NCS2-2-5).
   signature_schemes:
-    "ACCEPTED":
+    "NOT_QUANTUM_SAFE":
+      - "ecdsa_secp256r1_sha256"
+      - "ecdsa_secp384r1_sha384"
+      - "ecdsa_secp521r1_sha512"
       - "rsa_pss_rsae_sha256"
       - "rsa_pss_rsae_sha384"
       - "rsa_pss_rsae_sha512"
@@ -939,9 +943,12 @@ levels:
 
     tls:
       # SHA-256 ECDSA schemes are rejected through the advanced hash table above. RSA-PSS
-      # SHA-256 must be listed here because it is accepted by the base signature table.
+      # SHA-256 must be listed here because the base signature table allows it.
       signature_schemes:
-        "ACCEPTED":
+        "NOT_QUANTUM_SAFE":
+          - "ecdsa_secp256r1_sha256"
+          - "ecdsa_secp384r1_sha384"
+          - "ecdsa_secp521r1_sha512"
           - "rsa_pss_rsae_sha384"
           - "rsa_pss_rsae_sha512"
           - "rsa_pss_pss_sha384"
@@ -1290,8 +1297,7 @@ levels:
 # no band: the class weights are charged as before. Read at the target's level: the group in use
 # (TLS, IKE), the method taken as the key exchange (SSH), every certificate signature, the leaf
 # key, every SSH MAC offered, the IKE transform chosen.
-# The TLS 1.2 handshake signature is checked by its own validation failure; certificate
-# signature findings are separate.
+# A TLS 1.2 handshake signature that is not accepted is a validation failure instead.
 class_findings:
   "key_exchange_groups":
     "NOT_PAIRED": ["key_exchange_not_paired"]         # NCS2-2-5-2
@@ -1300,6 +1306,8 @@ class_findings:
   "tls.accepted_groups":
     "NOT_PAIRED": ["nonconforming_post_quantum_group_accepted"]    # NCS2-4-3-2-2, NCS2-2-5-2
     "BELOW_LEVEL": ["nonconforming_post_quantum_group_accepted"]   # NCS2-4-3-2-2, NCS2-2-5-4-2
+  "tls.signature_schemes":
+    "NOT_QUANTUM_SAFE": ["tls_signature_not_post_quantum"]         # NCS2-4-1-2, NCS2-2-5; no points
   "ssh.key_exchange":
     "BELOW_LEVEL": ["key_exchange_below_level"]       # NCS2-2-5-4-2, NCS2-4-5-3-2
   "ipsec.dh_groups":
@@ -1367,6 +1375,7 @@ controls:
   "tls_version_not_approved": "NCS2-4-3-1, NCS2-4-3-2-1"
   "tls_signature_scheme": "NCS2-2-4-1-7, NCS2-3-8"
   "tls_signature_not_accepted": "NCS2-2-4-1-7, NCS2-3-8"
+  "tls_signature_not_post_quantum": "NCS2-4-1-2, NCS2-2-5"
   "symmetric_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
   "cipher_suite_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
   "cbc_without_encrypt_then_mac": "NCS2-4-3-3"
@@ -1561,6 +1570,11 @@ remediation:
       effort: "config"
       action: "Use RSA-PSS for RSA handshake signatures. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512."
       why: "NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms. The ECDSA scheme's curve label is not the certificate key curve."
+    "tls_signature_not_post_quantum":
+      priority: 4
+      effort: "vendor"
+      action: "Move this service to TLS 1.3, and plan a post-quantum hybrid certificate for it. No setting changes this on TLS 1.2."
+      why: "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA or RSA signature, and TLS 1.2 has no post-quantum one."
     "static_rsa_key_transport_accepted":
       priority: 1
       effort: "config"
@@ -1882,6 +1896,7 @@ text:
     "key_exchange_not_paired": "not an accepted hybrid"
     "key_exchange_below_level": "ML-KEM-768 at advanced"
     "ca_signature_not_post_quantum": "CA signature not PQ"
+    "tls_signature_not_post_quantum": "TLS signature not PQ"
     "ca_signature_not_pss": "CA signature not PSS"
     "ca_signature_not_paired": "CA signature not a hybrid"
     "ssh_separate_mac_offered": "separate MAC offered"

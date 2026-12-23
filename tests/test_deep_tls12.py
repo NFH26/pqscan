@@ -370,7 +370,7 @@ def test_an_accepted_curve_is_a_finding_once_and_replaces_the_note():
     assert not _lines(deep, "accepted_groups")
     assert _lines(deep, "unapproved_group_accepted") == [
         "unapproved_group_accepted (NCS2-4-3-2-2): secp256r1 (NCS2-2-4-3), x25519 (NCS2-2-4-3)"]
-    assert deep.confidentiality_score == plain.confidentiality_score + 10
+    assert deep.confidentiality_score == plain.confidentiality_score + 35
     assert deep.readiness_band == plain.readiness_band
     both = _row("nca_ncs2", "TLSv1.3", supported=["secp384r1", "x25519"], accepted_tls12_groups=["x25519"])
     assert _lines(both, "unapproved_group_accepted") == ["unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3)"]

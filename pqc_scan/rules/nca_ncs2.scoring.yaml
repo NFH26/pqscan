@@ -45,9 +45,9 @@ confidentiality:
     "unapproved_tls_version_accepted": 20   # NCS2-4-3-2-1, as tls_version_not_approved
     "dh_prime_not_safe": 20                 # NCS2-2-4-2-4
     "dh_generator_not_accepted": 20         # NCS2-2-4-2-4, as dh_prime_not_safe
-    # Once for the host, and no band rule names it: most public sites accept X25519 (Nayef,
-    # 2026-12-20).
-    "unapproved_group_accepted": 10         # NCS2-4-3-2-2
+    # The points of an unapproved suite it accepts (Nayef, 2026-12-21). Once for the host, and no
+    # band rule names it: most public sites accept X25519 (Nayef, 2026-12-20).
+    "unapproved_group_accepted": 35         # NCS2-4-3-2-2
     "no_forward_secrecy": 40                # NCS2-3-6-3-2
   ipsec_encryption:                         # NCS2-4-2-3, NCS2-4-2-4
     "ACCEPTED": 0
