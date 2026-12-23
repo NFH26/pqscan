@@ -131,7 +131,7 @@ def _tables(rules: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
         for section, tables in (
             ("tls", ("symmetric",)),
             ("ssh", ("key_exchange", "host_keys", "ciphers", "macs")),
-            ("ipsec", ("encryption", "prf", "integrity", "dh_groups")),
+            ("ipsec", ("encryption", "prf", "integrity", "dh_groups", "signature_hashes")),
         ):
             for table in tables:
                 value = (block.get(section) or {}).get(table)
@@ -219,7 +219,7 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
     weights = [("confidentiality.key_exchange", scoring["confidentiality"]["key_exchange"], names),
                ("authentication.signature_algorithm", scoring["authentication"]["signature_algorithm"], names)]
     hash_classes = {
-        bucket for where, table in _tables(rules) if where.endswith("hashes") for bucket in table
+        bucket for where, table in _tables(rules) if where.rpartition(".")[2] == "hashes" for bucket in table
     }
     weights.append(("authentication.hashes", scoring["authentication"]["hashes"], hash_classes))
     if any(where.endswith("ipsec.encryption") for where, _ in _tables(rules)):

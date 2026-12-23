@@ -7,6 +7,7 @@ import yaml
 
 from pqc_scan import rfc5280, schema
 from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, VALIDATION_FINDINGS
+from pqc_scan.ike_probe import IDENTITY_HASH
 from pqc_scan.models import CertificateData, HostFinding
 from pqc_scan.parsers import RuleEngine, cipher_match_name, uses_dhe
 from pqc_scan.profile import (
@@ -200,6 +201,7 @@ class Scorer:
             f"IKE D-H group {finding.negotiated_group} -> {group}{engine.cited('ipsec_dh_group')} (+{conf_score})"
         ]
         self._name_rejected_transforms(finding, engine)
+        self._name_rejected_signature_hashes(finding, engine)
 
         # What the chosen encryption transform costs is a weight per classification, so the
         # profile decides which classifications are charged and how much.
@@ -376,6 +378,32 @@ class Scorer:
         key = "ipsec_transform_not_accepted"
         if not any(cls._tag(item) == key for item in finding.rule_findings):
             finding.rule_findings.append(f"{engine.cite(key)}: {', '.join(rejected)}")
+
+    # What an IKE row says when the gateway sent no list of hashes that could be read.
+    IKE_NO_HASH_LIST = "the gateway sent no list of the hashes it allows"
+
+    @classmethod
+    def _name_rejected_signature_hashes(cls, finding: HostFinding, engine: RuleEngine) -> None:
+        """Name the hashes the gateway allows in signatures that the profile does not accept.
+
+        The list (RFC 7427) says what the gateway allows, not what a connection uses, so this
+        adds no points and moves no band. One the profile's table does not list has no verdict.
+        No list is "not observed": such a gateway may still sign, with a hash nobody announced.
+        """
+        if not engine.check_on("ipsec.signature_hashes") or "signature_hashes" not in finding.observations:
+            return
+        allowed = finding.observations["signature_hashes"]
+        named = [name for name in allowed or [] if name != IDENTITY_HASH]
+        classed = {name: engine.classify_ipsec("signature_hashes", name) for name in named}
+        lines = []
+        if rejected := [name for name, given in classed.items() if engine.is_not_accepted(given)]:
+            lines.append(f"{engine.cite('ike_signature_hash_not_accepted')}: allowed: {', '.join(rejected)}")
+        if unlisted := [name for name, given in classed.items() if given == engine.unknown_class]:
+            lines.append(f"{engine.cite('ike_signature_hashes')} (not observed: this profile does not list "
+                         f"{', '.join(unlisted)})")
+        if not allowed:
+            lines.append(f"{engine.cite('ike_signature_hashes')} (not observed: {cls.IKE_NO_HASH_LIST})")
+        finding.rule_findings.extend(line for line in lines if line not in finding.rule_findings)
 
     def _score_domain(self, finding: HostFinding) -> None:
         """Score a domain's email and web transport posture.

@@ -227,6 +227,8 @@ _IPSEC = Struct({}, {
     "prf": TABLE,
     "integrity": TABLE,
     "dh_groups": TABLE,
+    # The hashes a gateway may allow in signatures, by their names in the IANA registry.
+    "signature_hashes": TABLE,
 })
 
 # The domain checks that have rules beyond on and off.
@@ -587,6 +589,9 @@ CHECKS: dict[str, Check] = {
         ("ipsec.required_encryption_family",), ("confidentiality.protocol.cipher_not_aes_gcm",)
     ),
     "ipsec.integrity": Check(),
+    # The hashes a gateway says it allows in signatures (RFC 7427). No points: IKE rows have no
+    # authentication score, and allowed is not used.
+    "ipsec.signature_hashes": Check(("ipsec.signature_hashes",)),
     "domain.spf": Check(),
     "domain.dmarc": Check(),
     "domain.dkim": Check(),

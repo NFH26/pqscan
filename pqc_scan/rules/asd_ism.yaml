@@ -853,6 +853,8 @@ checks:
   "ipsec.version": "on"               # ISM-1233
   "ipsec.encryption_family": "on"     # ISM-1771
   "ipsec.integrity": "on"             # ISM-0998
+  # The ISM's IPsec controls set the transforms and name no hash for IKE signatures.
+  "ipsec.signature_hashes": "not_in_standard"
   "domain.spf": "on"                  # ISM-0574, ISM-1183
   "domain.dmarc": "on"                # ISM-1540
   "domain.dkim": "on"                 # ISM-0861

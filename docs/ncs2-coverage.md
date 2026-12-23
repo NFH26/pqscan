@@ -15,7 +15,8 @@ belongs to. R3 to R21 are the requests in [requests/nca.md](requests/nca.md), wh
 each one. Newer ones wait in [requests/nca-inbox.md](requests/nca-inbox.md). The release column
 below follows the current plan: R8, R11, R14 and R17 were built in 0.9.0. 0.10.0 names SLH-DSA,
 hybrid and SHAKE certificate signatures (R13), SSH certificates of security keys (R21) and the
-IKE transforms of R12, and is planned to build R7, the wider IKE offer of R12, R19 and R22.
+IKE transforms of R12 and builds R7 and R19, and is planned to build the wider IKE offer of R12
+and R22.
 `pqc selftest --offline` checks that every section the profile cites exists and is on this page.
 
 Where a rule falls short by class (a hybrid that is not one, a CA signature, PSS, a separate SSH MAC,
@@ -94,6 +95,7 @@ and the band stays where the key exchange puts it.
 | Section | Requirement | How it is measured |
 |---|---|---|
 | NCS2-4-2, NCS2-4-2-1, NCS2-4-2-2, NCS2-4-2-3, NCS2-4-2-4 | Authentication and encryption transforms | Only the transforms that protect the key exchange itself, from one `IKE_SA_INIT` exchange. See also "Not observable" |
+| NCS2-4-1-1, NCS2-2-3 | The hashes a gateway allows in signatures | The list a gateway sends in its first answer (RFC 7427), after the probe sends its own. SHA-256, SHA-384 or SHA-512 at basic, SHA-512 alone at advanced, as for the IKE PRF. Any other is `ike_signature_hash_not_accepted`. The list says what the gateway allows and not what a connection uses, so the finding has no points and moves no band. "Identity" (RFC 8420) names no hash and is not judged. No list is "not observed" |
 
 ### Certificates
 
@@ -192,11 +194,8 @@ written out. Until then a clean result says nothing about them.
 
 ## Observable, but not checked
 
-The first is asked for in a request, R19, planned for version 0.10.0.
-
 | Section | Requirement | Status |
 |---|---|---|
-| NCS2-4-1-1, NCS2-2-3 | The hashes an IKE gateway allows in signatures | Not checked yet: R19. The gateway lists them in its first answer. It shows what is allowed and not what is used |
 | NCS2-6-2-6, NCS2-6-2-6-1 | Up-to-date CRLs and OCSP | Not checked. PQScan does not fetch revocation data, so it does not know whether a list is up to date or a certificate was revoked. With `--deep`, the JSON output says whether the server staples an OCSP response on TLS 1.2 (`ocsp_stapled`, 0.10.0). It is an observation and no finding: the standard does not ask for it, and the response is not opened |
 
 ## Sections that set no requirement

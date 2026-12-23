@@ -683,6 +683,19 @@ ipsec:
       - "AUTH_AES_XCBC_96"
       - "AUTH_AES_CMAC_96"                  # a 96-bit tag also breaks NCS2-3-3-2-4
 
+  # The hashes a gateway says it allows in signatures (RFC 7427), by their IANA names. NCS2-4-1-1
+  # limits a protocol to the hashes of NCS2-2-3. "Identity" names no hash and is not judged.
+  signature_hashes:
+    "ACCEPTED":
+      - "SHA2-256"                          # NCS2-2-3-1-1
+      - "SHA2-384"                          # NCS2-2-3-1-1
+      - "SHA2-512"                          # NCS2-2-3-1-2
+    "REVIEW": []
+    "NOT_ACCEPTED":                         # not in NCS2-2-3
+      - "SHA1"
+      - "STREEBOG_256"
+      - "STREEBOG_512"
+
   # There is no list of groups for IPsec, so sections 2-4 and 2-5 decide (NCS2-4-1-1). In IKEv2 a
   # hybrid is a classical group with ML-KEM as an additional key exchange (RFC 9370). ML-KEM as the
   # only key exchange is not one, as in TLS. The engine does not name the Brainpool groups yet
@@ -1131,6 +1144,15 @@ levels:
           - "PRF_HMAC_MD5"
           - "PRF_AES128_XCBC"
           - "PRF_AES128_CMAC"               # the key is 128 bits, NCS2-3-3-2-1
+      signature_hashes:                     # as the PRF: IKE can use SHA-512, so footnote 4 does not apply
+        "ACCEPTED": ["SHA2-512"]            # NCS2-2-3-1-2
+        "REVIEW": []
+        "NOT_ACCEPTED":
+          - "SHA2-256"
+          - "SHA2-384"
+          - "SHA1"
+          - "STREEBOG_256"
+          - "STREEBOG_512"
       integrity:
         "ACCEPTED":                         # NCS2-4-2-2
           - "AUTH_HMAC_SHA2_512_256"
@@ -1284,6 +1306,7 @@ checks:
   "ipsec.version": "on"               # NCS2-3-5-3
   "ipsec.encryption_family": "not_in_standard"  # NCS2-4-2 accepts more than one family
   "ipsec.integrity": "on"             # NCS2-4-2-3
+  "ipsec.signature_hashes": "on"      # NCS2-4-1-1, NCS2-2-3 (R19): allowed, not used
   "domain.spf": "not_in_standard"     # NCS-2 does not cover email
   "domain.dmarc": "not_in_standard"
   "domain.dkim": "not_in_standard"
@@ -1351,6 +1374,8 @@ controls:
   "root_key_type_not_accepted": "NCS2-5-1-3-1"
   "root_key_type": "NCS2-5-1-3-1"
   "ipsec_transform_not_accepted": "NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2"
+  "ike_signature_hash_not_accepted": "NCS2-4-1-1, NCS2-2-3"
+  "ike_signature_hashes": "NCS2-4-1-1, NCS2-2-3"
   "classification_curve_violation": "NCS2-5-1-5-1"
   "ssh_version_not_approved": "NCS2-4-5-1"
   "ike_version_not_approved": "NCS2-3-5-3"
@@ -1707,6 +1732,11 @@ remediation:
       effort: "config"
       action: "Remove the named transforms from the gateway proposal. At basic: AES-GCM-16 with any key length, HMAC-SHA2, P-384 or larger. At advanced: AES with a 256-bit key, HMAC-SHA2-512, P-521."
       why: "NCS2-4-2 lists the IKE transforms, and sections 2-2 to 2-5 set their sizes by level."
+    "ike_signature_hash_not_accepted":
+      priority: 3
+      effort: "config"
+      action: "Take the named hashes out of the signature hashes the gateway allows for peer authentication. At basic: SHA-256, SHA-384 or SHA-512. At advanced: SHA-512 alone. Check first that every peer can sign with one that stays."
+      why: "NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3. The gateway lists what it allows a peer to sign with; the scan cannot see which hash a connection uses."
     "ipsec_tag_open_reading":
       priority: 5
       effort: "config"
@@ -1807,6 +1837,7 @@ text:
     "key_exponent_below_minimum": "RSA exponent too small"
     "root_key_type_not_accepted": "root PQC below advanced"
     "ipsec_transform_not_accepted": "transform not accepted"
+    "ike_signature_hash_not_accepted": "signature hash allowed"
     "ipsec_tag_open_reading": "96-bit tag (open reading)"
     "key_size_below_minimum": "RSA too small"
     "cipher_suite_not_accepted": "suite not accepted"

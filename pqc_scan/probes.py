@@ -501,6 +501,9 @@ async def probe_ipsec(target: Target, context: ProbeContext) -> HostFinding:
             "prf": observation.prf,
             "integrity": observation.integrity,
             "dh_group": observation.dh_group,
+            # The hashes the gateway allows in signatures, where the profile asks. None: no list.
+            **({"signature_hashes": observation.signature_hashes}
+               if observation.responded and engine.check_on("ipsec.signature_hashes") else {}),
             "notify": observation.notify_errors,
             # Named so the report can say which controls this probe cannot reach, rather
             # than leaving them silently absent.

@@ -539,6 +539,16 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td class="num">40</td>
       <td><span class="tag">config</span></td>
       <td>
+        <b style="color:#fab219">Take the named hashes out of the signature hashes the gateway allows for peer authentication. At basic: SHA-256, SHA-384 or SHA-512. At advanced: SHA-512 alone. Check first that every peer can sign with one that stays.</b>
+        <div class="sub" style="margin-top:3px">NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3. The gateway lists what it allows a peer to sign with; the scan cannot see which hash a connection uses.</div>
+      </td>
+      <td><a class="tag mono" href="#ep-ike-modp1024-3des-golden-example-500-ipsec">ike-modp1024-3des.golden.example:500 (ipsec)</a></td>
+    </tr>
+  
+    <tr>
+      <td class="num">41</td>
+      <td><span class="tag">config</span></td>
+      <td>
         <b style="color:#fab219">Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.</b>
         <div class="sub" style="margin-top:3px">NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1.</div>
       </td>
@@ -546,7 +556,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">41</td>
+      <td class="num">42</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Ask your CA to sign with a hash as strong as its key: SHA-384 or stronger with P-384, and SHA-512 with P-521. An internal CA can change this now.</b>
@@ -556,7 +566,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">42</td>
+      <td class="num">43</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.</b>
@@ -566,7 +576,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">43</td>
+      <td class="num">44</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.</b>
@@ -576,7 +586,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">44</td>
+      <td class="num">45</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#fab219">Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.</b>
@@ -586,7 +596,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">45</td>
+      <td class="num">46</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.</b>
@@ -596,7 +606,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">46</td>
+      <td class="num">47</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.</b>
@@ -606,7 +616,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">47</td>
+      <td class="num">48</td>
       <td><span class="tag">config</span></td>
       <td>
         <b style="color:#898781">Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.</b>
@@ -616,7 +626,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">48</td>
+      <td class="num">49</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.</b>
@@ -626,7 +636,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">49</td>
+      <td class="num">50</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">Ask your CA for a certificate whose key is a hybrid that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384, or keep a P-384 or RSA key until it can.</b>
@@ -636,7 +646,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
     </tr>
   
     <tr>
-      <td class="num">50</td>
+      <td class="num">51</td>
       <td><span class="tag">vendor</span></td>
       <td>
         <b style="color:#898781">The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.</b>
@@ -915,7 +925,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
-      <td><span class="tag">ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
+      <td><span class="tag">ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC</span><span class="tag">ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ike-modp1024-3des-golden-example-500-ipsec">
@@ -925,7 +935,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
-      <td><span class="tag">ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
+      <td><span class="tag">ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96</span><span class="tag">ike_signature_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): allowed: SHA1</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ike-mlkem512-golden-example-500-ipsec">
@@ -935,7 +945,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
-      <td><span class="tag">ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ML_KEM_512</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
+      <td><span class="tag">ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ML_KEM_512</span><span class="tag">ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ike-cbc-without-integrity-golden-example-500-ipsec">
@@ -945,7 +955,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
-      <td><span class="tag">ipsec_no_integrity_without_aead (NCS2-4-2-3)</span><span class="tag">ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ECP_256, ENCR_AES_CBC</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
+      <td><span class="tag">ipsec_no_integrity_without_aead (NCS2-4-2-3)</span><span class="tag">ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ECP_256, ENCR_AES_CBC</span><span class="tag">ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-ike-version-1-golden-example-500-ipsec">
@@ -955,7 +965,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#d03b3b"><span class="dot" style="background:#d03b3b"></span>Classical only</span></td>
       <td class="num"><span class="score" style="color:#d03b3b">100</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
-      <td><span class="tag">ike_version_not_approved (NCS2-3-5-3)</span><span class="tag">ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
+      <td><span class="tag">ike_version_not_approved (NCS2-3-5-3)</span><span class="tag">ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC</span><span class="tag">ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="classical_only" id="ep-direct-sha1-intermediate-golden-example-443-tls">
@@ -1225,7 +1235,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Post-quantum (not an accepted hybrid)</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">10</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
-      <td><span class="tag">key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_1024</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
+      <td><span class="tag">ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)</span><span class="tag">key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_1024</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="pq_not_paired" id="ep-ike-mlkem768-golden-example-500-ipsec">
@@ -1235,7 +1245,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#fab219"><span class="dot" style="background:#fab219"></span>Post-quantum (not an accepted hybrid)</span></td>
       <td class="num"><span class="score" style="color:#0ca30c">10</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
-      <td><span class="tag">key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_768</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
+      <td><span class="tag">ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)</span><span class="tag">key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_768</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="pq_open_reading" id="ep-ssh-openssh-hybrid-golden-example-22-ssh">
@@ -1385,7 +1395,7 @@ it applies to, with the service each one runs; select an endpoint to jump to its
       <td><span class="pill" style="color:#898781"><span class="dot" style="background:#898781"></span>Not determined</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
       <td class="num"><span class="score" style="color:#898781">n/a</span></td>
-      <td><span class="tag">ipsec_dh_group (NCS2-2-4, NCS2-2-5) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
+      <td><span class="tag">ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)</span><span class="tag">ipsec_dh_group (NCS2-2-4, NCS2-2-5) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known)</span><span class="tag">ike_peer_authentication (not observed: it needs credentials)</span></td>
     </tr>
   
     <tr data-readiness="unknown" id="ep-domain-partly-observed-golden-example-0-domain">
@@ -1930,7 +1940,7 @@ Not measured (peer authentication is settled in IKE_AUTH, which needs credential
     
     <div style="margin:10px 0 4px"><b style="font-size:13px">Recommended</b></div>
     <ul class="prose" style="margin:0">
-      <li><b>Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</li><li><b>Remove the named transforms from the gateway proposal. At basic: AES-GCM-16 with any key length, HMAC-SHA2, P-384 or larger. At advanced: AES with a 256-bit key, HMAC-SHA2-512, P-521.</b> <span class="tag">config</span><br>NCS2-4-2 lists the IKE transforms, and sections 2-2 to 2-5 set their sizes by level.</li>
+      <li><b>Enable a post-quantum key exchange in a hybrid. On TLS 1.3, offer SecP384r1MLKEM1024 first, then P-384, at both levels. On SSH, add mlkem1024nistp384-sha384 at both levels; at basic, mlkem768x25519-sha256 is listed too where the server lacks it. On IKEv2, keep a classical group and add ML-KEM as an additional key exchange: P-384 with ML-KEM-768 at basic; P-521 with ML-KEM-1024 at advanced.</b> <span class="tag">config</span><br>NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists.</li><li><b>Remove the named transforms from the gateway proposal. At basic: AES-GCM-16 with any key length, HMAC-SHA2, P-384 or larger. At advanced: AES with a 256-bit key, HMAC-SHA2-512, P-521.</b> <span class="tag">config</span><br>NCS2-4-2 lists the IKE transforms, and sections 2-2 to 2-5 set their sizes by level.</li><li><b>Take the named hashes out of the signature hashes the gateway allows for peer authentication. At basic: SHA-256, SHA-384 or SHA-512. At advanced: SHA-512 alone. Check first that every peer can sign with one that stays.</b> <span class="tag">config</span><br>NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3. The gateway lists what it allows a peer to sign with; the scan cannot see which hash a connection uses.</li>
     </ul>
     
   </details>

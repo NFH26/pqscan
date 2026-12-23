@@ -1231,7 +1231,7 @@ for the HTTPS or SVCB record and a reader for the ECH config, and a public test 
 is built. A site with no ECH config is "not observed".
 
 ## R19: the signature hashes an IKE gateway allows (4-1-1)
-Status: answered
+Status: done
 Asked: 2026-12-15, NCA profile. For 0.7.1 or later.
 Need: the `SIGNATURE_HASH_ALGORITHMS` notify (RFC 7427) in the IKE_SA_INIT response lists the hashes
 the gateway allows in signatures. SHA-1 is 1 in the IANA registry, and it is not in 2-3, which
@@ -1249,6 +1249,9 @@ Answer: Accepted for 0.7.1 (Core, 2026-12-15). The probe will send its own
 `SIGNATURE_HASH_ALGORITHMS` notify and read the one that comes back. The finding will say
 "allowed", since the notify shows what the gateway allows and not what it uses. No answer is
 "not observed".
+
+Built in 0.10.0 as the check `ipsec.signature_hashes`, with no points and no band change. At
+advanced only SHA-512 is accepted, as for the IKE PRF.
 
 ## R20: a classification can raise a finding
 Status: done

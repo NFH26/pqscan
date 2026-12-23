@@ -144,6 +144,7 @@ run under this profile and no report mentions them.
 | `certificate.rfc5280` | Holds a certificate against a fixed list of rules of RFC 5280. The ISM has no such rule in the controls this profile measures |
 | `certificate.revocation_address` | Whether a certificate names a CRL or an OCSP responder. The ISM has no such rule in the controls this profile measures |
 | `certificate.ocsp_stapling` | Whether a server staples an OCSP response, with `--deep`. An observation and never a finding. The ISM has no such rule in the controls this profile measures, so it is not asked |
+| `ipsec.signature_hashes` | Reads the hashes an IKE gateway says it allows in signatures (RFC 7427). The ISM's IPsec controls set the transforms and name no hash for these signatures, so the list is not judged |
 | `domain.ech` | Reads the HPKE KEM, KDF and AEAD of the ECH configs in a domain's HTTPS record and judges them against a list. The ISM has no rule for Encrypted Client Hello, so the record is not read |
 | `tls.encrypt_then_mac` | Asks a server that chose a CBC suite whether it uses encrypt-then-MAC (RFC 7366). The ISM accepts no CBC suite for TLS: ISM-1369 asks for AES-GCM, and a CBC suite is already reported as `cipher_not_aes_gcm` |
 | `tls.dh_safe_prime` | Whether the prime a TLS 1.2 DHE server sends is a safe prime. The ISM sets the size of a DH modulus (ISM-0472, ISM-1759), which is measured above, and names no safe primes. ISM-1629 refers to NIST SP 800-56A for the parameters and this profile does not assess it |

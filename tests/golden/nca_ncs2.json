@@ -1109,6 +1109,16 @@
    "why": "NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists."
   },
   {
+   "action": "Take the named hashes out of the signature hashes the gateway allows for peer authentication. At basic: SHA-256, SHA-384 or SHA-512. At advanced: SHA-512 alone. Check first that every peer can sign with one that stays.",
+   "effort": "config",
+   "hosts": [
+    "ike-modp1024-3des.golden.example:500 (ipsec)"
+   ],
+   "priority": 3,
+   "trigger": "ike_signature_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): allowed: SHA1",
+   "why": "NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3. The gateway lists what it allows a peer to sign with; the scan cannot see which hash a connection uses."
+  },
+  {
    "action": "Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.",
    "effort": "config",
    "hosts": [
@@ -6702,7 +6712,7 @@
     "IKEv2",
     "MODP_2048",
     "not_supported",
-    "ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC, ike_peer_authentication (not observed: it needs credentials)",
+    "ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC, ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows), ike_peer_authentication (not observed: it needs credentials)",
     "100",
     "",
     "None",
@@ -6714,7 +6724,7 @@
     "IKEv2",
     "MODP_1024",
     "not_supported",
-    "ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96, ike_peer_authentication (not observed: it needs credentials)",
+    "ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96, ike_signature_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): allowed: SHA1, ike_peer_authentication (not observed: it needs credentials)",
     "100",
     "",
     "None",
@@ -6726,7 +6736,7 @@
     "IKEv2",
     "ML_KEM_1024",
     "supported",
-    "key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_1024, ike_peer_authentication (not observed: it needs credentials)",
+    "ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows), key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_1024, ike_peer_authentication (not observed: it needs credentials)",
     "10",
     "",
     "None",
@@ -6738,7 +6748,7 @@
     "IKEv2",
     "ML_KEM_768",
     "supported",
-    "key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_768, ike_peer_authentication (not observed: it needs credentials)",
+    "ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows), key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_768, ike_peer_authentication (not observed: it needs credentials)",
     "10",
     "",
     "None",
@@ -6750,7 +6760,7 @@
     "IKEv2",
     "ML_KEM_512",
     "not_supported",
-    "ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ML_KEM_512, ike_peer_authentication (not observed: it needs credentials)",
+    "ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ML_KEM_512, ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows), ike_peer_authentication (not observed: it needs credentials)",
     "100",
     "",
     "None",
@@ -6762,7 +6772,7 @@
     "IKEv2",
     "ECP_256",
     "not_supported",
-    "ipsec_no_integrity_without_aead (NCS2-4-2-3), ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ECP_256, ENCR_AES_CBC, ike_peer_authentication (not observed: it needs credentials)",
+    "ipsec_no_integrity_without_aead (NCS2-4-2-3), ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ECP_256, ENCR_AES_CBC, ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows), ike_peer_authentication (not observed: it needs credentials)",
     "100",
     "",
     "None",
@@ -6774,7 +6784,7 @@
     "IKEv1",
     "MODP_2048",
     "not_supported",
-    "ike_version_not_approved (NCS2-3-5-3), ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC, ike_peer_authentication (not observed: it needs credentials)",
+    "ike_version_not_approved (NCS2-3-5-3), ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC, ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows), ike_peer_authentication (not observed: it needs credentials)",
     "100",
     "",
     "None",
@@ -6798,7 +6808,7 @@
     "IKEv2",
     "GROUP_1040",
     "not_determinable",
-    "ipsec_dh_group (NCS2-2-4, NCS2-2-5) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known), ike_peer_authentication (not observed: it needs credentials)",
+    "ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows), ipsec_dh_group (NCS2-2-4, NCS2-2-5) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known), ike_peer_authentication (not observed: it needs credentials)",
     "",
     "",
     "None",
@@ -7009,11 +7019,11 @@
    "| `ssh-legacy.golden.example:22` | ssh | diffie-hellman-group14-sha1 | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (NCS2-4-5): diffie-hellman-group14-sha1, diffie-hellman-group1-sha1, ecdh-sha2-nistp256, aes128-cbc, 3des-cbc, aes128-ctr, hmac-sha1, hmac-md5, unapproved_algorithm_offered (NCS2-4-5): ssh-rsa, ssh-dss |",
    "| `ssh-version-1.golden.example:22` | ssh | diffie-hellman-group14-sha256 | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (NCS2-4-5): diffie-hellman-group14-sha256, aes256-ctr, ssh_separate_mac_offered (NCS2-4-5-4): hmac-sha2-256, unapproved_algorithm_offered (NCS2-4-5): rsa-sha2-256 |",
    "| `ssh-unknown-names.golden.example:22` | ssh | new-kex@example.org | classical_only | 1 Dated | 100 | 100 | unapproved_algorithm_offered (NCS2-4-5): curve25519-sha256, aes256-ctr, ssh_separate_mac_offered (NCS2-4-5-4): hmac-sha2-512, unapproved_algorithm_offered (NCS2-4-5): ssh-ed25519-cert-v01@openssh.com |",
-   "| `ike-modp2048-cbc.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | n/a | ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC, ike_peer_authentication (not observed: it needs credentials) |",
-   "| `ike-modp1024-3des.golden.example:500` | ipsec | MODP_1024 | classical_only | 1 Dated | 100 | n/a | ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96, ike_peer_authentication (not observed: it needs credentials) |",
-   "| `ike-mlkem512.golden.example:500` | ipsec | ML_KEM_512 | classical_only | 1 Dated | 100 | n/a | ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ML_KEM_512, ike_peer_authentication (not observed: it needs credentials) |",
-   "| `ike-cbc-without-integrity.golden.example:500` | ipsec | ECP_256 | classical_only | 0 Unprotected | 100 | n/a | ipsec_no_integrity_without_aead (NCS2-4-2-3), ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ECP_256, ENCR_AES_CBC, ike_peer_authentication (not observed: it needs credentials) |",
-   "| `ike-version-1.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | n/a | ike_version_not_approved (NCS2-3-5-3), ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC, ike_peer_authentication (not observed: it needs credentials) |",
+   "| `ike-modp2048-cbc.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | n/a | ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC, ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows), ike_peer_authentication (not observed: it needs credentials) |",
+   "| `ike-modp1024-3des.golden.example:500` | ipsec | MODP_1024 | classical_only | 1 Dated | 100 | n/a | ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96, ike_signature_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): allowed: SHA1, ike_peer_authentication (not observed: it needs credentials) |",
+   "| `ike-mlkem512.golden.example:500` | ipsec | ML_KEM_512 | classical_only | 1 Dated | 100 | n/a | ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ML_KEM_512, ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows), ike_peer_authentication (not observed: it needs credentials) |",
+   "| `ike-cbc-without-integrity.golden.example:500` | ipsec | ECP_256 | classical_only | 0 Unprotected | 100 | n/a | ipsec_no_integrity_without_aead (NCS2-4-2-3), ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ECP_256, ENCR_AES_CBC, ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows) |",
+   "| `ike-version-1.golden.example:500` | ipsec | MODP_2048 | classical_only | 1 Dated | 100 | n/a | ike_version_not_approved (NCS2-3-5-3), ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC, ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows) |",
    "| `direct-sha1-intermediate.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 100 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on direct-sha1-intermediate.golden.example, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on direct-sha1-intermediate.golden.example |",
    "| `direct-rsa1024-leaf.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 60 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha256WithRSAEncryption on direct-rsa1024-leaf.golden.example, sha384WithRSAEncryption on Small CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha256WithRSAEncryption on direct-rsa1024-leaf.golden.example, sha384WithRSAEncryption on Small CA |",
    "| `direct-slh-dsa-chain.golden.example:443` | tls | x25519 | classical_only | 1 Dated | 100 | 10 | key_exchange_not_approved (NCS2-4-1-1, NCS2-2-4), ca_signature_not_paired (NCS2-2-5-2, NCS2-5-1-3-1, NCS2-5-1-6-1, NCS2-5-1-7): SLH-DSA-SHA2-128s on direct-slh-dsa-chain.golden.example, SLH-DSA-SHA2-128s on Hash CA, certificate_key_not_paired (NCS2-2-5-2, NCS2-5-1-6-1): SLH-DSA key of direct-slh-dsa-chain.golden.example |",
@@ -7044,8 +7054,8 @@
    "| `tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_accepted | 5 Accepted hybrid | 15 | 60 | unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), nonconforming_post_quantum_group_accepted (NCS2-4-3-2-2, NCS2-2-5-2, NCS2-2-5-4-2): X25519MLKEM768, ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA |",
    "| `tls13-pure-mlkem1024-mldsa87.golden.example:443` | tls | MLKEM1024 | pq_not_paired | 4 PQ in use | 10 | 30 | capability_exceeds_default_negotiation, key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): MLKEM1024, ca_signature_not_paired (NCS2-2-5-2, NCS2-5-1-3-1, NCS2-5-1-6-1, NCS2-5-1-7): ML-DSA-87 on mldsa87.golden.example, ML-DSA-87 on Golden mldsa87 Root |",
    "| `tls13-mlkem512-accepted.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_accepted | 5 Accepted hybrid | 10 | 60 | unapproved_group_accepted (NCS2-4-3-2-2): MLKEM512 (NCS2-2-5-4), ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731 |",
-   "| `ike-mlkem1024.golden.example:500` | ipsec | ML_KEM_1024 | pq_not_paired | 4 PQ in use | 10 | n/a | key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_1024, ike_peer_authentication (not observed: it needs credentials) |",
-   "| `ike-mlkem768.golden.example:500` | ipsec | ML_KEM_768 | pq_not_paired | 4 PQ in use | 10 | n/a | key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_768, ike_peer_authentication (not observed: it needs credentials) |",
+   "| `ike-mlkem1024.golden.example:500` | ipsec | ML_KEM_1024 | pq_not_paired | 4 PQ in use | 10 | n/a | key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_1024, ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows), ike_peer_authentication (not observed: it needs credentials) |",
+   "| `ike-mlkem768.golden.example:500` | ipsec | ML_KEM_768 | pq_not_paired | 4 PQ in use | 10 | n/a | key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_768, ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows), ike_peer_authentication (not observed: it needs credentials) |",
    "| `ssh-approved-only.golden.example:22` | ssh | mlkem1024nistp384-sha384 | hybrid_accepted | 5 Accepted hybrid | 6 | 13 | ssh_separate_mac_offered (NCS2-4-5-4): hmac-sha2-512-etm@openssh.com |",
    "| `tls13-secp384r1mlkem1024-mldsa65.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_accepted | 5 Accepted hybrid | 0 | 30 | ca_signature_not_paired (NCS2-2-5-2, NCS2-5-1-3-1, NCS2-5-1-6-1, NCS2-5-1-7): ML-DSA-65 on mldsa65.golden.example, ML-DSA-65 on Golden mldsa65 Root, certificate_key_not_paired (NCS2-2-5-2, NCS2-5-1-6-1): ML-DSA-65 key of mldsa65.golden.example, root_key_type_not_accepted (NCS2-5-1-3-1): root Golden mldsa65 Root, ML-DSA-65 |",
    "| `tls12-key-exchange-not-observed.golden.example:443` | tls | unknown | unknown | n/a | n/a | 80 | key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1), key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_not_rfc5280 (NCS2-5-1-8): leaf www.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1); root Golden RSA Root, a CA has no subject key identifier (RFC 5280, 4.2.1.2) |",
@@ -7056,7 +7066,7 @@
    "| `tls13-accepted-group-probes-not-answered.golden.example:443` | tls | SecP384r1MLKEM1024 | hybrid_accepted | 5 Accepted hybrid | 0 | 60 | ca_signature_not_post_quantum (NCS2-5-1-7): ecdsa-with-SHA384 on p384.golden.example, ecdsa-with-SHA384 on Golden ECC Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf p384.golden.example, 2343 days, limit 731, certificate_validity_too_long (NCS2-5-2): intermediate Golden ECC Issuing CA, 3438 days, limit 1827 |",
    "| `ssh-no-kexinit.golden.example:22` | ssh | unknown | unknown | n/a | n/a | n/a | none |",
    "| `ike-no-response.golden.example:500` | ipsec | unknown | unknown | n/a | n/a | n/a | none |",
-   "| `ike-unlisted-group.golden.example:500` | ipsec | GROUP_1040 | unknown | n/a | n/a | n/a | ipsec_dh_group (NCS2-2-4, NCS2-2-5) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known), ike_peer_authentication (not observed: it needs credentials) |",
+   "| `ike-unlisted-group.golden.example:500` | ipsec | GROUP_1040 | unknown | n/a | n/a | n/a | ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows), ipsec_dh_group (NCS2-2-4, NCS2-2-5) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known), ike_peer_authentication (not observed: it needs credentials) |",
    "| `domain-all-controls-met.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | none |",
    "| `domain-ech-p384-sha384-advanced.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 0 | hpke_kem_not_accepted (NCS2-3-7-2-1): DHKEM(P-384, HKDF-SHA384), hpke_kdf_not_accepted (NCS2-3-7-2-1): HKDF-SHA384, hpke_kem_classical_only (NCS2-2-5-1, informational): DHKEM(P-384, HKDF-SHA384) |",
    "| `domain-nothing-published.golden.example:0` | domain | n/a | not_applicable | n/a | n/a | 20 | hsts_absent (NCS2-4-3-2-3), dnssec_not_signed (NCS2-4-4, informational), ech (NCS2-3-7-2) (not observed: no ECH config published) |",
@@ -7210,37 +7220,40 @@
    "39. **Publish an ECH config with the post-quantum hybrid KEM MLKEM1024-P384 first. At basic, a DHKEM(P-384, HKDF-SHA384) config may follow. At advanced, drop that config; a classical fallback there must use DHKEM(P-521, HKDF-SHA512) or DHKEM(X448, HKDF-SHA512). Where a CDN publishes the configs, this waits on the CDN.** (vendor)",
    "   - Why: NCS2-2-5-1 asks for quantum-safe systems. ECH hides the name of the site a client asks for; with a classical KEM, a recording made today can be opened once a large quantum computer exists.",
    "   - Applies to: `domain-ech-p384-sha384-advanced.golden.example (domain)`, `domain-soft-settings.golden.example (domain)`",
-   "40. **Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.** (config)",
+   "40. **Take the named hashes out of the signature hashes the gateway allows for peer authentication. At basic: SHA-256, SHA-384 or SHA-512. At advanced: SHA-512 alone. Check first that every peer can sign with one that stays.** (config)",
+   "   - Why: NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3. The gateway lists what it allows a peer to sign with; the scan cannot see which hash a connection uses.",
+   "   - Applies to: `ike-modp1024-3des.golden.example:500 (ipsec)`",
+   "41. **Sign the zone with NSEC instead of NSEC3. NSEC3 has only one hash, SHA-1.** (config)",
    "   - Why: NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3, which has no SHA-1.",
    "   - Applies to: `domain-soft-settings.golden.example (domain)`",
-   "41. **Ask your CA to sign with a hash as strong as its key: SHA-384 or stronger with P-384, and SHA-512 with P-521. An internal CA can change this now.** (vendor)",
+   "42. **Ask your CA to sign with a hash as strong as its key: SHA-384 or stronger with P-384, and SHA-512 with P-521. An internal CA can change this now.** (vendor)",
    "   - Why: NCS2-5-1-10 asks for a hash that matches the strength of the key. It gives no table, so PQScan uses the strengths of NIST SP 800-57.",
    "   - Applies to: `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`",
-   "42. **Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.** (vendor)",
+   "43. **Use a root whose post-quantum key is at the advanced level, at both levels: ML-DSA-87 or SLH-DSA-256, in a hybrid. Ask your CA, or change the root of an internal CA.** (vendor)",
    "   - Why: NCS2-5-1-3-1 accepts only advanced PQC algorithms for a root, for a basic target too.",
    "   - Applies to: `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "43. **Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.** (vendor)",
+   "44. **Keep this SSH key exchange on, and add mlkem1024nistp384-sha384 ahead of it once the server has it.** (vendor)",
    "   - Why: NCS2-4-5-3 lists this method by name, while NCS2-2-4-3 and NCS2-2-5-2 leave a part of it out. The standard can be read either way, so this is a note and not a breach.",
    "   - Applies to: `ssh-openssh-hybrid.golden.example:22 (ssh)`",
-   "44. **Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.** (vendor)",
+   "45. **Offer only AES-256-GCM or ChaCha20Poly1305 in the ECH cipher suites, and AES-128-GCM at basic only.** (vendor)",
    "   - Why: NCS2-3-7-2-1 with the AEAD modes of NCS2-3-2-1 and NCS2-3-2-3. AES-128 is basic only (NCS2-2-2-1-1).",
    "   - Applies to: `domain-ed448-ds-sha256-advanced.golden.example (domain)`",
-   "45. **Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.** (vendor)",
+   "46. **Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.** (vendor)",
    "   - Why: NCS2-5-1-7 asks for a post-quantum CA signature on all certificates and makes no exception for public CAs. Public CAs may only sign with RSA and ECDSA today.",
    "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`, `tls13-accepted-group-probes-not-answered.golden.example:443 (tls)`, `tls13-accepts-tls12-and-tls10.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-classical-pq-capable.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-deep-sound-tls12-suites.golden.example:443 (tls)`, `tls13-deep-weak-tls12-suites.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-hybrid-stronger-group-available.golden.example:443 (tls)`, `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`, `tls13-old-version-probe-not-answered.golden.example:443 (tls)`, `tls13-p384-pq-capable.golden.example:443 (tls)`, `tls13-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-validation-not-observed.golden.example:443 (tls)`",
-   "46. **Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.** (vendor)",
+   "47. **Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.** (vendor)",
    "   - Why: NCS2-2-4-1-7 requires PSS for RSA signatures, and NCS2-3-8-2 lists no other RSA signature. The CA chooses the padding.",
    "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
-   "47. **Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.** (config)",
+   "48. **Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.** (config)",
    "   - Why: NCS2-4-5-4 lists only ciphers that protect integrity themselves. A separate MAC is never used beside them, so this weighs little.",
    "   - Applies to: `ssh-approved-only.golden.example:22 (ssh)`, `ssh-openssh-hybrid.golden.example:22 (ssh)`, `ssh-p384-gcm.golden.example:22 (ssh)`, `ssh-unknown-names.golden.example:22 (ssh)`, `ssh-version-1.golden.example:22 (ssh)`",
-   "48. **Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
+   "49. **Ask your CA for a hybrid signature that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
    "   - Why: NCS2-5-1 accepts PQC in certificates as section 2-5 sets it, and NCS2-2-5-2 asks for a hybrid. ML-DSA or SLH-DSA alone is not one.",
    "   - Applies to: `direct-mldsa-parameter-set-not-read.golden.example:443 (tls)`, `direct-slh-dsa-chain.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "49. **Ask your CA for a certificate whose key is a hybrid that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384, or keep a P-384 or RSA key until it can.** (vendor)",
+   "50. **Ask your CA for a certificate whose key is a hybrid that pairs ML-DSA with an accepted classical algorithm, such as ML-DSA-87 with ECDSA P-384, or keep a P-384 or RSA key until it can.** (vendor)",
    "   - Why: NCS2-5-1-6-1 accepts PQC keys as section 2-5 sets them, and NCS2-2-5-2 asks for a hybrid. ML-DSA or SLH-DSA alone is not one.",
    "   - Applies to: `direct-slh-dsa-chain.golden.example:443 (tls)`, `tls13-pure-mlkem1024-mldsa87.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`",
-   "50. **The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
+   "51. **The key exchange meets the items this tool can observe, and certificates are the remaining work. Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384.** (vendor)",
    "   - Why: NCS2-5-1-7 asks for a post-quantum CA signature on every certificate, and NCS2-2-5-2 asks for a hybrid. Public CAs may only use RSA and ECDSA today; an internal CA can move sooner.",
    "   - Applies to: `ssh-approved-only.golden.example:22 (ssh)`, `tls13-accepted-group-probes-not-answered.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted-advanced.golden.example:443 (tls)`, `tls13-best-hybrid-weaker-groups-accepted.golden.example:443 (tls)`, `tls13-mlkem512-accepted.golden.example:443 (tls)`, `tls13-secp384r1mlkem1024-mldsa65.golden.example:443 (tls)`"
   ],
@@ -16872,6 +16885,31 @@
         }
        ],
        "message": {
+        "text": "ike-modp2048-cbc.golden.example:500 (ipsec): ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ike_signature_hashes"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-modp2048-cbc.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
         "text": "ike-modp2048-cbc.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials)"
        },
        "properties": {
@@ -16908,6 +16946,31 @@
        "ruleId": "ipsec_transform_not_accepted"
       },
       {
+       "level": "warning",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-modp1024-3des.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-modp1024-3des.golden.example:500 (ipsec): ike_signature_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): allowed: SHA1"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ike_signature_hash_not_accepted"
+      },
+      {
        "level": "note",
        "locations": [
         {
@@ -16931,6 +16994,31 @@
         "readiness_band": 1
        },
        "ruleId": "ike_peer_authentication"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-mlkem1024.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-mlkem1024.golden.example:500 (ipsec): ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 10,
+        "pq_readiness": "pq_not_paired",
+        "readiness_band": 4
+       },
+       "ruleId": "ike_signature_hashes"
       },
       {
        "level": "warning",
@@ -16981,6 +17069,31 @@
         "readiness_band": 4
        },
        "ruleId": "ike_peer_authentication"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-mlkem768.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-mlkem768.golden.example:500 (ipsec): ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 10,
+        "pq_readiness": "pq_not_paired",
+        "readiness_band": 4
+       },
+       "ruleId": "ike_signature_hashes"
       },
       {
        "level": "warning",
@@ -17072,6 +17185,31 @@
         }
        ],
        "message": {
+        "text": "ike-mlkem512.golden.example:500 (ipsec): ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ike_signature_hashes"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-mlkem512.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
         "text": "ike-mlkem512.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials)"
        },
        "properties": {
@@ -17131,6 +17269,31 @@
         "readiness_band": 0
        },
        "ruleId": "ipsec_transform_not_accepted"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-cbc-without-integrity.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-cbc-without-integrity.golden.example:500 (ipsec): ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 0
+       },
+       "ruleId": "ike_signature_hashes"
       },
       {
        "level": "note",
@@ -17222,6 +17385,31 @@
         }
        ],
        "message": {
+        "text": "ike-version-1.golden.example:500 (ipsec): ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": 100,
+        "pq_readiness": "classical_only",
+        "readiness_band": 1
+       },
+       "ruleId": "ike_signature_hashes"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-version-1.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
         "text": "ike-version-1.golden.example:500 (ipsec): ike_peer_authentication (not observed: it needs credentials)"
        },
        "properties": {
@@ -17231,6 +17419,31 @@
         "readiness_band": 1
        },
        "ruleId": "ike_peer_authentication"
+      },
+      {
+       "level": "note",
+       "locations": [
+        {
+         "physicalLocation": {
+          "artifactLocation": {
+           "uri": "ipsec://ike-unlisted-group.golden.example:500"
+          },
+          "region": {
+           "startLine": 1
+          }
+         }
+        }
+       ],
+       "message": {
+        "text": "ike-unlisted-group.golden.example:500 (ipsec): ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)"
+       },
+       "properties": {
+        "authentication_score": null,
+        "confidentiality_score": null,
+        "pq_readiness": "unknown",
+        "readiness_band": null
+       },
+       "ruleId": "ike_signature_hashes"
       },
       {
        "level": "note",
@@ -19675,6 +19888,38 @@
          },
          "shortDescription": {
           "text": "ipsec transform not accepted"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)"
+         },
+         "id": "ike_signature_hashes",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "NCA-NCS-2"
+          ]
+         },
+         "shortDescription": {
+          "text": "ike signature hashes"
+         }
+        },
+        {
+         "fullDescription": {
+          "text": "ike_signature_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): allowed: SHA1"
+         },
+         "id": "ike_signature_hash_not_accepted",
+         "properties": {
+          "tags": [
+           "cryptography",
+           "post-quantum",
+           "NCA-NCS-2"
+          ]
+         },
+         "shortDescription": {
+          "text": "ike signature hash not accepted"
          }
         },
         {
@@ -27356,7 +27601,13 @@
      "encryption_key_bits": 256,
      "integrity": "NONE",
      "notify": [],
-     "prf": "PRF_HMAC_SHA2_384"
+     "prf": "PRF_HMAC_SHA2_384",
+     "signature_hashes": [
+      "SHA2-256",
+      "SHA2-384",
+      "SHA2-512",
+      "Identity"
+     ]
     },
     "obsolete_tls_only": false,
     "pq_groups_offered": [],
@@ -27474,7 +27725,8 @@
      "notify": [
       "INVALID_KE_PAYLOAD:MODP_2048"
      ],
-     "prf": "PRF_HMAC_SHA2_256"
+     "prf": "PRF_HMAC_SHA2_256",
+     "signature_hashes": null
     },
     "obsolete_tls_only": false,
     "pq_groups_offered": [],
@@ -27486,6 +27738,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC",
+     "ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)",
      "ike_peer_authentication (not observed: it needs credentials)"
     ],
     "service": "ipsec",
@@ -27526,6 +27779,16 @@
      "priority": 2,
      "trigger": "ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96",
      "why": "NCS2-4-2 lists the IKE transforms, and sections 2-2 to 2-5 set their sizes by level."
+    },
+    {
+     "action": "Take the named hashes out of the signature hashes the gateway allows for peer authentication. At basic: SHA-256, SHA-384 or SHA-512. At advanced: SHA-512 alone. Check first that every peer can sign with one that stays.",
+     "effort": "config",
+     "hosts": [
+      "ike-modp1024-3des.golden.example:500 (ipsec)"
+     ],
+     "priority": 3,
+     "trigger": "ike_signature_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): allowed: SHA1",
+     "why": "NCS2-4-1-1 limits every protocol to the hashes of NCS2-2-3. The gateway lists what it allows a peer to sign with; the scan cannot see which hash a connection uses."
     }
    ],
    "finding": {
@@ -27591,7 +27854,11 @@
      "encryption_key_bits": null,
      "integrity": "AUTH_HMAC_SHA1_96",
      "notify": [],
-     "prf": "PRF_HMAC_SHA1"
+     "prf": "PRF_HMAC_SHA1",
+     "signature_hashes": [
+      "SHA1",
+      "SHA2-256"
+     ]
     },
     "obsolete_tls_only": false,
     "pq_groups_offered": [],
@@ -27603,6 +27870,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_1024, ENCR_3DES, PRF_HMAC_SHA1, AUTH_HMAC_SHA1_96",
+     "ike_signature_hash_not_accepted (NCS2-4-1-1, NCS2-2-3): allowed: SHA1",
      "ike_peer_authentication (not observed: it needs credentials)"
     ],
     "service": "ipsec",
@@ -27698,7 +27966,8 @@
      "encryption_key_bits": 256,
      "integrity": "NONE",
      "notify": [],
-     "prf": "PRF_HMAC_SHA2_512"
+     "prf": "PRF_HMAC_SHA2_512",
+     "signature_hashes": null
     },
     "obsolete_tls_only": false,
     "pq_groups_offered": [],
@@ -27709,6 +27978,7 @@
     "readiness_band": 4,
     "readiness_band_name": "PQ in use",
     "rule_findings": [
+     "ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)",
      "key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_1024",
      "ike_peer_authentication (not observed: it needs credentials)"
     ],
@@ -27805,7 +28075,8 @@
      "encryption_key_bits": 256,
      "integrity": "NONE",
      "notify": [],
-     "prf": "PRF_HMAC_SHA2_512"
+     "prf": "PRF_HMAC_SHA2_512",
+     "signature_hashes": null
     },
     "obsolete_tls_only": false,
     "pq_groups_offered": [],
@@ -27816,6 +28087,7 @@
     "readiness_band": 4,
     "readiness_band_name": "PQ in use",
     "rule_findings": [
+     "ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)",
      "key_exchange_not_paired (NCS2-2-5-2, NCS2-2-4-3): ML_KEM_768",
      "ike_peer_authentication (not observed: it needs credentials)"
     ],
@@ -27922,7 +28194,8 @@
      "encryption_key_bits": 256,
      "integrity": "NONE",
      "notify": [],
-     "prf": "PRF_HMAC_SHA2_512"
+     "prf": "PRF_HMAC_SHA2_512",
+     "signature_hashes": null
     },
     "obsolete_tls_only": false,
     "pq_groups_offered": [],
@@ -27934,6 +28207,7 @@
     "readiness_band_name": "Dated",
     "rule_findings": [
      "ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ML_KEM_512",
+     "ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)",
      "ike_peer_authentication (not observed: it needs credentials)"
     ],
     "service": "ipsec",
@@ -28049,7 +28323,8 @@
      "encryption_key_bits": 128,
      "integrity": "NONE",
      "notify": [],
-     "prf": "PRF_HMAC_SHA2_256"
+     "prf": "PRF_HMAC_SHA2_256",
+     "signature_hashes": null
     },
     "obsolete_tls_only": false,
     "pq_groups_offered": [],
@@ -28062,6 +28337,7 @@
     "rule_findings": [
      "ipsec_no_integrity_without_aead (NCS2-4-2-3)",
      "ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): ECP_256, ENCR_AES_CBC",
+     "ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)",
      "ike_peer_authentication (not observed: it needs credentials)"
     ],
     "service": "ipsec",
@@ -28179,7 +28455,8 @@
      "encryption_key_bits": 256,
      "integrity": "AUTH_HMAC_SHA2_256_128",
      "notify": [],
-     "prf": "PRF_HMAC_SHA2_256"
+     "prf": "PRF_HMAC_SHA2_256",
+     "signature_hashes": null
     },
     "obsolete_tls_only": false,
     "pq_groups_offered": [],
@@ -28192,6 +28469,7 @@
     "rule_findings": [
      "ike_version_not_approved (NCS2-3-5-3)",
      "ipsec_transform_not_accepted (NCS2-4-2, NCS2-2-4, NCS2-2-5, NCS2-3-3-2): MODP_2048, ENCR_AES_CBC",
+     "ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)",
      "ike_peer_authentication (not observed: it needs credentials)"
     ],
     "service": "ipsec",
@@ -28347,7 +28625,8 @@
      "encryption_key_bits": 256,
      "integrity": "NONE",
      "notify": [],
-     "prf": "PRF_HMAC_SHA2_512"
+     "prf": "PRF_HMAC_SHA2_512",
+     "signature_hashes": null
     },
     "obsolete_tls_only": false,
     "pq_groups_offered": [],
@@ -28358,6 +28637,7 @@
     "readiness_band": null,
     "readiness_band_name": null,
     "rule_findings": [
+     "ike_signature_hashes (NCS2-4-1-1, NCS2-2-3) (not observed: the gateway sent no list of the hashes it allows)",
      "ipsec_dh_group (NCS2-2-4, NCS2-2-5) (not observed: this profile does not list IKE group GROUP_1040, so its strength is not known)",
      "ike_peer_authentication (not observed: it needs credentials)"
     ],

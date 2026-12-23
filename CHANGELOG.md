@@ -67,6 +67,10 @@ without any code changing.
   `dh_generator_not_accepted`, with the points and band rule of `dh_prime_not_safe`. With `--deep`,
   the prime and generator of a DHE suite the server only accepts are judged too.
 - **NCS-2: `--deep` records OCSP stapling** as `ocsp_stapled` in the JSON output. It is not a finding.
+- **NCS-2: the hashes an IKE gateway allows in signatures are read** (R19, NCS2-4-1-1, NCS2-2-3):
+  `ike_signature_hash_not_accepted`, no points and no band change, since the list says what is
+  allowed and not what is used. A gateway that sends no list is "not observed". The probe now
+  sends its own list (RFC 7427) in every IKE request, under both profiles.
 - **IKE names** (R12): `ENCR_CAMELLIA_CTR`, `ENCR_CAMELLIA_CCM_8`, `_12` and `_16`,
   `PRF_AES128_CMAC`, `AUTH_AES_CMAC_96`, and the groups `brainpoolP384r1` (29) and
   `brainpoolP512r1` (30), from the IANA IKEv2 registry. The probe does not offer them yet, so a
@@ -87,6 +91,8 @@ without any code changing.
 - New table `certificate_key_strength` and check `certificate.issuer_strength` (NCS2-6-2-3-6).
 - New checks `certificate.rfc5280` (NCS2-5-1-8) and `certificate.revocation_address`
   (NCS2-6-2-6-2).
+- New table `ipsec.signature_hashes` and the check of the same name (R19). At advanced only SHA-512
+  is accepted, as for the IKE PRF.
 
 ### Docs
 

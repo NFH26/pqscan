@@ -13,6 +13,9 @@ vocabulary, so the mapping is direct rather than interpretive:
     ISM-0999  DH/ECDH, preferably 384-bit ECP,      -> the D-H transform
               3072-bit MODP or 4096-bit MODP
 
+The same answer may list the hashes the gateway allows in signatures (RFC 7427), which NCS-2 asks
+about. We send our own list, since a gateway may answer only a client that did.
+
 The remaining four IPsec controls are not reachable here and we say so rather than guess:
 tunnel vs transport mode (ISM-0494) and ESP vs AH (ISM-0496) are settled in IKE_AUTH, which
 needs credentials; SA lifetime (ISM-0498) is local policy that IKEv2 does not carry in the SA
@@ -98,6 +101,22 @@ def _key_exchange_value(group: int) -> bytes:
 # RFC 7296 notify message types we act on.
 NOTIFY_INVALID_KE_PAYLOAD = 17
 NOTIFY_COOKIE = 16390
+NOTIFY_SIGNATURE_HASH_ALGORITHMS = 16431        # RFC 7427, section 4
+
+# The hashes a peer says it accepts in the signatures that prove who the other side is, by the
+# IANA registry "IKEv2 Hash Algorithms" (checked 2026-12-22). Identity means the signature
+# algorithm takes the message itself, as Ed25519 does (RFC 8420), so it names no hash.
+SIGNATURE_HASH_NAMES = {
+    1: "SHA1", 2: "SHA2-256", 3: "SHA2-384", 4: "SHA2-512", 5: "Identity",
+    6: "STREEBOG_256", 7: "STREEBOG_512",
+}
+IDENTITY_HASH = "Identity"
+# What our own notice lists. RFC 7427 has each side send its list; a gateway may send its own
+# only to a client that sent one. SHA-1 is in it so a gateway that answers with what both sides
+# have still shows it.
+OFFERED_SIGNATURE_HASHES = (4, 3, 2, 5, 1)
+# The registry holds seven. A list past this size is no list of hashes and is not read.
+MAX_SIGNATURE_HASHES = 64
 
 
 @dataclass
@@ -111,6 +130,8 @@ class IKEObservation:
     dh_group: str | None = None
     notify_errors: list[str] = field(default_factory=list)
     cookie: bytes | None = None
+    # The hashes the gateway allows in signatures. None: it sent no list, or one that cannot be read.
+    signature_hashes: list[str] | None = None
     errors: list[str] = field(default_factory=list)
     not_testable_reason: str | None = None
 
@@ -148,7 +169,7 @@ def _payload(next_payload: int, body: bytes) -> bytes:
 
 
 def _sa_init_body(group: int = KE_GROUP) -> bytes:
-    """The SA, KE and Nonce payloads of an IKE_SA_INIT, built once.
+    """The SA, KE, Nonce and signature-hash payloads of an IKE_SA_INIT, built once.
 
     Built separately because a cookie retry must resend the IDENTICAL body. The responder
     derives its cookie from our nonce and SPI, so a retry carrying a fresh nonce is a
@@ -157,8 +178,10 @@ def _sa_init_body(group: int = KE_GROUP) -> bytes:
     """
     sa = _payload(34, _proposal())                                   # next: KE
     ke = _payload(40, struct.pack(">HH", group, 0) + _key_exchange_value(group))  # next: Nonce
-    nonce = _payload(0, os.urandom(32))                              # next: none
-    return sa + ke + nonce
+    nonce = _payload(41, os.urandom(32))                             # next: Notify
+    hashes = _payload(0, struct.pack(                                # next: none
+        f">BBH{len(OFFERED_SIGNATURE_HASHES)}H", 0, 0, NOTIFY_SIGNATURE_HASH_ALGORITHMS, *OFFERED_SIGNATURE_HASHES))
+    return sa + ke + nonce + hashes
 
 
 def _ike_sa_init(
@@ -239,6 +262,16 @@ def _parse_proposals(body: bytes, observation: IKEObservation) -> None:
         raise ValueError("truncated_sa_payload")
 
 
+def _signature_hashes(body: bytes) -> list[str] | None:
+    """The names in a SIGNATURE_HASH_ALGORITHMS notify, or None for one that cannot be read. It
+    is an extra: a broken one must not lose the transforms the same answer carries."""
+    data = body[4 + body[1]:]                                # past the SPI, which should be empty
+    if len(body) < 4 + body[1] or len(data) % 2 or len(data) > 2 * MAX_SIGNATURE_HASHES:
+        return None
+    numbers = dict.fromkeys(struct.unpack(f">{len(data) // 2}H", data))
+    return [SIGNATURE_HASH_NAMES.get(number, f"HASH_{number}") for number in numbers]
+
+
 def _parse_response(data: bytes, observation: IKEObservation) -> None:
     if len(data) < 28:
         raise ValueError("truncated_header")
@@ -257,6 +290,8 @@ def _parse_response(data: bytes, observation: IKEObservation) -> None:
             notify_type = struct.unpack(">H", body[2:4])[0]
             if notify_type == NOTIFY_COOKIE:
                 observation.cookie = body[4:]
+            elif notify_type == NOTIFY_SIGNATURE_HASH_ALGORITHMS:
+                observation.signature_hashes = _signature_hashes(body)
             elif notify_type < 16384:                        # error range
                 if notify_type == NOTIFY_INVALID_KE_PAYLOAD and len(body) >= 6:
                     wanted = struct.unpack(">H", body[4:6])[0]
