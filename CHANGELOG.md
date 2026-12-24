@@ -141,6 +141,11 @@ without any code changing.
 - `--revocation`: a hostile CRL of 10 MB, the largest that is read, can take up to 845 MB of memory
   while it is read, and up to four are read at once. The whole scan stands still while such a list
   is opened, for up to 1.75 seconds at a time where it was measured, so other hosts can time out.
+- A TLS 1.3 server that is slow to answer only the larger hello, the one with the hybrid's key share,
+  can read as X25519 where a post-quantum client gets the hybrid. And if such a server quickly
+  answers the smaller hello with an alert, the group reads as unknown.
+- Under `nca_ncs2` with `--deep`, a server that stops answering partway can use up its host's time,
+  and its whole row is lost. This was so in 0.9.0 too.
 
 ### Rule profile: asd_ism 2026.12.5
 

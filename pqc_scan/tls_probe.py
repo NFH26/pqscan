@@ -667,6 +667,7 @@ async def probe_negotiated(
     protocol: str | None = None,
     starttls_prelude: Prelude | None = None,
     profile_groups: list[str] | None = None,
+    chose_tls12: bool = False,
 ) -> ProbeResult:
     """The group a post-quantum client gets from this server: by the key shares such a client
     sends, and where that hello has no valid answer, by one with a share for X25519 alone.
@@ -675,6 +676,9 @@ async def probe_negotiated(
     connection of its own while the large one stays open, so a server that is only slow still has
     the whole time to answer the first. With a timeout for each, a server that went silent used up
     its host's budget here, and the whole row was lost.
+
+    `chose_tls12` says that the server took TLS 1.2 from a client that offered TLS 1.3. Then the
+    large hello is left out: it has nothing to find, and its time is needed for TLS 1.2.
     """
     groups = tls_groups()
     default_groups = default_client_groups()
@@ -727,7 +731,7 @@ async def probe_negotiated(
     asked: list[asyncio.Task[ProbeResult]] = []
     try:
         async with asyncio.timeout(timeout):
-            if small != shares:
+            if small != shares and not chose_tls12:
                 asked.append(asyncio.create_task(read(shares, False)))
                 await asyncio.wait(asked, timeout=timeout / 2)
                 if asked[0].done() and asked[0].result().status != "not_testable":

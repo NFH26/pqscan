@@ -201,11 +201,12 @@ def test_a_server_without_tls13_is_asked_with_both_hellos_and_then_with_tls12():
 
 
 class _Stops:
-    """A TLS server that answers `first` connections and says nothing on any after them."""
+    """A TLS server that answers `first` connections, each after `delay` seconds, and says nothing
+    on any after them."""
 
-    def __init__(self, context: ssl.SSLContext, first: int) -> None:
+    def __init__(self, context: ssl.SSLContext, first: int, delay: float = 0.0) -> None:
         self.server = LocalServer(context)
-        self.left, self.held = first, []
+        self.left, self.delay, self.held = first, delay, []
         self.serve, self.server._serve = self.server._serve, self._serve
         self.port = self.server.port
 
@@ -214,6 +215,7 @@ class _Stops:
         if self.left < 0:
             self.held.append(connection)
         else:
+            time.sleep(self.delay)
             self.serve(connection)
 
 
@@ -285,6 +287,34 @@ def test_a_random_reply_never_breaks_the_reader_or_reads_as_a_hybrid():
         assert await ask(endless) is None
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("first, delay", [(1000, 1.2), (3, 0.0)], ids=["slow", "silent-after-three"])
+def test_a_server_without_tls13_keeps_its_key_exchange(tmp_path, first, delay):
+    """The scan's first handshake says TLS 1.2, so the large hello is not sent. With it, TLS 1.2
+    was asked third in the time of one probe: too late for a server that takes 0.4 of that time
+    for each answer, and on the fourth connection of a server that answers three."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.maximum_version = ssl.TLSVersion.TLSv1_2
+    context.load_cert_chain(*make_identity(tmp_path))
+    server = _Stops(context, first, delay)
+    try:
+        row = asyncio.run(probes.run_probe(
+            Target(hostname="127.0.0.1", port=server.port, protocol="tls"),
+            probes.ProbeContext(engine=RuleEngine("asd_ism"), timeout=3)))
+    finally:
+        server.server.close()
+    assert (row.observations["tls_version"], row.observations["negotiated_group"]) == ("TLSv1.2", "x25519")
+
+
+@pytest.mark.parametrize("chose_tls12, shares", [(False, [HYBRID, X25519]), (True, [X25519])])
+def test_only_a_server_known_to_have_no_tls13_misses_the_large_hello(chose_tls12, shares):
+    server = Server(_openssl(*NGINX))
+    try:
+        asyncio.run(tls_probe.probe_negotiated("127.0.0.1", server.port, 5, chose_tls12=chose_tls12))
+    finally:
+        server.listener.close()
+    assert [list(_read(hello)[1]) for hello in server.hellos] == [shares]
 
 
 def test_a_real_server_with_that_list_reads_as_the_hybrid(tmp_path):

@@ -650,7 +650,7 @@ class NativeTLSCollector:
             phase_started = time.perf_counter()
             probe = await probe_negotiated(
                 target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls,
-                profile_groups=self.groups,
+                profile_groups=self.groups, chose_tls12=tls_version == "TLSv1.2",
             )
             negotiated_group = probe.group or "unknown"
             if probe.status == "not_testable":
