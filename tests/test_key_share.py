@@ -9,15 +9,18 @@ import contextlib
 import random
 import shutil
 import socket
+import ssl
 import struct
 import subprocess
 import threading
 import time
 
 import pytest
-from local_tls import make_identity
+from local_tls import LocalServer, make_identity
 
-from pqc_scan import tls_probe
+from pqc_scan import probes, tls_probe
+from pqc_scan.models import Target
+from pqc_scan.parsers import RuleEngine
 
 HYBRID, X25519, P256, P384 = 0x11EC, 0x001D, 0x0017, 0x0018
 NGINX = [HYBRID, X25519, P256, P384]
@@ -151,9 +154,9 @@ def test_the_group_is_the_one_a_post_quantum_client_gets(mine, group, name):
     assert len(hellos) == 1
 
 
-@pytest.mark.parametrize("trouble", [None, "reset", b"", _alert(40), _alert(50), b"HTTP/1.1 400 Bad Request\r\n\r\n",
+@pytest.mark.parametrize("trouble", [None, "reset", b"", _alert(40), _alert(50), _alert(70), b"HTTP/1.1 400 Bad Request\r\n\r\n",
                                      _record(0x16, _hello(X25519))[:40]],
-                         ids=["silent", "reset", "close", "alert", "decode-error", "http", "cut"])
+                         ids=["silent", "reset", "close", "alert", "decode-error", "protocol-version", "http", "cut"])
 def test_a_server_that_cannot_take_a_large_hello_is_asked_with_a_small_one(trouble):
     small = _openssl(X25519, P256)
     found, hellos = _ask(lambda hello: trouble if len(hello) > 1400 else small(hello), timeout=0.7)
@@ -164,16 +167,78 @@ def test_a_server_that_cannot_take_a_large_hello_is_asked_with_a_small_one(troub
     assert found.group == "X25519MLKEM768"
 
 
-def test_a_server_that_never_answers_costs_two_waits():
+def test_a_server_that_never_answers_costs_one_wait():
     began = time.monotonic()
-    found, hellos = _ask(lambda hello: None, timeout=0.4)
+    found, hellos = _ask(lambda hello: None, timeout=1.5)
     assert (found.group, found.status, found.reason) == (None, "not_testable", "timeout")
-    assert len(hellos) == 2 and time.monotonic() - began < 2
+    assert len(hellos) == 2 and time.monotonic() - began < 2.5
 
 
-def test_a_server_without_tls13_is_not_asked_twice():
+def test_a_server_that_is_only_slow_has_the_whole_time_for_the_first_hello():
+    """It answers each hello after more than half of the time, so the second answer is too late."""
+    def slow(hello: bytes) -> bytes:
+        time.sleep(1.8)
+        return _openssl(*NGINX)(hello)
+
+    found, hellos = _ask(slow, timeout=3)
+    assert (found.group, len(hellos)) == ("X25519MLKEM768", 2)
+
+
+def test_a_server_that_refuses_the_second_connection_is_still_waited_for():
+    def answer(hello: bytes):
+        if len(hello) < 1400:
+            return "reset"
+        time.sleep(1.2)
+        return _record(0x16, _hello(HYBRID))
+
+    found, hellos = _ask(answer, timeout=2)
+    assert (found.group, len(hellos)) == ("X25519MLKEM768", 2)
+
+
+def test_a_server_without_tls13_is_asked_with_both_hellos_and_then_with_tls12():
     _, hellos = _ask(lambda hello: _alert(70))
-    assert [b"\x00\x2b\x00\x03\x02\x03\x04" in hello for hello in hellos] == [True, False]      # then TLS 1.2
+    assert [b"\x00\x2b\x00\x03\x02\x03\x04" in hello for hello in hellos] == [True, True, False]
+
+
+class _Stops:
+    """A TLS server that answers `first` connections and says nothing on any after them."""
+
+    def __init__(self, context: ssl.SSLContext, first: int) -> None:
+        self.server = LocalServer(context)
+        self.left, self.held = first, []
+        self.serve, self.server._serve = self.server._serve, self._serve
+        self.port = self.server.port
+
+    def _serve(self, connection: socket.socket) -> None:
+        self.left -= 1
+        if self.left < 0:
+            self.held.append(connection)
+        else:
+            self.serve(connection)
+
+
+def test_a_server_that_goes_silent_keeps_its_row(tmp_path):
+    """The whole scan of a host. Its budget is six timeouts. A probe that took two of them where it
+    had one ran past it, and the version, the cipher and the certificate were lost with the group."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(*make_identity(tmp_path))
+    servers = [_Stops(context, first) for first in (1, 3, 8)]
+    engine = RuleEngine("asd_ism")
+
+    async def scan():
+        return await asyncio.gather(*(
+            probes.run_probe(Target(hostname="127.0.0.1", port=server.port, protocol="tls"),
+                             probes.ProbeContext(engine=engine, timeout=1.5))
+            for server in servers))
+
+    try:
+        rows = asyncio.run(scan())
+    finally:
+        for server in servers:
+            server.server.close()
+    for row in rows:
+        assert not any("budget" in error for error in row.handshake_errors), row.handshake_errors
+        assert row.observations["tls_version"] == "TLSv1.3" and row.observations["cipher_suite"]
 
 
 @pytest.mark.parametrize("reply", [

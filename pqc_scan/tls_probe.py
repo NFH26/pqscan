@@ -144,13 +144,13 @@ def measured_dhe_name(bits: int) -> str:
 # we never complete the handshake.
 #
 # The hybrid's share makes the hello larger than one packet, which some servers and middleboxes
-# cannot take. A hello with no valid answer is therefore followed by one with X25519 alone.
+# cannot take. A hello with no valid answer is therefore followed by one with X25519 alone, both
+# inside the time of one probe.
 CLIENT_KEY_SHARE_SIZES = {
     "X25519MLKEM768": 1184 + 32,
     "x25519": 32,
 }
 _X25519MLKEM768 = 0x11EC
-_PROTOCOL_VERSION = 70      # the alert of a server that has no TLS 1.3
 
 
 def _key_share(code: int, size: int) -> bytes:
@@ -669,7 +669,13 @@ async def probe_negotiated(
     profile_groups: list[str] | None = None,
 ) -> ProbeResult:
     """The group a post-quantum client gets from this server: by the key shares such a client
-    sends, and where that hello has no valid answer, by one with a share for X25519 alone."""
+    sends, and where that hello has no valid answer, by one with a share for X25519 alone.
+
+    Both share one `timeout`. After half of it without an answer the small hello is sent on a
+    connection of its own while the large one stays open, so a server that is only slow still has
+    the whole time to answer the first. With a timeout for each, a server that went silent used up
+    its host's budget here, and the whole row was lost.
+    """
     groups = tls_groups()
     default_groups = default_client_groups()
     offered = _client_hello_group_codes(profile_groups, "TLSv1.3")
@@ -679,8 +685,9 @@ async def probe_negotiated(
     ]
     small = [share for share in shares if share[0] != _X25519MLKEM768]
 
-    async def ask(sent: list[tuple[int, int]], last: bool) -> ProbeResult | None:
-        """What the server chose, or None where the smaller hello is to be asked."""
+    async def ask(sent: list[tuple[int, int]], last: bool) -> ProbeResult:
+        """What the server chose. An alert leads to TLS 1.2 only from the `last` hello: which alert
+        a server gives a hello it cannot take is its own affair, so the small one is asked first."""
         reader, writer = await asyncio.open_connection(host, port)
         try:
             if protocol and protocol.startswith("starttls:") and starttls_prelude:
@@ -689,8 +696,8 @@ async def probe_negotiated(
             await writer.drain()
             record_type, payload = await _first_message(reader)
             if record_type == 0x15:
-                if not last and payload[1:] != bytes([_PROTOCOL_VERSION]):
-                    return None
+                if not last:
+                    raise ValueError("alert")
                 await close_quietly(writer)
                 return await _probe_tls12(host, port, profile_groups, timeout, protocol, starttls_prelude)
             if record_type != 0x16:
@@ -707,21 +714,37 @@ async def probe_negotiated(
         finally:
             await close_quietly(writer)
 
-    result = ProbeResult(None, "not_testable", "not_asked")
-    for sent in ([shares, small] if small != shares else [small]):
-        last = sent is small
+    async def read(sent: list[tuple[int, int]], last: bool) -> ProbeResult:
         try:
-            async with asyncio.timeout(timeout):
-                answer = await ask(sent, last)
-            if answer is not None:
-                return answer
+            return await ask(sent, last)
         except TimeoutError:
-            result = ProbeResult(None, "not_testable", "timeout")
+            return ProbeResult(None, "not_testable", "timeout")
         except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
-            result = ProbeResult(None, "not_testable", str(error))
+            return ProbeResult(None, "not_testable", str(error))
         except OSError as error:
-            result = ProbeResult(None, "not_testable", f"connection:{error}")
-    return result
+            return ProbeResult(None, "not_testable", f"connection:{error}")
+
+    asked: list[asyncio.Task[ProbeResult]] = []
+    try:
+        async with asyncio.timeout(timeout):
+            if small != shares:
+                asked.append(asyncio.create_task(read(shares, False)))
+                await asyncio.wait(asked, timeout=timeout / 2)
+                if asked[0].done() and asked[0].result().status != "not_testable":
+                    return asked[0].result()
+            asked.append(asyncio.create_task(read(small, True)))
+            result = ProbeResult(None, "not_testable", "timeout")
+            for answered in asyncio.as_completed(asked):
+                result = await answered
+                if result.status != "not_testable":
+                    break
+            return result
+    except TimeoutError:
+        return ProbeResult(None, "not_testable", "timeout")
+    finally:
+        for task in asked:
+            task.cancel()
+        await asyncio.gather(*asked, return_exceptions=True)
 
 
 # All the group probes of one host together may take this many probe timeouts: 20 seconds at

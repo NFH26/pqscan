@@ -110,8 +110,9 @@ without any code changing.
   X25519 alone, and OpenSSL takes a group it has a share for when the server lists its groups by
   hand, as nginx does with `ssl_ecdh_curve X25519MLKEM768:X25519`. Such a server read as X25519, also
   in 0.9.0, though OpenSSL and the browsers get the hybrid from it. The scan now sends a share for
-  X25519MLKEM768 too, and asks again without it where that larger hello gets no valid answer. **Such
-  a host can change its band and score**: it was reported as weaker than it is.
+  X25519MLKEM768 too, and asks again without it where that larger hello gets no valid answer, in the
+  time of one probe. **Such a host can change its band and score**: it was reported as weaker than
+  it is.
 - **The key exchange of a TLS 1.2 server is read whatever its ECDHE suites are.** The hello that reads
   it offered four suites, and none was AES-256-GCM. A server that takes only that, a common hardened
   setup, read as not measured, also in 0.9.0. It now has a band and a score.
@@ -138,7 +139,8 @@ without any code changing.
 ### Known limits
 
 - `--revocation`: a hostile CRL of 10 MB, the largest that is read, can take up to 845 MB of memory
-  while it is read, and up to four are read at once.
+  while it is read, and up to four are read at once. The whole scan stands still while such a list
+  is opened, for up to 1.75 seconds at a time where it was measured, so other hosts can time out.
 
 ### Rule profile: asd_ism 2026.12.5
 
