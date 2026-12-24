@@ -51,7 +51,7 @@ from cryptography.x509.oid import (
 )
 
 from pqc_scan import rfc5280
-from pqc_scan.netutil import close_quietly, own_address
+from pqc_scan.netutil import close_quietly, has_address, own_address
 
 _log = logging.getLogger(__name__)
 
@@ -82,8 +82,11 @@ _METADATA = tuple(ipaddress.ip_network(text) for text in (
     "100.100.100.200/32",       # Alibaba Cloud
     "168.63.129.16/32",         # Azure, a public address
     "192.0.0.192/32",           # Oracle Cloud
+    "fd00:c1::a9fe:a9fe/128",   # Oracle Cloud
     "fd00:ec2::/32",            # AWS
     "fd20:ce::254/128",         # Google Cloud
+    "fd00:42::42/128",          # Scaleway
+    "fd00:a9fe:a9fe::1/128",    # Akamai (Linode)
 ))
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
 Address = ipaddress.IPv4Address | ipaddress.IPv6Address
@@ -202,12 +205,15 @@ class RevocationChecker:
         host, port, path, secure = split(url)
         address = await self._address(host, port, peer)
         self.hosts.add(host)
+        here = LookupFailed("its host is the machine that runs the scan, and was not asked")
+        if has_address(str(_unmapped(address))) and not _sent_by(address, peer):
+            raise here
         writer: asyncio.StreamWriter | None = None
         try:
             reader, writer = await asyncio.open_connection(address, port)
             # Before TLS starts, so that not even its first message is sent.
             if not _may_ask(address, own_address(writer), peer):
-                raise LookupFailed("its host is the machine that runs the scan, and was not asked")
+                raise here
             if secure:
                 await writer.start_tls(ssl.create_default_context(), server_hostname=host)
             named = f"[{host}]" if ":" in host else host
@@ -314,14 +320,17 @@ def allowed(text: str, peer: str | None) -> bool:
 
 def _may_ask(address: str, own: str | None, peer: str | None) -> bool:
     """May a request go over this connection, from the address `own` to `address`? A connection to
-    one of this machine's own addresses has that address at both ends, and no other does. Then the
-    certificate must have come from this machine too: from loopback, or from the same address."""
+    another host never has one address at both ends. One to this machine often has, but not always:
+    Linux may use its first address to reach its second, so `has_address` is asked before this."""
     if own is None:
         return False
-    there = _unmapped(address)
-    if _unmapped(own) != there:
-        return True
-    return peer is not None and (_read(peer).is_loopback or _unmapped(peer) == there)
+    return _unmapped(own) != _unmapped(address) or _sent_by(address, peer)
+
+
+def _sent_by(address: str, peer: str | None) -> bool:
+    """Did the certificate come from this machine, whose own address is `address`: from loopback,
+    or from that same address?"""
+    return peer is not None and (_read(peer).is_loopback or _unmapped(peer) == _unmapped(address))
 
 
 def _unmapped(text: str) -> Address:

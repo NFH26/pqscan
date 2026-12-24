@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import datetime
+import errno
 import random
 import socket
 import ssl
+import sys
 import threading
 import time
 from typing import Any
@@ -25,7 +28,7 @@ from cryptography.x509.oid import (
 from pqc_scan import probes, revocation
 from pqc_scan.collectors import HostObservation
 from pqc_scan.models import HostFinding, Target
-from pqc_scan.netutil import own_address
+from pqc_scan.netutil import has_address, own_address
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.revocation import GOOD, NOT_OBSERVED, REVOKED, LookupFailed, Result, RevocationChecker
 from pqc_scan.scoring import Scorer
@@ -219,7 +222,8 @@ def test_a_plain_address_is_taken_apart() -> None:
     ("100.100.100.200", False, False, False), ("::ffff:100.100.100.200", False, False, False),
     ("168.63.129.16", False, False, False), ("::ffff:168.63.129.16", False, False, False),
     ("192.0.0.192", False, False, False), ("fd00:ec2::254", False, False, False), ("fd00:ec2::23", False, False, False),
-    ("fd20:ce::254", False, False, False),
+    ("fd20:ce::254", False, False, False), ("fd00:c1::a9fe:a9fe", False, False, False),
+    ("fd00:42::42", False, False, False), ("fd00:a9fe:a9fe::1", False, False, False),
     ("100.100.100.201", False, True, True), ("168.63.129.17", True, True, True), ("fd00:ec3::254", False, True, True),
 ])
 def test_a_certificate_cannot_point_a_scan_at_a_private_network(address: str, public: bool, private: bool, here: bool) -> None:
@@ -523,6 +527,47 @@ def test_this_machine_is_sent_nothing_at_its_own_address(
 def test_this_machine_is_asked_about_its_own_certificate(monkeypatch: pytest.MonkeyPatch, address: str, peer: str) -> None:
     found, heard, _ = _own(monkeypatch, address, peer)
     assert found == Result(GOOD, "CRL") and heard.startswith(b"GET /ca.crl")
+
+
+@pytest.mark.parametrize("scheme", ["http", "https"])
+@pytest.mark.parametrize("address, peer", [(LAN, OTHER), ("::ffff:" + LAN, OTHER), (PUBLIC, "8.8.8.8"), (LAN, "192.168.7.6")])
+def test_a_second_address_of_this_machine_is_not_connected_to(
+    monkeypatch: pytest.MonkeyPatch, address: str, peer: str, scheme: str,
+) -> None:
+    """Linux reaches it from the first address, so the two ends of the connection differ."""
+    asked: list[str] = []
+    monkeypatch.setattr(revocation, "has_address", lambda text: asked.append(text) or True)
+    monkeypatch.setattr(revocation, "own_address", lambda _: "192.168.7.6")
+    found, heard, connections = _own(monkeypatch, address, peer, scheme)
+    assert found.status == NOT_OBSERVED and "the machine that runs the scan" in str(found.reason)
+    assert (connections, heard) == (0, b"") and set(asked) == {address.removeprefix("::ffff:")}
+
+
+@pytest.mark.parametrize("address, peer", [(LAN, LAN), (LAN, "127.0.0.1"), ("::ffff:" + LAN, LAN)])
+def test_a_second_address_is_asked_about_its_own_certificate(monkeypatch: pytest.MonkeyPatch, address: str, peer: str) -> None:
+    monkeypatch.setattr(revocation, "has_address", lambda _: True)
+    assert _own(monkeypatch, address, peer)[0] == Result(GOOD, "CRL")
+
+
+def test_the_system_says_which_addresses_are_this_machines() -> None:
+    mine = ["127.0.0.1"]
+    if sys.platform == "linux":
+        mine.append("127.0.0.2")                # a second address, which Linux reaches from the first
+    for family, elsewhere in ((socket.AF_INET, "192.0.2.1"), (socket.AF_INET6, "2001:db8::1")):
+        with contextlib.suppress(OSError), socket.socket(family, socket.SOCK_DGRAM) as probe:
+            probe.connect((elsewhere, 9))       # sends nothing: it only picks the way out
+            mine.append(probe.getsockname()[0])
+    assert [address for address in mine if not has_address(address)] == []
+    for address in ("192.0.2.1", "8.8.8.8", "2001:db8::1", "2606:4700::1111"):
+        assert not has_address(address)
+
+
+def test_an_address_that_cannot_be_told_counts_as_this_machines(monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*_: Any) -> Any:
+        raise OSError(errno.EMFILE, "too many open files")
+
+    monkeypatch.setattr(socket, "socket", refuse)
+    assert has_address(PUBLIC)
 
 
 def test_the_system_gives_a_connection_to_its_own_address_that_address_at_both_ends() -> None:

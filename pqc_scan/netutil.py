@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import errno
+import socket
 
 
 def _tls_never_came_up(writer: asyncio.StreamWriter) -> bool:
@@ -29,6 +31,19 @@ def own_address(writer: asyncio.StreamWriter) -> str | None:
     """The IP address at this end of a connection."""
     own = writer.get_extra_info("sockname")
     return str(own[0]) if isinstance(own, tuple) and own else None
+
+
+def has_address(address: str) -> bool:
+    """Does this machine have this IP address, on any interface? The system lets a socket be bound
+    to an address of its own only. Nothing is sent. Where it cannot be told the answer is yes, as
+    it is for every address where the system is set to bind any (Linux: ip_nonlocal_bind)."""
+    family = socket.AF_INET6 if ":" in address else socket.AF_INET
+    try:
+        with socket.socket(family, socket.SOCK_DGRAM) as probe:
+            probe.bind((address, 0))
+    except OSError as error:
+        return error.errno not in (errno.EADDRNOTAVAIL, errno.EAFNOSUPPORT)
+    return True
 
 
 async def close_quietly(writer: asyncio.StreamWriter | None, timeout: float = 2.0) -> None:
