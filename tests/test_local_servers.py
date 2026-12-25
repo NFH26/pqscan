@@ -3,7 +3,9 @@ Nothing here leaves the machine, and no public site is asked."""
 import asyncio
 import contextlib
 import os
+import signal
 import socket
+import subprocess
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -129,6 +131,86 @@ def test_the_ports_close_with_the_run():
     for thread in started:
         thread.join(5)
     assert [thread for thread in started if thread.is_alive()] == []
+
+
+# The live self-test as `pqc selftest` runs it, on one local server that never answers.
+_KILLED = """
+import signal, sys, time
+# As in a terminal, however the tests were started: a job in the background ignores SIGINT.
+signal.signal(signal.SIGINT, signal.default_int_handler)
+for name in ("SIGTERM", "SIGHUP"):
+    if hasattr(signal, name):
+        signal.signal(getattr(signal, name), signal.SIG_DFL)
+from pqc_scan import cli, local_servers
+def silent(connection):
+    print("ready", flush=True)
+    time.sleep(60)
+local_servers.KINDS["rc4"] = lambda made: made.files("localhost") and silent
+load = cli.load_cases
+cli.load_cases = lambda name: [case for case in load(name) if case.get("local") == "rc4"]
+sys.argv = ["pqc", "selftest", "--timeout", "30", "--report", ""]
+cli.main()
+"""
+
+
+@pytest.mark.skipif(os.name == "nt", reason="ending a process on Windows does not ask it first")
+@pytest.mark.parametrize("name, code", [("SIGTERM", -15), ("SIGHUP", -1), ("SIGINT", 130)])
+def test_a_killed_self_test_leaves_no_keys_and_ends_as_the_signal_does(tmp_path, name, code):
+    """SIGINT is Ctrl+C, which cleaned up before and is as it was."""
+    child = subprocess.Popen(
+        [sys.executable, "-c", _KILLED], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+        cwd=Path(__file__).parent.parent, env={**os.environ, "TMPDIR": str(tmp_path)},
+    )
+    try:
+        assert any(line == "ready\n" for line in child.stdout)
+        [folder] = tmp_path.glob("pqscan-selftest-*")
+        assert list(folder.glob("*.key"))
+        child.send_signal(getattr(signal, name))
+        assert child.wait(20) == code
+    finally:
+        child.kill()
+        child.communicate()
+    assert not list(tmp_path.glob("pqscan-selftest-*"))
+
+
+def test_signals_are_handled_only_while_the_servers_run(monkeypatch):
+    """On every system. SIGHUP does not exist on Windows."""
+    numbers = [getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name)]
+    ended: list[int] = []
+    monkeypatch.setattr(local_servers.signal, "raise_signal", ended.append)
+    before = [signal.signal(number, signal.SIG_DFL) for number in numbers]
+    try:
+        for number in numbers:
+            servers = local_servers.LocalServers()
+            with servers.closed_when_killed():
+                handler = signal.getsignal(number)
+                assert callable(handler) and handler != signal.SIG_DFL
+                handler(number, None)
+                assert not Path(servers._folder.name).exists() and ended.pop() == number
+                assert signal.getsignal(number) == signal.SIG_DFL
+            assert {signal.getsignal(number) for number in numbers} == {signal.SIG_DFL}
+    finally:
+        for number, handler in zip(numbers, before, strict=True):
+            signal.signal(number, handler)
+
+
+def test_a_signal_that_is_ignored_stays_ignored():
+    """nohup ignores SIGHUP, and the self-test must go on under it."""
+    before = signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    servers = local_servers.LocalServers()
+    try:
+        with servers.closed_when_killed():
+            assert signal.getsignal(signal.SIGTERM) == signal.SIG_IGN
+        assert signal.getsignal(signal.SIGTERM) == signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGTERM, before)
+        servers.close()
+
+
+def test_the_self_test_runs_outside_the_main_thread_too():
+    case = next(case for case in _local("asd_ism") if case["local"] == "rc4")
+    with ThreadPoolExecutor(1) as pool:
+        assert pool.submit(_run, "asd_ism", [case]).result(30)[0][0].status == PASS
 
 
 def test_a_broken_hello_does_not_stop_a_local_server():

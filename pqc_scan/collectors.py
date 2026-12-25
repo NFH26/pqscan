@@ -12,7 +12,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import ec
 
 from pqc_scan.models import Target
-from pqc_scan.netutil import close_quietly, peer_address
+from pqc_scan.netutil import close_quietly, handshake_limit, peer_address
 from pqc_scan.profile import (
     is_post_quantum,
     suite_key_exchange,
@@ -591,7 +591,9 @@ class NativeTLSCollector:
                     phase_name = "TLS handshake"
                     phase_started = time.perf_counter()
                 try:
-                    await asyncio.wait_for(writer.start_tls(ctx, server_hostname=target.hostname), self.timeout)
+                    await asyncio.wait_for(writer.start_tls(
+                        ctx, server_hostname=target.hostname, ssl_handshake_timeout=handshake_limit(self.timeout),
+                    ), self.timeout)
                 except TimeoutError:
                     errors.append(f"timed out after {self.timeout}s during TLS handshake")
                     return observation()
@@ -739,7 +741,10 @@ class NativeTLSCollector:
                 try:
                     fb_ctx = self._legacy_tls_context()
                     _, fallback_writer = await asyncio.wait_for(
-                        asyncio.open_connection(target.hostname, target.port, ssl=fb_ctx, server_hostname=target.hostname),
+                        asyncio.open_connection(
+                            target.hostname, target.port, ssl=fb_ctx, server_hostname=target.hostname,
+                            ssl_handshake_timeout=handshake_limit(self.timeout),
+                        ),
                         self.timeout,
                     )
                     ssl_object = fallback_writer.get_extra_info("ssl_object")
@@ -829,7 +834,9 @@ class NativeTLSCollector:
                 sr, sw = await asyncio.wait_for(asyncio.open_connection(target.hostname, target.port), self.timeout)
                 if target.protocol and target.protocol.startswith("starttls:"):
                     await asyncio.wait_for(self._perform_starttls(sr, sw, target.protocol), self.timeout)
-                await asyncio.wait_for(sw.start_tls(strict_ctx, server_hostname=target.hostname), self.timeout)
+                await asyncio.wait_for(sw.start_tls(
+                    strict_ctx, server_hostname=target.hostname, ssl_handshake_timeout=handshake_limit(self.timeout),
+                ), self.timeout)
                 # start_tls returning IS the verification result. Teardown is not part of the
                 # answer: servers that send a session ticket after close_notify (Gmail and
                 # Microsoft 365 both do) made wait_closed raise, and a perfectly valid

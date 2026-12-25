@@ -166,7 +166,10 @@ commonly filtered, and a rate-limited public test server is not a defect in your
 
 Old cipher suites, small Diffie-Hellman primes and some broken certificates have no dependable public
 test server. For those the self-test starts servers of its own on loopback, for as long as it runs.
-Their results say "local server" and are counted apart from the public ones.
+Their results say "local server" and are counted apart from the public ones. Their keys are in a
+temporary folder, `pqscan-selftest-…`, which is removed at the end, and also on Ctrl+C, SIGTERM and
+SIGHUP. A SIGKILL cannot be caught, and on Windows a process that is ended is not asked first, so
+there the folder can stay. Nothing trusts those keys, and it is safe to delete.
 
 ## Machine-readable output
 

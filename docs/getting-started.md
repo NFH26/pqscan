@@ -28,7 +28,8 @@ would be dropped. The names were tested with 43.0.0, 46.0.0 and 50.0.1. To chang
 `dependencies` in `pyproject.toml`, run `uv lock`, and update this paragraph.
 
 `pqc doctor` reports what this installation can do. It exits `0` even when OpenSSL is old or
-absent, because scanning never uses it — only `pqc verify` does.
+absent, because scanning never uses it — only `pqc verify` does. `pqc --version` prints the version
+alone. A copy of the source with no git tag says 0.0.0, or a development version.
 
 ## Your first scan
 

@@ -373,19 +373,20 @@ async def run_cases_with_findings(
 
     servers = LocalServers()
     try:
-        # What trusts the CA of the run is scanned alone, before the others start.
-        alone = {i: await one(i, c) for i, c in enumerate(cases) if c.get("local") in TRUSTED}
-        rest = [i for i in range(len(cases)) if i not in alone]
-        done = alone | dict(zip(rest, await asyncio.gather(*(one(i, cases[i]) for i in rest)), strict=True))
-        results = [done[i] for i in range(len(cases))]
-        for index, result in enumerate(results):
-            if result.status == LEFT_OUT or (result.status != FAIL and not result.try_again):
-                continue
-            await asyncio.sleep(1.0)
-            retry = await one(index, cases[index], patience=timeout * 2.5)
-            if retry.status == PASS:
-                retry.detail = "passed on retry (first attempt hit a transient network failure)"
-            results[index] = retry
+        with servers.closed_when_killed():
+            # What trusts the CA of the run is scanned alone, before the others start.
+            alone = {i: await one(i, c) for i, c in enumerate(cases) if c.get("local") in TRUSTED}
+            rest = [i for i in range(len(cases)) if i not in alone]
+            done = alone | dict(zip(rest, await asyncio.gather(*(one(i, cases[i]) for i in rest)), strict=True))
+            results = [done[i] for i in range(len(cases))]
+            for index, result in enumerate(results):
+                if result.status == LEFT_OUT or (result.status != FAIL and not result.try_again):
+                    continue
+                await asyncio.sleep(1.0)
+                retry = await one(index, cases[index], patience=timeout * 2.5)
+                if retry.status == PASS:
+                    retry.detail = "passed on retry (first attempt hit a transient network failure)"
+                results[index] = retry
     finally:
         servers.close()
 

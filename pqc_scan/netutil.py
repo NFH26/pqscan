@@ -11,6 +11,15 @@ import errno
 import socket
 
 
+def handshake_limit(timeout: float) -> float:
+    """What asyncio may wait for a TLS handshake that has `timeout` to finish.
+
+    Its own limit is 60 seconds, and it reports one that runs out as an aborted connection. So a
+    longer --timeout was cut short, and a silent server read as one that cut the connection. A
+    second more than the timeout, so that the timeout always ends first."""
+    return timeout + 1
+
+
 def _tls_never_came_up(writer: asyncio.StreamWriter) -> bool:
     """The stream was handed to TLS and TLS never came up. `start_tls` gives the connection
     to a TLS layer and gives the stream the TLS transport only once the handshake is done;

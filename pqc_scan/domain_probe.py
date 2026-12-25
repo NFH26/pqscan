@@ -40,7 +40,7 @@ from pqc_scan import dns_client
 from pqc_scan import profile as rule_files
 from pqc_scan.dns_client import NOERROR, NXDOMAIN, SERVFAIL, TYPES
 from pqc_scan.ech import ECH_PARAM, EchConfig, ech_configs, svc_params
-from pqc_scan.netutil import close_quietly
+from pqc_scan.netutil import close_quietly, handshake_limit
 
 # Selectors to try for DKIM. There is no way to enumerate them - a DKIM record lives at
 # <selector>._domainkey.<domain> and the selector is only visible in a signed message header -
@@ -350,7 +350,8 @@ async def _fetch_mta_sts_policy(domain: str, timeout: float) -> tuple[str | None
     host = f"mta-sts.{domain}"
     try:
         async with asyncio.timeout(timeout):
-            reader, writer = await asyncio.open_connection(host, 443, ssl=context)
+            reader, writer = await asyncio.open_connection(
+                host, 443, ssl=context, ssl_handshake_timeout=handshake_limit(timeout))
             try:
                 writer.write(
                     b"GET /.well-known/mta-sts.txt HTTP/1.1\r\n"
@@ -382,7 +383,8 @@ async def _fetch_hsts(domain: str, timeout: float) -> tuple[str | None, int | No
     context = ssl.create_default_context()
     try:
         async with asyncio.timeout(timeout):
-            reader, writer = await asyncio.open_connection(domain, 443, ssl=context)
+            reader, writer = await asyncio.open_connection(
+                domain, 443, ssl=context, ssl_handshake_timeout=handshake_limit(timeout))
             try:
                 # GET with a one-byte Range rather than HEAD: some servers answer HEAD
                 # with a bare 405 that carries none of the security headers, which would

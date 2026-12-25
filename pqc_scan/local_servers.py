@@ -11,12 +11,14 @@ import contextlib
 import datetime
 import ipaddress
 import os
+import signal
 import socket
 import ssl
 import tempfile
 import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import FrameType
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
@@ -228,6 +230,32 @@ class LocalServers:
                 del os.environ["SSL_CERT_FILE"]
             else:
                 os.environ["SSL_CERT_FILE"] = before
+
+    @contextlib.contextmanager
+    def closed_when_killed(self) -> Iterator[None]:
+        """Inside the block, SIGTERM and SIGHUP remove the keys of the run and then end the process as
+        they always do. SIGKILL cannot be caught. Windows has no SIGHUP, and what ends a process
+        there does not ask it first, so there and after a SIGKILL the folder stays.
+
+        A signal that is ignored, as nohup does with SIGHUP, or that a caller handles is left alone.
+        Python sets handlers in the main thread only."""
+        def end(number: int, frame: FrameType | None) -> None:
+            self.close()
+            signal.signal(number, signal.SIG_DFL)
+            signal.raise_signal(number)
+
+        mine: list[int] = []
+        try:
+            if threading.current_thread() is threading.main_thread():
+                for name in ("SIGTERM", "SIGHUP"):
+                    number = getattr(signal, name, None)
+                    if number is not None and signal.getsignal(number) == signal.SIG_DFL:
+                        mine.append(number)
+                        signal.signal(number, end)
+            yield
+        finally:
+            for number in mine:
+                signal.signal(number, signal.SIG_DFL)
 
     def close(self) -> None:
         for listener in self._listeners:

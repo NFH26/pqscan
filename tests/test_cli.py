@@ -368,6 +368,37 @@ def test_hints_name_the_command_the_user_actually_has(monkeypatch, argv0, launch
     assert cli._command_name() == expected
 
 
+def test_version_is_printed_without_a_scan(monkeypatch, capsys):
+    monkeypatch.setattr(cli, "run_probe", lambda *_: pytest.fail("it scanned"))
+    monkeypatch.setattr(cli.sys, "argv", ["pqc", "--version"])
+    with pytest.raises(SystemExit) as ended:
+        cli.main()
+    assert ended.value.code == 0
+    assert capsys.readouterr().out == f"pqscan {cli.TOOL_VERSION}\n"
+    assert cli.sys.argv == ["pqc", "--version"]
+
+
+@pytest.mark.parametrize("argv, meant", [
+    (["example.com"], ["scan", "example.com"]), (["--json", "x.json", "example.com"], ["scan", "--json", "x.json", "example.com"]),
+    (["doctor"], ["doctor"]), (["scan", "example.com"], ["scan", "example.com"]),
+])
+def test_a_target_alone_is_still_a_scan(monkeypatch, argv, meant):
+    monkeypatch.setattr(cli.sys, "argv", ["pqc", *argv])
+    monkeypatch.setattr(cli, "app", lambda **_: None)
+    cli.main()
+    assert cli.sys.argv[1:] == meant
+
+
+def test_a_copy_that_is_not_installed_has_a_version_to_print(monkeypatch):
+    import importlib.metadata
+
+    def missing(name):
+        raise importlib.metadata.PackageNotFoundError(name)
+
+    monkeypatch.setattr(importlib.metadata, "version", missing)
+    assert cli._tool_version() == "unknown (not installed as a package)"
+
+
 def test_doctor_prints_the_version_a_bug_report_asks_for(capsys):
     cli.doctor()
     lines = capsys.readouterr().out.splitlines()

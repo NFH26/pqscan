@@ -78,6 +78,21 @@ def _tool_version() -> str:
 
 TOOL_VERSION = _tool_version()
 
+
+def _print_version(asked: bool) -> None:
+    if asked:
+        typer.echo(f"pqscan {TOOL_VERSION}")
+        raise typer.Exit
+
+
+@app.callback()
+def _options(
+    version: Annotated[bool, typer.Option(
+        "--version", callback=_print_version, is_eager=True, help="Show the version and exit")] = False,
+) -> None:
+    pass
+
+
 # Everything else in the cache file is scan metadata and travels straight into the report.
 _CACHE_ONLY_KEYS = frozenset({"findings", "certs", "scope_skipped"})
 
@@ -1077,7 +1092,7 @@ def main() -> None:
     """Entry point. `pqc example.com` is a scan, so the word "scan" is optional."""
     args = sys.argv[1:]
     if args and args[0] not in COMMANDS and args[0] not in {
-        "-h", "--help", "--install-completion", "--show-completion",
+        "-h", "--help", "--version", "--install-completion", "--show-completion",
     }:
         sys.argv.insert(1, "scan")
     app(prog_name=_command_name())
