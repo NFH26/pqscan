@@ -231,5 +231,9 @@ class LocalServers:
 
     def close(self) -> None:
         for listener in self._listeners:
+            # On Linux a close does not wake the thread in accept(), and the port stays open until it
+            # wakes. A shutdown does both. macOS and Windows refuse it here, and need only the close.
+            with contextlib.suppress(OSError):
+                listener.shutdown(socket.SHUT_RDWR)
             listener.close()
         self._folder.cleanup()

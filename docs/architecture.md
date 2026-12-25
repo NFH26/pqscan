@@ -169,6 +169,7 @@ pqc_scan/
   cbom.py           CycloneDX
   checks.py         offline invariants, run for every profile
   selftest.py       live protocol cases
+  local_servers.py  the servers the live self-test starts on this machine
   profile.py        finds, loads and checks rule files
   schema.py         what a rule file may contain
   selection.py      which profile a run uses, and why

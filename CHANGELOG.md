@@ -137,7 +137,8 @@ without any code changing.
   at 80 characters.
 - **A connection that Windows reports as aborted reads as `connection_reset`**, as it does where the
   system calls it a reset. Such a row was "not measured" with no reason, also in 0.9.0, and the live
-  self-test counted it as wrong instead of unreachable. No band or score changes.
+  self-test counted it as wrong instead of unreachable. No band or score changes, but
+  **`--require-hybrid-kex` no longer fails on such a row**: it skips it, as it skips a reset or a timeout.
 
 ### Self-test
 

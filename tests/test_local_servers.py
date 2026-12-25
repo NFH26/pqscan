@@ -1,9 +1,12 @@
 """The live self-test's own servers: what they show, that they are judged, and how they are counted.
 Nothing here leaves the machine, and no public site is asked."""
 import asyncio
+import contextlib
 import os
 import socket
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -102,6 +105,30 @@ def test_the_servers_listen_on_loopback_and_end_with_the_run():
     servers.close()
     assert not folder.exists()
     assert all(listener.fileno() == -1 for listener in servers._listeners)
+
+
+def test_the_ports_close_with_the_run():
+    """On Linux they did not: a closed socket still took one connection, from the thread waiting on it."""
+    before = set(threading.enumerate())
+    servers = local_servers.LocalServers()
+    for kind in KINDS:
+        servers.port(kind)
+    addresses = [listener.getsockname()[:2] for listener in servers._listeners]
+    started = set(threading.enumerate()) - before
+    assert len(started) == len(addresses) >= len(KINDS)
+    servers.close()
+
+    def is_open(address: tuple[str, int]) -> bool:
+        with contextlib.suppress(OSError), socket.create_connection(address, 5):
+            return True
+        return False
+
+    # All at once: Windows takes two seconds to refuse one.
+    with ThreadPoolExecutor(len(addresses)) as pool:
+        assert not any(pool.map(is_open, addresses))
+    for thread in started:
+        thread.join(5)
+    assert [thread for thread in started if thread.is_alive()] == []
 
 
 def test_a_broken_hello_does_not_stop_a_local_server():
