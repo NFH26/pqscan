@@ -317,6 +317,52 @@ def test_only_a_server_known_to_have_no_tls13_misses_the_large_hello(chose_tls12
     assert [list(_read(hello)[1]) for hello in server.hellos] == [shares]
 
 
+def test_the_whole_scan_sends_a_tls13_server_the_large_hello(tmp_path):
+    """The scan tells the group probe whether the server took TLS 1.2. Were that always yes, this
+    server, which takes the share it is given, would read as X25519. The scan's own hello
+    for many groups gets the answer of a plain list, and every other connection real TLS 1.3."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
+    context.load_cert_chain(*make_identity(tmp_path))
+    server, scripted = LocalServer(context), Server(_openssl(*NGINX))
+    engine = RuleEngine("asd_ism")
+    built: list[bytes] = []
+    build, real = tls_probe._client_hello, server._serve
+
+    def client_hello(*args, **kwargs):
+        hello = build(*args, **kwargs)
+        if len(_read(hello)[0]) > 1:
+            built.append(hello)
+        return hello
+
+    def serve(connection: socket.socket) -> None:
+        connection.settimeout(10)
+        with contextlib.suppress(OSError):
+            size = 5
+            while len(hello := connection.recv(size, socket.MSG_PEEK)) < size or size == 5:
+                if not hello:
+                    break
+                if len(hello) >= 5:
+                    size = 5 + int.from_bytes(hello[3:5], "big")
+                time.sleep(0.001)
+            if hello in built:
+                return scripted._serve(connection)
+        real(connection)
+
+    server._serve = serve
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(tls_probe, "_client_hello", client_hello)
+            row = asyncio.run(probes.run_probe(
+                Target(hostname="127.0.0.1", port=server.port, protocol="tls"),
+                probes.ProbeContext(engine=engine, timeout=5)))
+    finally:
+        server.close()
+        scripted.listener.close()
+    assert (row.observations["tls_version"], row.observations["negotiated_group"]) == ("TLSv1.3", "X25519MLKEM768")
+    assert [list(_read(hello)[1]) for hello in scripted.hellos] == [[HYBRID, X25519]]
+
+
 def test_a_real_server_with_that_list_reads_as_the_hybrid(tmp_path):
     """OpenSSL 3.5 or newer, whose command takes the list nginx gives it."""
     openssl = shutil.which("openssl")

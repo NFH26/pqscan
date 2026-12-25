@@ -136,6 +136,15 @@ without any code changing.
 - A finding lists at most ten items and says how many more there are, and cuts a certificate's name
   at 80 characters.
 
+### Self-test
+
+- **The live self-test no longer uses badssl.com**, which dropped so many connections that a release
+  could not be checked. Eight cases under each profile now run on servers the self-test starts on this
+  machine: RSA key transport, 2048 and 1024-bit DH, 3DES, NULL, RC4, a certificate for another name
+  and a self-signed one. The expired certificate is now Amazon Trust Services' own test site, and the
+  domain cases use hosts that were already on the list. Local cases say "local server" and are not
+  in the share of cases a release must reach, which stays 75%. A wrong one still stops the release.
+
 ### Known limits
 
 - `--revocation`: a hostile CRL of 10 MB, the largest that is read, can take up to 845 MB of memory
@@ -143,7 +152,11 @@ without any code changing.
   is opened, for up to 1.75 seconds at a time where it was measured, so other hosts can time out.
 - A TLS 1.3 server that is slow to answer only the larger hello, the one with the hybrid's key share,
   can read as X25519 where a post-quantum client gets the hybrid. And if such a server quickly
-  answers the smaller hello with an alert, the group reads as unknown.
+  answers the smaller hello with an alert, the group reads as unknown, or as the one it uses for
+  TLS 1.2.
+- Where one name has both TLS 1.2 and TLS 1.3 servers behind it, the larger hello can be left out
+  because the first connection reached a TLS 1.2 server. A TLS 1.3 server with a list of groups
+  written by hand then reads as X25519, not X25519MLKEM768. This was so in 0.9.0 too.
 - Under `nca_ncs2` with `--deep`, a server that stops answering partway can use up its host's time,
   and its whole row is lost. This was so in 0.9.0 too.
 

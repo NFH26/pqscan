@@ -1,7 +1,7 @@
 # Live self-test of the NCA NCS-2:2026 profile.
 #
 # Every host and port here is also in selftest.yaml, which lists all the hosts PQScan contacts
-# on its own. The hosts are the same; what a correct scanner must conclude about them follows
+# on its own. Cases with `local` run on this machine. The hosts are the same; what a correct scanner must conclude about them follows
 # NCS-2. The keys under `expect` are explained in selftest.yaml. A case that names no `level`
 # is judged at basic.
 version: 1
@@ -92,8 +92,9 @@ cases:
 
   # --- Classical TLS 1.2 ----------------------------------------------------------------------
   - name: "TLS 1.2 is accepted; RSA key transport is not"
-    host: "static-rsa.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "static_rsa"
     protocol: "tls"
     expect:
       service: "tls"
@@ -106,8 +107,9 @@ cases:
       max_band: 1
 
   - name: "A 2048-bit DH modulus is below 3072 (NCS2-2-4-2-3)"
-    host: "dh2048.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "dh2048"
     protocol: "tls"
     expect:
       service: "tls"
@@ -120,8 +122,9 @@ cases:
       max_band: 1
 
   - name: "A 1024-bit DH modulus is unsafe today"
-    host: "dh1024.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "dh1024"
     protocol: "tls"
     expect:
       service: "tls"
@@ -133,34 +136,40 @@ cases:
 
   # --- Weak or no encryption --------------------------------------------------------------------
   - name: "3DES-only host is measured, not unknown"
-    host: "3des.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "3des"
     protocol: "tls"
     expect:
       service: "tls"
       readiness: "classical_only"
       measured: true
+      findings: ["obsolete_cipher"]
       max_band: 0
 
   - name: "NULL cipher scores at the cap"
-    host: "null.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "null"
     protocol: "tls"
     expect:
       service: "tls"
       readiness: "classical_only"
       measured: true
+      findings: ["null_or_export_cipher"]
       min_confidentiality: 100
       max_band: 0
 
   - name: "RC4-only host is measured"
-    host: "rc4.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "rc4"
     protocol: "tls"
     expect:
       service: "tls"
       readiness: "classical_only"
       measured: true
+      findings: ["broken_stream_cipher"]
       max_band: 0
 
   - name: "A server that refuses STARTTLS is a finding, not an error"
@@ -175,17 +184,20 @@ cases:
 
   # --- Certificates -----------------------------------------------------------------------------
   - name: "An expired certificate with an RSA 2048 key (NCS2-5-1-4-1)"
-    host: "expired.badssl.com"
+    host: "expired.rootca1.demo.amazontrust.com"
     port: 443
     protocol: "tls"
+    # Amazon's own test site for this, listed on https://www.amazontrust.com/repository/. An
+    # RSA 2048 certificate that ended on 14 March 2024.
     expect:
       service: "tls"
       measured: true
       findings: ["expired", "key_size_below_minimum"]
 
   - name: "Hostname mismatch is detected"
-    host: "wrong.host.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "wrong_host"
     protocol: "tls"
     expect:
       service: "tls"
@@ -193,8 +205,9 @@ cases:
       findings: ["hostname_mismatch"]
 
   - name: "Self-signed certificate is detected"
-    host: "self-signed.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "self_signed"
     protocol: "tls"
     expect:
       service: "tls"
@@ -217,7 +230,7 @@ cases:
 
   # --- Web transport ------------------------------------------------------------------------------
   - name: "A domain is checked for HSTS, DNSSEC and ECH only"
-    host: "badssl.com"
+    host: "crypto.cloudflare.com"
     port: 0
     protocol: "domain"
     # This domain has no SPF, DMARC or MTA-STS record. NCS-2 does not cover them.
@@ -227,10 +240,10 @@ cases:
       absent: ["spf", "dmarc", "mta_sts", "dkim"]
 
   - name: "Unsigned zone is a note (NCS2-4-4)"
-    host: "badssl.com"
+    host: "ato.gov.au"
     port: 0
     protocol: "domain"
-    # badssl.com has no DS and no DNSKEY record. The standard does not ask that a zone be signed.
+    # ato.gov.au has no DS and no DNSKEY record. The standard does not ask that a zone be signed.
     needs: ["dnssec_records"]
     expect:
       service: "domain"

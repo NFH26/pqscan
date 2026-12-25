@@ -198,7 +198,7 @@ def check_selftest_cases(name: str) -> CheckResult:
     may ask different questions of those hosts; it may not add hosts. And an expectation
     that names a readiness state or a level the profile does not have could never be met.
     """
-    from pqc_scan.selftest import SHARED_HOSTS_FILE, allowed_endpoints, load_cases
+    from pqc_scan.selftest import SHARED_HOSTS_FILE, allowed_endpoints, load_cases, not_an_endpoint
 
     engine = RuleEngine(name)
     cases = load_cases(name)
@@ -212,8 +212,9 @@ def check_selftest_cases(name: str) -> CheckResult:
     problems: list[str] = []
     for case in cases:
         label = case.get("name", "?")
-        if (str(case["host"]).lower(), int(case["port"])) not in allowed:
-            problems.append(f"{label}: {case['host']}:{case['port']} is not in {SHARED_HOSTS_FILE}")
+        why = not_an_endpoint(case, allowed)
+        if why:
+            problems.append(f"{label}: {why}" + ("" if case.get("local") else f" is not in {SHARED_HOSTS_FILE}"))
         expect = case.get("expect") or {}
         if "readiness" in expect and expect["readiness"] not in states:
             problems.append(f"{label}: readiness {expect['readiness']!r} is not a state of this profile")
@@ -227,7 +228,9 @@ def check_selftest_cases(name: str) -> CheckResult:
                 problems.append(f"{label}: needs {need!r}, which is not in common.yaml resolver_checks")
     result = _result("rules", "self-test cases are valid", problems)
     if result.ok:
-        result.detail = f"{len(cases)} live cases, all on hosts in {SHARED_HOSTS_FILE}"
+        local = sum(bool(case.get("local")) for case in cases)
+        result.detail = f"{len(cases)} live cases, all on hosts in {SHARED_HOSTS_FILE}" + (
+            f" but {local}, which run on this machine" if local else "")
     return result
 
 

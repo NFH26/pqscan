@@ -164,6 +164,10 @@ Use plain `selftest` on a runner with open egress. Without `--strict`, endpoints
 cannot reach are reported as skipped rather than failed — outbound UDP 500 and port 21 are
 commonly filtered, and a rate-limited public test server is not a defect in your scanner.
 
+Old cipher suites, small Diffie-Hellman primes and some broken certificates have no dependable public
+test server. For those the self-test starts servers of its own on loopback, for as long as it runs.
+Their results say "local server" and are counted apart from the public ones.
+
 ## Machine-readable output
 
 ```bash

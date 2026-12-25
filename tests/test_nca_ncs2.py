@@ -174,7 +174,7 @@ def test_every_check_is_on_or_not_part_of_the_standard(engine):
 def test_the_self_test_contacts_no_new_host():
     cases = load_cases(NAME)
     assert cases
-    assert {(case["host"].lower(), case["port"]) for case in cases} <= allowed_endpoints()
+    assert {(case["host"].lower(), case["port"]) for case in cases if not case.get("local")} <= allowed_endpoints()
 
 
 # --- TLS key exchange -----------------------------------------------------------------------

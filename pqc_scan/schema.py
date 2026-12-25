@@ -663,6 +663,9 @@ SELFTEST = Struct({
             # Records the case needs the resolver to return (common.yaml, resolver_checks).
             # When it does not, the case is left out of the run and says why.
             "needs": Seq(STR),
+            # A server the self-test starts itself (local_servers.KINDS). The host is then
+            # localhost and the port 0: the system picks one.
+            "local": STR,
             "expect": Struct({}, SELFTEST_EXPECT),
         },
     )),

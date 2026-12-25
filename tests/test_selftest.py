@@ -12,6 +12,11 @@ def finding(**kwargs) -> HostFinding:
     return HostFinding(**base)
 
 
+def _on_a_public_site(entry: dict) -> dict:
+    """A case the self-test answers itself, as it is judged where a network is in between."""
+    return {key: value for key, value in entry.items() if key != "local"} | {"host": "cloudflare.com", "port": 443}
+
+
 def case(**expect) -> dict:
     return {"name": "case", "host": "x.example", "port": 443, "expect": expect}
 
@@ -306,7 +311,7 @@ def test_a_case_whose_certificate_was_not_validated_is_tried_once_more(monkeypat
             )
         return probe
 
-    one_case = [c for c in selftest.load_cases("asd_ism") if c["name"] == "Hostname mismatch is detected"]
+    one_case = [_on_a_public_site(c) for c in selftest.load_cases("asd_ism") if c["name"] == "Hostname mismatch is detected"]
     assert len(one_case) == 1
     monkeypatch.setattr(selftest.asyncio, "sleep", no_sleep)
 
@@ -484,7 +489,7 @@ def test_a_case_whose_key_exchange_was_not_heard_is_tried_once_more(monkeypatch)
             )
         return probe
 
-    one_case = [c for c in selftest.load_cases("asd_ism") if c["name"] == "Self-signed certificate is detected"]
+    one_case = [_on_a_public_site(c) for c in selftest.load_cases("asd_ism") if c["name"] == "Self-signed certificate is detected"]
     monkeypatch.setattr(selftest.asyncio, "sleep", no_sleep)
 
     # Not heard, then heard: judged on the second try.
@@ -560,9 +565,9 @@ def test_a_resolver_that_does_not_answer_makes_the_case_unreachable(monkeypatch)
 
 
 def test_a_resolver_that_returns_the_records_runs_the_case(monkeypatch):
-    results, asked, probed = _run(monkeypatch, [_dnssec_case(), _dnssec_case("Second", "badssl.com")], True)
+    results, asked, probed = _run(monkeypatch, [_dnssec_case(), _dnssec_case("Second", "crypto.cloudflare.com")], True)
     assert [r.status for r in results] == [PASS, PASS]
-    assert sorted(probed) == ["ato.gov.au", "badssl.com"]
+    assert sorted(probed) == ["ato.gov.au", "crypto.cloudflare.com"]
     assert len(asked) == 1          # asked once, before the cases
 
 
@@ -586,7 +591,7 @@ def test_the_offline_check_refuses_a_need_nobody_checks(rules_copy):
 
 @pytest.mark.parametrize(("profile", "host", "finding", "read"), [
     ("asd_ism", "ato.gov.au", "dnssec_not_signed (ISM-2231)", "dnssec_ds_digests"),
-    ("nca_ncs2", "badssl.com", "dnssec_not_signed (NCS2-4-4, informational)", "dnssec_algorithms"),
+    ("nca_ncs2", "ato.gov.au", "dnssec_not_signed (NCS2-4-4, informational)", "dnssec_algorithms"),
 ])
 def test_each_profile_has_an_unsigned_and_a_signed_zone_case_that_need_the_records(profile, host, finding, read):
     cases = [c for c in load_cases(profile) if "dnssec_records" in (c.get("needs") or [])]

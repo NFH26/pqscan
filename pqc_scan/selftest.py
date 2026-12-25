@@ -13,18 +13,25 @@ output, which is the one thing a self-test must not do.
 A case that needs records the resolver does not return (DNSSEC, for one) is LEFT OUT, and says
 why. It was not run, so it is neither reached nor unreachable, and the release floor does not
 count it. The resolver is asked once, before the cases, and `--resolver` names another.
+
+A case with `local` is answered by a server the self-test starts on this machine, for what no
+public test server shows reliably. It is judged like any other, and its result says it is local.
+It reached nothing on the internet, so the release floor does not count it, and there is no network
+in between to blame: a local server that does not answer is a FAIL.
 """
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import fnmatch
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from pqc_scan import dns_client, domain_probe
 from pqc_scan import profile as rule_files
 from pqc_scan.collectors import VALIDATION_FINDINGS
+from pqc_scan.local_servers import HOST, KINDS, TRUSTED, LocalServers
 from pqc_scan.models import HostFinding, Target
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.probes import ProbeContext, run_probe
@@ -62,6 +69,31 @@ class CaseResult:
     try_again: bool = False
 
 
+# How the endpoint of a case with a local server is written, before the kind of server.
+LOCAL = "local server: "
+
+
+def is_local(endpoint: str) -> bool:
+    return endpoint.startswith(LOCAL)
+
+
+def endpoint_of(case: dict[str, Any]) -> str:
+    return f"{LOCAL}{case['local']}" if case.get("local") else f"{case['host']}:{case.get('port', 443)}"
+
+
+def not_an_endpoint(case: dict[str, Any], allowed: set[tuple[str, int]]) -> str | None:
+    """Why a self-test may not run this case, or None: it names neither a host of the shared list
+    nor a server the self-test can start."""
+    if case.get("local") is not None:
+        if case["local"] not in KINDS:
+            return f"there is no local server {case['local']!r}"
+        if (case["host"], case.get("port")) != (HOST, 0):
+            return f"a case with a local server has the host {HOST} and the port 0"
+        return None
+    where = f"{case['host']}:{case.get('port', 443)}"
+    return None if (str(case["host"]).lower(), int(case.get("port", 443))) in allowed else where
+
+
 # The one file that says which hosts PQScan contacts on its own. Every profile's cases must
 # stay inside it, so adding a profile can never add a host nobody agreed to scan.
 SHARED_HOSTS_FILE = "selftest.yaml"
@@ -85,7 +117,9 @@ def load_cases(profile_name: str | None = None, path: str | Path | None = None) 
 def allowed_endpoints() -> set[tuple[str, int]]:
     """Every host and port a self-test may contact."""
     shared = rule_files.read_checked(rule_files.RULES_DIR / SHARED_HOSTS_FILE, "SELFTEST")
-    return {(str(case["host"]).lower(), int(case["port"])) for case in shared.get("cases", [])}
+    return {
+        (str(case["host"]).lower(), int(case["port"])) for case in shared.get("cases", []) if not case.get("local")
+    }
 
 
 def _findings(finding: HostFinding) -> list[str]:
@@ -137,7 +171,7 @@ def _without_what_was_not_observed(expect: dict[str, Any], keys: tuple[str, ...]
 
 
 def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
-    endpoint = f"{case['host']}:{case['port']}"
+    endpoint = endpoint_of(case)
     expect = case.get("expect", {}) or {}
     problems: list[str] = []
 
@@ -264,10 +298,7 @@ async def run_cases_with_findings(
     # A case outside the shared list is refused here as well as by the offline check: this
     # is the last point before a packet leaves.
     allowed = allowed_endpoints()
-    outside = [
-        f"{case['host']}:{case.get('port', 443)}" for case in cases
-        if (str(case["host"]).lower(), int(case.get("port", 443))) not in allowed
-    ]
+    outside = [why for case in cases if (why := not_an_endpoint(case, allowed))]
     if outside:
         raise rule_files.ProfileError(
             f"self-test cases name endpoints that are not in {SHARED_HOSTS_FILE}: {', '.join(outside)}"
@@ -284,7 +315,7 @@ async def run_cases_with_findings(
 
     def not_run(case: dict[str, Any]) -> CaseResult | None:
         """A case that cannot be judged on this resolver, and why; None when it can."""
-        endpoint = f"{case['host']}:{case.get('port', 443)}"
+        endpoint = endpoint_of(case)
         for need in case.get("needs") or []:
             if returns.get(need) is False:
                 left_out = rule_files.resolver_checks()[need]["left_out"]
@@ -301,9 +332,14 @@ async def run_cases_with_findings(
         skipped = not_run(case)
         if skipped:
             return skipped
+        kind = case.get("local")
+        try:
+            port = servers.port(kind) if kind else case.get("port", 443)
+        except Exception as error:
+            return CaseResult(case["name"], endpoint_of(case), FAIL, f"the server did not start ({type(error).__name__}: {error})")
         target = Target(
             hostname=case["host"],
-            port=case.get("port", 443),
+            port=port,
             protocol=case.get("protocol"),
             criticality=case.get("criticality", "medium"),
             classification=case.get("level"),
@@ -319,27 +355,39 @@ async def run_cases_with_findings(
         lock = host_locks.setdefault(domain, asyncio.Lock())
         async with semaphore, lock:
             try:
-                finding = await run_probe(target, attempt)
+                with servers.trusted(kind) if kind else contextlib.nullcontext():
+                    finding = await run_probe(target, attempt)
             except Exception as error:
                 return CaseResult(
-                    case["name"], f"{case['host']}:{case['port']}", FAIL,
+                    case["name"], endpoint_of(case), FAIL,
                     f"probe raised {type(error).__name__}: {error}",
                 )
         scorer.calculate_scores(finding, context.certificates, engine)
         scorer.assign_readiness_band(finding)
         scorer.list_validation_failures(finding)
         findings[index] = finding
-        return check(case, finding)
+        result = check(case, finding)
+        if kind and result.status == UNREACHABLE:
+            return replace(result, status=FAIL, detail=f"the local server gave no usable answer: {result.detail}")
+        return result
 
-    results = list(await asyncio.gather(*(one(i, c) for i, c in enumerate(cases))))
-    for index, result in enumerate(results):
-        if result.status == LEFT_OUT or (result.status != FAIL and not result.try_again):
-            continue
-        await asyncio.sleep(1.0)
-        retry = await one(index, cases[index], patience=timeout * 2.5)
-        if retry.status == PASS:
-            retry.detail = "passed on retry (first attempt hit a transient network failure)"
-        results[index] = retry
+    servers = LocalServers()
+    try:
+        # What trusts the CA of the run is scanned alone, before the others start.
+        alone = {i: await one(i, c) for i, c in enumerate(cases) if c.get("local") in TRUSTED}
+        rest = [i for i in range(len(cases)) if i not in alone]
+        done = alone | dict(zip(rest, await asyncio.gather(*(one(i, cases[i]) for i in rest)), strict=True))
+        results = [done[i] for i in range(len(cases))]
+        for index, result in enumerate(results):
+            if result.status == LEFT_OUT or (result.status != FAIL and not result.try_again):
+                continue
+            await asyncio.sleep(1.0)
+            retry = await one(index, cases[index], patience=timeout * 2.5)
+            if retry.status == PASS:
+                retry.detail = "passed on retry (first attempt hit a transient network failure)"
+            results[index] = retry
+    finally:
+        servers.close()
 
     # Several cases deliberately share an endpoint - cloudflare.com is checked both for
     # hybrid key exchange and for raising no certificate error. Each keeps its own verdict,

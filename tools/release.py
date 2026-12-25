@@ -278,7 +278,11 @@ def run_live_selftest(profiles: list[str], run: Callable[[str], list[LiveCase]] 
     `release.live_selftest_min_reached` in common.yaml. A profile with no case reaches none.
     A case left out because the resolver does not return the records it needs was not run: it
     counts neither way, and the share is of the cases that were run. The line says how many.
+    A case on a server the self-test starts here reached no endpoint, so it is not in the share
+    either, and the line gives it a count of its own. A wrong one stops the release like any other.
     """
+    _pqc_scan_importable()
+    from pqc_scan.selftest import is_local
     if floor is None:
         floor = live_floor()
     for profile in profiles:
@@ -290,11 +294,15 @@ def run_live_selftest(profiles: list[str], run: Callable[[str], list[LiveCase]] 
             raise Stop(f"The live self-test for {profile} could not run, so nothing was released:\n"
                        f"  {type(error).__name__}: {error}") from error
         wrong = [case for case in results if case[2] == "FAIL"]
+        local = sum(is_local(case[1]) for case in results)
+        results = [case for case in results if not is_local(case[1])]
         unreachable = sum(case[2] == "UNREACHABLE" for case in results)
         left = [case for case in results if case[2] == "LEFT OUT"]
         run_cases = len(results) - len(left)
         left_line = (f", {len(left)} left out: {'; '.join(sorted({case[3] for case in left}))}"
                      if left else "")
+        public = "public " if local else ""
+        here = f"; and {local} correct on local servers, not in the share" if local else ""
         if wrong:
             print("FAILED")
             named = "\n".join(f"  {name} ({endpoint}): {detail}" for name, endpoint, _, detail in wrong)
@@ -308,11 +316,11 @@ def run_live_selftest(profiles: list[str], run: Callable[[str], list[LiveCase]] 
             share = reached / run_cases if run_cases else 0.0
             raise Stop(
                 "Not enough endpoints answered; try again later.\n"
-                f"  The live self-test for {profile} reached {reached} of {run_cases} cases "
+                f"  The live self-test for {profile} reached {reached} of {run_cases} {public}cases "
                 f"({_percent(share)}){left_line}, and a release needs {_percent(floor)} "
                 "(release.live_selftest_min_reached in common.yaml). Nothing was released."
             )
-        print(f"ok ({reached} correct, {unreachable} unreachable{left_line})")
+        print(f"ok ({reached} {public}correct, {unreachable} unreachable{left_line}{here})")
 
 
 # --- the release ------------------------------------------------------------------------------

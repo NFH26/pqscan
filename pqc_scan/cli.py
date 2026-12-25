@@ -37,6 +37,7 @@ from pqc_scan.selftest import (
     LEFT_OUT,
     PASS,
     UNREACHABLE,
+    is_local,
     left_out_line,
     load_cases,
     run_cases_with_findings,
@@ -965,9 +966,11 @@ def selftest(
         )
         raise typer.Exit(0)
 
+    on_this_machine = sum(bool(case.get("local")) for case in cases)
     console.print(Panel(
         "[bold]Scanning every supported protocol against endpoints with a known answer.[/bold]\n"
-        f"[dim]{len(cases)} endpoints. Public reference services; nothing here needs credentials.\n"
+        f"[dim]{len(cases)} endpoints. {len(cases) - on_this_machine} are public reference services and "
+        f"{on_this_machine} are servers this command starts on this machine.\nNothing here needs credentials. "
         "What follows is the real scan output, then a check of whether each result was right.[/dim]",
         border_style="cyan", padding=(0, 2),
     ))
@@ -1015,7 +1018,7 @@ def selftest(
         verdicts.add_row(
             f"[{status_style[result.status]}]{status_mark[result.status]}"
             f"[/{status_style[result.status]}]",
-            result.name, result.detail or "",
+            result.name, "; ".join(filter(None, [result.endpoint if is_local(result.endpoint) else "", result.detail])),
         )
     console.print(verdicts)
 
@@ -1046,6 +1049,13 @@ def selftest(
         + (f"  [yellow]{unreachable} unreachable[/yellow]" if unreachable else "")
         + (f"  [dim]{left_out} left out[/dim]" if left_out else "")
     )
+    local = [r for r in results if is_local(r.endpoint)]
+    if local:
+        right = sum(r.status == PASS for r in local)
+        console.print(
+            f"[dim]{right} of the {len(local)} cases on local servers are correct. They ran on this machine and "
+            f"reached no public site; {sum(r.status == PASS for r in results) - right} of the correct cases did.[/dim]"
+        )
     line = left_out_line(results)
     if line:
         console.print(f"[dim]{line}[/dim]")

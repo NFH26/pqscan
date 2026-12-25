@@ -11,6 +11,10 @@
 # the ISM's. And it is the full list of hosts PQScan contacts on its own: another profile's
 # self-test file may only use a host and port that appear here.
 #
+# A case with `local` is answered by a server the self-test starts on this machine, for what no public
+# test server shows and stays up to show (pqc_scan/local_servers.py has the kinds). Its host is
+# localhost and its port 0. It is not a host PQScan contacts, and the release floor does not count it.
+#
 # A case may give `level`, the assurance level to judge it at (the profile's default otherwise).
 #
 # `expect` keys:
@@ -83,8 +87,9 @@ cases:
 
   # --- Weak crypto OpenSSL will not negotiate ---------------------------------------------
   - name: "3DES-only host is measured, not unknown"
-    host: "3des.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "3des"
     protocol: "tls"
     # OpenSSL 3.5 removed 3DES from its TLS cipher list, so this host is unreachable through
     # ssl.SSLContext. Only the raw ClientHello can measure it.
@@ -92,28 +97,33 @@ cases:
       service: "tls"
       readiness: "classical_only"
       measured: true
+      findings: ["obsolete_cipher"]
       max_band: 0
 
   - name: "NULL cipher scores at the cap"
-    host: "null.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "null"
     protocol: "tls"
     # No encryption at all must never score better than weak encryption.
     expect:
       service: "tls"
       readiness: "classical_only"
       measured: true
+      findings: ["null_or_export_cipher"]
       min_confidentiality: 100
       max_band: 0
 
   - name: "RC4-only host is measured"
-    host: "rc4.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "rc4"
     protocol: "tls"
     expect:
       service: "tls"
       readiness: "classical_only"
       measured: true
+      findings: ["broken_stream_cipher"]
       max_band: 0
 
   # --- TLS 1.2 on RSA key transport ---------------------------------------------------------
@@ -122,8 +132,9 @@ cases:
   # ClientHello PQScan builds itself. On a build that uses OpenSSL's list the handshake
   # completes. The answer must be the same from both: measured, band 1, never "obsolete TLS".
   - name: "RSA-only host gets the same answer on every Python build"
-    host: "static-rsa.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "static_rsa"
     protocol: "tls"
     expect:
       service: "tls"
@@ -139,8 +150,9 @@ cases:
   # A DHE server names no group. It sends its own prime, and the probe reads its size from
   # ServerKeyExchange. Before that, a DHE-only host came back as not measured.
   - name: "DHE-only host is measured by its modulus"
-    host: "dh2048.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "dh2048"
     protocol: "tls"
     expect:
       service: "tls"
@@ -153,8 +165,9 @@ cases:
       max_band: 1
 
   - name: "A 1024-bit DH modulus is unsafe today"
-    host: "dh1024.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "dh1024"
     protocol: "tls"
     # The TLS library refuses a prime this small, and that refusal is the finding. It
     # refuses below 2048 bits at its security level 2, which Python sets by default.
@@ -169,17 +182,20 @@ cases:
 
   # --- Certificate validation --------------------------------------------------------------
   - name: "Expired certificate is detected"
-    host: "expired.badssl.com"
+    host: "expired.rootca1.demo.amazontrust.com"
     port: 443
     protocol: "tls"
+    # Amazon's own test site for this, listed on https://www.amazontrust.com/repository/. An
+    # RSA 2048 certificate that ended on 14 March 2024.
     expect:
       service: "tls"
       measured: true
       findings: ["expired"]
 
   - name: "Hostname mismatch is detected"
-    host: "wrong.host.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "wrong_host"
     protocol: "tls"
     expect:
       service: "tls"
@@ -187,8 +203,9 @@ cases:
       findings: ["hostname_mismatch"]
 
   - name: "Self-signed certificate is detected"
-    host: "self-signed.badssl.com"
-    port: 443
+    host: "localhost"
+    port: 0
+    local: "self_signed"
     protocol: "tls"
     expect:
       service: "tls"
@@ -318,9 +335,10 @@ cases:
       absent: ["hpke_", "ech ("]
 
   - name: "Domain missing every email control"
-    host: "badssl.com"
+    host: "crypto.cloudflare.com"
     port: 0
     protocol: "domain"
+    # It has no SPF, DMARC or MTA-STS record, 2026-12-24.
     expect:
       service: "domain"
       readiness: "not_applicable"

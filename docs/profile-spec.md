@@ -50,7 +50,7 @@ Shared files, owned by Core, that no profile repeats:
 |---|---|
 | `common.yaml` (new, E1) | TLS group codepoints, group spellings, the default client offer, the names that mark a group as post-quantum, the fallback profile |
 | `port_map.yaml` | port to protocol |
-| `selftest.yaml` | the only hosts a self-test may contact |
+| `selftest.yaml` | the only hosts a self-test may contact, apart from the servers it starts itself |
 
 **Name rule (E10).** `<name>` matches `^[a-z][a-z0-9_]{1,31}$` and equals `profile.name`. The
 engine lists `rules/` and accepts only a name it finds there. It never builds a path from
@@ -629,6 +629,12 @@ A profile's cases may use only host and port pairs that are already in `rules/se
 The offline check enforces it. That file is the full list of hosts PQScan will contact on
 its own.
 
+A case may instead be answered by a server the self-test starts on this machine: `local: "rc4"`, with
+`host: "localhost"` and `port: 0`. The kinds are in `pqc_scan/local_servers.py`: `static_rsa`, `dh2048`,
+`dh1024`, `3des`, `null`, `rc4`, `wrong_host` and `self_signed`. It is for what no public test server
+shows reliably. The result says "local server". It reached no public site, so the release floor does
+not count it, and one that is wrong or gives no answer is a FAIL and stops the release.
+
 A case may name records it needs the resolver to return: `needs: ["dnssec_records"]`, a key of
 `common.yaml` `resolver_checks`. Before the cases, the self-test asks the resolver once. When it
 does not return them, the case is LEFT OUT with the check's `left_out` line (a row reads its
@@ -655,7 +661,7 @@ shown and agreed before the file is rewritten.
 4. Every classification and every enabled check has its weight.
 5. Every enabled check has its parameters; every finding has advice.
 6. Band rules name only known readiness states and finding keys.
-7. Self-test cases stay inside the shared host list.
+7. Self-test cases stay inside the shared host list, or name a local server that exists.
 8. The coverage page lists every cited reference, measured or not, and names every check
    the profile marks `"not_in_standard"`.
 9. The scoring invariants hold under this profile: weaker never scores better, no

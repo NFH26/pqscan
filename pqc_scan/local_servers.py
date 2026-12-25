@@ -1,0 +1,235 @@
+"""Servers the live self-test starts itself, on this machine.
+
+For what no public test server shows and stays up to show: old cipher suites, a small
+Diffie-Hellman prime, a certificate for another name. badssl.com showed them all, and dropped so
+many connections that a release could not be checked. Each server listens on loopback only, on a
+port the system picks, with a key made for the run, and ends with it.
+"""
+from __future__ import annotations
+
+import contextlib
+import datetime
+import ipaddress
+import os
+import socket
+import ssl
+import tempfile
+import threading
+from collections.abc import Callable, Iterator
+from pathlib import Path
+
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import NameOID
+
+HOST = "localhost"
+
+# RFC 3526, group 14, and a safe prime of 1024 bits made for this test.
+_DH_2048 = """-----BEGIN DH PARAMETERS-----
+MIIBCAKCAQEA///////////JD9qiIWjCNMTGYouA3BzRKQJOCIpnzHQCC76mOxOb
+IlFKCHmONATd75UZs806QxswKwpt8l8UN0/hNW1tUcJF5IW1dmJefsb0TELppjft
+awv/XLb0Brft7jhr+1qJn6WunyQRfEsf5kkoZlHs5Fs9wgB8uKFjvwWY2kg2HFXT
+mmkWP6j9JM9fg2VdI9yjrZYcYvNWIIVSu57VKQdwlpZtZww1Tkq8mATxdGwIyhgh
+fDKQXkYuNs474553LBgOhgObJ4Oi7Aeij7XFXfBvTFLJ3ivL9pVYFxg5lUl86pVq
+5RXSJhiY+gUQFXKOWoqsqmj//////////wIBAg==
+-----END DH PARAMETERS-----
+"""
+_DH_1024 = """-----BEGIN DH PARAMETERS-----
+MIGHAoGBANd3NdWWcg/xGheygRGAzb7gcgSuERBeM+1x4M1SbHfwOuWoL19hxo61
+3Vz1D+z+eRecPUfP8gCKOkPXa18vZ5HI39Fn3YZp9DO2hbwSR90DravtnscVLhHM
+YDvqQhYJfzfNDP42OohwYsdimrkKKt5BV2NEghVJoGJOncpQSpbvAgEC
+-----END DH PARAMETERS-----
+"""
+_PEM = serialization.Encoding.PEM
+
+
+class _Certificates:
+    """A CA of this run and what it signed, as files in `folder`."""
+
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+        self.ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        self.ca = self._sign("PQScan self-test CA", None, self.ca_key, authority=True)
+        self.ca_file = str(folder / "ca.pem")
+        Path(self.ca_file).write_bytes(self.ca.public_bytes(_PEM))
+
+    def _sign(self, name: str, issuer: x509.Certificate | None, key: rsa.RSAPrivateKey, authority: bool) -> x509.Certificate:
+        subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)])
+        now = datetime.datetime.now(datetime.UTC)
+        signer = self.ca_key if issuer else key
+        builder = (
+            x509.CertificateBuilder().subject_name(subject).issuer_name(issuer.subject if issuer else subject)
+            .public_key(key.public_key()).serial_number(x509.random_serial_number())
+            .not_valid_before(now - datetime.timedelta(days=1)).not_valid_after(now + datetime.timedelta(days=30))
+            .add_extension(x509.BasicConstraints(ca=authority, path_length=None), critical=True)
+            .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), critical=False)
+            .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(signer.public_key()), critical=False)
+            .add_extension(x509.KeyUsage(
+                digital_signature=True, key_encipherment=not authority, key_cert_sign=authority, crl_sign=authority,
+                content_commitment=False, data_encipherment=False, key_agreement=False,
+                encipher_only=False, decipher_only=False), critical=True)
+        )
+        if not authority:
+            names: list[x509.GeneralName] = [x509.DNSName(name)]
+            if name == HOST:
+                names.append(x509.IPAddress(ipaddress.ip_address("127.0.0.1")))
+            builder = builder.add_extension(x509.SubjectAlternativeName(names), critical=False)
+        return builder.sign(signer, hashes.SHA256())
+
+    def files(self, name: str, self_signed: bool = False) -> tuple[str, str, list[bytes]]:
+        """(certificate file, key file, the chain as DER) for a server called `name`."""
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        chain = [self._sign(name, None if self_signed else self.ca, key, authority=False)]
+        if not self_signed:
+            chain.append(self.ca)
+        kind = "self-signed" if self_signed else "signed"
+        certificate, private = self.folder / f"{name}.{kind}.pem", self.folder / f"{name}.{kind}.key"
+        certificate.write_bytes(b"".join(item.public_bytes(_PEM) for item in chain))
+        private.write_bytes(key.private_bytes(_PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+        return str(certificate), str(private), [item.public_bytes(serialization.Encoding.DER) for item in chain]
+
+
+def _tls(certificates: _Certificates, name: str = HOST, ciphers: str | None = None, dh: str | None = None,
+         self_signed: bool = False) -> Callable[[socket.socket], None]:
+    """A real TLS server. With `ciphers`, TLS 1.2 on those suites only."""
+    certificate, key, _ = certificates.files(name, self_signed)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    if ciphers:
+        context.minimum_version = context.maximum_version = ssl.TLSVersion.TLSv1_2
+        context.set_ciphers(f"{ciphers}:@SECLEVEL=0")
+    context.load_cert_chain(certificate, key)
+    if dh:
+        path = certificates.folder / "dh.pem"
+        path.write_text(dh, encoding="ascii")
+        context.load_dh_params(str(path))
+
+    def serve(connection: socket.socket) -> None:
+        with context.wrap_socket(connection, server_side=True) as tls:
+            tls.recv(1)
+
+    return serve
+
+
+def _exactly(connection: socket.socket, size: int) -> bytes:
+    data = b""
+    while len(data) < size:
+        more = connection.recv(size - len(data))
+        if not more:
+            raise OSError("closed")
+        data += more
+    return data
+
+
+def _first_flight(certificates: _Certificates, suite: int) -> Callable[[socket.socket], None]:
+    """A TLS 1.2 server that takes one suite, as far as its first flight, which is all the scan
+    reads. OpenSSL has no RC4 and no 3DES suite left, so it cannot be asked to be this server."""
+    _, _, chain = certificates.files(HOST)
+
+    def message(kind: int, body: bytes) -> bytes:
+        return bytes([kind]) + len(body).to_bytes(3, "big") + body
+
+    listed = b"".join(len(item).to_bytes(3, "big") + item for item in chain)
+    flight = (
+        message(2, b"\x03\x03" + os.urandom(32) + b"\x00" + suite.to_bytes(2, "big") + b"\x00")
+        + message(11, len(listed).to_bytes(3, "big") + listed) + message(14, b"")
+    )
+
+    def serve(connection: socket.socket) -> None:
+        head = _exactly(connection, 5)
+        hello = _exactly(connection, int.from_bytes(head[3:5], "big"))
+        # Type, length, version, random, session id, and then the suites.
+        at = 4 + 2 + 32
+        at += 1 + hello[at]
+        listed_suites = hello[at + 2:at + 2 + int.from_bytes(hello[at:at + 2], "big")]
+        offered = [int.from_bytes(listed_suites[i:i + 2], "big") for i in range(0, len(listed_suites), 2)]
+        if head[0] != 0x16 or hello[4:6] != b"\x03\x03":
+            connection.sendall(b"\x15\x03\x03\x00\x02\x02\x46")        # protocol_version
+        elif suite not in offered:
+            connection.sendall(b"\x15\x03\x03\x00\x02\x02\x28")        # handshake_failure
+        else:
+            connection.sendall(b"\x16\x03\x03" + len(flight).to_bytes(2, "big") + flight)
+            connection.recv(1)
+
+    return serve
+
+
+# What a self-test case can name as `local`.
+KINDS: dict[str, Callable[[_Certificates], Callable[[socket.socket], None]]] = {
+    "static_rsa": lambda made: _tls(made, ciphers="AES256-GCM-SHA384"),
+    "dh2048": lambda made: _tls(made, ciphers="DHE-RSA-AES256-GCM-SHA384", dh=_DH_2048),
+    "dh1024": lambda made: _tls(made, ciphers="DHE-RSA-AES256-GCM-SHA384", dh=_DH_1024),
+    "3des": lambda made: _first_flight(made, 0x000A),
+    "null": lambda made: _first_flight(made, 0x003B),
+    "rc4": lambda made: _first_flight(made, 0x0005),
+    "wrong_host": lambda made: _tls(made, name="another-name.example"),
+    "self_signed": lambda made: _tls(made, self_signed=True),
+}
+# Those whose case needs the CA of the run to be trusted: OpenSSL looks at the name of a
+# certificate only once it trusts who signed it.
+TRUSTED = frozenset({"wrong_host"})
+
+
+class LocalServers:
+    """The servers of one self-test run, each started when its case is first run."""
+
+    def __init__(self) -> None:
+        self._folder = tempfile.TemporaryDirectory(prefix="pqscan-selftest-")
+        self._certificates: _Certificates | None = None
+        self._ports: dict[str, int] = {}
+        self._listeners: list[socket.socket] = []
+
+    def port(self, kind: str) -> int:
+        if kind not in self._ports:
+            if self._certificates is None:
+                self._certificates = _Certificates(Path(self._folder.name))
+            serve = KINDS[kind](self._certificates)
+            first = socket.create_server(("127.0.0.1", 0))
+            port = self._ports[kind] = first.getsockname()[1]
+            self._listen(first, serve)
+            # localhost is often ::1 first, and Windows takes two seconds to say nothing is there.
+            with contextlib.suppress(OSError):
+                self._listen(socket.create_server(("::1", port), family=socket.AF_INET6), serve)
+        return self._ports[kind]
+
+    def _listen(self, listener: socket.socket, serve: Callable[[socket.socket], None]) -> None:
+        self._listeners.append(listener)
+
+        def answer(connection: socket.socket) -> None:
+            with contextlib.suppress(OSError, IndexError), connection:      # ssl.SSLError is an OSError
+                connection.settimeout(30)
+                serve(connection)
+
+        def accept() -> None:
+            while True:
+                try:
+                    connection, _ = listener.accept()
+                except OSError:
+                    return
+                threading.Thread(target=answer, args=(connection,), daemon=True).start()
+
+        threading.Thread(target=accept, daemon=True).start()
+
+    @contextlib.contextmanager
+    def trusted(self, kind: str) -> Iterator[None]:
+        """For a kind in TRUSTED, this process trusts the CA of the run, and no other, inside the
+        block. So nothing else may be scanned meanwhile."""
+        if kind not in TRUSTED:
+            yield
+            return
+        self.port(kind)
+        assert self._certificates is not None
+        before = os.environ.get("SSL_CERT_FILE")
+        os.environ["SSL_CERT_FILE"] = self._certificates.ca_file
+        try:
+            yield
+        finally:
+            if before is None:
+                del os.environ["SSL_CERT_FILE"]
+            else:
+                os.environ["SSL_CERT_FILE"] = before
+
+    def close(self) -> None:
+        for listener in self._listeners:
+            listener.close()
+        self._folder.cleanup()

@@ -415,10 +415,10 @@ def test_the_https_resolver_check_is_asked_only_when_no_config_is_seen(monkeypat
 def test_the_ncs2_ech_case_checks_that_a_kem_is_reported_not_which():
     from pqc_scan.selftest import load_cases
 
-    cases = [case for case in load_cases("nca_ncs2") if case["host"] == "crypto.cloudflare.com"]
-    assert [(case["port"], case["needs"], case["expect"]["observed"]) for case in cases] == [
-        (0, ["https_records"], ["ech_kems"])
+    cases = [case for case in load_cases("nca_ncs2") if case["name"].startswith("ECH")]
+    assert [(case["host"], case["port"], case["needs"], case["expect"]["observed"]) for case in cases] == [
+        ("crypto.cloudflare.com", 0, ["https_records"], ["ech_kems"])
     ]
     assert "findings" not in cases[0]["expect"]
-    ism = [case for case in load_cases("asd_ism") if case["host"] == "crypto.cloudflare.com"]
-    assert len(ism) == 1 and "hpke_" in ism[0]["expect"]["absent"]
+    ism = [case for case in load_cases("asd_ism") if case["name"].startswith("ECH")]
+    assert [case["host"] for case in ism] == ["crypto.cloudflare.com"] and "hpke_" in ism[0]["expect"]["absent"]

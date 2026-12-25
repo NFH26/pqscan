@@ -1,0 +1,168 @@
+"""The live self-test's own servers: what they show, that they are judged, and how they are counted.
+Nothing here leaves the machine, and no public site is asked."""
+import asyncio
+import os
+import socket
+import sys
+from pathlib import Path
+
+import pytest
+
+from pqc_scan import checks, local_servers, selftest
+from pqc_scan.models import HostFinding
+from pqc_scan.parsers import RuleEngine
+from pqc_scan.selftest import FAIL, PASS, is_local, load_cases, run_cases_with_findings
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "tools"))
+import release
+
+PROFILES = ("asd_ism", "nca_ncs2")
+KINDS = {"static_rsa", "dh2048", "dh1024", "3des", "null", "rc4", "wrong_host", "self_signed"}
+
+
+def _local(profile: str) -> list[dict]:
+    return [case for case in load_cases(profile) if case.get("local")]
+
+
+def _run(profile: str, cases: list[dict], timeout: float = 10.0):
+    return asyncio.run(run_cases_with_findings(cases, timeout=timeout, engine=RuleEngine(profile)))
+
+
+@pytest.mark.parametrize("profile", PROFILES)
+def test_every_local_case_is_right_and_says_it_is_local(profile):
+    cases = _local(profile)
+    assert {case["local"] for case in cases} == KINDS == set(local_servers.KINDS)
+    results, findings, _ = _run(profile, cases)
+    assert [(r.name, r.status, r.detail) for r in results if r.status != PASS] == []
+    assert [r.endpoint for r in results] == [f"local server: {case['local']}" for case in cases]
+    assert {f.target.hostname for f in findings} == {"localhost"} and len(findings) == 8
+    by_name = {f.target.system_name: f for f in findings}
+    seen = {case["local"]: by_name[case["name"]] for case in cases}
+    # Each is what its name says, and not only bad enough to pass.
+    assert "3DES" in seen["3des"].cipher_suite and "RC4" in seen["rc4"].cipher_suite and "NULL" in seen["null"].cipher_suite
+    assert [seen[kind].negotiated_group for kind in ("static_rsa", "dh2048", "dh1024")] == ["rsa_kx", "dhe-2048", "dhe-1024"]
+    assert "hostname_mismatch" in seen["wrong_host"].validation_failures
+    assert "self_signed" not in seen["wrong_host"].validation_failures
+
+
+@pytest.mark.parametrize("profile", PROFILES)
+@pytest.mark.parametrize("asked, given", [
+    ("static_rsa", "dh2048"), ("dh2048", "dh1024"), ("dh1024", "dh2048"), ("null", "rc4"), ("3des", "rc4"),
+    ("rc4", "3des"), ("wrong_host", "self_signed"), ("self_signed", "wrong_host"),
+])
+def test_a_server_that_shows_something_else_is_wrong(monkeypatch, profile, asked, given):
+    monkeypatch.setitem(local_servers.KINDS, asked, local_servers.KINDS[given])
+    [result], _, _ = _run(profile, [case for case in _local(profile) if case["local"] == asked])
+    assert result.status == FAIL and is_local(result.endpoint)
+
+
+def test_a_local_server_that_gives_no_answer_is_wrong_and_not_unreachable(monkeypatch):
+    """There is no network in between to blame."""
+    monkeypatch.setitem(local_servers.KINDS, "rc4", lambda _: lambda connection: None)
+    case = next(case for case in _local("asd_ism") if case["local"] == "rc4")
+    [result], _, _ = _run("asd_ism", [case], timeout=2)
+    assert result.status == FAIL and "the local server gave no usable answer" in result.detail
+
+
+def test_a_server_that_does_not_start_is_wrong_and_the_others_run(monkeypatch):
+    def broken(_):
+        raise ValueError("no such cipher")
+
+    monkeypatch.setitem(local_servers.KINDS, "dh1024", broken)
+    results, _, _ = _run("asd_ism", _local("asd_ism"))
+    wrong = [r for r in results if r.status != PASS]
+    assert [(r.endpoint, r.status) for r in wrong] == [("local server: dh1024", FAIL)]
+    assert "the server did not start (ValueError: no such cipher)" in wrong[0].detail
+
+
+def test_the_ca_of_the_run_is_trusted_for_its_own_case_only(monkeypatch):
+    """The case for another name is scanned alone and first, and the setting is put back."""
+    monkeypatch.setenv("SSL_CERT_FILE", "/as/it/was")
+    during: list[tuple[str, str]] = []
+
+    async def probe(target, context):
+        during.append((target.system_name, os.environ["SSL_CERT_FILE"]))
+        await asyncio.sleep(0.01)
+        return HostFinding(target=target, service="tls", not_testable_reason=None)
+
+    monkeypatch.setattr(selftest, "run_probe", probe)
+    monkeypatch.setattr(selftest, "check", lambda case, _: selftest.CaseResult(case["name"], selftest.endpoint_of(case), PASS))
+    _run("asd_ism", _local("asd_ism"))
+    assert during[0][0] == "Hostname mismatch is detected" and during[0][1].endswith("ca.pem")
+    assert {value for _, value in during[1:]} == {"/as/it/was"} and len(during) == 8
+    assert os.environ["SSL_CERT_FILE"] == "/as/it/was"
+
+
+def test_the_servers_listen_on_loopback_and_end_with_the_run():
+    servers = local_servers.LocalServers()
+    port = servers.port("rc4")
+    folder = Path(servers._folder.name)
+    assert servers.port("rc4") == port and list(folder.iterdir())
+    assert {listener.getsockname()[0] for listener in servers._listeners} <= {"127.0.0.1", "::1"}
+    servers.close()
+    assert not folder.exists()
+    assert all(listener.fileno() == -1 for listener in servers._listeners)
+
+
+def test_a_broken_hello_does_not_stop_a_local_server():
+    servers = local_servers.LocalServers()
+    try:
+        port = servers.port("rc4")
+        for sent in (b"", b"\x16\x03\x01\x00\x00", b"\x16\x03\x01\x00\x03abc", b"GET / HTTP/1.1\r\n\r\n", bytes(300)):
+            with socket.create_connection(("127.0.0.1", port), 5) as connection:
+                connection.sendall(sent)
+        case = next(case for case in _local("asd_ism") if case["local"] == "rc4")
+        assert _run("asd_ism", [case])[0][0].status == PASS
+    finally:
+        servers.close()
+
+
+# --- What a case may name ---------------------------------------------------------------------
+
+@pytest.mark.parametrize("changed, why", [
+    ({"local": "ssl2"}, "there is no local server 'ssl2'"),
+    ({"host": "scanme.example.org"}, "a case with a local server has the host localhost and the port 0"),
+    ({"port": 443}, "a case with a local server has the host localhost and the port 0"),
+    ({"local": None}, "localhost:0"),
+])
+def test_local_is_no_way_round_the_list_of_hosts(changed, why):
+    case = {**_local("asd_ism")[0], **changed}
+    allowed = selftest.allowed_endpoints()
+    assert not any(host == "localhost" for host, _ in allowed)
+    assert selftest.not_an_endpoint(case, allowed) == why
+    with pytest.raises(Exception, match=r"not in selftest\.yaml"):
+        _run("asd_ism", [case])
+
+
+@pytest.mark.parametrize("profile", PROFILES)
+def test_no_case_uses_badssl_and_the_offline_check_counts_the_local_ones(profile):
+    assert not [case for case in load_cases(profile) if "badssl" in case["host"]]
+    result = checks.check_selftest_cases(profile)
+    assert result.ok and "but 8, which run on this machine" in result.detail
+
+
+# --- The release ------------------------------------------------------------------------------
+
+def _cases(reached: int, unreachable: int, local: int, status: str = "PASS") -> list[tuple[str, str, str, str]]:
+    return ([(f"p{n}", f"host{n}.example:443", "PASS", "") for n in range(reached)]
+            + [(f"u{n}", f"gone{n}.example:443", "UNREACHABLE", "") for n in range(unreachable)]
+            + [(f"l{n}", "local server: rc4", status, "detail") for n in range(local)])
+
+
+def test_the_release_line_gives_local_cases_a_count_of_their_own(capsys):
+    release.run_live_selftest(["nca_ncs2"], lambda _: _cases(12, 3, 8))
+    out = capsys.readouterr().out
+    assert "ok (12 public correct, 3 unreachable; and 8 correct on local servers, not in the share)" in out
+
+
+def test_local_cases_never_make_up_for_public_ones():
+    # 11 of 15 is 73.3%. With the 8 local ones it would be 19 of 23, 82.6%.
+    with pytest.raises(release.Stop, match=r"reached 11 of 15 public cases \(73\.3%\), and a release needs 75%"):
+        release.run_live_selftest(["nca_ncs2"], lambda _: _cases(11, 4, 8))
+    with pytest.raises(release.Stop, match="reached 0 of 0 public cases"):
+        release.run_live_selftest(["nca_ncs2"], lambda _: _cases(0, 0, 8))
+
+
+def test_a_wrong_local_case_stops_the_release():
+    with pytest.raises(release.Stop, match=r"1 wrong case\(s\)[\s\S]*l0 \(local server: rc4\): detail"):
+        release.run_live_selftest(["nca_ncs2"], lambda _: _cases(15, 0, 1, "FAIL"))
