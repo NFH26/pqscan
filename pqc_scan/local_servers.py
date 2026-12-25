@@ -233,16 +233,21 @@ class LocalServers:
 
     @contextlib.contextmanager
     def closed_when_killed(self) -> Iterator[None]:
-        """Inside the block, SIGTERM and SIGHUP remove the keys of the run and then end the process as
-        they always do. SIGKILL cannot be caught. Windows has no SIGHUP, and what ends a process
-        there does not ask it first, so there and after a SIGKILL the folder stays.
+        """Closes the servers when the block ends. Until that is done, SIGTERM and SIGHUP remove the
+        keys of the run and then end the process as they always do. SIGKILL cannot be caught. Windows
+        has no SIGHUP, and what ends a process there does not ask it first, so there and after a
+        SIGKILL the folder stays.
 
         A signal that is ignored, as nohup does with SIGHUP, or that a caller handles is left alone.
         Python sets handlers in the main thread only."""
         def end(number: int, frame: FrameType | None) -> None:
-            self.close()
-            signal.signal(number, signal.SIG_DFL)
-            signal.raise_signal(number)
+            try:
+                self.close()
+            finally:
+                signal.signal(number, signal.SIG_DFL)
+                signal.raise_signal(number)
+                # Still here: Linux drops that signal for process 1, which pqc can be in a container.
+                os._exit(128 + number)
 
         mine: list[int] = []
         try:
@@ -254,10 +259,14 @@ class LocalServers:
                         signal.signal(number, end)
             yield
         finally:
-            for number in mine:
-                signal.signal(number, signal.SIG_DFL)
+            try:
+                self.close()
+            finally:
+                for number in mine:
+                    signal.signal(number, signal.SIG_DFL)
 
     def close(self) -> None:
+        """Can be called again, also by a signal while it runs."""
         for listener in self._listeners:
             # On Linux a close does not wake the thread in accept(), and the port stays open until it
             # wakes. A shutdown does both. macOS and Windows refuse it here, and need only the close.

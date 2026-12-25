@@ -135,7 +135,7 @@ def test_the_ports_close_with_the_run():
 
 # The live self-test as `pqc selftest` runs it, on one local server that never answers.
 _KILLED = """
-import signal, sys, time
+import os, signal, sys, time
 # As in a terminal, however the tests were started: a job in the background ignores SIGINT.
 signal.signal(signal.SIGINT, signal.default_int_handler)
 for name in ("SIGTERM", "SIGHUP"):
@@ -146,6 +146,8 @@ def silent(connection):
     print("ready", flush=True)
     time.sleep(60)
 local_servers.KINDS["rc4"] = lambda made: made.files("localhost") and silent
+close = local_servers.LocalServers.close
+CHANGE
 load = cli.load_cases
 cli.load_cases = lambda name: [case for case in load(name) if case.get("local") == "rc4"]
 sys.argv = ["pqc", "selftest", "--timeout", "30", "--report", ""]
@@ -153,12 +155,10 @@ cli.main()
 """
 
 
-@pytest.mark.skipif(os.name == "nt", reason="ending a process on Windows does not ask it first")
-@pytest.mark.parametrize("name, code", [("SIGTERM", -15), ("SIGHUP", -1), ("SIGINT", 130)])
-def test_a_killed_self_test_leaves_no_keys_and_ends_as_the_signal_does(tmp_path, name, code):
-    """SIGINT is Ctrl+C, which cleaned up before and is as it was."""
+def _kill(tmp_path: Path, name: str, change: str = "") -> int:
+    """Its exit code after the signal `name`. `change` is code that changes the program first."""
     child = subprocess.Popen(
-        [sys.executable, "-c", _KILLED], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+        [sys.executable, "-c", _KILLED.replace("CHANGE", change)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
         cwd=Path(__file__).parent.parent, env={**os.environ, "TMPDIR": str(tmp_path)},
     )
     try:
@@ -166,18 +166,66 @@ def test_a_killed_self_test_leaves_no_keys_and_ends_as_the_signal_does(tmp_path,
         [folder] = tmp_path.glob("pqscan-selftest-*")
         assert list(folder.glob("*.key"))
         child.send_signal(getattr(signal, name))
-        assert child.wait(20) == code
+        return child.wait(20)
     finally:
         child.kill()
         child.communicate()
+
+
+_ASKED_FIRST = pytest.mark.skipif(os.name == "nt", reason="ending a process on Windows does not ask it first")
+
+
+@_ASKED_FIRST
+@pytest.mark.parametrize("name, code", [("SIGTERM", -15), ("SIGHUP", -1), ("SIGINT", 130)])
+def test_a_killed_self_test_leaves_no_keys_and_ends_as_the_signal_does(tmp_path, name, code):
+    """SIGINT is Ctrl+C, which cleaned up before and is as it was."""
+    assert _kill(tmp_path, name) == code
     assert not list(tmp_path.glob("pqscan-selftest-*"))
 
 
-def test_signals_are_handled_only_while_the_servers_run(monkeypatch):
+@_ASKED_FIRST
+@pytest.mark.parametrize("name, code", [("SIGTERM", -15), ("SIGHUP", -1)])
+def test_a_signal_while_the_servers_close_leaves_no_keys(tmp_path, name, code):
+    """Ctrl+C ends the run, and the signal comes just as the first close begins."""
+    change = f"""
+closing = []
+def close_and_signal(self):
+    closing.append(1)
+    if len(closing) == 1:
+        os.kill(os.getpid(), signal.{name})
+    close(self)
+local_servers.LocalServers.close = close_and_signal
+"""
+    assert _kill(tmp_path, "SIGINT", change) == code
+    assert not list(tmp_path.glob("pqscan-selftest-*"))
+
+
+@_ASKED_FIRST
+@pytest.mark.parametrize("name, code", [("SIGTERM", 143), ("SIGHUP", 129)])
+def test_a_signal_ends_process_1_too(tmp_path, name, code):
+    """Linux drops a default signal that process 1 sends itself, as in a container. The run went on
+    with its servers closed, and called their cases wrong."""
+    assert _kill(tmp_path, name, "signal.raise_signal = lambda number: None") == code
+    assert not list(tmp_path.glob("pqscan-selftest-*"))
+
+
+@_ASKED_FIRST
+def test_a_clean_up_that_fails_does_not_keep_a_killed_run_alive(tmp_path):
+    change = """
+def fails(self):
+    close(self)
+    raise OSError("no")
+local_servers.LocalServers.close = fails
+"""
+    assert _kill(tmp_path, "SIGTERM", change) == -15
+
+
+def test_signals_are_handled_until_the_servers_are_closed(monkeypatch):
     """On every system. SIGHUP does not exist on Windows."""
     numbers = [getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name)]
     ended: list[int] = []
     monkeypatch.setattr(local_servers.signal, "raise_signal", ended.append)
+    monkeypatch.setattr(local_servers.os, "_exit", ended.append)
     before = [signal.signal(number, signal.SIG_DFL) for number in numbers]
     try:
         for number in numbers:
@@ -186,9 +234,24 @@ def test_signals_are_handled_only_while_the_servers_run(monkeypatch):
                 handler = signal.getsignal(number)
                 assert callable(handler) and handler != signal.SIG_DFL
                 handler(number, None)
-                assert not Path(servers._folder.name).exists() and ended.pop() == number
+                assert not Path(servers._folder.name).exists() and ended == [number, 128 + number]
                 assert signal.getsignal(number) == signal.SIG_DFL
+                ended.clear()
             assert {signal.getsignal(number) for number in numbers} == {signal.SIG_DFL}
+
+        class Watched(local_servers.LocalServers):
+            def close(self) -> None:
+                super().close()
+                during.append([signal.getsignal(number) for number in numbers])
+
+        during: list[list] = []
+        servers = Watched()
+        with servers.closed_when_killed():
+            assert servers.port("rc4")
+        assert not Path(servers._folder.name).exists() and len(during) == 1
+        assert signal.SIG_DFL not in during[0]
+        assert {signal.getsignal(number) for number in numbers} == {signal.SIG_DFL}
+        servers.close()
     finally:
         for number, handler in zip(numbers, before, strict=True):
             signal.signal(number, handler)

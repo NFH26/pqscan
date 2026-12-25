@@ -13,7 +13,7 @@ without any code changing.
 - **`--timeout` above 60 is kept.** Python ends a TLS handshake after 60 seconds of its own, so a longer
   timeout was cut short, and a silent server read as `connection_reset` (with no reason before 0.10.0).
   It now reads as `timeout`, over TLS and STARTTLS, and a server that takes longer than 60 seconds
-  to answer is read. A connection that is really cut still reads as `connection_reset`.
+  to answer can be read. A connection that is really cut still reads as `connection_reset`.
 - **A self-test that is killed removes its test keys.** SIGTERM and SIGHUP left the temporary folder of
   the local servers behind. A SIGKILL still does, and so can ending the process on Windows.
 - **`pqc --version`** prints the version. It was taken for a scan and gave an error.
