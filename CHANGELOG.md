@@ -135,6 +135,9 @@ without any code changing.
   accepted on TLS 1.2 only (`--deep`) is not asked for.
 - A finding lists at most ten items and says how many more there are, and cuts a certificate's name
   at 80 characters.
+- **A connection that Windows reports as aborted reads as `connection_reset`**, as it does where the
+  system calls it a reset. Such a row was "not measured" with no reason, also in 0.9.0, and the live
+  self-test counted it as wrong instead of unreachable. No band or score changes.
 
 ### Self-test
 

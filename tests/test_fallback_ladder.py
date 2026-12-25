@@ -5,6 +5,7 @@ not become the row's verdict. These are the five places where that went wrong (A
 16 Dec), each against a real socket on 127.0.0.1. Nothing leaves the machine.
 """
 import asyncio
+import contextlib
 import logging
 import ssl
 
@@ -286,6 +287,53 @@ def test_a_close_after_the_server_began_answering_is_a_close_too():
 def test_a_reset_is_not_a_close_and_is_not_asked_again():
     finding, seen = scripted(["reset", "tls"], _scan())
     assert seen == ["reset"] and finding.not_testable_reason == "connection_reset"
+
+
+async def _smtp(reader, writer):
+    """Accepts STARTTLS. What follows it is up to the test."""
+    with contextlib.suppress(OSError, asyncio.IncompleteReadError):
+        for reply in (b"220 mail.example ESMTP\r\n", b"250 STARTTLS\r\n", b"220 go ahead\r\n"):
+            writer.write(reply)
+            await writer.drain()
+            if not reply.startswith(b"220 go"):
+                await reader.readuntil(b"\r\n")
+        await reader.read(1)
+
+
+@pytest.mark.parametrize("protocol, during", [
+    ("tls", "handshake"), ("starttls:smtp", "handshake"), ("starttls:smtp", "negotiation"),
+])
+def test_an_aborted_connection_is_a_reset_one(monkeypatch, protocol, during):
+    """Windows can report the cut that is a reset elsewhere as WSAECONNABORTED. Such a row had no
+    reason, and the self-test called the endpoint wrong. Raised here, so that every system sees it."""
+    raised: list[OSError] = []
+
+    async def scan(error: OSError):
+        async def cut(*args, **kwargs):
+            raised.append(error)
+            raise error
+
+        with monkeypatch.context() as patch:
+            if during == "handshake":
+                patch.setattr(asyncio.StreamWriter, "start_tls", cut)
+            else:
+                patch.setattr(collectors.NativeTLSCollector, "_perform_starttls", cut)
+            server = await asyncio.start_server(_smtp, "127.0.0.1", 0)
+            try:
+                return await run_probe(
+                    Target(hostname="127.0.0.1", port=server.sockets[0].getsockname()[1], protocol=protocol),
+                    ProbeContext(engine=RuleEngine("asd_ism"), timeout=2))
+            finally:
+                server.close()
+
+    aborted, reset = (asyncio.run(scan(error)) for error in (
+        ConnectionAbortedError(10053, "An established connection was aborted by the software in your host machine"),
+        ConnectionResetError(10054, "An existing connection was forcibly closed by the remote host")))
+    assert [type(error) for error in raised] == [ConnectionAbortedError, ConnectionResetError]
+    assert aborted.handshake_errors[0].startswith("ConnectionAbortedError: [Errno 10053]")
+    assert aborted.not_testable_reason == reset.not_testable_reason == "connection_reset"
+    assert (aborted.readiness_band, aborted.confidentiality_score) == (None, None)
+    assert check(_case(measured=True), aborted).status == UNREACHABLE
 
 
 def test_the_simple_view_gives_the_reason(capsys):

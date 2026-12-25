@@ -249,6 +249,8 @@ def test_a_connection_reset_is_unreachable_not_a_failure():
 @pytest.mark.parametrize(("errors", "reason"), [
     (["ConnectionResetError: TLS connection failed"], "connection_reset"),
     (["ConnectionResetError: [Errno 104] Connection reset by peer"], "connection_reset"),
+    (["ConnectionAbortedError: [WinError 10053] An established connection was aborted"], "connection_reset"),
+    (["timed out after 10.0s during TCP connect", "ConnectionAbortedError: x"], "tcp_connect_timeout"),
     # An earlier, more specific reason is kept.
     (["timed out after 10.0s during TCP connect", "ConnectionResetError: x"], "tcp_connect_timeout"),
     (["gaierror: [Errno -2] Name or service not known"], "dns_failure"),

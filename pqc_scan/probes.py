@@ -795,8 +795,8 @@ def _not_testable(errors: list[str], no_pq_probe: bool) -> str | None:
         return CLOSED_DURING_HANDSHAKE
     # The far end, or something in between, cut the connection. Nothing about the endpoint
     # was learned, so this is a reason it could not be tested and not a result. Public test
-    # servers do it under load, and so do rate limiters.
-    if any(error.startswith("ConnectionResetError") for error in errors):
+    # servers do it under load, and so do rate limiters. Windows can call the same cut an abort.
+    if any(error.startswith(("ConnectionResetError", "ConnectionAbortedError")) for error in errors):
         return "connection_reset"
     return "no_pq_probe" if no_pq_probe else None
 
