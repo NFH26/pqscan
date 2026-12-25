@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-25
+
 ### Results that change
 
 - **A weak group a server accepts costs what a weak suite costs**: `unapproved_group_accepted` is 35
