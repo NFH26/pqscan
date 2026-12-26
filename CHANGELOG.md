@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-26
+
 ### Fixed
 
 - **Ctrl+C is no longer lost on Python 3.11 when it arrives just as a connection opens.** One that
