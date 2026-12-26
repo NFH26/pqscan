@@ -101,7 +101,7 @@ def test_the_ca_of_the_run_is_trusted_for_its_own_case_only(monkeypatch):
 def test_the_servers_listen_on_loopback_and_end_with_the_run():
     servers = local_servers.LocalServers()
     port = servers.port("rc4")
-    folder = Path(servers._folder.name)
+    folder = servers.folder
     assert servers.port("rc4") == port and list(folder.iterdir())
     assert {listener.getsockname()[0] for listener in servers._listeners} <= {"127.0.0.1", "::1"}
     servers.close()
@@ -220,6 +220,65 @@ local_servers.LocalServers.close = fails
     assert _kill(tmp_path, "SIGTERM", change) == -15
 
 
+# Where a signal can come while the folder is made, and whether the self-test handles it by then.
+_MOMENTS = {
+    "before the handlers": """
+make = local_servers.LocalServers.__init__
+def init(self):
+    make(self)
+    os.kill(os.getpid(), NUMBER)
+local_servers.LocalServers.__init__ = init
+""",
+    "before the folder": """
+make = os.mkdir
+def mkdir(path, *args, **kwargs):
+    if "pqscan-selftest-" in str(path):
+        os.kill(os.getpid(), NUMBER)
+    make(path, *args, **kwargs)
+os.mkdir = mkdir
+""",
+    "after the folder": """
+make = os.mkdir
+def mkdir(path, *args, **kwargs):
+    make(path, *args, **kwargs)
+    if "pqscan-selftest-" in str(path):
+        print("made", flush=True)
+        os.kill(os.getpid(), NUMBER)
+os.mkdir = mkdir
+""",
+}
+
+
+@_ASKED_FIRST
+@pytest.mark.parametrize("name, code", [("SIGTERM", -15), ("SIGHUP", -1), ("SIGINT", 130)])
+@pytest.mark.parametrize("moment", _MOMENTS)
+def test_a_signal_as_the_folder_is_made_leaves_none(tmp_path, moment, name, code):
+    """The folder was made before the handlers were set, and a signal in between left it, empty."""
+    program = _KILLED.replace("CHANGE", _MOMENTS[moment].replace("NUMBER", f"signal.{name}"))
+    ended = subprocess.run(
+        [sys.executable, "-c", program], capture_output=True, text=True, timeout=30,
+        cwd=Path(__file__).parent.parent, env={**os.environ, "TMPDIR": str(tmp_path)},
+    )
+    assert ended.returncode == code, ended.stderr
+    assert ("made" in ended.stdout.split()) == (moment == "after the folder")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_folder_is_made_with_the_first_keys_and_only_for_this_user():
+    servers = local_servers.LocalServers()
+    try:
+        assert not servers.folder.exists()
+        servers.port("rc4")
+        assert os.name == "nt" or servers.folder.stat().st_mode & 0o777 == 0o700
+    finally:
+        servers.close()
+    assert not servers.folder.exists()
+    servers.close()
+    with pytest.raises(RuntimeError, match="closed"):
+        servers.port("3des")
+    assert not servers.folder.exists()
+
+
 def test_signals_are_handled_until_the_servers_are_closed(monkeypatch):
     """On every system. SIGHUP does not exist on Windows."""
     numbers = [getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name)]
@@ -234,7 +293,7 @@ def test_signals_are_handled_until_the_servers_are_closed(monkeypatch):
                 handler = signal.getsignal(number)
                 assert callable(handler) and handler != signal.SIG_DFL
                 handler(number, None)
-                assert not Path(servers._folder.name).exists() and ended == [number, 128 + number]
+                assert not servers.folder.exists() and ended == [number, 128 + number]
                 assert signal.getsignal(number) == signal.SIG_DFL
                 ended.clear()
             assert {signal.getsignal(number) for number in numbers} == {signal.SIG_DFL}
@@ -248,7 +307,7 @@ def test_signals_are_handled_until_the_servers_are_closed(monkeypatch):
         servers = Watched()
         with servers.closed_when_killed():
             assert servers.port("rc4")
-        assert not Path(servers._folder.name).exists() and len(during) == 1
+        assert not servers.folder.exists() and len(during) == 1
         assert signal.SIG_DFL not in during[0]
         assert {signal.getsignal(number) for number in numbers} == {signal.SIG_DFL}
         servers.close()

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import yaml
 
-from pqc_scan.netutil import close_quietly
+from pqc_scan.netutil import close_quietly, time_limit
 
 
 @dataclass(frozen=True)
@@ -53,7 +53,8 @@ async def _probe_port(host: str, port: int, protocol: str, timeout: float) -> Di
                 # Strictly inside the outer budget. Waiting the FULL timeout for a greeting
                 # meant the outer timeout could fire first and report the port closed - a
                 # race that 3.13 happened to win and 3.12 lost, which is the worst kind.
-                greeting = await asyncio.wait_for(reader.read(48), max(timeout * 0.4, 0.2))
+                async with time_limit(max(timeout * 0.4, 0.2)):
+                    greeting = await reader.read(48)
             except (TimeoutError, OSError):
                 greeting = b""
     except (TimeoutError, OSError):

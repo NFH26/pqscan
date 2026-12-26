@@ -9,6 +9,7 @@ import asyncio
 import contextlib
 import errno
 import socket
+from collections.abc import AsyncIterator
 
 
 def handshake_limit(timeout: float) -> float:
@@ -18,6 +19,20 @@ def handshake_limit(timeout: float) -> float:
     longer --timeout was cut short, and a silent server read as one that cut the connection. A
     second more than the timeout, so that the timeout always ends first."""
     return timeout + 1
+
+
+@contextlib.asynccontextmanager
+async def time_limit(seconds: float) -> AsyncIterator[None]:
+    """`async with time_limit(seconds):` ends the block with TimeoutError when the time is up.
+
+    Not asyncio.wait_for: before Python 3.12 it runs the work in a task of its own, and a cancel that
+    arrives just as that task finishes is dropped. Ctrl+C is such a cancel, so the scan went on.
+    With no time at all the block does not start, as with wait_for; asyncio.timeout would start it."""
+    if seconds <= 0:
+        await asyncio.sleep(0)      # so that a limit around this one that is over too ends first, as before
+        raise TimeoutError
+    async with asyncio.timeout(seconds):
+        yield
 
 
 def _tls_never_came_up(writer: asyncio.StreamWriter) -> bool:

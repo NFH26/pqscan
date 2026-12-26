@@ -19,6 +19,8 @@ import contextlib
 import struct
 from dataclasses import dataclass, field
 
+from pqc_scan.netutil import time_limit
+
 SSH_MSG_KEXINIT = 20
 CLIENT_IDENTIFIER = b"SSH-2.0-pqc-scan\r\n"
 MAX_PACKET = 65536
@@ -131,7 +133,8 @@ async def _read_packet(reader: asyncio.StreamReader) -> bytes:
 async def probe_ssh(host: str, port: int = 22, timeout: float = 10.0) -> SSHObservation:
     observation = SSHObservation()
     try:
-        reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout)
+        async with time_limit(timeout):
+            reader, writer = await asyncio.open_connection(host, port)
     except TimeoutError:
         observation.errors.append(f"timed out after {timeout}s during TCP connect")
         observation.not_testable_reason = "tcp_connect_timeout"
@@ -142,7 +145,8 @@ async def probe_ssh(host: str, port: int = 22, timeout: float = 10.0) -> SSHObse
         return observation
 
     try:
-        identification = await asyncio.wait_for(_read_identification(reader), timeout)
+        async with time_limit(timeout):
+            identification = await _read_identification(reader)
         observation.banner = identification
         parts = identification.split("-", 2)
         observation.protocol_version = parts[1] if len(parts) > 2 else None
@@ -151,7 +155,8 @@ async def probe_ssh(host: str, port: int = 22, timeout: float = 10.0) -> SSHObse
         writer.write(CLIENT_IDENTIFIER)
         await writer.drain()
 
-        payload = await asyncio.wait_for(_read_packet(reader), timeout)
+        async with time_limit(timeout):
+            payload = await _read_packet(reader)
         for name, values in _name_lists(payload).items():
             if name == "kex_algorithms":
                 observation.kex_algorithms = values

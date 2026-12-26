@@ -8,6 +8,16 @@ without any code changing.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Ctrl+C is no longer lost on Python 3.11.** One that arrived just as a connection opened could be
+  dropped, in a scan and in the self-test, and the run went on until that host was done. It came from
+  `asyncio.wait_for`, which Python 3.12 changed. Results do not change.
+- **A STARTTLS server that stops answering while its certificate is checked** has its connection
+  closed at once. It stayed open until Python cleaned it up, on every Python version.
+- **A self-test that is killed as it starts leaves no empty folder.** SIGTERM or SIGHUP could come
+  after the temporary folder was made and before they were handled.
+
 ## [0.10.1] - 2026-12-26
 
 ### Fixed

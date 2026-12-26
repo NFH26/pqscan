@@ -12,7 +12,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import ec
 
 from pqc_scan.models import Target
-from pqc_scan.netutil import close_quietly, handshake_limit, peer_address
+from pqc_scan.netutil import close_quietly, handshake_limit, peer_address, time_limit
 from pqc_scan.profile import (
     is_post_quantum,
     suite_key_exchange,
@@ -569,9 +569,8 @@ class NativeTLSCollector:
                 phase_name = "TCP connect"
                 phase_started = time.perf_counter()
                 try:
-                    reader, writer = await asyncio.wait_for(
-                        asyncio.open_connection(target.hostname, target.port), self.timeout
-                    )
+                    async with time_limit(self.timeout):
+                        reader, writer = await asyncio.open_connection(target.hostname, target.port)
                 except TimeoutError:
                     errors.append(f"timed out after {self.timeout}s during TCP connect")
                     return observation()
@@ -584,16 +583,18 @@ class NativeTLSCollector:
                     phase_name = "STARTTLS negotiation"
                     phase_started = time.perf_counter()
                     try:
-                        await asyncio.wait_for(self._perform_starttls(reader, writer, target.protocol), self.timeout)
+                        async with time_limit(self.timeout):
+                            await self._perform_starttls(reader, writer, target.protocol)
                     except TimeoutError:
                         errors.append(f"timed out after {self.timeout}s during STARTTLS negotiation")
                         return observation()
                     phase_name = "TLS handshake"
                     phase_started = time.perf_counter()
                 try:
-                    await asyncio.wait_for(writer.start_tls(
-                        ctx, server_hostname=target.hostname, ssl_handshake_timeout=handshake_limit(self.timeout),
-                    ), self.timeout)
+                    async with time_limit(self.timeout):
+                        await writer.start_tls(
+                            ctx, server_hostname=target.hostname, ssl_handshake_timeout=handshake_limit(self.timeout),
+                        )
                 except TimeoutError:
                     errors.append(f"timed out after {self.timeout}s during TLS handshake")
                     return observation()
@@ -740,13 +741,11 @@ class NativeTLSCollector:
                 fallback_writer = None
                 try:
                     fb_ctx = self._legacy_tls_context()
-                    _, fallback_writer = await asyncio.wait_for(
-                        asyncio.open_connection(
+                    async with time_limit(self.timeout):
+                        _, fallback_writer = await asyncio.open_connection(
                             target.hostname, target.port, ssl=fb_ctx, server_hostname=target.hostname,
                             ssl_handshake_timeout=handshake_limit(self.timeout),
-                        ),
-                        self.timeout,
-                    )
+                        )
                     ssl_object = fallback_writer.get_extra_info("ssl_object")
                     if ssl_object is None:
                         raise ValueError("legacy TLS fallback produced no SSL object")
@@ -820,6 +819,7 @@ class NativeTLSCollector:
                 strict_ctx.load_verify_locations(cafile=default_cafile)
             strict_ctx.check_hostname = True
             strict_ctx.verify_mode = ssl.CERT_REQUIRED
+            sw: asyncio.StreamWriter | None = None
             try:
                 if verify_ciphers:
                     # Same library, same rules for the chain; only the suite on offer differs,
@@ -831,18 +831,20 @@ class NativeTLSCollector:
                     strict_ctx.maximum_version = ssl.TLSVersion.TLSv1_2
                     strict_ctx.set_ecdh_curve(verify_curve)
                 phase_started = time.perf_counter()
-                sr, sw = await asyncio.wait_for(asyncio.open_connection(target.hostname, target.port), self.timeout)
+                async with time_limit(self.timeout):
+                    sr, sw = await asyncio.open_connection(target.hostname, target.port)
                 if target.protocol and target.protocol.startswith("starttls:"):
-                    await asyncio.wait_for(self._perform_starttls(sr, sw, target.protocol), self.timeout)
-                await asyncio.wait_for(sw.start_tls(
-                    strict_ctx, server_hostname=target.hostname, ssl_handshake_timeout=handshake_limit(self.timeout),
-                ), self.timeout)
+                    async with time_limit(self.timeout):
+                        await self._perform_starttls(sr, sw, target.protocol)
+                async with time_limit(self.timeout):
+                    await sw.start_tls(
+                        strict_ctx, server_hostname=target.hostname, ssl_handshake_timeout=handshake_limit(self.timeout),
+                    )
                 # start_tls returning IS the verification result. Teardown is not part of the
                 # answer: servers that send a session ticket after close_notify (Gmail and
                 # Microsoft 365 both do) made wait_closed raise, and a perfectly valid
                 # certificate was reported to the operator as a scary strict_verify_error.
                 self._debug_phase("strict_verify", phase_started)
-                await close_quietly(sw)
             except ssl.SSLCertVerificationError as e:
                 reason = str(e).lower()
                 if "self-signed certificate in certificate chain" in reason:
@@ -869,6 +871,8 @@ class NativeTLSCollector:
                 # A reset, a refused connection or a handshake that broke for another reason:
                 # the certificate was not judged, which is not the same as judged valid.
                 validation_not_observed = "failed"
+            finally:
+                await close_quietly(sw)
 
         if self.signature_scheme_check:
             signature_version = tls_version or max_supported_tls

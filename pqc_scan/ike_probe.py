@@ -30,6 +30,7 @@ import struct
 from dataclasses import dataclass, field
 
 from pqc_scan import profile as rule_files
+from pqc_scan.netutil import time_limit
 
 # RFC 7296 transform types
 TRANSFORM_ENCR, TRANSFORM_PRF, TRANSFORM_INTEG, TRANSFORM_DH = 1, 2, 3, 4
@@ -496,7 +497,8 @@ async def _ask(
         # absent responder look identical. Retry once before calling it unreachable.
         for attempt in range(2):
             try:
-                data = await asyncio.wait_for(loop.sock_recv(sock, 65535), timeout)
+                async with time_limit(timeout):
+                    data = await loop.sock_recv(sock, 65535)
                 break
             except TimeoutError:
                 if attempt == 1:

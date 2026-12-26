@@ -20,7 +20,7 @@ import sys
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from pqc_scan.netutil import close_quietly
+from pqc_scan.netutil import close_quietly, time_limit
 
 # Record types by their registered numbers (IANA "Resource Record (RR) TYPEs").
 TYPES = {
@@ -165,7 +165,8 @@ async def exchange(query: bytes, server: str, timeout: float) -> bytes:
     try:
         await loop.sock_connect(sock, (server, 53))
         await loop.sock_sendall(sock, query)
-        data = await asyncio.wait_for(loop.sock_recv(sock, 4096), timeout)
+        async with time_limit(timeout):
+            data = await loop.sock_recv(sock, 4096)
     finally:
         sock.close()
 

@@ -11,6 +11,8 @@ import contextlib
 import datetime
 import ipaddress
 import os
+import secrets
+import shutil
 import signal
 import socket
 import ssl
@@ -176,15 +178,23 @@ class LocalServers:
     """The servers of one self-test run, each started when its case is first run."""
 
     def __init__(self) -> None:
-        self._folder = tempfile.TemporaryDirectory(prefix="pqscan-selftest-")
+        # Only the name. The folder is made with the first keys, inside `closed_when_killed`, so a
+        # signal at any moment finds either no folder or one whose name is known here. mkdtemp gives
+        # the name after it has made the folder, and a signal in between left it behind.
+        self.folder = Path(tempfile.gettempdir()) / f"pqscan-selftest-{secrets.token_hex(16)}"
+        self._closed = False
         self._certificates: _Certificates | None = None
         self._ports: dict[str, int] = {}
         self._listeners: list[socket.socket] = []
 
     def port(self, kind: str) -> int:
+        if self._closed:
+            raise RuntimeError("the servers of this run are closed")
         if kind not in self._ports:
             if self._certificates is None:
-                self._certificates = _Certificates(Path(self._folder.name))
+                if not self.folder.exists():
+                    self.folder.mkdir(mode=0o700)
+                self._certificates = _Certificates(self.folder)
             serve = KINDS[kind](self._certificates)
             first = socket.create_server(("127.0.0.1", 0))
             port = self._ports[kind] = first.getsockname()[1]
@@ -267,10 +277,12 @@ class LocalServers:
 
     def close(self) -> None:
         """Can be called again, also by a signal while it runs."""
+        self._closed = True
         for listener in self._listeners:
             # On Linux a close does not wake the thread in accept(), and the port stays open until it
             # wakes. A shutdown does both. macOS and Windows refuse it here, and need only the close.
             with contextlib.suppress(OSError):
                 listener.shutdown(socket.SHUT_RDWR)
             listener.close()
-        self._folder.cleanup()
+        with contextlib.suppress(FileNotFoundError):
+            shutil.rmtree(self.folder)
