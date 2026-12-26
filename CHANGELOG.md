@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-26
+
 ### Fixed
 
 - **`--timeout` above 60 is kept.** Python ends a TLS handshake after 60 seconds of its own, so a longer
