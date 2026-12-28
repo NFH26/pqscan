@@ -10,7 +10,7 @@ without any code changing.
 
 ### Fixed
 
-- **Ctrl+C is no longer lost while a connection closes**, on Python 3.11, 3.12 and 3.13. In a scan
+- **Ctrl+C is no longer lost while a connection closes**, on every Python version. In a scan
   over TLS or STARTTLS and in the self-test, the run went on, up to the end of that host. The
   connection is still cut first, so none is left open.
 - **The time budget of a host also holds while a connection closes.** One that ended just then was
@@ -19,7 +19,8 @@ without any code changing.
 - **An answer that was read is kept when a time limit ends during the close.** The close is now
   outside the limit in the HSTS and MTA-STS checks, in the TLS probes and in DNS over TCP, and
   `--revocation` and the group probes keep the answer before they close. The probe for the group a
-  client gets lost its answer this way before.
+  client gets lost its answer this way before. The HSTS and MTA-STS checks can take up to 2 seconds
+  past the timeout on a site that never closes.
 - **The self-test never uses or deletes a folder it did not make.** If the name of its temporary folder
   was taken, by a folder or by a link to one, it wrote its test keys there and deleted the folder at
   the end. Now the local servers do not start, and what is there stays as it is.
