@@ -51,12 +51,13 @@ from cryptography.x509.oid import (
 )
 
 from pqc_scan import rfc5280
-from pqc_scan.netutil import close_quietly, has_address, own_address
+from pqc_scan.netutil import close_all, close_quietly, has_address, own_address
 
 _log = logging.getLogger(__name__)
 
 LOOKUP_SECONDS = 3.0
 HOST_SECONDS = 12.0
+_CLOSE_SECONDS = 0.5         # for closing one connection
 OCSP_BYTES = 64 * 1024
 CRL_BYTES = 10 * 1024 * 1024
 _HEAD_BYTES = 16 * 1024
@@ -135,16 +136,23 @@ class RevocationChecker:
                 issuer = next((other for other in named[:_MOST_CERTIFICATES] if _issued(certificate, other)), None)
                 asked.append((index, certificate, issuer))
         found: list[tuple[int, Result]] = []
+        # A connection is closed once its answer is in `found`: the time can end during the close.
+        opened: list[asyncio.StreamWriter] = []
         try:
             async with asyncio.timeout(max(0.0, min(seconds, HOST_SECONDS))):
                 for index, certificate, issuer in asked:
-                    found.append((index, await self._one(certificate, issuer, peer)))
+                    found.append((index, await self._one(certificate, issuer, peer, opened)))
+                    await close_all(opened, _CLOSE_SECONDS)
         except TimeoutError:
             pass
+        finally:
+            await close_all(opened, _CLOSE_SECONDS)
         late = Result(NOT_OBSERVED, reason="no time was left to ask")
         return found + [(index, late) for index, _, _ in asked[len(found):]]
 
-    async def _one(self, certificate: x509.Certificate, issuer: x509.Certificate | None, peer: str | None) -> Result:
+    async def _one(self, certificate: x509.Certificate, issuer: x509.Certificate | None, peer: str | None,
+                   opened: list[asyncio.StreamWriter]) -> Result:
+        """The connection that gave the answer is left in `opened`, for the caller to close."""
         if rfc5280.says_no_revocation(certificate):
             return Result(NOT_OBSERVED, reason="its CA publishes nothing about it (RFC 9608)")
         if issuer is None:
@@ -159,7 +167,7 @@ class RevocationChecker:
         for source, url in [("OCSP", url) for url in responders] + [("CRL", url) for url in lists]:
             try:
                 async with asyncio.timeout(LOOKUP_SECONDS):
-                    answer = await (self._ocsp if source == "OCSP" else self._crl)(url, certificate, issuer, peer)
+                    answer = await (self._ocsp if source == "OCSP" else self._crl)(url, certificate, issuer, peer, opened)
             except TimeoutError:
                 why = f"{source}: no answer in time"
             except (OSError, ssl.SSLError, asyncio.IncompleteReadError):
@@ -172,20 +180,23 @@ class RevocationChecker:
             else:
                 self._answers[key] = answer
                 return answer
+            await close_all(opened, _CLOSE_SECONDS)
         return Result(NOT_OBSERVED, reason=why)
 
-    async def _ocsp(self, url: str, certificate: x509.Certificate, issuer: x509.Certificate, peer: str | None) -> Result:
+    async def _ocsp(self, url: str, certificate: x509.Certificate, issuer: x509.Certificate, peer: str | None,
+                    opened: list[asyncio.StreamWriter]) -> Result:
         # SHA-1 here names the CA and protects nothing. It is what responders answer (RFC 5019).
         request = ocsp.OCSPRequestBuilder().add_certificate(certificate, issuer, hashes.SHA1()).build()
-        data = await self._fetch(url, OCSP_BYTES, peer, request.public_bytes(serialization.Encoding.DER))
+        data = await self._fetch(url, OCSP_BYTES, peer, request.public_bytes(serialization.Encoding.DER), opened)
         return await asyncio.wrap_future(self._start(read_ocsp, data, request, issuer, _now()))
 
-    async def _crl(self, url: str, certificate: x509.Certificate, issuer: x509.Certificate, peer: str | None) -> Result:
+    async def _crl(self, url: str, certificate: x509.Certificate, issuer: x509.Certificate, peer: str | None,
+                   opened: list[asyncio.StreamWriter]) -> Result:
         loop = asyncio.get_running_loop()
         await self._crls.acquire()
         reading: Future[Any] | None = None
         try:
-            data = await self._fetch(url, CRL_BYTES, peer)
+            data = await self._fetch(url, CRL_BYTES, peer, None, opened)
             reading = self._start(read_crl, data, certificate, issuer, _now())
             return await asyncio.wrap_future(reading)
         finally:
@@ -200,8 +211,10 @@ class RevocationChecker:
         with contextlib.suppress(RuntimeError):     # the scan is over and its loop closed
             loop.call_soon_threadsafe(self._crls.release)
 
-    async def _fetch(self, url: str, limit: int, peer: str | None, body: bytes | None = None) -> bytes:
-        """One HTTP exchange: the body of a 200 answer, or LookupFailed."""
+    async def _fetch(self, url: str, limit: int, peer: str | None, body: bytes | None = None,
+                     opened: list[asyncio.StreamWriter] | None = None) -> bytes:
+        """One HTTP exchange: the body of a 200 answer, or LookupFailed. With `opened`, the
+        connection is put there and the caller closes it."""
         host, port, path, secure = split(url)
         address = await self._address(host, port, peer)
         self.hosts.add(host)
@@ -211,6 +224,8 @@ class RevocationChecker:
         writer: asyncio.StreamWriter | None = None
         try:
             reader, writer = await asyncio.open_connection(address, port)
+            if opened is not None:
+                opened.append(writer)
             # Before TLS starts, so that not even its first message is sent.
             if not _may_ask(address, own_address(writer), peer):
                 raise here
@@ -226,7 +241,8 @@ class RevocationChecker:
             await writer.drain()
             return await read_http(reader, limit)
         finally:
-            await close_quietly(writer, 0.5)
+            if opened is None:
+                await close_quietly(writer, _CLOSE_SECONDS)
 
     async def _address(self, host: str, port: int, peer: str | None) -> str:
         """The one address to connect to. It is used as it is: asking for the name again could give

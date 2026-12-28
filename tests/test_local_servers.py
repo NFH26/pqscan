@@ -279,6 +279,73 @@ def test_the_folder_is_made_with_the_first_keys_and_only_for_this_user():
     assert not servers.folder.exists()
 
 
+@pytest.mark.parametrize("taken_by", ["a folder", "a link to a folder", "a link to nothing"])
+def test_a_name_that_is_taken_is_never_used_nor_deleted(tmp_path, monkeypatch, taken_by):
+    """The keys of the run were written into it, and it was deleted with all it held at the end."""
+    monkeypatch.setattr(local_servers.tempfile, "gettempdir", lambda: str(tmp_path))
+    servers = local_servers.LocalServers()
+    place = servers.folder if taken_by == "a folder" else tmp_path / "theirs"
+    if taken_by != "a link to nothing":
+        place.mkdir()
+        (place / "kept.txt").write_text("theirs")
+    if taken_by != "a folder":
+        try:
+            servers.folder.symlink_to(place, target_is_directory=True)
+        except OSError:
+            pytest.skip("this system lets this user make no links")
+    before = sorted(tmp_path.rglob("*"))
+    for _ in range(2):                  # the second case of a run asks again
+        with pytest.raises(FileExistsError):
+            servers.port("rc4")
+    servers.close()
+    servers.close()
+    assert sorted(tmp_path.rglob("*")) == before
+    if taken_by != "a link to nothing":
+        assert (place / "kept.txt").read_text() == "theirs"
+
+
+def test_a_folder_this_run_made_is_used_again_and_deleted_once(monkeypatch):
+    """Making the keys can fail after the folder is there. And once it is deleted its name is free."""
+    servers = local_servers.LocalServers()
+    real = local_servers._Certificates
+
+    def fails(folder):
+        raise OSError("disk full")
+
+    try:
+        monkeypatch.setattr(local_servers, "_Certificates", fails)
+        with pytest.raises(OSError, match="disk full"):
+            servers.port("rc4")
+        assert servers.folder.is_dir()
+        monkeypatch.setattr(local_servers, "_Certificates", real)
+        assert servers.port("rc4")
+        servers.close()
+        assert not servers.folder.exists()
+        servers.folder.mkdir()          # somebody else's now
+        servers.close()
+        assert servers.folder.is_dir()
+    finally:
+        servers.close()
+        with contextlib.suppress(OSError):
+            servers.folder.rmdir()
+
+
+@_ASKED_FIRST
+@pytest.mark.parametrize("name, code", [("SIGTERM", -15), ("SIGHUP", -1)])
+def test_a_signal_as_a_taken_name_is_tried_deletes_nothing(tmp_path, name, code):
+    """The signal comes inside the mkdir that fails, before the run can know whose folder it is."""
+    taken = tmp_path / f"pqscan-selftest-{'0' * 32}"
+    taken.mkdir()
+    (taken / "kept.txt").write_text("theirs")
+    change = "local_servers.secrets.token_hex = lambda size: '0' * 32\n" + _MOMENTS["before the folder"]
+    ended = subprocess.run(
+        [sys.executable, "-c", _KILLED.replace("CHANGE", change.replace("NUMBER", f"signal.{name}"))],
+        capture_output=True, text=True, timeout=30, cwd=Path(__file__).parent.parent, env={**os.environ, "TMPDIR": str(tmp_path)},
+    )
+    assert ended.returncode == code, ended.stderr
+    assert (taken / "kept.txt").read_text() == "theirs" and len(list(taken.iterdir())) == 1
+
+
 def test_signals_are_handled_until_the_servers_are_closed(monkeypatch):
     """On every system. SIGHUP does not exist on Windows."""
     numbers = [getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name)]

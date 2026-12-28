@@ -339,6 +339,24 @@ def test_a_server_that_says_nothing_costs_a_limited_time(monkeypatch: pytest.Mon
     assert _look({}, seconds=-1.0)[0].status == NOT_OBSERVED
 
 
+@pytest.mark.parametrize(("lookup", "host"), [(0.3, 10.0), (3.0, 0.3)], ids=["lookup", "host"])
+@pytest.mark.parametrize("responder", [False, True], ids=["crl", "ocsp"])
+def test_an_answer_is_kept_when_the_time_ends_during_the_close(
+    monkeypatch: pytest.MonkeyPatch, lookup: float, host: float, responder: bool,
+) -> None:
+    """The time for one lookup, and the time for all those of a host."""
+    closes: list[int] = []
+
+    async def never(self: asyncio.StreamWriter) -> None:
+        closes.append(1)
+        await asyncio.get_running_loop().create_future()
+
+    monkeypatch.setattr(asyncio.StreamWriter, "wait_closed", never)
+    monkeypatch.setattr(revocation, "LOOKUP_SECONDS", lookup)
+    found, _, _ = _look({"/ocsp": _ok(_ocsp()), "/ca.crl": _ok(_crl(77))}, responder=responder, seconds=host)
+    assert (found.status, found.source) == ((GOOD, "OCSP") if responder else (REVOKED, "CRL")) and closes
+
+
 @pytest.mark.parametrize("peer", ["93.184.216.34", "10.0.0.1", None])
 def test_only_a_certificate_from_this_machine_sends_a_lookup_to_it(peer: str | None) -> None:
     found, checker, seen = _look({"/ca.crl": _ok(_crl())}, peer=peer)

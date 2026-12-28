@@ -173,15 +173,16 @@ async def exchange(query: bytes, server: str, timeout: float) -> bytes:
     if len(data) >= 3 and data[2] & 0x02:   # TC: the answer did not fit in a datagram
         # The UDP read above is bounded but this retry was not, so a resolver that accepted
         # the connection and then stalled hung the whole scan with nothing above it to cancel.
-        async with asyncio.timeout(timeout):
-            reader, writer = await asyncio.open_connection(server, 53)
-            try:
+        writer: asyncio.StreamWriter | None = None
+        try:
+            async with asyncio.timeout(timeout):
+                reader, writer = await asyncio.open_connection(server, 53)
                 writer.write(struct.pack(">H", len(query)) + query)
                 await writer.drain()
                 size = struct.unpack(">H", await reader.readexactly(2))[0]
                 data = await reader.readexactly(size)
-            finally:
-                await close_quietly(writer)
+        finally:
+            await close_quietly(writer)
     return data
 
 

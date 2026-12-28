@@ -22,7 +22,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 
 from pqc_scan import profile
-from pqc_scan.netutil import close_quietly, peer_address
+from pqc_scan.netutil import close_all, close_quietly, peer_address
 
 
 @dataclass(frozen=True)
@@ -271,42 +271,48 @@ async def probe_group(
     timeout: float = 5.0,
     protocol: str | None = None,
     starttls_prelude: Prelude | None = None,
+    opened: list[asyncio.StreamWriter] | None = None,
 ) -> ProbeResult:
+    """Does the server take this TLS 1.3 group, offered alone? With `opened`, the connection is
+    put there and the caller closes it."""
     groups = tls_groups()
     if group not in groups:
         return ProbeResult(None, "not_testable", "unknown_group")
     if group not in profile.tls_group_names_for_version([group], "TLSv1.3"):
         return ProbeResult(group, "not_testable", "group_not_defined_for_tls13")
+    writer: asyncio.StreamWriter | None = None
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(host, port)
-            try:
-                if protocol and protocol.startswith("starttls:") and starttls_prelude:
-                    await starttls_prelude(reader, writer, protocol or "")
-                writer.write(_client_hello(host, [groups[group]]))
-                await writer.drain()
-                record_type, payload = await _read_record(reader)
-                if record_type == 0x15:
-                    if len(payload) != 2 or payload[0] not in (WARNING_ALERT, FATAL_ALERT):
-                        return ProbeResult(None, "not_testable", "malformed_alert")
-                    return ProbeResult(group, "not_supported", "tls_alert")
-                if record_type != 0x16:
-                    return ProbeResult(None, "not_testable", "unexpected_record")
-                if len(payload) < 4 + int.from_bytes(payload[1:4], "big"):
-                    # Part of a hello is not an answer, even where the part names a group.
-                    return ProbeResult(None, "not_testable", "truncated_server_hello")
-                selected, _ = _selected_group(payload)
-                if selected is None:
-                    return ProbeResult(None, "not_supported", "no_key_share")
-                return ProbeResult(group, "supported" if selected == groups[group] else "not_supported", f"selected_{selected}")
-            finally:
-                await close_quietly(writer)
+            if opened is not None:
+                opened.append(writer)
+            if protocol and protocol.startswith("starttls:") and starttls_prelude:
+                await starttls_prelude(reader, writer, protocol or "")
+            writer.write(_client_hello(host, [groups[group]]))
+            await writer.drain()
+            record_type, payload = await _read_record(reader)
+            if record_type == 0x15:
+                if len(payload) != 2 or payload[0] not in (WARNING_ALERT, FATAL_ALERT):
+                    return ProbeResult(None, "not_testable", "malformed_alert")
+                return ProbeResult(group, "not_supported", "tls_alert")
+            if record_type != 0x16:
+                return ProbeResult(None, "not_testable", "unexpected_record")
+            if len(payload) < 4 + int.from_bytes(payload[1:4], "big"):
+                # Part of a hello is not an answer, even where the part names a group.
+                return ProbeResult(None, "not_testable", "truncated_server_hello")
+            selected, _ = _selected_group(payload)
+            if selected is None:
+                return ProbeResult(None, "not_supported", "no_key_share")
+            return ProbeResult(group, "supported" if selected == groups[group] else "not_supported", f"selected_{selected}")
     except TimeoutError:
         return ProbeResult(None, "not_testable", "timeout")
     except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
         return ProbeResult(None, "not_testable", str(error))
     except OSError as error:
         return ProbeResult(None, "not_testable", f"connection:{error}")
+    finally:
+        if opened is None:
+            await close_quietly(writer)
 
 
 async def _probe_tls12(
@@ -316,7 +322,9 @@ async def _probe_tls12(
     timeout: float,
     protocol: str | None,
     starttls_prelude: Prelude | None,
+    opened: list[asyncio.StreamWriter] | None = None,
 ) -> ProbeResult:
+    """The curve the server picks on TLS 1.2. `opened` is as for probe_group."""
     groups = tls_groups()
     group_codes = _client_hello_group_codes(profile_groups, "TLSv1.2", include_defaults=False)
     offered = {
@@ -324,6 +332,8 @@ async def _probe_tls12(
         if code in group_codes
     }
     reader, writer = await asyncio.open_connection(host, port)
+    if opened is not None:
+        opened.append(writer)
     try:
         if protocol and protocol.startswith("starttls:") and starttls_prelude:
             await starttls_prelude(reader, writer, protocol)
@@ -341,7 +351,8 @@ async def _probe_tls12(
                 return ProbeResult(reverse.get(curve), "supported", "tls12_server_key_exchange")
         return ProbeResult(None, "not_supported", "tls12_no_named_curve")
     finally:
-        await close_quietly(writer)
+        if opened is None:
+            await close_quietly(writer)
 
 
 # A server's first flight is a few handshake messages. The Certificate message is the big
@@ -510,75 +521,75 @@ async def probe_tls12_flight(
     answer does not. The handshake is never finished: the server's first flight carries
     everything read. `brainpool` offers those curves too, behind the profile's groups.
     """
+    writer: asyncio.StreamWriter | None = None
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(host, port)
-            try:
-                if protocol and protocol.startswith("starttls:") and starttls_prelude:
-                    await starttls_prelude(reader, writer, protocol)
-                offered_groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
-                writer.write(_client_hello(
-                    host, with_brainpool(offered_groups) if brainpool else offered_groups, tls13=False, suites=suites,
-                    signature_schemes=profile.tls12_signature_scheme_offer() if collect_signature else None,
-                ))
-                await writer.drain()
-                version: str | None = None
-                suite: int | None = None
-                curve: int | None = None
-                chain: tuple[bytes, ...] = ()
-                signature_scheme: int | None = None
-                signature_scheme_status: str | None = None
-                signature_scheme_reason: str | None = None
-                async for message_type, body in _handshake_messages(reader):
-                    if message_type == 2:
-                        number, suite = _server_hello_choice(bytes([2]) + len(body).to_bytes(3, "big") + body)
-                        version = TLS_VERSION_NAMES.get(number, f"0x{number:04x}")
-                        if suite not in suites:
-                            return FlightResult("not_testable", "tls12_suite_not_offered")
-                    elif message_type == 11:
-                        if suite is None:
-                            raise ValueError("tls12_certificate_before_hello")
-                        chain = _certificate_chain(body)
-                    elif message_type == 12:
-                        if suite is None:
-                            raise ValueError("tls12_server_key_exchange_before_hello")
-                        exchange = _suite_exchange(suite)
-                        if exchange and exchange[0] == "ecdhe" and len(body) >= 3 and body[0] == 3:
-                            curve = int.from_bytes(body[1:3], "big")
-                        if not collect_signature:
-                            continue
-                        kind = signature_kind or (exchange[0] if exchange else None)
-                        if kind in ("ecdhe", "dhe"):
-                            signature_scheme = _tls12_server_key_exchange_signature(body, kind)
-                            signature_scheme_status = "observed"
-                        else:
-                            signature_scheme_status = "not_applicable"
-                            signature_scheme_reason = "the selected suite has no signed ServerKeyExchange"
-                    elif message_type == 14:
-                        break
-                if suite is None:
-                    return FlightResult("not_supported", "tls12_alert")
-                if collect_signature and signature_scheme_status is None:
+            if protocol and protocol.startswith("starttls:") and starttls_prelude:
+                await starttls_prelude(reader, writer, protocol)
+            offered_groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
+            writer.write(_client_hello(
+                host, with_brainpool(offered_groups) if brainpool else offered_groups, tls13=False, suites=suites,
+                signature_schemes=profile.tls12_signature_scheme_offer() if collect_signature else None,
+            ))
+            await writer.drain()
+            version: str | None = None
+            suite: int | None = None
+            curve: int | None = None
+            chain: tuple[bytes, ...] = ()
+            signature_scheme: int | None = None
+            signature_scheme_status: str | None = None
+            signature_scheme_reason: str | None = None
+            async for message_type, body in _handshake_messages(reader):
+                if message_type == 2:
+                    number, suite = _server_hello_choice(bytes([2]) + len(body).to_bytes(3, "big") + body)
+                    version = TLS_VERSION_NAMES.get(number, f"0x{number:04x}")
+                    if suite not in suites:
+                        return FlightResult("not_testable", "tls12_suite_not_offered")
+                elif message_type == 11:
+                    if suite is None:
+                        raise ValueError("tls12_certificate_before_hello")
+                    chain = _certificate_chain(body)
+                elif message_type == 12:
+                    if suite is None:
+                        raise ValueError("tls12_server_key_exchange_before_hello")
                     exchange = _suite_exchange(suite)
+                    if exchange and exchange[0] == "ecdhe" and len(body) >= 3 and body[0] == 3:
+                        curve = int.from_bytes(body[1:3], "big")
+                    if not collect_signature:
+                        continue
                     kind = signature_kind or (exchange[0] if exchange else None)
                     if kind in ("ecdhe", "dhe"):
-                        signature_scheme_status = "not_observed"
-                        signature_scheme_reason = "the server sent no ServerKeyExchange"
+                        signature_scheme = _tls12_server_key_exchange_signature(body, kind)
+                        signature_scheme_status = "observed"
                     else:
                         signature_scheme_status = "not_applicable"
                         signature_scheme_reason = "the selected suite has no signed ServerKeyExchange"
-                return FlightResult(
-                    "supported", "tls12_server_flight", version, suite, chain,
-                    signature_scheme, signature_scheme_status, signature_scheme_reason, peer_address(writer), curve,
-                )
-            finally:
-                await close_quietly(writer)
+                elif message_type == 14:
+                    break
+            if suite is None:
+                return FlightResult("not_supported", "tls12_alert")
+            if collect_signature and signature_scheme_status is None:
+                exchange = _suite_exchange(suite)
+                kind = signature_kind or (exchange[0] if exchange else None)
+                if kind in ("ecdhe", "dhe"):
+                    signature_scheme_status = "not_observed"
+                    signature_scheme_reason = "the server sent no ServerKeyExchange"
+                else:
+                    signature_scheme_status = "not_applicable"
+                    signature_scheme_reason = "the selected suite has no signed ServerKeyExchange"
+            return FlightResult(
+                "supported", "tls12_server_flight", version, suite, chain,
+                signature_scheme, signature_scheme_status, signature_scheme_reason, peer_address(writer), curve,
+            )
     except TimeoutError:
         return FlightResult("not_testable", "timeout")
     except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
         return FlightResult("not_testable", str(error) or type(error).__name__)
     except OSError as error:
         return FlightResult("not_testable", f"connection:{error}")
+    finally:
+        await close_quietly(writer)
 
 
 async def probe_dhe_modulus(
@@ -604,45 +615,45 @@ async def probe_dhe_modulus(
     The result's group is "dhe-<bits>". A profile judges it by size.
     """
     suites = tls12_dhe_suites()
+    writer: asyncio.StreamWriter | None = None
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(host, port)
-            try:
-                if protocol and protocol.startswith("starttls:") and starttls_prelude:
-                    await starttls_prelude(reader, writer, protocol)
-                offered_groups = (
-                    list(group_codes) if group_codes is not None
-                    else _client_hello_group_codes(profile_groups, "TLSv1.2")
-                )
-                writer.write(_client_hello(host, offered_groups, tls13=False, suites=suites))
-                await writer.drain()
-                chosen: int | None = None
-                async for message_type, body in _handshake_messages(reader):
-                    if message_type == 2:
-                        _, chosen = _server_hello_choice(bytes([2]) + len(body).to_bytes(3, "big") + body)
-                        if chosen not in suites:
-                            return ProbeResult(None, "not_testable", "tls12_suite_not_offered")
-                    elif message_type == 12:
-                        if chosen is None:
-                            raise ValueError("tls12_key_exchange_before_hello")
-                        prime = _dh_prime(body)
-                        return ProbeResult(
-                            measured_dhe_name(prime.bit_length()), "supported", "tls12_server_key_exchange",
-                            dh_prime=prime, dh_generator=_dh_generator(body),
-                        )
-                    elif message_type == 14:
-                        break
-                if chosen is None:
-                    return ProbeResult(None, "not_supported", "tls12_alert")
-                return ProbeResult(None, "not_testable", "tls12_no_server_key_exchange")
-            finally:
-                await close_quietly(writer)
+            if protocol and protocol.startswith("starttls:") and starttls_prelude:
+                await starttls_prelude(reader, writer, protocol)
+            offered_groups = (
+                list(group_codes) if group_codes is not None
+                else _client_hello_group_codes(profile_groups, "TLSv1.2")
+            )
+            writer.write(_client_hello(host, offered_groups, tls13=False, suites=suites))
+            await writer.drain()
+            chosen: int | None = None
+            async for message_type, body in _handshake_messages(reader):
+                if message_type == 2:
+                    _, chosen = _server_hello_choice(bytes([2]) + len(body).to_bytes(3, "big") + body)
+                    if chosen not in suites:
+                        return ProbeResult(None, "not_testable", "tls12_suite_not_offered")
+                elif message_type == 12:
+                    if chosen is None:
+                        raise ValueError("tls12_key_exchange_before_hello")
+                    prime = _dh_prime(body)
+                    return ProbeResult(
+                        measured_dhe_name(prime.bit_length()), "supported", "tls12_server_key_exchange",
+                        dh_prime=prime, dh_generator=_dh_generator(body),
+                    )
+                elif message_type == 14:
+                    break
+            if chosen is None:
+                return ProbeResult(None, "not_supported", "tls12_alert")
+            return ProbeResult(None, "not_testable", "tls12_no_server_key_exchange")
     except TimeoutError:
         return ProbeResult(None, "not_testable", "timeout")
     except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
         return ProbeResult(None, "not_testable", str(error) or type(error).__name__)
     except OSError as error:
         return ProbeResult(None, "not_testable", f"connection:{error}")
+    finally:
+        await close_quietly(writer)
 
 
 async def _first_message(reader: asyncio.StreamReader) -> tuple[int, bytes]:
@@ -688,6 +699,16 @@ async def probe_negotiated(
         if name in default_groups and groups.get(name) in offered
     ]
     small = [share for share in shares if share[0] != _X25519MLKEM768]
+    # Each answer as it is read, before its connection is closed: the time can end during the close.
+    heard: list[ProbeResult] = []
+
+    async def ask_tls12() -> ProbeResult:
+        opened: list[asyncio.StreamWriter] = []
+        try:
+            heard.append(await _probe_tls12(host, port, profile_groups, timeout, protocol, starttls_prelude, opened))
+            return heard[-1]
+        finally:
+            await close_all(opened)
 
     async def ask(sent: list[tuple[int, int]], last: bool) -> ProbeResult:
         """What the server chose. An alert leads to TLS 1.2 only from the `last` hello: which alert
@@ -703,18 +724,19 @@ async def probe_negotiated(
                 if not last:
                     raise ValueError("alert")
                 await close_quietly(writer)
-                return await _probe_tls12(host, port, profile_groups, timeout, protocol, starttls_prelude)
+                return await ask_tls12()
             if record_type != 0x16:
                 raise ValueError("unexpected_record")
             selected, retry = _selected_group(payload)
             if selected is None:
                 await close_quietly(writer)
-                return await _probe_tls12(host, port, profile_groups, timeout, protocol, starttls_prelude)
+                return await ask_tls12()
             # A hello can only take a share that was sent, and a retry only ask for one that was
             # not (RFC 8446, 4.1.4 and 4.2.8). Anything else is no choice of a group.
             if selected not in offered or (selected in [code for code, _ in sent]) == retry:
                 raise ValueError("group_not_offered")
-            return ProbeResult({code: name for name, code in groups.items()}.get(selected), "supported", "server_hello")
+            heard.append(ProbeResult({code: name for name, code in groups.items()}.get(selected), "supported", "server_hello"))
+            return heard[-1]
         finally:
             await close_quietly(writer)
 
@@ -744,7 +766,8 @@ async def probe_negotiated(
                     break
             return result
     except TimeoutError:
-        return ProbeResult(None, "not_testable", "timeout")
+        late = ProbeResult(None, "not_testable", "timeout")
+        return next((result for result in heard if result.status != "not_testable"), late)
     finally:
         for task in asked:
             task.cancel()
@@ -782,11 +805,16 @@ async def enumerate_groups(
     done: dict[str, ProbeResult] = {}
 
     async def bounded_probe(group: str) -> None:
+        opened: list[asyncio.StreamWriter] = []
         async with semaphore:
-            result = await probe_group(host, port, group, timeout, protocol, starttls_prelude)
-        # A probe that failed names no group of its own. Which group was asked is known here,
-        # and the caller needs it to say which probes got no answer.
-        done[group] = result if result.group else dataclasses.replace(result, group=group)
+            try:
+                result = await probe_group(host, port, group, timeout, protocol, starttls_prelude, opened)
+                # A probe that failed names no group of its own. Which group was asked is known here,
+                # and the caller needs it to say which probes got no answer. Kept before the close,
+                # because the time for all of them can end during it.
+                done[group] = result if result.group else dataclasses.replace(result, group=group)
+            finally:
+                await close_all(opened)
 
     wanted = profile.tls_group_names_for_version(
         list(tls_groups()) if groups is None else list(groups),
@@ -1000,35 +1028,35 @@ async def probe_encrypt_then_mac(
     put in a ClientHello built here: TLS 1.2, this one suite, the extension offered. The
     server's hello carries the answer. The handshake is never finished.
     """
+    writer: asyncio.StreamWriter | None = None
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(host, port)
-            try:
-                if protocol and protocol.startswith("starttls:") and starttls_prelude:
-                    await starttls_prelude(reader, writer, protocol)
-                offered_groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
-                writer.write(_client_hello(
-                    host, with_brainpool(offered_groups), tls13=False, suites=[suite], encrypt_then_mac=True,
-                ))
-                await writer.drain()
-                async for message_type, body in _handshake_messages(reader):
-                    if message_type != 2:
-                        continue
-                    hello = bytes([2]) + len(body).to_bytes(3, "big") + body
-                    _, chosen = _server_hello_choice(hello)
-                    if chosen != suite:
-                        return ExtensionResult(None, "not_testable", "another_suite_chosen")
-                    taken = ENCRYPT_THEN_MAC in _server_hello_extensions(hello)
-                    return ExtensionResult(taken, "supported" if taken else "not_supported", "server_hello")
-                return ExtensionResult(None, "not_testable", "no_server_hello")
-            finally:
-                await close_quietly(writer)
+            if protocol and protocol.startswith("starttls:") and starttls_prelude:
+                await starttls_prelude(reader, writer, protocol)
+            offered_groups = _client_hello_group_codes(profile_groups, "TLSv1.2")
+            writer.write(_client_hello(
+                host, with_brainpool(offered_groups), tls13=False, suites=[suite], encrypt_then_mac=True,
+            ))
+            await writer.drain()
+            async for message_type, body in _handshake_messages(reader):
+                if message_type != 2:
+                    continue
+                hello = bytes([2]) + len(body).to_bytes(3, "big") + body
+                _, chosen = _server_hello_choice(hello)
+                if chosen != suite:
+                    return ExtensionResult(None, "not_testable", "another_suite_chosen")
+                taken = ENCRYPT_THEN_MAC in _server_hello_extensions(hello)
+                return ExtensionResult(taken, "supported" if taken else "not_supported", "server_hello")
+            return ExtensionResult(None, "not_testable", "no_server_hello")
     except TimeoutError:
         return ExtensionResult(None, "not_testable", "timeout")
     except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
         return ExtensionResult(None, "not_testable", str(error) or type(error).__name__)
     except OSError as error:
         return ExtensionResult(None, "not_testable", f"connection:{error}")
+    finally:
+        await close_quietly(writer)
 
 
 async def probe_legacy_cipher(
@@ -1039,33 +1067,33 @@ async def probe_legacy_cipher(
     starttls_prelude: Prelude | None = None,
 ) -> LegacyResult:
     """Ask the server which legacy suite it picks, bypassing the local OpenSSL policy."""
+    writer: asyncio.StreamWriter | None = None
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(host, port)
-            try:
-                if protocol and protocol.startswith("starttls:") and starttls_prelude:
-                    await starttls_prelude(reader, writer, protocol or "")
-                writer.write(_legacy_client_hello(host))
-                await writer.drain()
-                record_type, payload = await _read_record(reader)
-                if record_type == 0x15:
-                    return LegacyResult(None, None, "not_supported", "tls_alert")
-                if record_type != 0x16:
-                    return LegacyResult(None, None, "not_testable", "unexpected_record")
-                version, suite = _server_hello_choice(payload)
-                return LegacyResult(
-                    TLS_VERSION_NAMES.get(version, f"0x{version:04x}"),
-                    LEGACY_CIPHER_SUITES.get(suite, f"0x{suite:04x}"),
-                    "supported",
-                )
-            finally:
-                await close_quietly(writer)
+            if protocol and protocol.startswith("starttls:") and starttls_prelude:
+                await starttls_prelude(reader, writer, protocol or "")
+            writer.write(_legacy_client_hello(host))
+            await writer.drain()
+            record_type, payload = await _read_record(reader)
+            if record_type == 0x15:
+                return LegacyResult(None, None, "not_supported", "tls_alert")
+            if record_type != 0x16:
+                return LegacyResult(None, None, "not_testable", "unexpected_record")
+            version, suite = _server_hello_choice(payload)
+            return LegacyResult(
+                TLS_VERSION_NAMES.get(version, f"0x{version:04x}"),
+                LEGACY_CIPHER_SUITES.get(suite, f"0x{suite:04x}"),
+                "supported",
+            )
     except TimeoutError:
         return LegacyResult(None, None, "not_testable", "timeout")
     except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
         return LegacyResult(None, None, "not_testable", type(error).__name__)
     except OSError as error:
         return LegacyResult(None, None, "not_testable", f"connection:{getattr(error, 'strerror', None) or error}")
+    finally:
+        await close_quietly(writer)
 
 
 async def enumerate_cipher_suites(
@@ -1113,21 +1141,19 @@ async def enumerate_cipher_suites(
         wait = left()
         if wait <= 0:
             return "unanswered"
+        writer: asyncio.StreamWriter | None = None
         try:
             async with asyncio.timeout(wait):
                 reader, writer = await asyncio.open_connection(host, port)
-                try:
-                    if protocol and protocol.startswith("starttls:") and starttls_prelude:
-                        await starttls_prelude(reader, writer, protocol or "")
-                    writer.write(_legacy_client_hello(host, only=[code], signature_schemes=signature_schemes, groups=groups))
-                    await writer.drain()
-                    record_type, payload = await _read_record(reader)
-                    if record_type != 0x16:
-                        return "rejected"
-                    _, chosen = _server_hello_choice(payload)
-                    return "accepted" if chosen == code else "rejected"
-                finally:
-                    await close_quietly(writer)
+                if protocol and protocol.startswith("starttls:") and starttls_prelude:
+                    await starttls_prelude(reader, writer, protocol or "")
+                writer.write(_legacy_client_hello(host, only=[code], signature_schemes=signature_schemes, groups=groups))
+                await writer.drain()
+                record_type, payload = await _read_record(reader)
+                if record_type != 0x16:
+                    return "rejected"
+                _, chosen = _server_hello_choice(payload)
+                return "accepted" if chosen == code else "rejected"
         # Silence is not a refusal. It used to be counted as one, and this feeds the ISM-0471
         # finding, so a suite the server accepts but whose probe was lost read as refused: a
         # clean result from no answer. Deliberately NOT a bare except: a TypeError from a
@@ -1139,6 +1165,8 @@ async def enumerate_cipher_suites(
         except (asyncio.LimitOverrunError, ValueError, struct.error):
             # An answer that could not be read is still an answer, and not an acceptance.
             return "rejected"
+        finally:
+            await close_quietly(writer)
 
     # Serially, not concurrently: a burst of connections to one host reads as an attack and
     # provokes rate limiting, which would show up as false "rejected" results.
@@ -1322,26 +1350,24 @@ async def probe_tls_version(
 
     async def ask() -> ExtensionResult:
         sent = False
+        writer: asyncio.StreamWriter | None = None
         try:
             async with asyncio.timeout(timeout):
                 reader, writer = await asyncio.open_connection(host, port)
-                try:
-                    if protocol and protocol.startswith("starttls:") and starttls_prelude:
-                        await starttls_prelude(reader, writer, protocol)
-                    groups = with_brainpool(_client_hello_group_codes(profile_groups, "TLSv1.2"))
-                    writer.write(
-                        _sslv2_client_hello() if version == SSLV2 else _version_client_hello(host, version, groups)
-                    )
-                    sent = True
-                    await writer.drain()
-                    answered = await (_answered_sslv2(reader) if version == SSLV2 else _answered_version(reader))
-                    if answered is None:
-                        return ExtensionResult(False, "not_supported", "tls_alert")
-                    if answered == number:
-                        return ExtensionResult(True, "supported", "server_hello")
-                    return ExtensionResult(False, "not_supported", f"selected_0x{answered:04x}")
-                finally:
-                    await close_quietly(writer)
+                if protocol and protocol.startswith("starttls:") and starttls_prelude:
+                    await starttls_prelude(reader, writer, protocol)
+                groups = with_brainpool(_client_hello_group_codes(profile_groups, "TLSv1.2"))
+                writer.write(
+                    _sslv2_client_hello() if version == SSLV2 else _version_client_hello(host, version, groups)
+                )
+                sent = True
+                await writer.drain()
+                answered = await (_answered_sslv2(reader) if version == SSLV2 else _answered_version(reader))
+                if answered is None:
+                    return ExtensionResult(False, "not_supported", "tls_alert")
+                if answered == number:
+                    return ExtensionResult(True, "supported", "server_hello")
+                return ExtensionResult(False, "not_supported", f"selected_0x{answered:04x}")
         except TimeoutError:
             return ExtensionResult(None, "not_testable", "timeout")
         except (OSError, asyncio.IncompleteReadError) as error:
@@ -1352,6 +1378,8 @@ async def probe_tls_version(
             if sent and not isinstance(error, (ValueError, struct.error)):
                 raise
             return ExtensionResult(None, "not_testable", str(error) or type(error).__name__)
+        finally:
+            await close_quietly(writer)
 
     result = await ask()
     if result.reason == "cut":
@@ -1436,32 +1464,30 @@ async def enumerate_tls12_groups(
         if wait <= 0:
             return "unanswered"
         sent = heard = False
+        writer: asyncio.StreamWriter | None = None
         try:
             async with asyncio.timeout(wait):
                 reader, writer = await asyncio.open_connection(host, port)
-                try:
-                    await _upgrade(reader, writer, protocol, starttls_prelude)
-                    writer.write(_legacy_client_hello(
-                        host, only=suites, signature_schemes=DEEP_SIGNATURE_SCHEMES, groups=offered,
-                    ))
-                    sent = True
-                    await writer.drain()
-                    async for message_type, body in _handshake_messages(reader, skip_warnings=True):
-                        heard = True
-                        if message_type == 12:
-                            if len(body) < 3 or body[0] != 3:
-                                return "unanswered"
-                            curve = int.from_bytes(body[1:3], "big")
-                            if curve == offered[0]:
-                                return "accepted"
-                            # Its certificate's curve, or one nobody offered: an old server that
-                            # does not read the list, and so has not taken this one.
-                            return "unanswered" if curve in offered else "refused"
-                        if message_type == 14:
+                await _upgrade(reader, writer, protocol, starttls_prelude)
+                writer.write(_legacy_client_hello(
+                    host, only=suites, signature_schemes=DEEP_SIGNATURE_SCHEMES, groups=offered,
+                ))
+                sent = True
+                await writer.drain()
+                async for message_type, body in _handshake_messages(reader, skip_warnings=True):
+                    heard = True
+                    if message_type == 12:
+                        if len(body) < 3 or body[0] != 3:
                             return "unanswered"
-                    return "refused"
-                finally:
-                    await close_quietly(writer)
+                        curve = int.from_bytes(body[1:3], "big")
+                        if curve == offered[0]:
+                            return "accepted"
+                        # Its certificate's curve, or one nobody offered: an old server that
+                        # does not read the list, and so has not taken this one.
+                        return "unanswered" if curve in offered else "refused"
+                    if message_type == 14:
+                        return "unanswered"
+                return "refused"
         except TimeoutError:
             return "unanswered"
         except OSError:
@@ -1473,6 +1499,8 @@ async def enumerate_tls12_groups(
             return "cut" if sent and not heard and closed else "unanswered"
         except (asyncio.LimitOverrunError, ValueError, struct.error):
             return "unanswered"
+        finally:
+            await close_quietly(writer)
 
     silent = 0
 
@@ -1526,33 +1554,33 @@ async def probe_ocsp_stapling(
     offered = [codes[name] for name in suites if name in codes]
     if not offered or timeout <= 0:
         return ExtensionResult(None, "not_testable", "not_asked")
+    writer: asyncio.StreamWriter | None = None
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(host, port)
-            try:
-                await _upgrade(reader, writer, protocol, starttls_prelude)
-                writer.write(_legacy_client_hello(
-                    host, only=offered, signature_schemes=DEEP_SIGNATURE_SCHEMES, groups=with_brainpool(deep_groups()),
-                    more_extensions=_STATUS_REQUEST,
-                ))
-                await writer.drain()
-                certificate_seen = False
-                async for message_type, body in _handshake_messages(reader, skip_warnings=True):
-                    if message_type == 11:
-                        certificate_seen = True
-                    elif message_type == 22 and certificate_seen:
-                        length = int.from_bytes(body[1:4], "big")
-                        if len(body) < 5 or body[0] != 1 or length != len(body) - 4:
-                            raise ValueError("malformed_certificate_status")
-                        return ExtensionResult(True, "supported", "certificate_status")
-                    elif message_type in (12, 14) and certificate_seen:
-                        return ExtensionResult(False, "not_supported", "no_certificate_status")
-                return ExtensionResult(None, "not_testable", "no_certificate")
-            finally:
-                await close_quietly(writer)
+            await _upgrade(reader, writer, protocol, starttls_prelude)
+            writer.write(_legacy_client_hello(
+                host, only=offered, signature_schemes=DEEP_SIGNATURE_SCHEMES, groups=with_brainpool(deep_groups()),
+                more_extensions=_STATUS_REQUEST,
+            ))
+            await writer.drain()
+            certificate_seen = False
+            async for message_type, body in _handshake_messages(reader, skip_warnings=True):
+                if message_type == 11:
+                    certificate_seen = True
+                elif message_type == 22 and certificate_seen:
+                    length = int.from_bytes(body[1:4], "big")
+                    if len(body) < 5 or body[0] != 1 or length != len(body) - 4:
+                        raise ValueError("malformed_certificate_status")
+                    return ExtensionResult(True, "supported", "certificate_status")
+                elif message_type in (12, 14) and certificate_seen:
+                    return ExtensionResult(False, "not_supported", "no_certificate_status")
+            return ExtensionResult(None, "not_testable", "no_certificate")
     except TimeoutError:
         return ExtensionResult(None, "not_testable", "timeout")
     except (asyncio.IncompleteReadError, ValueError, struct.error) as error:
         return ExtensionResult(None, "not_testable", str(error) or type(error).__name__)
     except OSError as error:
         return ExtensionResult(None, "not_testable", f"connection:{error}")
+    finally:
+        await close_quietly(writer)

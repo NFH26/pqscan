@@ -182,6 +182,9 @@ class LocalServers:
         # signal at any moment finds either no folder or one whose name is known here. mkdtemp gives
         # the name after it has made the folder, and a signal in between left it behind.
         self.folder = Path(tempfile.gettempdir()) / f"pqscan-selftest-{secrets.token_hex(16)}"
+        self._made = False                      # this run made the folder, so this run may delete it
+        self._making = False
+        self._signal: int | None = None         # one that came while the folder was being made
         self._closed = False
         self._certificates: _Certificates | None = None
         self._ports: dict[str, int] = {}
@@ -192,8 +195,8 @@ class LocalServers:
             raise RuntimeError("the servers of this run are closed")
         if kind not in self._ports:
             if self._certificates is None:
-                if not self.folder.exists():
-                    self.folder.mkdir(mode=0o700)
+                if not self._made:
+                    self._make_folder()
                 self._certificates = _Certificates(self.folder)
             serve = KINDS[kind](self._certificates)
             first = socket.create_server(("127.0.0.1", 0))
@@ -203,6 +206,19 @@ class LocalServers:
             with contextlib.suppress(OSError):
                 self._listen(socket.create_server(("::1", port), family=socket.AF_INET6), serve)
         return self._ports[kind]
+
+    def _make_folder(self) -> None:
+        """Fails if the name is taken, by a folder or by a link: keys are never written into
+        something this run did not make. Whether it did is known only once mkdir is back, so a
+        signal that is handled here waits for that."""
+        self._making = True
+        try:
+            self.folder.mkdir(mode=0o700)
+            self._made = True
+        finally:
+            self._making = False
+            if self._signal is not None:
+                signal.raise_signal(self._signal)
 
     def _listen(self, listener: socket.socket, serve: Callable[[socket.socket], None]) -> None:
         self._listeners.append(listener)
@@ -251,6 +267,9 @@ class LocalServers:
         A signal that is ignored, as nohup does with SIGHUP, or that a caller handles is left alone.
         Python sets handlers in the main thread only."""
         def end(number: int, frame: FrameType | None) -> None:
+            if self._making:
+                self._signal = number
+                return
             try:
                 self.close()
             finally:
@@ -276,7 +295,7 @@ class LocalServers:
                     signal.signal(number, signal.SIG_DFL)
 
     def close(self) -> None:
-        """Can be called again, also by a signal while it runs."""
+        """Can be called again, also by a signal while it runs. Deletes only a folder this run made."""
         self._closed = True
         for listener in self._listeners:
             # On Linux a close does not wake the thread in accept(), and the port stays open until it
@@ -284,5 +303,7 @@ class LocalServers:
             with contextlib.suppress(OSError):
                 listener.shutdown(socket.SHUT_RDWR)
             listener.close()
-        with contextlib.suppress(FileNotFoundError):
-            shutil.rmtree(self.folder)
+        if self._made:
+            with contextlib.suppress(FileNotFoundError):
+                shutil.rmtree(self.folder)
+            self._made = False                  # the name is no longer this run's

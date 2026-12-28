@@ -1,7 +1,7 @@
-"""Ctrl+C, or any cancel, that arrives just as a connection opens.
+"""Ctrl+C, or any cancel, that arrives just as a connection opens or while one closes.
 
-Before Python 3.12 asyncio.wait_for drops it: the scan or the self-test went on. Nothing here leaves
-the machine.
+As one opened, asyncio.wait_for dropped it before Python 3.12. While one closed, close_quietly did,
+on every version. The scan or the self-test went on. Nothing here leaves the machine.
 """
 import ast
 import asyncio
@@ -76,6 +76,70 @@ def test_ctrl_c_as_a_connection_opens_stops_the_run(tmp_path, arguments):
     finally:
         child.kill()
         child.communicate()
+    assert not list(tmp_path.glob("pqscan-selftest-*"))
+
+
+# `pqc`, with a Ctrl+C as its first connection starts to close. The server refuses every hello.
+_INTERRUPTED_CLOSE = """
+import asyncio, signal, socket, sys, threading
+signal.signal(signal.SIGINT, signal.default_int_handler)
+from pqc_scan import cli, discovery
+waits = asyncio.StreamWriter.wait_closed
+async def wait_closed(self):
+    asyncio.StreamWriter.wait_closed = waits
+    print("closing", flush=True)
+    signal.raise_signal(signal.SIGINT)
+    await waits(self)
+asyncio.StreamWriter.wait_closed = wait_closed
+opens = asyncio.open_connection
+async def open_connection(*args, **kwargs):
+    print("opening", flush=True)
+    return await opens(*args, **kwargs)
+asyncio.open_connection = open_connection
+load = cli.load_cases
+cli.load_cases = lambda name: [case for case in load(name) if case.get("local") == "rc4"]
+server = socket.create_server(("127.0.0.1", 0))
+def serve():
+    while True:
+        connection, _ = server.accept()
+        connection.settimeout(5)
+        try:
+            if "starttls:smtp" in sys.argv:
+                for reply in (b"220 mail.example ESMTP\\r\\n", b"250 STARTTLS\\r\\n"):
+                    connection.sendall(reply)
+                    connection.recv(1024)
+                connection.sendall(b"220 go ahead\\r\\n")
+            if "--discover" not in sys.argv:
+                connection.recv(4096)
+                connection.sendall(bytes([21, 3, 3, 0, 2, 2, 40]))
+        except OSError:
+            pass
+        connection.close()
+threading.Thread(target=serve, daemon=True).start()
+port = server.getsockname()[1]
+discovery.candidate_ports = cli.candidate_ports = lambda: {port: "tls"}
+sys.argv = ["pqc", *(f"127.0.0.1:{port}" if word == "PLACE" else word for word in sys.argv[1:])]
+cli.main()
+"""
+
+
+@pytest.mark.parametrize("arguments", [
+    ["selftest", "--timeout", "30", "--report", ""],
+    _SCAN,
+    [*_SCAN, "--protocol", "starttls:smtp"],
+    [*_SCAN, "--discover"],
+], ids=["selftest", "scan", "scan-starttls", "discover"])
+def test_ctrl_c_as_a_connection_closes_stops_the_run(tmp_path, arguments):
+    ended = subprocess.run(
+        [sys.executable, "-c", _INTERRUPTED_CLOSE, *arguments], capture_output=True, text=True, encoding="utf-8",
+        timeout=60, cwd=tmp_path,
+        env={**os.environ, "PYTHONPATH": str(ROOT), "PYTHONIOENCODING": "utf-8", "TMPDIR": str(tmp_path)},
+    )
+    before, closing, after = ended.stdout.partition("closing\n")
+    assert closing and "opening\n" in before, ended.stderr
+    # Lost, the exit code was often right all the same, but only once the host was done.
+    assert "opening\n" not in after
+    assert ended.returncode == 130, ended.stdout + ended.stderr
     assert not list(tmp_path.glob("pqscan-selftest-*"))
 
 
@@ -235,6 +299,76 @@ def test_a_cancel_as_the_other_connections_open_ends_them(monkeypatch, context, 
         running.close()
 
 
+def _cancelled_at_close(monkeypatch, number: int, start):
+    """Runs `start()` and cancels it while close `number` waits. The outcome, and how many there were."""
+    real = asyncio.StreamWriter.wait_closed
+    count = 0
+
+    async def action():
+        task = asyncio.current_task()
+
+        async def wait_closed(self):
+            nonlocal count
+            count += 1
+            if count == number:
+                asyncio.get_running_loop().call_soon(task.cancel)
+                await asyncio.sleep(1)
+            await real(self)
+
+        monkeypatch.setattr(asyncio.StreamWriter, "wait_closed", wait_closed)
+        try:
+            return await start()
+        finally:
+            monkeypatch.setattr(asyncio.StreamWriter, "wait_closed", real)
+
+    return _nothing_left(action), count
+
+
+@pytest.mark.parametrize("protocol, server", [("tls", LocalServer), ("starttls:smtp", _Smtp), ("ssh", LocalServer)])
+def test_a_cancel_at_any_close_of_a_scan_ends_it(monkeypatch, context, protocol, server):
+    running = server(context)
+    timeout = 1.0 if protocol == "ssh" else 5.0
+    try:
+        _, total = _cancelled_at_close(monkeypatch, 0, lambda: _scan(running.port, protocol, timeout))
+        assert total >= (1 if protocol == "ssh" else 10)
+        for number in range(1, total + 1):
+            outcome, _ = _cancelled_at_close(monkeypatch, number, lambda: _scan(running.port, protocol, timeout))
+            assert isinstance(outcome, asyncio.CancelledError), f"close {number} of {total}: {outcome!r}"
+    finally:
+        running.close()
+
+
+def test_a_cancel_as_a_discovered_port_closes_ends_it(monkeypatch, context):
+    running = LocalServer(context)
+    try:
+        outcome, count = _cancelled_at_close(monkeypatch, 1, lambda: _probe_port("127.0.0.1", running.port, "tls", 1.0))
+        assert isinstance(outcome, asyncio.CancelledError) and count == 1
+    finally:
+        running.close()
+
+
+def test_the_budget_of_a_host_that_ends_during_a_close_ends_the_host(monkeypatch, context):
+    """It was dropped, and the host then had no limit at all."""
+    running = LocalServer(context)
+    real, closes = asyncio.StreamWriter.wait_closed, []
+
+    async def never(self):
+        if self.get_extra_info("ssl_object") is None:
+            return await real(self)
+        closes.append(1)                # the connection of the handshake, with the rest still to do
+        await asyncio.get_running_loop().create_future()
+
+    monkeypatch.setattr(asyncio.StreamWriter, "wait_closed", never)
+    given = ProbeContext(engine=RuleEngine("asd_ism"), timeout=1.0, host_budget_multiplier=1.0)
+    started = time.perf_counter()
+    try:
+        row = _nothing_left(lambda: run_probe(Target(hostname="127.0.0.1", port=running.port, protocol="tls"), given))
+    finally:
+        running.close()
+    assert closes and time.perf_counter() - started < 4
+    assert (row.not_testable_reason, row.handshake_errors) == ("timeout", ["exceeded the 1s budget for this host"])
+
+
 @pytest.mark.parametrize("probe", ["ike", "dns"])
 def test_a_cancel_as_a_datagram_arrives_ends_the_probe(monkeypatch, probe):
     async def go():
@@ -260,14 +394,14 @@ def test_a_cancel_as_a_datagram_arrives_ends_the_probe(monkeypatch, probe):
     assert isinstance(_nothing_left(go), asyncio.CancelledError)
 
 
-def test_wait_for_is_used_only_where_a_cancel_is_dropped_on_purpose():
-    """close_quietly discards one whichever call it makes."""
+def test_wait_for_is_used_nowhere():
+    """Before Python 3.12 it can drop a cancel, and nothing here may."""
     used = {
         path.name for path in (ROOT / "pqc_scan").glob("*.py")
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
         if isinstance(node, ast.Attribute | ast.Name) and getattr(node, "attr", getattr(node, "id", "")) == "wait_for"
     }
-    assert used == {"netutil.py"}
+    assert used == set()
 
 
 # --- What a timeout does is as it was ---------------------------------------------------------

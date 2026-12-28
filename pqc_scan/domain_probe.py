@@ -348,22 +348,22 @@ async def _fetch_mta_sts_policy(domain: str, timeout: float) -> tuple[str | None
     """
     context = ssl.create_default_context()
     host = f"mta-sts.{domain}"
+    writer: asyncio.StreamWriter | None = None
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(
                 host, 443, ssl=context, ssl_handshake_timeout=handshake_limit(timeout))
-            try:
-                writer.write(
-                    b"GET /.well-known/mta-sts.txt HTTP/1.1\r\n"
-                    + f"Host: {host}\r\n".encode()
-                    + b"User-Agent: pqscan\r\nConnection: close\r\n\r\n"
-                )
-                await writer.drain()
-                body = await _read_http_response(reader)
-            finally:
-                await close_quietly(writer)
+            writer.write(
+                b"GET /.well-known/mta-sts.txt HTTP/1.1\r\n"
+                + f"Host: {host}\r\n".encode()
+                + b"User-Agent: pqscan\r\nConnection: close\r\n\r\n"
+            )
+            await writer.drain()
+            body = await _read_http_response(reader)
     except (TimeoutError, OSError, ssl.SSLError, asyncio.IncompleteReadError, ValueError):
         return None, False
+    finally:
+        await close_quietly(writer)
     status = body.split(b"\r\n", 1)[0]
     if b" 200" not in status:
         # RFC 8461 requires the policy be served with a 200. A 404 page that happens to
@@ -381,24 +381,24 @@ async def _fetch_hsts(domain: str, timeout: float) -> tuple[str | None, int | No
     reported as a site that omits the header.
     """
     context = ssl.create_default_context()
+    writer: asyncio.StreamWriter | None = None
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(
                 domain, 443, ssl=context, ssl_handshake_timeout=handshake_limit(timeout))
-            try:
-                # GET with a one-byte Range rather than HEAD: some servers answer HEAD
-                # with a bare 405 that carries none of the security headers, which would
-                # read as "no HSTS" on a site that sets it.
-                writer.write(
-                    b"GET / HTTP/1.1\r\n" + f"Host: {domain}\r\n".encode()
-                    + b"Range: bytes=0-0\r\nUser-Agent: pqscan\r\nConnection: close\r\n\r\n"
-                )
-                await writer.drain()
-                head = await _read_http_response(reader)
-            finally:
-                await close_quietly(writer)
+            # GET with a one-byte Range rather than HEAD: some servers answer HEAD
+            # with a bare 405 that carries none of the security headers, which would
+            # read as "no HSTS" on a site that sets it.
+            writer.write(
+                b"GET / HTTP/1.1\r\n" + f"Host: {domain}\r\n".encode()
+                + b"Range: bytes=0-0\r\nUser-Agent: pqscan\r\nConnection: close\r\n\r\n"
+            )
+            await writer.drain()
+            head = await _read_http_response(reader)
     except (TimeoutError, OSError, ssl.SSLError, asyncio.IncompleteReadError, ValueError):
         return None, None, False
+    finally:
+        await close_quietly(writer)
     match = re.search(rb"strict-transport-security:\s*([^\r\n]+)", head, re.I)
     if not match:
         return None, None, True

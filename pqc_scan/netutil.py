@@ -86,9 +86,13 @@ async def close_quietly(writer: asyncio.StreamWriter | None, timeout: float = 2.
     reset or failed), is aborted at once: its close can never finish, because the stream is
     never told the connection is gone, so waiting for it only cost `timeout` seconds.
 
-    Teardown never changes what was measured, so every failure here is discarded, including
-    cancellation: a close running during cancellation must not re-raise and mask the reason
-    the task was cancelled in the first place.
+    Teardown never changes what was measured, so every failure of the close is discarded, and so
+    is its own time running out. A cancel is not one of them: Ctrl+C, or a time limit around this
+    call that ends, aborts the connection and then goes on to the caller. It used to be
+    discarded too, and the scan went on.
+
+    So close outside the time limit an answer was read under. Inside it, a limit that ends during
+    the close throws the answer away.
     """
     if writer is None:
         return
@@ -99,10 +103,26 @@ async def close_quietly(writer: asyncio.StreamWriter | None, timeout: float = 2.
     closed = False
     try:
         writer.close()
-        await asyncio.wait_for(writer.wait_closed(), timeout)
+        async with asyncio.timeout(timeout):
+            await writer.wait_closed()
         closed = True
-    except (Exception, asyncio.CancelledError):
+    except asyncio.CancelledError:
+        # A stream whose close was cut before raises this as well, and then nobody asked to stop.
+        task = asyncio.current_task()
+        if task is None or task.cancelling():
+            raise
+    except Exception:
         pass
-    if not closed:
-        with contextlib.suppress(Exception):
-            writer.transport.abort()
+    finally:
+        if not closed:
+            with contextlib.suppress(Exception):
+                writer.transport.abort()
+
+
+async def close_all(opened: list[asyncio.StreamWriter], timeout: float = 2.0) -> None:
+    """Close what a probe opened and left to its caller, and empty the list.
+
+    For a probe that runs inside a time limit of its caller: the caller keeps the answer first,
+    and a limit that ends during the close then has nothing to throw away."""
+    while opened:
+        await close_quietly(opened.pop(), timeout)
