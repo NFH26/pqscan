@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-28
+
 ### Fixed
 
 - **Ctrl+C is no longer lost while a connection closes**, on every Python version. In a scan
