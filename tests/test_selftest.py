@@ -940,5 +940,6 @@ def test_a_closed_tls_port_is_tried_twice_and_is_a_fail(monkeypatch):
         return rows[-1]
 
     monkeypatch.setattr(selftest, "run_probe", probe)
-    results, _, _ = asyncio.run(selftest.run_cases_with_findings([_ssh_case()], timeout=2.0, engine=RuleEngine("asd_ism")))
+    # Windows takes about two seconds to report a refused connection.
+    results, _, _ = asyncio.run(selftest.run_cases_with_findings([_ssh_case()], timeout=5.0, engine=RuleEngine("asd_ism")))
     assert [row.not_testable_reason for row in rows] == [None, None] and results[0].status == FAIL
