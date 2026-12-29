@@ -15,6 +15,7 @@ from typing import Any
 
 from pqc_scan.revocation import FINDING as REVOKED
 
+SIGNATURE_NOT_ACCEPTED = "tls_signature_not_accepted"
 PQ_GROUPS = ["X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024", "MLKEM768", "MLKEM1024"]
 ALIASES = {
     "prime256v1": "secp256r1",
@@ -410,7 +411,7 @@ def compare_host(row: dict[str, str], scan_entry: tuple[dict[str, Any], dict[str
         "validation_failures": sorted(
             failure.split("(")[-1].rstrip(")") for failure in (finding or {}).get("validation_failures", [])
             # OpenSSL is not asked about either of these.
-            if not failure.startswith((REVOKED, "tls_signature_not_accepted"))
+            if not failure.startswith((REVOKED, SIGNATURE_NOT_ACCEPTED))
         ),
     }
     actual = {
@@ -434,6 +435,12 @@ def compare_host(row: dict[str, str], scan_entry: tuple[dict[str, Any], dict[str
         "validation_failures": sorted(parse_verify_failures(verify_output)),
         # OpenSSL is not asked whether a certificate was revoked, so that is taken from the scan.
         "revoked": any(failure.startswith(REVOKED) for failure in (finding or {}).get("validation_failures", [])),
+        # Nor which signature the server made in the TLS 1.2 handshake: the scheme the scan found
+        # not accepted, or None.
+        "signature_not_accepted": next((
+            str(((finding or {}).get("observations") or {}).get("tls_signature_scheme") or "not named")
+            for failure in (finding or {}).get("validation_failures", []) if failure.startswith(SIGNATURE_NOT_ACCEPTED)
+        ), None),
         "chain": [certificate_details(pem, timeout) for pem in pems],
     }
     def _differs(name: str) -> bool:
@@ -586,10 +593,16 @@ def independent_scores(actual: dict[str, Any], target: dict[str, Any], profile_n
     hash_classes = [class_of_hash[name] for name in hashes if name in class_of_hash]
     if hash_classes:
         authentication += weights["authentication"]["hashes"][max(hash_classes, key=engine.severity)]
-    validation_failures = actual.get("validation_failures", [])
+    # A handshake signature that is not accepted adds the points the profile gives its scheme, or
+    # counts as one more validation failure.
+    scheme = actual.get("signature_not_accepted")
+    scheme_points = (weights["authentication"].get("tls_signature_points") or {}).get(scheme)
+    authentication += scheme_points or 0
+    failed = len(actual.get("validation_failures", [])) + bool(actual.get("revoked"))
+    failed += scheme is not None and scheme_points is None
     authentication += min(
         weights["authentication"]["validation_failure_cap"],
-        (len(validation_failures) + bool(actual.get("revoked"))) * weights["authentication"]["validation_failure_penalty"],
+        failed * weights["authentication"]["validation_failure_penalty"],
     )
     key_rules = engine.rules.get("key_sizes", {})
     key_name = str(actual.get("leaf_key", "")).lower()

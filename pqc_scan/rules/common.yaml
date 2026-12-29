@@ -50,7 +50,8 @@ tls_group_protocols:
 
 # TLS 1.2 signature schemes offered by the ServerKeyExchange probe. Offering both RSA-PSS
 # and RSA PKCS#1 lets a server choose its configured handshake signature; ECDSA schemes keep
-# ECDSA-only servers negotiable, and Ed25519 and Ed448 servers with only such a key. Codepoints from the IANA TLS SignatureScheme registry.
+# ECDSA-only servers negotiable, and Ed25519 and Ed448 servers with only such a key. Codepoints from
+# the IANA TLS SignatureScheme registry.
 tls12_signature_schemes:
   "rsa_pkcs1_sha1": "0x0201"
   "ecdsa_secp256r1_sha256": "0x0403"
@@ -81,7 +82,8 @@ tls12_signature_scheme_offer:
   - "rsa_pkcs1_sha384"
   - "rsa_pkcs1_sha256"
   - "rsa_pkcs1_sha1"
-  # Last, so a server that can sign another way still chooses as it did before they were offered.
+  # Last, so a server that goes by the client's order and can sign another way still chooses as it did
+  # before they were offered. One that itself prefers Ed25519 or Ed448 now chooses that one.
   - "ed448"
   - "ed25519"
 

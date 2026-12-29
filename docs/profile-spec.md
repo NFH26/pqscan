@@ -444,8 +444,9 @@ moves no band, and each takes a reference from `controls` if the profile gives i
   valid certificate. The explanation of the authentication score says it leaves validation
   out. A TLS failure that is a verdict on the certificate (an untrusted root, a wrong host, an
   expired certificate) is its finding as always, never "not observed". `pqc selftest` counts
-  a case that depends on validation as not reached on such a row, after one more try. A case
-  about the first connection (key exchange, version, cipher, band) is still judged.
+  a case that depends on validation as not reached on such a row, after one more try. What the
+  first connection read (key exchange, version, cipher, band) is still judged, in such a case too:
+  a wrong answer there is a FAIL.
 - `key_exchange (not observed: the key exchange probe timed out)`, or `... got no answer`: a
   TLS endpoint whose handshake answered and whose key exchange group could not be read,
   because the probe that reads it heard nothing back (a timeout, a reset). The row has no
@@ -512,6 +513,8 @@ controls:
   `"unapproved_group_accepted.<group>"` gives one group its own reference, shown after its name:
   `unapproved_group_accepted (NCS2-4-3-2-2): x25519 (NCS2-2-4-3), ffdhe2048 (NCS2-2-4-2-3)`. A
   group without an entry is listed by name alone. A level may replace these entries too.
+  `tls_signature_not_accepted` names its scheme the same way, with `"tls_signature_not_accepted.<scheme>"`:
+  `tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8): ed25519 (NCS2-2-4-3)`.
 - Other code matches findings by the start of the string, so a key is never a prefix of
   another key unless they mean the same family.
 - **Check:** every match of `profile.references.pattern`, anywhere in the profile's files,
@@ -602,7 +605,8 @@ Same three blocks as `scoring.yaml` today: `confidentiality`, `authentication`,
   no points. Every key must be a finding the profile's `controls` name, or the load stops.
 - `authentication.tls_signature_points` (optional) gives a TLS 1.2 handshake signature scheme points
   of its own when it is `tls_signature_not_accepted`, instead of `validation_failure_penalty`. `0`
-  keeps the finding and its advice with no points. Every key must be a scheme in `common.yaml`
+  keeps the finding and its advice with no points. `pqc verify --scores` takes the scheme from the
+  scan and adds the same points. Every key must be a scheme in `common.yaml`
   `tls12_signature_schemes`, or the load stops.
 - `confidentiality.informational` gives a token weight per finding key, for a finding that
   is a note and not a breach. Only a finding that a readiness state raises (section 4.2)
@@ -651,9 +655,13 @@ is never used unless given.
 `observed: ["dnssec_algorithms"]` passes when an algorithm was read, without pinning which one,
 so a case does not break when the site changes it.
 
-A public case that ends UNREACHABLE is tried once more, one case at a time: at most 4 timeouts for a
-case and 12 for the whole run. The second answer is the verdict, right or wrong. A wrong answer is
-final and is not tried again. The output and the release check name every case not reached.
+A case on the internet is tried once more when it ends UNREACHABLE, or when the connection was
+refused or cut before anything was read. One case at a time: at most 4 timeouts for a case and 12 for
+the whole run, and the refused ones first. The second answer is the verdict, right or wrong. Refused or
+cut both times is a FAIL; refused once and not reached once is UNREACHABLE. When the second try runs
+out of time, or there is no time for one, the first result stands and the output says which. A wrong
+answer that was read is final and is not tried again. A case with `local` is never tried again: a local
+server that gave no answer is a FAIL. The output and the release check name every case not reached.
 
 **Golden file.** Every profile has its own golden file, `tests/golden/<name>.json` with the
 HTML report beside it, built by `tools/golden.py` from the same fixed observations as the

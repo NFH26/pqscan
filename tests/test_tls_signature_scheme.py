@@ -549,6 +549,73 @@ def test_the_ism_neither_asks_for_nor_judges_an_eddsa_signature(tmp_path):
 def test_the_advice_fits_an_ed25519_key():
     advice = RuleEngine("nca_ncs2").rules["remediation"]["findings"]["tls_signature_not_accepted"]
     assert "Ed25519" in advice["action"] and "Curve25519" in advice["why"]
+    # No public CA signs an Ed448 key, so P-384 comes first and Ed448 only with a CA of one's own.
+    assert advice["action"].index("P-384") < advice["action"].index("Ed448")
+    assert "Ed448 only if your own CA" in advice["action"]
+
+
+@pytest.mark.parametrize("level", ["basic", "advanced"])
+@pytest.mark.parametrize("scheme, shown", [
+    ("ed25519", "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8): ed25519 (NCS2-2-4-3)"),
+    ("rsa_pkcs1_sha256", "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8): rsa_pkcs1_sha256"),
+])
+def test_a_signature_that_is_not_accepted_is_named_and_only_ed25519_cites_the_curves(monkeypatch, level, scheme, shown):
+    found = _judged(monkeypatch, _golden_chain("ecdsa-p384-chain"), scheme, level)
+    assert [line for line in found.rule_findings if line.startswith("tls_signature_not_accepted")] == [shown]
+    # What the probe recorded keeps its bare key: scores, bands and `pqc verify` read it.
+    assert found.validation_failures == ["tls_signature_not_accepted"]
+
+
+def _trusted_chain(key):
+    """A leaf with this key and the P-384 CA that signed it, with nothing else to find fault with."""
+    import datetime
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    ca_key, now, made = ec.generate_private_key(ec.SECP384R1()), datetime.datetime.now(datetime.UTC), []
+    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Test CA")])
+    for name, owner, is_ca in (("x.example", key, False), ("Test CA", ca_key, True)):
+        builder = (
+            x509.CertificateBuilder().subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)]))
+            .issuer_name(ca_name).public_key(owner.public_key()).serial_number(x509.random_serial_number())
+            .not_valid_before(now - datetime.timedelta(days=1)).not_valid_after(now + datetime.timedelta(days=30))
+            .add_extension(x509.BasicConstraints(ca=is_ca, path_length=None), critical=True)
+            .add_extension(x509.SubjectKeyIdentifier.from_public_key(owner.public_key()), critical=False)
+            .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False)
+            .add_extension(x509.KeyUsage(
+                digital_signature=True, key_cert_sign=is_ca, crl_sign=is_ca, content_commitment=False,
+                key_encipherment=False, data_encipherment=False, key_agreement=False, encipher_only=False,
+                decipher_only=False), critical=True)
+            .add_extension(x509.CRLDistributionPoints([x509.DistributionPoint(
+                [x509.UniformResourceIdentifier("http://x.example/ca.crl")], None, None, None)]), critical=False)
+        )
+        if not is_ca:
+            builder = builder.add_extension(x509.SubjectAlternativeName([x509.DNSName(name)]), critical=False)
+        made.append(builder.sign(ca_key, hashes.SHA384()).public_bytes(serialization.Encoding.PEM).decode("ascii"))
+    return made
+
+
+@pytest.mark.parametrize("make, scheme, moves", [
+    (ed25519.Ed25519PrivateKey, "ed25519", {("advanced", "low"): (100, 91)}),
+    (ed448.Ed448PrivateKey, "ed448", {
+        ("advanced", "low"): (35, 21), ("advanced", "medium"): (50, 30), ("advanced", "high"): (65, 39)}),
+])
+def test_what_moves_for_a_server_with_two_keys_that_prefers_eddsa(monkeypatch, make, scheme, moves):
+    """The changelog's numbers. Before 0.11.0 the signature probe offered no EdDSA, so such a server
+    answered it with its other key: here P-256, whose SHA-256 signature adds 20 points at advanced."""
+    pems, seen = _trusted_chain(make.generate()), {}
+    for level in ("basic", "advanced"):
+        for criticality in ("low", "medium", "high"):
+            before = _judged(monkeypatch, pems, "ecdsa_secp256r1_sha256", level, criticality)
+            after = _judged(monkeypatch, pems, scheme, level, criticality)
+            assert after.readiness_band == before.readiness_band is not None
+            assert after.confidentiality_score == before.confidentiality_score
+            if after.authentication_score != before.authentication_score:
+                seen[level, criticality] = (before.authentication_score, after.authentication_score)
+    assert seen == moves
 
 
 @pytest.mark.parametrize("code", [0x0807, 0x0808])

@@ -553,9 +553,9 @@ class Scorer:
         return finding.negotiated_group not in (None, "", "unknown")
 
     @staticmethod
-    def _cite_group(engine: RuleEngine, key: str, name: str) -> str:
-        """A group in a finding's list, with the reference that rules that group out where the
-        profile gives one (`controls`, under "<finding key>.<group>")."""
+    def _cite_item(engine: RuleEngine, key: str, name: str) -> str:
+        """A group or signature scheme a finding names, with the reference that rules it out where
+        the profile gives one (`controls`, under "<finding key>.<name>")."""
         return f"{name}{engine.cited(f'{key}.{name}')}"
 
     def _class_findings(
@@ -998,6 +998,9 @@ class Scorer:
             if tag in already:
                 continue
             label = engine.cite(failure) if failure == tag else failure
+            scheme = finding.observations.get("tls_signature_scheme")
+            if failure == "tls_signature_not_accepted" and scheme:
+                label = f"{label}: {self._cite_item(engine, tag, str(scheme))}"
             if label not in finding.rule_findings:
                 finding.rule_findings.append(label)
 
@@ -1286,7 +1289,7 @@ class Scorer:
         # The groups the server accepts beside the one it picks. Points where the scoring file
         # gives them, once for the host. Each group carries its own reference where it has one.
         barred = [
-            self._cite_group(engine, "unapproved_group_accepted", name)
+            self._cite_item(engine, "unapproved_group_accepted", name)
             for name in self._groups_beside_choice(finding, engine, self._groups_accepted(finding))
             if engine.is_not_accepted(engine.classify_key_exchange(name))
         ]

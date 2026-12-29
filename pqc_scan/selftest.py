@@ -10,9 +10,10 @@ UNREACHABLE, never FAIL. Outbound UDP 500 and port 21 are commonly filtered, and
 proxy will break half of these. Calling that a scanner defect would train you to ignore the
 output, which is the one thing a self-test must not do.
 
-A public case that ends UNREACHABLE is tried once more, one at a time and within a limit for the
-whole run. What the second try finds is the verdict, right or wrong. A wrong answer is final: it is
-never tried again, so a second try cannot hide it.
+A case on the internet is tried once more when it ends UNREACHABLE, or when the connection was
+refused or cut before anything was read: one at a time, and within a limit for the whole run. What the
+second try reads is the verdict, right or wrong. Refused or cut both times is a FAIL. A wrong answer
+that was read is final: it is never tried again, so a second try cannot hide it.
 
 A case that needs records the resolver does not return (DNSSEC, for one) is LEFT OUT, and says
 why. It was not run, so it is neither reached nor unreachable, and the release floor does not
@@ -21,7 +22,7 @@ count it. The resolver is asked once, before the cases, and `--resolver` names a
 A case with `local` is answered by a server the self-test starts on this machine, for what no
 public test server shows reliably. It is judged like any other, and its result says it is local.
 It reached nothing on the internet, so the release floor does not count it, and there is no network
-in between to blame: a local server that does not answer is a FAIL.
+in between to blame: a local server that does not answer is a FAIL, and is not tried again.
 """
 from __future__ import annotations
 
@@ -63,6 +64,10 @@ NETWORK_REASONS = {
     "protocol_undetermined",
 }
 
+# Reasons that mean "refused, or cut before an answer was complete". Twice, that is a FAIL: a host
+# that never answers a scanner that works is a wrong host. Once, it is any busy server.
+REFUSED_REASONS = {"connection_failed", "unparsable_response", "truncated_response"}
+
 
 @dataclass
 class CaseResult:
@@ -70,7 +75,7 @@ class CaseResult:
     endpoint: str
     status: str
     detail: str = ""
-    # No answer, or no answer from one connection of the scan. Worth one more try.
+    # Nothing was read, or one connection of the scan gave no answer. Worth one more try.
     try_again: bool = False
 
 
@@ -160,6 +165,31 @@ def _is_verdict(needle: str) -> bool:
     return any(name in needle or needle in name for name in (*VALIDATION_FINDINGS, "strict_verify_error"))
 
 
+def _nothing_read(finding: HostFinding) -> bool:
+    """Was the connection refused or cut before the endpoint said anything a case can be judged on?
+    A TLS row gives no reason for that. One field that was read makes the row an answer."""
+    refused = finding.not_testable_reason in REFUSED_REASONS or (
+        finding.service == "tls" and finding.not_testable_reason is None
+    )
+    return refused and finding.confidentiality_score is None and not (
+        finding.tls_version or finding.max_supported_tls or finding.cipher_suite
+        or finding.certificate_fingerprints or finding.validation_failures
+        or finding.negotiated_group not in (None, "", "unknown")
+    )
+
+
+def _without_verdicts_nobody_gave(expect: dict[str, Any], observed: list[str]) -> dict[str, Any]:
+    """This case's expectations without the certificate verdicts that are not on the row. One the
+    case forbids and the row has is kept: the scan read it off the certificates themselves."""
+    return expect | {
+        "findings": [needle for needle in expect.get("findings") or [] if not _is_verdict(str(needle))],
+        "absent": [
+            needle for needle in expect.get("absent") or []
+            if not _is_verdict(str(needle)) or any(str(needle) in item for item in observed)
+        ],
+    }
+
+
 def _without_what_was_not_observed(expect: dict[str, Any], keys: tuple[str, ...],
                                    patterns: tuple[str, ...]) -> tuple[dict[str, Any], list[str]]:
     """This case's expectations without what a probe that got no answer decides, and what
@@ -192,18 +222,18 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
             f"not reachable from here ({finding.not_testable_reason})", try_again=True,
         )
 
+    observed = _findings(finding)
+    not_seen: list[str] = []
     if finding.observations.get("certificate_validation_not_observed") and _depends_on_validation(expect):
         # The certificate was read and the connection that validates it gave no answer. The
         # scan says so on the row. For a case about validation that is a network failure
         # like any other: the case was not reached. Counting it would be judging a
         # certificate nobody validated, and that goes wrong both ways: a missing "expired"
         # would be a fault of the scanner, and a "no validation failure" would be a pass.
-        # A case about the first connection (key exchange, version, cipher, band) is judged
-        # as always: that connection answered.
-        return CaseResult(
-            case["name"], endpoint, UNREACHABLE,
-            "not reachable from here (certificate validation not observed)", try_again=True,
-        )
+        # What the first connection read (key exchange, version, cipher, band) is judged as
+        # always, so a wrong answer there is still wrong.
+        expect = _without_verdicts_nobody_gave(expect, observed)
+        not_seen.append("certificate validation")
 
     # The handshake answered and the probe that reads the key exchange group did not. What
     # the group decides cannot be judged: a case that expects it was not reached, and is tried
@@ -214,6 +244,10 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
         if finding.observations.get(observation):
             expect, excused = _without_what_was_not_observed(expect, keys, patterns)
             unseen += excused
+    if unseen:
+        not_seen.append(
+            "key exchange" if finding.observations.get("key_exchange_not_observed") else "post-quantum support"
+        )
 
     if "service" in expect and finding.service != expect["service"]:
         problems.append(f"service {finding.service!r}, expected {expect['service']!r}")
@@ -234,7 +268,6 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
         if needle not in (finding.negotiated_group or "").lower():
             problems.append(f"group {finding.negotiated_group!r} does not contain {needle!r}")
 
-    observed = _findings(finding)
     for needle in expect.get("findings", []) or []:
         if not any(needle in item for item in observed):
             problems.append(f"missing finding {needle!r}")
@@ -258,12 +291,11 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
         problems.append(f"band {band}, expected at least {expect['min_band']}")
 
     if problems:
-        return CaseResult(case["name"], endpoint, FAIL, "; ".join(problems))
-    if unseen:
-        what = "key exchange" if finding.observations.get("key_exchange_not_observed") else "post-quantum support"
+        return CaseResult(case["name"], endpoint, FAIL, "; ".join(problems), try_again=_nothing_read(finding))
+    if not_seen:
         return CaseResult(
             case["name"], endpoint, UNREACHABLE,
-            f"not reachable from here ({what} not observed)", try_again=True,
+            f"not reachable from here ({' and '.join(not_seen)} not observed)", try_again=True,
         )
     return CaseResult(case["name"], endpoint, PASS)
 
@@ -386,8 +418,9 @@ async def run_cases_with_findings(
         findings[index] = finding
         result = check(case, finding)
         if kind and result.status == UNREACHABLE:
-            return replace(result, status=FAIL, detail=f"the local server gave no usable answer: {result.detail}")
-        return result
+            result = replace(result, status=FAIL, detail=f"the local server gave no usable answer: {result.detail}")
+        # No network is in between, so a second try would only hide what is wrong here.
+        return replace(result, try_again=False) if kind else result
 
     servers = LocalServers()
     try:
@@ -400,10 +433,13 @@ async def run_cases_with_findings(
             clock = asyncio.get_running_loop().time
             retries_end = clock() + timeout * RETRY_RUN_TIMEOUTS
             asked_again = False
-            for index, result in enumerate(results):
-                if not result.try_again:
-                    continue
+            # The cases that would FAIL go first, so that those a firewall drops in silence cannot
+            # use up the time.
+            again = [index for index, result in enumerate(results) if result.try_again]
+            for index in sorted(again, key=lambda index: results[index].status != FAIL):
+                result = results[index]
                 first = findings.get(index)
+                ran = False
                 left = min(timeout * RETRY_CASE_TIMEOUTS, retries_end - clock())
                 try:
                     async with time_limit(left):
@@ -415,12 +451,19 @@ async def run_cases_with_findings(
                             for need in silent:
                                 context.resolver_checks.pop((need, server), None)
                             returns.update(await resolver_returns(silent, resolver, timeout, context.resolver_checks))
+                        ran = True
                         retry = await one(index, cases[index], patience=timeout * 2.5)
+                    # Not reached, then refused once: that is no FAIL either.
+                    stands = result.status == UNREACHABLE and retry.status == FAIL and retry.try_again
+                    said = "nothing was read on the second try"
                 except TimeoutError:
-                    # The first result stands, with the row it was read from.
+                    stands = True
+                    said = "the second try ran out of time" if ran else "no time left for a second try"
+                if stands:
+                    # The first result, with the row it was read from.
                     if first is not None:
                         findings[index] = first
-                    results[index] = replace(result, detail=f"{result.detail}; no time left for a second try")
+                    results[index] = replace(result, detail=f"{result.detail}; {said}")
                     continue
                 if retry.status == PASS:
                     retry.detail = "passed on retry (first attempt hit a transient network failure)"

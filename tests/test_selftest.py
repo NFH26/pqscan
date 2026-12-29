@@ -654,9 +654,16 @@ SILENT = {"service": "tls", "not_testable_reason": "protocol_undetermined"}
 WRONG = {"service": "tls", "pq_readiness": "classical_only", "confidentiality_score": 10}
 
 
-def _tries(monkeypatch, *rows, cases=1, timeout=10.0, hang=False):
-    """Run the ssh.github.com case, each try answered by the next of `rows`. The results, the
-    findings reported, and how many tries there were."""
+class NoScores:
+    def __init__(self, engine): pass
+    def calculate_scores(self, *_): pass
+    def assign_readiness_band(self, _): pass
+    def list_validation_failures(self, _): pass
+
+
+def _tries(monkeypatch, *rows, cases=1, timeout=10.0, hang=False, case=None):
+    """Run the ssh.github.com case, or `case`, each try answered by the next of `rows`. The results,
+    the findings reported, and how many tries there were."""
     import asyncio
 
     from pqc_scan import selftest
@@ -670,18 +677,12 @@ def _tries(monkeypatch, *rows, cases=1, timeout=10.0, hang=False):
             await asyncio.get_running_loop().create_future()
         return HostFinding(target=target, **rows[min(len(tries), len(rows)) - 1])
 
-    class NoScores:
-        def __init__(self, engine): pass
-        def calculate_scores(self, *_): pass
-        def assign_readiness_band(self, _): pass
-        def list_validation_failures(self, _): pass
-
     real = asyncio.sleep
     monkeypatch.setattr(selftest, "run_probe", probe)
     monkeypatch.setattr(selftest, "Scorer", NoScores)
     monkeypatch.setattr(selftest.asyncio, "sleep", lambda _: real(0))
     results, found, _ = asyncio.run(selftest.run_cases_with_findings(
-        [_ssh_case()] * cases, timeout=timeout, engine=RuleEngine("asd_ism")))
+        [case or _ssh_case()] * cases, timeout=timeout, engine=RuleEngine("asd_ism")))
     return results, found, tries
 
 
@@ -714,9 +715,12 @@ def test_a_second_try_that_hangs_is_cut_and_the_first_result_stands(monkeypatch)
     results, [row], tries = _tries(monkeypatch, SILENT, cases=8, timeout=0.1, hang=True)
     assert time.perf_counter() - started < 5
     assert [r.status for r in results] == [UNREACHABLE] * 8
-    assert all(r.detail.endswith("(protocol_undetermined); no time left for a second try") for r in results)
     # 4 timeouts for a case and 12 for the run, so three or four of the eight were started.
-    assert 8 + 3 <= len(tries) <= 8 + 4
+    ran = len(tries) - 8
+    assert 3 <= ran <= 4
+    # A try that ran and was cut is not called one there was no time for.
+    said = [r.detail.removeprefix("not reachable from here (protocol_undetermined); ") for r in results]
+    assert said == ["the second try ran out of time"] * ran + ["no time left for a second try"] * (8 - ran)
     assert row.not_testable_reason == "protocol_undetermined"
 
 
@@ -760,3 +764,181 @@ def test_the_command_names_each_case_not_reached(monkeypatch):
     assert ("SSH on a TLS port is detected, not failed (ssh.github.com:443): not reachable from here "
             "(protocol_undetermined)") in out.output, out.output
     assert "Reached (github.com:22)" not in out.output and out.exit_code == 0
+
+
+# A connection that was refused or cut before anything was read (0.11.0 review).
+REFUSED = {
+    **{reason: {"service": "ssh", "not_testable_reason": reason}
+       for reason in ("connection_failed", "unparsable_response", "truncated_response")},
+    "tls, no reason": {"service": "tls", "handshake_errors": ["ConnectionRefusedError: [Errno 61] refused"]},
+}
+
+
+@pytest.mark.parametrize("row", REFUSED.values(), ids=REFUSED)
+def test_a_connection_refused_once_is_tried_once_more(monkeypatch, row):
+    [result], _, tries = _tries(monkeypatch, row, RIGHT)
+    assert result.status == PASS and "passed on retry" in result.detail and len(tries) == 2
+
+
+@pytest.mark.parametrize("row", REFUSED.values(), ids=REFUSED)
+def test_a_connection_refused_twice_is_a_fail_and_not_tried_again(monkeypatch, row):
+    [result], _, tries = _tries(monkeypatch, row)
+    assert result.status == FAIL and len(tries) == 2
+
+
+@pytest.mark.parametrize("row", REFUSED.values(), ids=REFUSED)
+def test_a_wrong_answer_after_a_refused_connection_is_wrong(monkeypatch, row):
+    [result], [found], tries = _tries(monkeypatch, row, WRONG)
+    assert result.status == FAIL and len(tries) == 2 and found.pq_readiness == "classical_only"
+
+
+@pytest.mark.parametrize("rows", [(SILENT, REFUSED["connection_failed"]), (REFUSED["connection_failed"], SILENT)])
+def test_a_fail_with_nothing_read_takes_two_refused_connections(monkeypatch, rows):
+    """One refused and one not reached: nothing was read, and nothing was refused twice."""
+    [result], _, tries = _tries(monkeypatch, *rows)
+    assert result.status == UNREACHABLE and "protocol_undetermined" in result.detail and len(tries) == 2
+
+
+@pytest.mark.parametrize("read", [
+    {"validation_failures": ["ssh_version_not_approved"]},
+    {"service": "tls", "not_testable_reason": None, "tls_version": "TLSv1.2"},
+    {"service": "tls", "not_testable_reason": None, "max_supported_tls": "TLSv1"},
+    {"service": "tls", "not_testable_reason": None, "cipher_suite": "RC4-SHA"},
+    {"service": "tls", "not_testable_reason": None, "certificate_fingerprints": ["ab"]},
+    {"service": "tls", "not_testable_reason": None, "validation_failures": ["no_tls_offered"]},
+    {"service": "domain", "not_testable_reason": None},
+], ids=lambda read: next(reversed(read)))
+def test_a_row_with_something_read_is_final(monkeypatch, read):
+    [result], _, tries = _tries(monkeypatch, {**REFUSED["truncated_response"], **read}, RIGHT)
+    assert result.status == FAIL and len(tries) == 1
+
+
+def test_the_cases_that_would_fail_are_tried_before_those_not_reached(monkeypatch):
+    """A network that drops everything else in silence must not use up the time for the one case
+    whose second try decides between a fail and a pass."""
+    import asyncio
+
+    from pqc_scan import selftest
+    from pqc_scan.parsers import RuleEngine
+
+    order = []
+
+    async def probe(target, context):
+        order.append(target.system_name)
+        if target.system_name == "refused":
+            return HostFinding(target=target, **(RIGHT if order.count("refused") == 2 else REFUSED["connection_failed"]))
+        if order.count(target.system_name) == 2:
+            await asyncio.get_running_loop().create_future()
+        return HostFinding(target=target, **SILENT)
+
+    real = asyncio.sleep
+    monkeypatch.setattr(selftest, "run_probe", probe)
+    monkeypatch.setattr(selftest, "Scorer", NoScores)
+    monkeypatch.setattr(selftest.asyncio, "sleep", lambda _: real(0))
+    cases = [{**_ssh_case(), "name": name} for name in ("a", "b", "c", "d", "refused")]
+    results, _, _ = asyncio.run(selftest.run_cases_with_findings(cases, timeout=0.05, engine=RuleEngine("asd_ism")))
+    assert order[5] == "refused" and (results[4].name, results[4].status) == ("refused", PASS)
+    assert [r.status for r in results[:4]] == [UNREACHABLE] * 4
+
+
+@pytest.mark.parametrize("row", [SILENT, REFUSED["tls, no reason"]], ids=["silent", "refused"])
+def test_a_local_server_that_gave_no_answer_is_a_fail_and_not_tried_again(monkeypatch, row):
+    local = next(c for c in load_cases("asd_ism") if c.get("local"))
+    [result], _, tries = _tries(monkeypatch, row, RIGHT, case=local)
+    assert result.status == FAIL and len(tries) == 1
+
+
+def _against_ssh(monkeypatch, *answers):
+    """The ssh.github.com case against a real socket: each connection gets the next of `answers`,
+    and the last one repeats. The result and how many connections there were."""
+    import asyncio
+
+    from pqc_scan import selftest
+    from pqc_scan.parsers import RuleEngine
+
+    seen = []
+
+    async def serve(reader, writer):
+        seen.append(1)
+        writer.write(answers[min(len(seen), len(answers)) - 1])
+        writer.close()
+
+    async def go():
+        server = await asyncio.start_server(serve, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        real = selftest.run_probe
+
+        async def probe(target, context):
+            return await real(target.model_copy(update={"hostname": "127.0.0.1", "port": port, "protocol": "ssh"}), context)
+
+        monkeypatch.setattr(selftest, "run_probe", probe)
+        try:
+            results, _, _ = await asyncio.wait_for(selftest.run_cases_with_findings(
+                [_ssh_case()], timeout=2.0, engine=RuleEngine("asd_ism")), 30)
+        finally:
+            server.close()
+        return results[0]
+
+    return asyncio.run(go()), len(seen)
+
+
+@pytest.mark.parametrize("answer", [
+    b"", b"SSH-2.0-x\r\n", b"SSH-2.0-x\r\n\x00\x00", b"SSH-2.0-x\r\n" + b"\xff" * 64,
+    b"\x00" * 200_000, b"spam\r\n" * 50_000,
+], ids=["close", "banner", "cut", "length", "no line", "preamble"])
+def test_a_hostile_server_gets_two_connections_and_is_a_fail(monkeypatch, answer):
+    result, connections = _against_ssh(monkeypatch, answer)
+    assert result.status == FAIL and connections == 2, result
+
+
+def test_what_was_read_is_judged_when_validation_was_not_observed():
+    """A wrong answer beside a certificate nobody validated was lost: the row read "not reached"."""
+    row = {"service": "tls", "pq_readiness": "classical_only", "confidentiality_score": 10, "readiness_band": 2,
+           "observations": dict(NOT_VALIDATED)}
+    for wrong, said in (
+        ({"readiness": "hybrid_transitional"}, "readiness 'classical_only', expected 'hybrid_transitional'"),
+        ({"service": "ssh"}, "service 'tls', expected 'ssh'"),
+        ({"min_band": 3}, "band 2, expected at least 3"),
+        ({"findings": ["tls_version_not_approved"]}, "missing finding 'tls_version_not_approved'"),
+    ):
+        # Beside a verdict the case expects, and one it forbids. Neither missing verdict is held against it.
+        for verdict in ({"findings": ["expired"]}, {"absent": ["expired"]}):
+            both = {**verdict, **wrong, "findings": [*verdict.get("findings", []), *wrong.get("findings", [])]}
+            result = check(case(**both), finding(**row))
+            assert (result.status, result.detail, result.try_again) == (FAIL, said, False)
+
+
+def test_a_forbidden_verdict_on_a_row_nobody_validated_is_still_wrong():
+    """The scan reads self_signed and incomplete_chain off the certificates, with no second connection."""
+    row = finding(service="tls", confidentiality_score=10, validation_failures=["self_signed"], observations=dict(NOT_VALIDATED))
+    wrong = check(case(absent=["self_signed"]), row)
+    assert wrong.status == FAIL and wrong.detail == "unexpected finding 'self_signed'"
+    assert check(case(findings=["self_signed"]), row).status == UNREACHABLE
+
+
+def test_a_row_with_neither_validation_nor_key_exchange_observed_names_both():
+    row = {**UNSEEN_ROW, "observations": {**KEY_EXCHANGE_UNSEEN, **NOT_VALIDATED}}
+    result = check(case(measured=True, absent=["expired"]), finding(**row))
+    assert result.status == UNREACHABLE and result.try_again
+    assert result.detail == "not reachable from here (certificate validation and key exchange not observed)"
+
+
+def test_a_closed_tls_port_is_tried_twice_and_is_a_fail(monkeypatch):
+    """The real row of a refused TLS connection, which carries no reason."""
+    import asyncio
+    import socket
+
+    from pqc_scan import selftest
+    from pqc_scan.parsers import RuleEngine
+
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        port = listener.getsockname()[1]
+    rows, real = [], selftest.run_probe
+
+    async def probe(target, context):
+        rows.append(await real(target.model_copy(update={"hostname": "127.0.0.1", "port": port}), context))
+        return rows[-1]
+
+    monkeypatch.setattr(selftest, "run_probe", probe)
+    results, _, _ = asyncio.run(selftest.run_cases_with_findings([_ssh_case()], timeout=2.0, engine=RuleEngine("asd_ism")))
+    assert [row.not_testable_reason for row in rows] == [None, None] and results[0].status == FAIL

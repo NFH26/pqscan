@@ -1382,7 +1382,8 @@ checks:
 controls:
   "tls_version_not_approved": "NCS2-4-3-1, NCS2-4-3-2-1"
   "tls_signature_scheme": "NCS2-2-4-1-7, NCS2-3-8"
-  "tls_signature_not_accepted": "NCS2-2-4-1-7, NCS2-2-4-3, NCS2-3-8"
+  "tls_signature_not_accepted": "NCS2-2-4-1-7, NCS2-3-8"
+  "tls_signature_not_accepted.ed25519": "NCS2-2-4-3"             # Curve25519 is not in the list
   "tls_signature_not_post_quantum": "NCS2-4-1-2, NCS2-2-5"
   "symmetric_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
   "cipher_suite_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
@@ -1576,7 +1577,7 @@ remediation:
     "tls_signature_not_accepted":
       priority: 1
       effort: "config"
-      action: "Use RSA-PSS for RSA handshake signatures. For an Ed25519 key, get a new certificate with a P-384 or Ed448 key. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512."
+      action: "Use RSA-PSS for RSA handshake signatures. For an Ed25519 key, get a new certificate with a P-384 key; use Ed448 only if your own CA signs it. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512."
       why: "NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms, and Curve25519 is not in NCS2-2-4-3. The ECDSA scheme's curve label is not the certificate key curve."
     "tls_signature_not_post_quantum":
       priority: 4

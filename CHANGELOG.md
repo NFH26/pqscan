@@ -13,34 +13,49 @@ without any code changing.
 - **The TLS 1.2 handshake signature of an Ed25519 or Ed448 key is read** under NCS-2. It read "not
   observed", because the signature probe offered neither. Ed448 is now `tls_signature_not_post_quantum`
   and Ed25519 `tls_signature_not_accepted`, as the profile already treats Ed25519 certificates and SSH
-  keys. **No score and no band moves**: Ed25519 adds no points here, where the other signatures that are
-  not accepted add 20. Such a row no longer counts as partly observed for this check, so the averages in
-  a summary can include it. The ISM has no rule for this signature and does not change.
+  keys. Ed25519 adds no points here, where the other signatures that are not accepted add 20. **No band
+  moves, and no score of a server with one key.** Such a row no longer counts as partly observed for this
+  check, so the averages in a summary can include it. The ISM has no rule for this signature and does not
+  change.
+- **A server with two keys that itself prefers Ed25519 or Ed448 can now give another scheme.** It
+  answered the signature probe with its other key before. At advanced, where that was ECDSA with SHA-256,
+  the 20 points of that signature go. With Ed25519 this shows at low criticality only, where the
+  authentication score can go from 100 to 91. With Ed448 it shows at every criticality, for example from
+  50 to 30 at medium.
 
 ### Added
 
-- **The self-test tries a public case that was not reached once more**, such as SSH on
-  `ssh.github.com:443`. All second tries together are limited to 12 timeouts, two minutes by default.
+- **The self-test tries a case on the internet that was not reached once more**, such as SSH on
+  `ssh.github.com:443`. All second tries together are limited to 12 timeouts, two minutes by default. The
+  output says when a second try ran out of time, and when there was no time left for one.
 - **The self-test and the release check name every case that was not reached.** The share of cases a
   release needs is still 75%.
 
 ### Changed
 
-- **A wrong self-test answer is final.** It was tried again, and a second try that was right, or not
-  reached, replaced it.
+- **A wrong self-test answer that was read is final.** It was tried again, and a second try that was
+  right, or not reached, replaced it. A connection refused or cut before anything was read is still tried
+  once more, and is a FAIL when that happens twice.
+- **A local server of the self-test that gives no answer is a FAIL at once.** It was tried again, with no
+  network in between to blame.
 
 ### Fixed
 
 - **A greeting is kept when the connection closes slowly.** The check that finds SSH or mail on a TLS
   port closed inside its own time limit, and lost what it had read. A Ctrl+C there still stops the run.
-- **`pqc verify` no longer reports a difference for `tls_signature_not_accepted`**, which it does not
-  ask OpenSSL about.
+- **`pqc verify` no longer calls `tls_signature_not_accepted` a difference**, in the findings or, with
+  `--scores`, in the scores. It does not ask OpenSSL about that signature: it takes the scheme from the
+  scan and adds the points itself.
+- **A wrong self-test answer is no longer lost when the certificate was not validated.** A case that
+  expects a certificate verdict was not reached then, whatever else on the row was wrong. What was read is
+  now judged first.
 
 ### Rule profile: nca_ncs2 2026.12.5
 
 - `tls.signature_schemes`, at both levels: `ed448` is NOT_QUANTUM_SAFE (NCS2-2-4-3-2) and `ed25519`
   NOT_ACCEPTED (Curve25519 is not in NCS2-2-4-3).
-- `tls_signature_not_accepted` also cites NCS2-2-4-3, and its advice covers Ed25519.
+- `tls_signature_not_accepted` names the scheme, and cites NCS2-2-4-3 for Ed25519 only. Its advice
+  covers Ed25519: a P-384 key first, and Ed448 only with a CA of your own.
 - New in the scoring file: `tls_signature_points`, with `ed25519: 0`.
 
 ## [0.10.3] - 2026-12-28

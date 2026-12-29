@@ -1,3 +1,7 @@
+from pathlib import Path
+
+import pytest
+
 from pqc_scan.verify import (
     CommandResult,
     _normalized_date,
@@ -153,3 +157,68 @@ def test_a_handshake_signature_openssl_is_not_asked_about_is_no_difference(monke
 
     assert not differs("tls_signature_not_accepted")
     assert differs("tls_signature_not_accepted", "expired")
+
+
+def _compared(monkeypatch, tmp_path, *failures, scheme=None):
+    """`pqc verify --scores` of one TLS 1.2 host whose scan has these failures and this signature."""
+    import json
+
+    from typer.testing import CliRunner
+
+    from pqc_scan import cli, probes
+    from pqc_scan.models import HostFinding, Target
+    from pqc_scan.parsers import RuleEngine
+    from pqc_scan.scoring import Scorer
+
+    golden = Path(__file__).parent / "golden" / "certs" / "ecdsa-p384-chain.pem"
+    end = "-----END CERTIFICATE-----"
+    pems = [part.strip() + "\n" + end for part in golden.read_text(encoding="ascii").split(end) if part.strip()]
+    engine = RuleEngine("nca_ncs2")
+    certificates = {}
+    for pem in pems:
+        certificate = probes.parse_certificate_pem(pem, engine)
+        certificates[certificate.fingerprint_sha256] = certificate
+    row = HostFinding(
+        target=Target(hostname="x.example", port=443, protocol="tls", criticality="low"), service="tls",
+        tls_version="TLSv1.2", cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+        pq_status="not_supported", certificate_fingerprints=list(certificates), validation_failures=list(failures),
+        observations={"tls_signature_scheme": scheme} if scheme else {},
+    )
+    Scorer(engine).calculate_scores(row, certificates, engine)
+    (tmp_path / "scan.json").write_text(json.dumps({
+        "profile": "nca_ncs2", "findings": [json.loads(row.model_dump_json())],
+        "certs": {key: json.loads(value.model_dump_json()) for key, value in certificates.items()},
+    }), encoding="utf-8")
+    (tmp_path / "hosts.csv").write_text("hostname,port\nx.example,443\n", encoding="utf-8")
+    monkeypatch.setattr("pqc_scan.verify.s_client", lambda *_: CommandResult(
+        "Protocol version: TLSv1.2\nCipher is ECDHE-ECDSA-AES256-GCM-SHA384\nServer Temp Key: ECDH, secp384r1, 384 bits\n"
+        + "\n".join(pems) + "\nVerify return code: 0 (ok)\n", 0, False))
+    out = CliRunner().invoke(cli.app, [
+        "verify", "--input", str(tmp_path / "hosts.csv"), "--scan", str(tmp_path / "scan.json"), "--scores"])
+    return out, row
+
+
+@pytest.mark.parametrize("scheme, points", [("rsa_pkcs1_sha256", 20), ("ed25519", 0), (None, 20)])
+def test_verify_scores_count_a_handshake_signature_that_is_not_accepted(monkeypatch, tmp_path, scheme, points):
+    """verify --scores left its points out, and called every such host a difference."""
+    clean, before = _compared(monkeypatch, tmp_path)
+    assert clean.exit_code == 0, clean.output
+    out, row = _compared(monkeypatch, tmp_path, "tls_signature_not_accepted", scheme=scheme)
+    assert out.exit_code == 0 and "MATCH" in out.output, out.output
+    assert row.authentication_score == before.authentication_score + points * 7 // 10
+
+
+@pytest.mark.parametrize("scheme", ["rsa_pkcs1_sha256", "ed25519"])
+def test_the_points_of_a_signature_share_the_cap_as_in_the_scanner(scheme):
+    """Three failures already reach the cap. One the profile gives points of its own is outside it."""
+    from pqc_scan.parsers import RuleEngine
+
+    weights = RuleEngine("nca_ncs2").scoring["authentication"]
+    facts = {"leaf_signature": "ecdsa-with-SHA384", "leaf_hash": "sha384", "validation_failures": ["expired"] * 3}
+    target = {"criticality": "medium"}
+    def score(**more):
+        return independent_scores({**facts, **more}, target, "nca_ncs2")[1]
+    assert weights["validation_failure_cap"] == 60
+    assert score(signature_not_accepted=scheme) == score()
+    facts["validation_failures"] = []
+    assert score(signature_not_accepted=scheme) - score() == (0 if scheme == "ed25519" else 20)
