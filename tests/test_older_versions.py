@@ -85,7 +85,10 @@ def test_every_earlier_hello_is_byte_identical(monkeypatch, name):
     hello = tls_probe._client_hello
     # Every hello now offers more signatures. With the three it offered, nothing else differs.
     three = [0x0403, 0x0804, 0x0401]
-    schemes = profile.tls12_signature_scheme_offer() if name == "nca_ncs2" else three
+    # 0.11.0 added Ed448 and Ed25519 behind the signatures the signature probe offered.
+    offer = profile.tls12_signature_scheme_offer()
+    assert offer[-2:] == [0x0808, 0x0807]
+    schemes = offer[:-2] if name == "nca_ncs2" else three
     built = {
         "negotiated": hello(
             "example.test", tls_probe._client_hello_group_codes(groups, "TLSv1.3"), key_shares=[(0x1D, 32)],

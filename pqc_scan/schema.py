@@ -422,6 +422,9 @@ SCORING = Struct({
             # Finding key -> points a domain row's finding adds instead of
             # validation_failure_penalty. 0 keeps the finding and its advice, with no points.
             "domain_finding_points": Map(INT),
+            # TLS 1.2 signature scheme -> points tls_signature_not_accepted adds for it instead of
+            # validation_failure_penalty. 0 keeps the finding and its advice, with no points.
+            "tls_signature_points": Map(INT),
             # Milestone name -> what a certificate that outlives it is charged.
             "certificate_outlives": Map(Struct({"points": INT, "label": STR})),
             "classification_curve_violation": INT,

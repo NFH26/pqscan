@@ -72,6 +72,8 @@ def test_tls12_client_hello_offers_rsa_pss_pkcs1_and_ecdsa():
         "rsa_pkcs1_sha384",
         "rsa_pkcs1_sha256",
         "rsa_pkcs1_sha1",
+        "ed448",
+        "ed25519",
     ]
     assert offered == [codes[name] for name in names]
 
@@ -427,3 +429,132 @@ def test_a_classical_handshake_signature_is_named_and_costs_nothing(level, schem
     assert (found.confidentiality_score, found.authentication_score, found.readiness_band) == (
         bare.confidentiality_score, bare.authentication_score, bare.readiness_band)
     assert "tls_signature_not_post_quantum" not in scorer.breaches(found)
+
+
+# --------------------------------------------------------------------------------------
+# Ed25519 and Ed448 handshake signatures (0.11.0)
+# --------------------------------------------------------------------------------------
+
+EDDSA = {"ed25519": ("NOT_ACCEPTED", "tls_signature_not_accepted"), "ed448": ("NOT_QUANTUM_SAFE", "tls_signature_not_post_quantum")}
+
+
+def _judged(monkeypatch, pems, scheme, level, criticality="medium"):
+    """One TLS 1.2 host through the probe and the scorer, with this signature read, or none."""
+    observation = HostObservation(
+        pems=pems, tls_version="TLSv1.2", cipher_suite="ECDHE-ECDSA-AES256-GCM-SHA384", negotiated_group="secp384r1",
+        tls_signature_scheme=scheme, tls_signature_scheme_status="observed" if scheme else "not_observed",
+    )
+
+    class FakeCollector:
+        def __init__(self, **kwargs):
+            self.pq_groups: list[str] = []
+
+        async def collect_tls(self, target):
+            return observation
+
+        async def probe_pq_groups(self, *args):
+            return [], "not_supported", []
+
+    monkeypatch.setattr(probes, "NativeTLSCollector", FakeCollector)
+    engine = RuleEngine("nca_ncs2")
+    context = probes.ProbeContext(engine=engine)
+    target = Target(hostname="x.example", port=443, protocol="tls", classification=level, criticality=criticality)
+    finding = asyncio.run(probes.probe_tls(target, context))
+    scorer = Scorer(engine)
+    scorer.calculate_scores(finding, context.certificates, engine)
+    scorer.assign_readiness_band(finding)
+    scorer.list_validation_failures(finding)
+    return finding
+
+
+def _numbers(finding):
+    return finding.confidentiality_score, finding.authentication_score, finding.readiness_band
+
+
+def _golden_chain(name):
+    end = "-----END CERTIFICATE-----"
+    text = (Path(__file__).parent / "golden" / "certs" / f"{name}.pem").read_text(encoding="ascii")
+    return [part.strip() + "\n" + end for part in text.split(end) if part.strip()]
+
+
+@pytest.mark.parametrize("criticality", ["low", "medium", "high"])
+@pytest.mark.parametrize("level", ["basic", "advanced"])
+@pytest.mark.parametrize("scheme", EDDSA)
+@pytest.mark.parametrize("chain", ["own key", "ecdsa-p384-chain"])
+def test_an_eddsa_handshake_signature_is_a_finding_and_moves_no_score_and_no_band(
+    monkeypatch, tmp_path, chain, scheme, level, criticality,
+):
+    """The P-384 chain is a server with two certificates: there 20 points would show at once."""
+    if chain == "own key":
+        make = ed25519.Ed25519PrivateKey if scheme == "ed25519" else ed448.Ed448PrivateKey
+        pems = [Path(make_identity(tmp_path, make.generate())[0]).read_text(encoding="ascii")]
+    else:
+        pems = _golden_chain(chain)
+    before = _judged(monkeypatch, pems, None, level, criticality)
+    after = _judged(monkeypatch, pems, scheme, level, criticality)
+    judged, key = EDDSA[scheme]
+    assert after.observations["tls_signature_scheme_classification"] == judged
+    assert [line.split(" ")[0] for line in after.rule_findings if line.startswith("tls_signature")] == [key]
+    assert any("tls_signature_scheme" in line and "not observed" in line for line in before.rule_findings)
+    assert _numbers(after) == _numbers(before) and None not in _numbers(after)
+
+
+def test_ed25519_moves_nothing_where_the_cap_does_not_hide_it(monkeypatch):
+    pems = _golden_chain("ecdsa-p384-chain")
+    found = _judged(monkeypatch, pems, "ed25519", "basic", "low")
+    assert found.authentication_score < 80 and "tls_signature_not_accepted: ed25519 (+0)" in found.authentication_explanation
+
+
+@pytest.mark.parametrize("level", ["basic", "advanced"])
+def test_the_other_signatures_not_accepted_keep_their_points(monkeypatch, level):
+    pems = _golden_chain("ecdsa-p384-chain")
+    before = _judged(monkeypatch, pems, None, level)
+    after = _judged(monkeypatch, pems, "rsa_pkcs1_sha256", level)
+    assert after.authentication_score == before.authentication_score + 20
+    assert "validation failures ['tls_signature_not_accepted'] (+20)" in after.authentication_explanation
+
+
+def test_points_for_a_scheme_nobody_names_stop_the_load():
+    engine = RuleEngine("nca_ncs2")
+    scoring = {**engine.scoring, "authentication": {**engine.scoring["authentication"], "tls_signature_points": {"ed25518": 0}}}
+    assert ("scoring authentication.tls_signature_points.ed25518: not a scheme in common.yaml (tls12_signature_schemes)"
+            in profile._semantic_problems(engine.rules, scoring))
+
+
+@pytest.mark.parametrize("level", ["basic", "advanced"])
+@pytest.mark.parametrize("scheme, make", [("ed25519", ed25519.Ed25519PrivateKey), ("ed448", ed448.Ed448PrivateKey)])
+def test_a_real_eddsa_server_has_its_handshake_signature_read(tmp_path, level, scheme, make):
+    """The signature probe offered neither, so the server refused it and the row read "not observed"."""
+    async def scan(port):
+        context = probes.ProbeContext(engine=RuleEngine("nca_ncs2"), timeout=5)
+        return await probes.run_probe(Target(hostname="127.0.0.1", port=port, protocol="tls", classification=level), context)
+
+    found = against(_tls12_server(tmp_path, make.generate()), scan)
+    assert found.observations["tls_signature_scheme_status"] == "observed"
+    assert found.observations["tls_signature_scheme"] == scheme
+    assert found.observations["tls_signature_scheme_classification"] == EDDSA[scheme][0]
+    assert ("tls_signature_not_accepted" in found.validation_failures) == (scheme == "ed25519")
+
+
+def test_the_ism_neither_asks_for_nor_judges_an_eddsa_signature(tmp_path):
+    async def scan(port):
+        context = probes.ProbeContext(engine=RuleEngine("asd_ism"), timeout=5)
+        return await probes.run_probe(Target(hostname="127.0.0.1", port=port, protocol="tls"), context)
+
+    found = against(_tls12_server(tmp_path, ed25519.Ed25519PrivateKey.generate()), scan)
+    assert not [key for key in found.observations if key.startswith("tls_signature")]
+    assert "tls_signature_not_accepted" not in found.validation_failures
+
+
+def test_the_advice_fits_an_ed25519_key():
+    advice = RuleEngine("nca_ncs2").rules["remediation"]["findings"]["tls_signature_not_accepted"]
+    assert "Ed25519" in advice["action"] and "Curve25519" in advice["why"]
+
+
+@pytest.mark.parametrize("code", [0x0807, 0x0808])
+def test_a_malformed_eddsa_signature_is_never_read_as_one(code):
+    whole = _ecdhe_server_key_exchange(code)
+    assert tls_probe._tls12_server_key_exchange_signature(whole, "ecdhe") == code
+    for body in (*(whole[:size] for size in range(len(whole))), whole + b"x"):
+        with pytest.raises(ValueError):
+            tls_probe._tls12_server_key_exchange_signature(body, "ecdhe")

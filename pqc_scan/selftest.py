@@ -10,6 +10,10 @@ UNREACHABLE, never FAIL. Outbound UDP 500 and port 21 are commonly filtered, and
 proxy will break half of these. Calling that a scanner defect would train you to ignore the
 output, which is the one thing a self-test must not do.
 
+A public case that ends UNREACHABLE is tried once more, one at a time and within a limit for the
+whole run. What the second try finds is the verdict, right or wrong. A wrong answer is final: it is
+never tried again, so a second try cannot hide it.
+
 A case that needs records the resolver does not return (DNSSEC, for one) is LEFT OUT, and says
 why. It was not run, so it is neither reached nor unreachable, and the release floor does not
 count it. The resolver is asked once, before the cases, and `--resolver` names another.
@@ -33,6 +37,7 @@ from pqc_scan import profile as rule_files
 from pqc_scan.collectors import VALIDATION_FINDINGS
 from pqc_scan.local_servers import HOST, KINDS, TRUSTED, LocalServers
 from pqc_scan.models import HostFinding, Target
+from pqc_scan.netutil import time_limit
 from pqc_scan.parsers import RuleEngine
 from pqc_scan.probes import ProbeContext, run_probe
 from pqc_scan.scoring import Scorer
@@ -65,8 +70,14 @@ class CaseResult:
     endpoint: str
     status: str
     detail: str = ""
-    # The endpoint answered and one connection of the scan did not. Worth one more try.
+    # No answer, or no answer from one connection of the scan. Worth one more try.
     try_again: bool = False
+
+
+# The time for second tries, as multiples of the timeout: one case, and all of them together. A
+# network that blocks everything would otherwise hold the run for minutes per case.
+RETRY_CASE_TIMEOUTS = 4
+RETRY_RUN_TIMEOUTS = 12
 
 
 # How the endpoint of a case with a local server is written, before the kind of server.
@@ -178,7 +189,7 @@ def check(case: dict[str, Any], finding: HostFinding) -> CaseResult:
     if finding.not_testable_reason in NETWORK_REASONS:
         return CaseResult(
             case["name"], endpoint, UNREACHABLE,
-            f"not reachable from here ({finding.not_testable_reason})",
+            f"not reachable from here ({finding.not_testable_reason})", try_again=True,
         )
 
     if finding.observations.get("certificate_validation_not_observed") and _depends_on_validation(expect):
@@ -271,6 +282,11 @@ async def resolver_returns(
     }
 
 
+def unreachable_lines(results: list[CaseResult]) -> list[str]:
+    """Each case that was not reached, by its full name, with its endpoint and why."""
+    return [f"{item.name} ({item.endpoint}): {item.detail}" for item in results if item.status == UNREACHABLE]
+
+
 def left_out_line(results: list[CaseResult]) -> str | None:
     """The line the self-test prints when cases were left out, or None."""
     left = [result for result in results if result.status == LEFT_OUT]
@@ -325,7 +341,9 @@ async def run_cases_with_findings(
                 # endpoint the network in between does not let us reach.
                 why = (f"resolver {server} did not answer" if server
                        else rule_files.no_system_resolver())
-                return CaseResult(case["name"], endpoint, UNREACHABLE, f"not reachable from here ({why})")
+                return CaseResult(
+                    case["name"], endpoint, UNREACHABLE, f"not reachable from here ({why})", try_again=bool(server),
+                )
         return None
 
     async def one(index: int, case: dict[str, Any], patience: float | None = None) -> CaseResult:
@@ -379,11 +397,31 @@ async def run_cases_with_findings(
             rest = [i for i in range(len(cases)) if i not in alone]
             done = alone | dict(zip(rest, await asyncio.gather(*(one(i, cases[i]) for i in rest)), strict=True))
             results = [done[i] for i in range(len(cases))]
+            clock = asyncio.get_running_loop().time
+            retries_end = clock() + timeout * RETRY_RUN_TIMEOUTS
+            asked_again = False
             for index, result in enumerate(results):
-                if result.status == LEFT_OUT or (result.status != FAIL and not result.try_again):
+                if not result.try_again:
                     continue
-                await asyncio.sleep(1.0)
-                retry = await one(index, cases[index], patience=timeout * 2.5)
+                first = findings.get(index)
+                left = min(timeout * RETRY_CASE_TIMEOUTS, retries_end - clock())
+                try:
+                    async with time_limit(left):
+                        await asyncio.sleep(1.0)
+                        if server and not asked_again and None in returns.values():
+                            # A resolver that gave no answer is asked once more, for every case.
+                            asked_again = True
+                            silent = {need for need, answer in returns.items() if answer is None}
+                            for need in silent:
+                                context.resolver_checks.pop((need, server), None)
+                            returns.update(await resolver_returns(silent, resolver, timeout, context.resolver_checks))
+                        retry = await one(index, cases[index], patience=timeout * 2.5)
+                except TimeoutError:
+                    # The first result stands, with the row it was read from.
+                    if first is not None:
+                        findings[index] = first
+                    results[index] = replace(result, detail=f"{result.detail}; no time left for a second try")
+                    continue
                 if retry.status == PASS:
                     retry.detail = "passed on retry (first attempt hit a transient network failure)"
                 results[index] = retry

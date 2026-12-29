@@ -211,6 +211,7 @@ def test_unreachable_cases_are_allowed(capsys):
     release.run_live_selftest(["asd_ism", "nca_ncs2"], _live({"asd_ism": CLEAN, "nca_ncs2": CLEAN}))
     out = capsys.readouterr().out
     assert out.count("ok (3 correct, 1 unreachable)") == 2
+    assert out.count("not reached: RC4-only host is measured (rc4.badssl.com:443): not reachable from here (connection_reset)") == 2
     assert "live self-test, asd_ism" in out and "live self-test, nca_ncs2" in out
 
 
@@ -246,6 +247,7 @@ def test_the_release_run_that_answered_too_little_stops_the_release(capsys):
         "Not enough endpoints answered; try again later.\n"
         "  The live self-test for asd_ism reached 11 of 23 cases (47.8%), and a release needs 75% "
         "(release.live_selftest_min_reached in common.yaml). Nothing was released."
+        + "".join(f"\n  not reached: case {n} (gone{n}.example:443): not reachable from here (timeout)" for n in range(12))
     )
     assert "live self-test, nca_ncs2" not in capsys.readouterr().out
 

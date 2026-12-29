@@ -409,7 +409,8 @@ def compare_host(row: dict[str, str], scan_entry: tuple[dict[str, Any], dict[str
         "intermediate_hashes": [certificates.get(fingerprint, {}).get("sig_hash", "?") for fingerprint in scan_certs[1:]],
         "validation_failures": sorted(
             failure.split("(")[-1].rstrip(")") for failure in (finding or {}).get("validation_failures", [])
-            if not failure.startswith(REVOKED)
+            # OpenSSL is not asked about either of these.
+            if not failure.startswith((REVOKED, "tls_signature_not_accepted"))
         ),
     }
     actual = {

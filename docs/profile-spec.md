@@ -600,6 +600,10 @@ Same three blocks as `scoring.yaml` today: `confidentiality`, `authentication`,
 - `authentication.domain_finding_points` (optional) gives a finding on a domain row points of
   its own instead of `validation_failure_penalty`. `0` keeps the finding and its advice with
   no points. Every key must be a finding the profile's `controls` name, or the load stops.
+- `authentication.tls_signature_points` (optional) gives a TLS 1.2 handshake signature scheme points
+  of its own when it is `tls_signature_not_accepted`, instead of `validation_failure_penalty`. `0`
+  keeps the finding and its advice with no points. Every key must be a scheme in `common.yaml`
+  `tls12_signature_schemes`, or the load stops.
 - `confidentiality.informational` gives a token weight per finding key, for a finding that
   is a note and not a breach. Only a finding that a readiness state raises (section 4.2)
   may be listed; any other key stops the load. The report marks the finding
@@ -646,6 +650,10 @@ is never used unless given.
 `expect.observed` lists observations the row must have a value for, whatever the value:
 `observed: ["dnssec_algorithms"]` passes when an algorithm was read, without pinning which one,
 so a case does not break when the site changes it.
+
+A public case that ends UNREACHABLE is tried once more, one case at a time: at most 4 timeouts for a
+case and 12 for the whole run. The second answer is the verdict, right or wrong. A wrong answer is
+final and is not tried again. The output and the release check name every case not reached.
 
 **Golden file.** Every profile has its own golden file, `tests/golden/<name>.json` with the
 HTML report beside it, built by `tools/golden.py` from the same fixed observations as the

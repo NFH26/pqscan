@@ -28,6 +28,7 @@ from pqc_scan.collectors import CLOSED_DURING_HANDSHAKE, HostObservation, Native
 from pqc_scan.domain_probe import DOMAIN_CHECKS, DomainObservation, probe_domain
 from pqc_scan.ike_probe import HYBRID_CHOSEN, probe_ike
 from pqc_scan.models import CertificateData, HostFinding, Target, listed, shown_name
+from pqc_scan.netutil import close_quietly
 from pqc_scan.parsers import RuleEngine, parse_certificate_pem
 from pqc_scan.revocation import RevocationChecker
 from pqc_scan.ssh_probe import probe_ssh
@@ -840,17 +841,18 @@ WRONG_PROTOCOL_SIGNALS = (
 
 
 async def sniff_protocol(target: Target, timeout: float) -> str | None:
-    """Read the greeting a server sends on connect and name the protocol it belongs to."""
+    """Read the greeting a server sends on connect and name the protocol it belongs to.
+
+    The close is outside the time limit, so a slow one does not lose a greeting that was read."""
+    writer: asyncio.StreamWriter | None = None
     try:
         async with asyncio.timeout(timeout):
             reader, writer = await asyncio.open_connection(target.hostname, target.port)
-            try:
-                greeting = await reader.read(64)
-            finally:
-                writer.close()
-                await writer.wait_closed()
+            greeting = await reader.read(64)
     except (TimeoutError, OSError):
         return None
+    finally:
+        await close_quietly(writer)
     for signature, protocol in BANNER_SIGNATURES:
         if greeting.startswith(signature):
             return protocol

@@ -1620,6 +1620,14 @@ class Scorer:
         # strings has a different order on every run, so the same scan printed its
         # explanation two ways. The score never moved; the text did.
         val_failures = list(dict.fromkeys(finding.validation_failures))
+        # A handshake signature the profile gives points of its own (tls_signature_points) adds
+        # those, which may be none.
+        scheme = str(finding.observations.get("tls_signature_scheme"))
+        scheme_points = (auth_weights.get("tls_signature_points") or {}).get(scheme)
+        if scheme_points is not None and "tls_signature_not_accepted" in val_failures:
+            val_failures.remove("tls_signature_not_accepted")
+            auth_score += scheme_points
+            auth_explanation.append(f"tls_signature_not_accepted: {scheme} (+{scheme_points})")
         val_penalty = len(val_failures) * auth_weights["validation_failure_penalty"]
         capped_val = min(auth_weights["validation_failure_cap"], val_penalty)
         if capped_val > 0:

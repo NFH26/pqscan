@@ -136,3 +136,20 @@ def test_verify_and_the_scanner_agree_on_a_subtotal_of_90_at_low_criticality():
     scanner = _scored(criticality="low", negotiated_group="x25519",
                       tls_version="TLSv1.3", cipher_suite="TLS_AES_128_GCM_SHA256", pq_status="supported")
     assert confidentiality == scanner.confidentiality_score == 63
+
+
+def test_a_handshake_signature_openssl_is_not_asked_about_is_no_difference(monkeypatch):
+    pem = "-----BEGIN CERTIFICATE-----\nZmFrZQ==\n-----END CERTIFICATE-----"
+    monkeypatch.setattr("pqc_scan.verify.s_client", lambda *_: CommandResult(
+        f"Protocol version: TLSv1.2\n{pem}\nVerify return code: 0 (ok)\n", 0, False))
+    monkeypatch.setattr("pqc_scan.verify.certificate_facts", lambda *_: {
+        "sig": "ED25519", "key": "ED25519", "bits": "256", "not_after": "Jan 1 00:00:00 2030 GMT"})
+    monkeypatch.setattr("pqc_scan.verify.certificate_details", lambda *_: {})
+
+    def differs(*failures):
+        finding = {"target": {"hostname": "x.example", "port": 443}, "tls_version": "TLSv1.2",
+                   "certificate_fingerprints": ["a"], "validation_failures": list(failures)}
+        return "validation_failures" in compare_host({"hostname": "x.example"}, (finding, {}), 1.0).fields
+
+    assert not differs("tls_signature_not_accepted")
+    assert differs("tls_signature_not_accepted", "expired")

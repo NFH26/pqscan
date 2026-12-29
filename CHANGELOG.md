@@ -8,6 +8,41 @@ without any code changing.
 
 ## [Unreleased]
 
+### Results that change
+
+- **The TLS 1.2 handshake signature of an Ed25519 or Ed448 key is read** under NCS-2. It read "not
+  observed", because the signature probe offered neither. Ed448 is now `tls_signature_not_post_quantum`
+  and Ed25519 `tls_signature_not_accepted`, as the profile already treats Ed25519 certificates and SSH
+  keys. **No score and no band moves**: Ed25519 adds no points here, where the other signatures that are
+  not accepted add 20. Such a row no longer counts as partly observed for this check, so the averages in
+  a summary can include it. The ISM has no rule for this signature and does not change.
+
+### Added
+
+- **The self-test tries a public case that was not reached once more**, such as SSH on
+  `ssh.github.com:443`. All second tries together are limited to 12 timeouts, two minutes by default.
+- **The self-test and the release check name every case that was not reached.** The share of cases a
+  release needs is still 75%.
+
+### Changed
+
+- **A wrong self-test answer is final.** It was tried again, and a second try that was right, or not
+  reached, replaced it.
+
+### Fixed
+
+- **A greeting is kept when the connection closes slowly.** The check that finds SSH or mail on a TLS
+  port closed inside its own time limit, and lost what it had read. A Ctrl+C there still stops the run.
+- **`pqc verify` no longer reports a difference for `tls_signature_not_accepted`**, which it does not
+  ask OpenSSL about.
+
+### Rule profile: nca_ncs2 2026.12.5
+
+- `tls.signature_schemes`, at both levels: `ed448` is NOT_QUANTUM_SAFE (NCS2-2-4-3-2) and `ed25519`
+  NOT_ACCEPTED (Curve25519 is not in NCS2-2-4-3).
+- `tls_signature_not_accepted` also cites NCS2-2-4-3, and its advice covers Ed25519.
+- New in the scoring file: `tls_signature_points`, with `ed25519: 0`.
+
 ## [0.10.3] - 2026-12-28
 
 ### Fixed

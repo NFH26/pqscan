@@ -162,7 +162,8 @@ and every ISM control number cited still exists in ASD's catalog.
 
 Use plain `selftest` on a runner with open egress. Without `--strict`, endpoints this network
 cannot reach are reported as skipped rather than failed — outbound UDP 500 and port 21 are
-commonly filtered, and a rate-limited public test server is not a defect in your scanner.
+commonly filtered, and a rate-limited public test server is not a defect in your scanner. Each is
+tried once more, within a time limit, and named at the end.
 
 Old cipher suites, small Diffie-Hellman primes and some broken certificates have no dependable public
 test server. For those the self-test starts servers of its own on loopback, for as long as it runs.

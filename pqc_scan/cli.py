@@ -15,6 +15,7 @@ import typer
 import yaml
 from rich import box
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 
@@ -41,6 +42,7 @@ from pqc_scan.selftest import (
     left_out_line,
     load_cases,
     run_cases_with_findings,
+    unreachable_lines,
 )
 from pqc_scan.verify import (
     independent_scores,
@@ -1074,6 +1076,10 @@ def selftest(
     line = left_out_line(results)
     if line:
         console.print(f"[dim]{line}[/dim]")
+    if unreachable:
+        console.print("[yellow]Not reached:[/yellow]")
+        for named in unreachable_lines(results):
+            console.print(f"  {escape(named)}", soft_wrap=True)
     if unreachable and not strict:
         console.print(
             "[dim]Unreachable endpoints were not counted against the tool: usually a firewall "

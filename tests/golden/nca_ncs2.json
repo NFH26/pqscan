@@ -733,14 +733,14 @@
    "why": "NCS2-5-1-9 limits certificates to the hash functions of section 2. NCS2-3-8 does not list DSA, NCS2-2-4-3 does not list Curve25519, and NCS2-2-5-6 allows ML-DSA-44 only on constrained systems, which a scan cannot see."
   },
   {
-   "action": "Use RSA-PSS for RSA handshake signatures. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.",
+   "action": "Use RSA-PSS for RSA handshake signatures. For an Ed25519 key, get a new certificate with a P-384 or Ed448 key. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.",
    "effort": "config",
    "hosts": [
     "tls12-signature-rsa-pkcs1.golden.example:443 (tls)"
    ],
    "priority": 1,
-   "trigger": "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)",
-   "why": "NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms. The ECDSA scheme's curve label is not the certificate key curve."
+   "trigger": "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-2-4-3, NCS2-3-8)",
+   "why": "NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms, and Curve25519 is not in NCS2-2-4-3. The ECDSA scheme's curve label is not the certificate key curve."
   },
   {
    "action": "Remove NULL and EXPORT cipher suites now.",
@@ -1282,7 +1282,7 @@
    ],
    "priority": 4,
    "trigger": "tls_signature_not_post_quantum (NCS2-4-1-2, NCS2-2-5): ecdsa_secp384r1_sha384",
-   "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA or RSA signature, and TLS 1.2 has no post-quantum one."
+   "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA, Ed448 or RSA signature, and TLS 1.2 has no post-quantum one."
   },
   {
    "action": "Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.",
@@ -6673,7 +6673,7 @@
      },
      {
       "name": "pqscan:ruleset",
-      "value": "2026.12.4"
+      "value": "2026.12.5"
      },
      {
       "name": "pqscan:operator",
@@ -6849,7 +6849,7 @@
     "TLSv1.2",
     "secp384r1",
     "not_supported",
-    "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_issuer_weaker_than_key (NCS2-6-2-3-6): leaf rsa3072.golden.example, RSA 3072 signed by RSA 2048, certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only), tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)",
+    "ca_signature_not_pss (NCS2-2-4-1-7, NCS2-3-8-2): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, ca_signature_not_post_quantum (NCS2-5-1-7): sha384WithRSAEncryption on rsa3072.golden.example, sha384WithRSAEncryption on Golden RSA Issuing CA, certificate_validity_too_long (NCS2-5-2): leaf rsa3072.golden.example, 1247 days, limit 731, key_size_below_minimum (NCS2-5-1-1-1, NCS2-5-1-4-1): intermediate Golden RSA Issuing CA, RSA 2048 bits, minimum 3072, certificate_root (NCS2-5-1-1-1, NCS2-5-1-2-1, NCS2-5-2-1) (not observed: the server sent no root certificate), certificate_hash_strength (NCS2-5-1-10) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_issuer_weaker_than_key (NCS2-6-2-3-6): leaf rsa3072.golden.example, RSA 3072 signed by RSA 2048, certificate_issuer_strength (NCS2-6-2-3-6) (not observed: intermediate Golden RSA Issuing CA, the certificate that signed it was not sent), certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1), certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA, accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only), tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-2-4-3, NCS2-3-8)",
     "70",
     "100",
     "NOT_PSS (sha384WithRSAEncryption intermediate: Golden RSA Issuing CA)",
@@ -7747,7 +7747,7 @@
   "markdown": [
    "# Post-quantum readiness: golden",
    "",
-   "Profile `nca_ncs2`, rules `2026.12.4`, scanned 2026-12-14T00:00:00+00:00 by golden.",
+   "Profile `nca_ncs2`, rules `2026.12.5`, scanned 2026-12-14T00:00:00+00:00 by golden.",
    "",
    "| Endpoint | Service | Key exchange | Readiness | Band | Conf | Auth | Findings |",
    "|---|---|---|---|---:|---:|---:|---|",
@@ -7901,8 +7901,8 @@
    "13. **Reissue the certificate chain with an accepted signature: RSA-PSS, or ECDSA on P-384, with SHA-256 or stronger at basic and SHA-384 or SHA-512 at advanced.** (certificate)",
    "   - Why: NCS2-5-1-9 limits certificates to the hash functions of section 2. NCS2-3-8 does not list DSA, NCS2-2-4-3 does not list Curve25519, and NCS2-2-5-6 allows ML-DSA-44 only on constrained systems, which a scan cannot see.",
    "   - Applies to: `direct-sha1-intermediate.golden.example:443 (tls)`, `tls13-self-signed-ed25519.golden.example:443 (tls)`",
-   "14. **Use RSA-PSS for RSA handshake signatures. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.** (config)",
-   "   - Why: NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms. The ECDSA scheme's curve label is not the certificate key curve.",
+   "14. **Use RSA-PSS for RSA handshake signatures. For an Ed25519 key, get a new certificate with a P-384 or Ed448 key. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.** (config)",
+   "   - Why: NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms, and Curve25519 is not in NCS2-2-4-3. The ECDSA scheme's curve label is not the certificate key curve.",
    "   - Applies to: `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`",
    "15. **Remove NULL and EXPORT cipher suites now.** (config)",
    "   - Why: These suites give no real encryption.",
@@ -8007,7 +8007,7 @@
    "   - Why: NCS2-2-4-1-7 requires PSS for RSA signatures, and NCS2-3-8-2 lists no other RSA signature. The CA chooses the padding.",
    "   - Applies to: `direct-rsa1024-leaf.golden.example:443 (tls)`, `direct-sha1-intermediate.golden.example:443 (tls)`, `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-ecdhe-cbc.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-signature-rsa-pkcs1.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-static-rsa-no-named-curve.golden.example:443 (tls)`, `tls12-static-rsa.golden.example:443 (tls)`, `tls13-band-1-post-quantum-probe-not-answered.golden.example:443 (tls)`, `tls13-classical-chacha20.golden.example:443 (tls)`, `tls13-deep-chacha20-and-dhe.golden.example:443 (tls)`, `tls13-expired-wrong-host.golden.example:443 (tls)`, `tls13-hybrid-rsa-chain.golden.example:443 (tls)`, `tls13-mlkem512.golden.example:443 (tls)`",
    "49. **Move this service to TLS 1.3, and plan a post-quantum hybrid certificate for it. No setting changes this on TLS 1.2.** (vendor)",
-   "   - Why: NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA or RSA signature, and TLS 1.2 has no post-quantum one.",
+   "   - Why: NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA, Ed448 or RSA signature, and TLS 1.2 has no post-quantum one.",
    "   - Applies to: `tls12-deep-cbc-etm-not-answered.golden.example:443 (tls)`, `tls12-deep-ecdsa-only-cbc.golden.example:443 (tls)`, `tls12-deep-no-suite-answered.golden.example:443 (tls)`, `tls12-deep-one-suite-not-answered.golden.example:443 (tls)`, `tls12-dhe-prime-not-safe.golden.example:443 (tls)`, `tls12-key-exchange-not-observed.golden.example:443 (tls)`, `tls12-p384-gcm.golden.example:443 (tls)`, `tls12-signature-rsa-pss.golden.example:443 (tls)`, `tls12-weak-suites-accepted.golden.example:443 (tls)`",
    "50. **Offer only AES-GCM and ChaCha20-Poly1305 ciphers, then remove the separate MACs. On OpenSSH that is the line MACs -* in sshd_config.** (config)",
    "   - Why: NCS2-4-5-4 lists only ciphers that protect integrity themselves. A separate MAC is never used beside them, so this weighs little.",
@@ -8032,7 +8032,7 @@
      "properties": {
       "profile": "nca_ncs2",
       "profile_title": "NCA NCS-2:2026",
-      "rules_version": "2026.12.4"
+      "rules_version": "2026.12.5"
      },
      "results": [
       {
@@ -11075,7 +11075,7 @@
         }
        ],
        "message": {
-        "text": "tls12-signature-rsa-pkcs1.golden.example:443 (tls): tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)"
+        "text": "tls12-signature-rsa-pkcs1.golden.example:443 (tls): tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-2-4-3, NCS2-3-8)"
        },
        "properties": {
         "authentication_score": 100,
@@ -21182,7 +21182,7 @@
         },
         {
          "fullDescription": {
-          "text": "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)"
+          "text": "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-2-4-3, NCS2-3-8)"
          },
          "id": "tls_signature_not_accepted",
          "properties": {
@@ -22013,7 +22013,7 @@
    "│     Auth ready   4.4%  13 partly observed                    Auth spread   0-25 6  26-50 0  51-75 17  76-100 22                                              │",
    "│  Avg conf/auth   76.3 over 57 rows / 68.6 over 45 rows   Classical certs   37 of 41                                                                          │",
    "│   Not measured   11 of 86                                                                                                                                    │",
-   "│        Profile   nca_ncs2 2026.12.4                              OpenSSL   golden                                                                            │",
+   "│        Profile   nca_ncs2 2026.12.5                              OpenSSL   golden                                                                            │",
    "│                                                                                                                                                              │",
    "╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
    "",
@@ -22383,7 +22383,7 @@
  },
  "profile": {
   "name": "nca_ncs2",
-  "rules_version": "2026.12.4"
+  "rules_version": "2026.12.5"
  },
  "samples": [
   {
@@ -24056,7 +24056,7 @@
      ],
      "priority": 4,
      "trigger": "tls_signature_not_post_quantum (NCS2-4-1-2, NCS2-2-5): ecdsa_secp384r1_sha384",
-     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA or RSA signature, and TLS 1.2 has no post-quantum one."
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA, Ed448 or RSA signature, and TLS 1.2 has no post-quantum one."
     },
     {
      "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
@@ -24168,14 +24168,14 @@
      "why": "NCS2-4-1-2 asks for quantum-safe protocols. Traffic captured today can be decrypted once a large quantum computer exists."
     },
     {
-     "action": "Use RSA-PSS for RSA handshake signatures. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.",
+     "action": "Use RSA-PSS for RSA handshake signatures. For an Ed25519 key, get a new certificate with a P-384 or Ed448 key. For ECDSA, use a signature hash accepted at this level; SHA-256 is basic only, while advanced accepts SHA-384 or SHA-512.",
      "effort": "config",
      "hosts": [
       "tls12-signature-rsa-pkcs1.golden.example:443 (tls)"
      ],
      "priority": 1,
-     "trigger": "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)",
-     "why": "NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms. The ECDSA scheme's curve label is not the certificate key curve."
+     "trigger": "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-2-4-3, NCS2-3-8)",
+     "why": "NCS2-2-4-1-7 requires PSS for RSA; NCS2-3-8 applies to signature algorithms, and Curve25519 is not in NCS2-2-4-3. The ECDSA scheme's curve label is not the certificate key curve."
     },
     {
      "action": "Reissue the certificate with an RSA key of at least 3072 bits (4096 for a root CA), or with a P-384 key, at both levels.",
@@ -24304,7 +24304,7 @@
      "certificate_not_rfc5280 (NCS2-5-1-8): leaf rsa3072.golden.example, no authority key identifier (RFC 5280, 4.2.1.1); intermediate Golden RSA Issuing CA, a CA's key usage does not allow signing certificates (RFC 5280, 4.2.1.3), a CA has no subject key identifier (RFC 5280, 4.2.1.2), no authority key identifier (RFC 5280, 4.2.1.1)",
      "certificate_no_revocation_address (NCS2-6-2-6-2): leaf rsa3072.golden.example; intermediate Golden RSA Issuing CA",
      "accepted_groups (NCS2-4-3-2-2) (not observed: below TLS 1.3, groups are asked for one by one with --deep only)",
-     "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-3-8)"
+     "tls_signature_not_accepted (NCS2-2-4-1-7, NCS2-2-4-3, NCS2-3-8)"
     ],
     "service": "tls",
     "target": {
@@ -24395,7 +24395,7 @@
      ],
      "priority": 4,
      "trigger": "tls_signature_not_post_quantum (NCS2-4-1-2, NCS2-2-5): rsa_pss_rsae_sha256",
-     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA or RSA signature, and TLS 1.2 has no post-quantum one."
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA, Ed448 or RSA signature, and TLS 1.2 has no post-quantum one."
     },
     {
      "action": "Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.",
@@ -24543,7 +24543,7 @@
      ],
      "priority": 4,
      "trigger": "tls_signature_not_post_quantum (NCS2-4-1-2, NCS2-2-5): ecdsa_secp384r1_sha384",
-     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA or RSA signature, and TLS 1.2 has no post-quantum one."
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA, Ed448 or RSA signature, and TLS 1.2 has no post-quantum one."
     },
     {
      "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
@@ -24691,7 +24691,7 @@
      ],
      "priority": 4,
      "trigger": "tls_signature_not_post_quantum (NCS2-4-1-2, NCS2-2-5): ecdsa_secp384r1_sha384",
-     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA or RSA signature, and TLS 1.2 has no post-quantum one."
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA, Ed448 or RSA signature, and TLS 1.2 has no post-quantum one."
     },
     {
      "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
@@ -25904,7 +25904,7 @@
      ],
      "priority": 4,
      "trigger": "tls_signature_not_post_quantum (NCS2-4-1-2, NCS2-2-5): rsa_pss_rsae_sha256",
-     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA or RSA signature, and TLS 1.2 has no post-quantum one."
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA, Ed448 or RSA signature, and TLS 1.2 has no post-quantum one."
     },
     {
      "action": "Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.",
@@ -26771,7 +26771,7 @@
      ],
      "priority": 4,
      "trigger": "tls_signature_not_post_quantum (NCS2-4-1-2, NCS2-2-5): ecdsa_secp384r1_sha384",
-     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA or RSA signature, and TLS 1.2 has no post-quantum one."
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA, Ed448 or RSA signature, and TLS 1.2 has no post-quantum one."
     },
     {
      "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
@@ -27606,7 +27606,7 @@
      ],
      "priority": 4,
      "trigger": "tls_signature_not_post_quantum (NCS2-4-1-2, NCS2-2-5): ecdsa_secp384r1_sha384",
-     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA or RSA signature, and TLS 1.2 has no post-quantum one."
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA, Ed448 or RSA signature, and TLS 1.2 has no post-quantum one."
     },
     {
      "action": "Ask your CA when it will sign with a post-quantum hybrid, such as ML-DSA-87 with ECDSA P-384. An internal CA can plan it now.",
@@ -27949,7 +27949,7 @@
      ],
      "priority": 4,
      "trigger": "tls_signature_not_post_quantum (NCS2-4-1-2, NCS2-2-5): rsa_pss_rsae_sha384",
-     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA or RSA signature, and TLS 1.2 has no post-quantum one."
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA, Ed448 or RSA signature, and TLS 1.2 has no post-quantum one."
     },
     {
      "action": "Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.",
@@ -28147,7 +28147,7 @@
      ],
      "priority": 4,
      "trigger": "tls_signature_not_post_quantum (NCS2-4-1-2, NCS2-2-5): rsa_pss_rsae_sha256",
-     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA or RSA signature, and TLS 1.2 has no post-quantum one."
+     "why": "NCS2-4-1-2 asks for quantum-safe protocols. The server proves who it is with an ECDSA, Ed448 or RSA signature, and TLS 1.2 has no post-quantum one."
     },
     {
      "action": "Ask your CA to sign with RSA-PSS instead of PKCS#1 v1.5, or with ECDSA on P-384. An internal CA can change this now.",

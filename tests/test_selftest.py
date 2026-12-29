@@ -639,3 +639,124 @@ def test_a_domain_row_with_no_resolver_is_not_reached_not_wrong():
     row = finding(service="domain", not_testable_reason="no_resolver")
     result = check({"name": "case", "host": "x.example", "port": 0, "expect": {"service": "domain"}}, row)
     assert result.status == UNREACHABLE and "no_resolver" in result.detail
+
+
+# --------------------------------------------------------------------------------------
+# One more try for a case that was not reached (0.11.0)
+# --------------------------------------------------------------------------------------
+
+def _ssh_case(profile="asd_ism"):
+    return next(c for c in load_cases(profile) if c["host"] == "ssh.github.com")
+
+
+RIGHT = {"service": "ssh", "pq_readiness": "hybrid_transitional", "confidentiality_score": 10}
+SILENT = {"service": "tls", "not_testable_reason": "protocol_undetermined"}
+WRONG = {"service": "tls", "pq_readiness": "classical_only", "confidentiality_score": 10}
+
+
+def _tries(monkeypatch, *rows, cases=1, timeout=10.0, hang=False):
+    """Run the ssh.github.com case, each try answered by the next of `rows`. The results, the
+    findings reported, and how many tries there were."""
+    import asyncio
+
+    from pqc_scan import selftest
+    from pqc_scan.parsers import RuleEngine
+
+    tries = []
+
+    async def probe(target, context):
+        tries.append(context.timeout)
+        if hang and len(tries) > cases:
+            await asyncio.get_running_loop().create_future()
+        return HostFinding(target=target, **rows[min(len(tries), len(rows)) - 1])
+
+    class NoScores:
+        def __init__(self, engine): pass
+        def calculate_scores(self, *_): pass
+        def assign_readiness_band(self, _): pass
+        def list_validation_failures(self, _): pass
+
+    real = asyncio.sleep
+    monkeypatch.setattr(selftest, "run_probe", probe)
+    monkeypatch.setattr(selftest, "Scorer", NoScores)
+    monkeypatch.setattr(selftest.asyncio, "sleep", lambda _: real(0))
+    results, found, _ = asyncio.run(selftest.run_cases_with_findings(
+        [_ssh_case()] * cases, timeout=timeout, engine=RuleEngine("asd_ism")))
+    return results, found, tries
+
+
+def test_a_case_not_reached_is_tried_once_more_and_passes(monkeypatch):
+    [result], _, tries = _tries(monkeypatch, SILENT, RIGHT)
+    assert result.status == PASS and "passed on retry" in result.detail and tries == [10.0, 25.0]
+
+
+def test_a_case_not_reached_twice_is_unreachable_and_not_tried_again(monkeypatch):
+    [result], _, tries = _tries(monkeypatch, SILENT)
+    assert result.status == UNREACHABLE and len(tries) == 2
+
+
+def test_a_wrong_answer_on_the_second_try_is_wrong(monkeypatch):
+    [result], [row], tries = _tries(monkeypatch, SILENT, WRONG)
+    assert result.status == FAIL and len(tries) == 2 and row.pq_readiness == "classical_only"
+
+
+@pytest.mark.parametrize("next_answer", [RIGHT, SILENT], ids=["right", "silent"])
+def test_a_wrong_answer_is_final(monkeypatch, next_answer):
+    """A second try that was right made it a pass, and one not reached made it an allowed one."""
+    [result], _, tries = _tries(monkeypatch, WRONG, next_answer)
+    assert result.status == FAIL and len(tries) == 1
+
+
+def test_a_second_try_that_hangs_is_cut_and_the_first_result_stands(monkeypatch):
+    import time
+
+    started = time.perf_counter()
+    results, [row], tries = _tries(monkeypatch, SILENT, cases=8, timeout=0.1, hang=True)
+    assert time.perf_counter() - started < 5
+    assert [r.status for r in results] == [UNREACHABLE] * 8
+    assert all(r.detail.endswith("(protocol_undetermined); no time left for a second try") for r in results)
+    # 4 timeouts for a case and 12 for the run, so three or four of the eight were started.
+    assert 8 + 3 <= len(tries) <= 8 + 4
+    assert row.not_testable_reason == "protocol_undetermined"
+
+
+def test_a_resolver_that_did_not_answer_is_asked_once_more_for_every_case(monkeypatch):
+    import asyncio
+
+    from pqc_scan import domain_probe, selftest
+    from pqc_scan.parsers import RuleEngine
+
+    answers, probed = [None, True], []
+
+    async def ask(name, server, timeout):
+        return answers.pop(0)
+
+    async def probe(target, context):
+        probed.append(target.hostname)
+        return HostFinding(target=target, service="domain", rule_findings=["dnssec_not_signed (ISM-2231)"])
+
+    real = asyncio.sleep
+    monkeypatch.setattr(domain_probe, "resolver_check", ask)
+    monkeypatch.setattr(selftest, "run_probe", probe)
+    monkeypatch.setattr(selftest.asyncio, "sleep", lambda _: real(0))
+    results, _, _ = asyncio.run(selftest.run_cases_with_findings(
+        [_dnssec_case(), _dnssec_case("Second")], engine=RuleEngine("asd_ism"), resolver="192.0.2.53"))
+    assert [r.status for r in results] == [PASS, PASS] and answers == [] and len(probed) == 2
+
+
+def test_the_command_names_each_case_not_reached(monkeypatch):
+    from typer.testing import CliRunner
+
+    from pqc_scan import cli
+    from pqc_scan.selftest import CaseResult
+
+    async def run(cases, **kwargs):
+        return [CaseResult("SSH on a TLS port is detected, not failed", "ssh.github.com:443", UNREACHABLE,
+                           "not reachable from here (protocol_undetermined)"),
+                CaseResult("Reached", "github.com:22", PASS)], [], {}
+
+    monkeypatch.setattr(cli, "run_cases_with_findings", run)
+    out = CliRunner().invoke(cli.app, ["selftest", "--report", ""])
+    assert ("SSH on a TLS port is detected, not failed (ssh.github.com:443): not reachable from here "
+            "(protocol_undetermined)") in out.output, out.output
+    assert "Reached (github.com:22)" not in out.output and out.exit_code == 0

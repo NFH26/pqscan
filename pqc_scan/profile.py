@@ -293,6 +293,9 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
     for key in (scoring.get("authentication") or {}).get("domain_finding_points") or {}:
         if key not in controls:
             problems.append(f"scoring authentication.domain_finding_points.{key}: not a finding this profile's controls name")
+    for key in (scoring.get("authentication") or {}).get("tls_signature_points") or {}:
+        if key not in common()["tls12_signature_schemes"]:
+            problems.append(f"scoring authentication.tls_signature_points.{key}: not a scheme in common.yaml (tls12_signature_schemes)")
     role_tables = [("certificates", rules.get("certificates") or {})]
     role_tables += [(f"levels.{level}.certificates", overlay.get("certificates") or {})
                     for level, overlay in (rules.get("levels") or {}).items()]

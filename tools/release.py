@@ -296,7 +296,9 @@ def run_live_selftest(profiles: list[str], run: Callable[[str], list[LiveCase]] 
         wrong = [case for case in results if case[2] == "FAIL"]
         local = sum(is_local(case[1]) for case in results)
         results = [case for case in results if not is_local(case[1])]
-        unreachable = sum(case[2] == "UNREACHABLE" for case in results)
+        missed = [f"{name} ({endpoint}): {detail}" for name, endpoint, status, detail in results
+                  if status == "UNREACHABLE"]
+        unreachable = len(missed)
         left = [case for case in results if case[2] == "LEFT OUT"]
         run_cases = len(results) - len(left)
         left_line = (f", {len(left)} left out: {'; '.join(sorted({case[3] for case in left}))}"
@@ -319,8 +321,11 @@ def run_live_selftest(profiles: list[str], run: Callable[[str], list[LiveCase]] 
                 f"  The live self-test for {profile} reached {reached} of {run_cases} {public}cases "
                 f"({_percent(share)}){left_line}, and a release needs {_percent(floor)} "
                 "(release.live_selftest_min_reached in common.yaml). Nothing was released."
+                + "".join(f"\n  not reached: {named}" for named in missed)
             )
         print(f"ok ({reached} {public}correct, {unreachable} unreachable{left_line}{here})")
+        for named in missed:
+            print(f"    not reached: {named}")
 
 
 # --- the release ------------------------------------------------------------------------------

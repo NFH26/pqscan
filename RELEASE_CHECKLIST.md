@@ -64,7 +64,7 @@ comment when the line is pasted into zsh.
 It checks that you are on main with nothing uncommitted and not behind GitHub, that the
 changelog says what changed, and that the tests, lint and offline self-test pass. Then it
 runs the live self-test of every installed profile (`asd_ism` and `nca_ncs2` today). An
-endpoint that cannot be reached is allowed; any wrong case stops the release, with the case
+endpoint that cannot be reached, also on a second try, is allowed and named; any wrong case stops the release, with the case
 named. So does a run where fewer than 75% of a profile's cases were reached: "not enough
 endpoints answered; try again later". The share is `release.live_selftest_min_reached` in
 `pqc_scan/rules/common.yaml`. Then it shows the commits and notes and asks once. On yes it moves the `[Unreleased]` notes under the

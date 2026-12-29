@@ -20,7 +20,7 @@ import time
 import pytest
 from local_tls import LocalServer, make_identity, scripted
 
-from pqc_scan import collectors, dns_client, domain_probe, netutil, tls_probe
+from pqc_scan import collectors, dns_client, domain_probe, netutil, probes, tls_probe
 from pqc_scan.models import Target
 from pqc_scan.netutil import close_quietly
 from pqc_scan.parsers import RuleEngine
@@ -434,3 +434,84 @@ def test_a_dns_answer_over_tcp_is_kept(monkeypatch):
 
     closes = _slow_close(monkeypatch)
     assert asyncio.run(go()) == answer and closes
+
+
+def _greets(monkeypatch, serve, timeout=_LIMIT):
+    """What sniff_protocol makes of a server that runs `serve(reader, writer)`, and how long it took."""
+    async def go():
+        server = await asyncio.start_server(serve, "127.0.0.1", 0)
+        started = time.perf_counter()
+        try:
+            named = await probes.sniff_protocol(Target(hostname="127.0.0.1", port=server.sockets[0].getsockname()[1]), timeout)
+            return named, time.perf_counter() - started
+        finally:
+            server.close()
+
+    return asyncio.run(asyncio.wait_for(go(), 20))
+
+
+@pytest.mark.parametrize("greeting, named", [
+    (b"SSH-2.0-x\r\n", "ssh"), (b"220 mail\r\n", "starttls:smtp"), (b"* OK\r\n", "starttls:imap"), (b"+OK\r\n", "starttls:pop3"),
+])
+def test_a_greeting_is_kept_when_the_limit_ends_during_the_close(monkeypatch, greeting, named):
+    async def serve(reader, writer):
+        writer.write(greeting)
+        await writer.drain()
+
+    closes = _slow_close(monkeypatch)
+    assert _greets(monkeypatch, serve)[0] == named and closes
+
+
+def test_a_greeting_is_kept_when_the_close_fails(monkeypatch):
+    async def serve(reader, writer):
+        writer.write(b"SSH-2.0-x\r\n")
+        await writer.drain()
+
+    async def broken(self):
+        raise ConnectionResetError
+
+    monkeypatch.setattr(asyncio.StreamWriter, "wait_closed", broken)
+    assert _greets(monkeypatch, serve)[0] == "ssh"
+
+
+@pytest.mark.parametrize("sent", [None, b"", b"\x00" * 64, b"\xff\xfe" * 40, b"ssh-2.0", b"HTTP/1.1 400\r\n", b"flood"])
+def test_a_hostile_greeting_names_nothing_and_is_bounded(monkeypatch, sent):
+    """None says nothing and never closes; "flood" never stops sending."""
+    async def serve(reader, writer):
+        with contextlib.suppress(OSError):
+            if sent is None:
+                await asyncio.sleep(10)
+            while sent == b"flood":
+                writer.write(b"x" * 65536)
+                await writer.drain()
+            writer.write(sent or b"")
+            writer.close()
+
+    named, seconds = _greets(monkeypatch, serve)
+    assert named is None and seconds < 4
+
+
+def test_a_cancel_while_the_greeting_connection_closes_is_passed_on(monkeypatch):
+    async def go():
+        async def serve(reader, writer):
+            writer.write(b"SSH-2.0-x\r\n")
+
+        closing = asyncio.Event()
+
+        async def never(self):
+            closing.set()
+            await asyncio.get_running_loop().create_future()
+
+        monkeypatch.setattr(asyncio.StreamWriter, "wait_closed", never)
+        server = await asyncio.start_server(serve, "127.0.0.1", 0)
+        try:
+            task = asyncio.create_task(
+                probes.sniff_protocol(Target(hostname="127.0.0.1", port=server.sockets[0].getsockname()[1]), 5.0))
+            await asyncio.wait_for(closing.wait(), 5)
+            task.cancel()
+            await asyncio.wait([task])
+            return task.cancelled()
+        finally:
+            server.close()
+
+    assert asyncio.run(go())
