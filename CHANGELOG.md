@@ -23,6 +23,13 @@ without any code changing.
   authentication score can go from 100 to 91. With Ed448 it shows at every criticality, for example from
   50 to 30 at medium.
 
+- **A server that puts SecP384r1MLKEM1024 first, with P-384 after it, is now band 5, "Key exchange
+  done"**, under NCS-2, at both levels. It was band 3, "Quick fix", and was told to do what it already
+  did: today's browsers do not offer that group, so the scan saw P-384. Such a server is now asked once
+  more, with the group offered last. A note says that today's browsers still get P-384. The group shown
+  and the scores do not change, and a server that prefers P-384 is still "Quick fix". The ISM does not
+  change.
+
 ### Added
 
 - **The self-test tries a case on the internet that was not reached once more**, such as SSH on
@@ -57,6 +64,7 @@ without any code changing.
 - `tls_signature_not_accepted` names the scheme, and cites NCS2-2-4-3 for Ed25519 only. Its advice
   covers Ed25519: a P-384 key first, and Ed448 only with a CA of your own.
 - New in the scoring file: `tls_signature_points`, with `ed25519: 0`.
+- New: `tls.new_client_groups`, with SecP384r1MLKEM1024, and the note `key_exchange_waits_for_clients`.
 
 ## [0.10.3] - 2026-12-28
 

@@ -106,6 +106,10 @@ class HostObservation:
     # profile asks about it.
     dh_prime_status: str | None = None
     dh_prime_reason: str | None = None
+    # The group the server picks for a client that offers it beside today's groups, where the profile
+    # names groups that are new to clients (tls.new_client_groups) and the server supports one.
+    new_client_group: str | None = None
+    new_client_group_not_observed: bool = False
 
 
 # How the collector writes that the server closed the connection during the strict handshake,
@@ -300,7 +304,8 @@ _PRIME_TESTS = ThreadPoolExecutor(max_workers=1, thread_name_prefix="safe-prime"
 class NativeTLSCollector:
     def __init__(self, timeout: float = 10.0, no_pq_probe: bool = False, verbose: bool = False,
                  groups: list[str] | None = None, signature_scheme_check: bool = False,
-                 approved_versions: list[str] | None = None, safe_prime_check: bool = False):
+                 approved_versions: list[str] | None = None, safe_prime_check: bool = False,
+                 new_client_groups: list[str] | None = None):
         self.timeout = timeout
         self.no_pq_probe = no_pq_probe
         self.verbose = verbose
@@ -309,6 +314,8 @@ class NativeTLSCollector:
         # None means the check is off and nothing is asked.
         self.approved_versions = approved_versions
         self.safe_prime_check = safe_prime_check
+        # Groups the profile's advice asks for and today's browsers do not offer.
+        self.new_client_groups = list(new_client_groups or [])
         # The groups the capability probe tries: the ones the rule profile has a position
         # on. A group no profile in use classifies is not offered, so adding a codepoint for
         # one standard cannot change what a scan under another standard sends.
@@ -525,6 +532,8 @@ class NativeTLSCollector:
         older_not_observed: list[str] = []
         dh_prime_status: str | None = None
         dh_prime_reason: str | None = None
+        new_client_group: str | None = None
+        new_client_group_not_observed = False
         signature_flight: FlightResult | None = None
         phase_name = "TLS connection"
 
@@ -544,6 +553,8 @@ class NativeTLSCollector:
                 older_versions_accepted=older_accepted,
                 older_versions_not_observed=older_not_observed,
                 dh_prime_status=dh_prime_status, dh_prime_reason=dh_prime_reason,
+                new_client_group=new_client_group,
+                new_client_group_not_observed=new_client_group_not_observed,
             )
 
         if target.protocol and target.protocol.startswith("starttls:") and target.protocol not in SUPPORTED_STARTTLS:
@@ -661,6 +672,21 @@ class NativeTLSCollector:
             if negotiated_group == "unknown":
                 key_exchange_not_observed = _no_answer(probe.reason)
             self._debug_phase("native_group_probe", phase_started)
+
+            # A server that puts a new hybrid first still gives today's clients a classical group,
+            # because they do not offer the hybrid. That looks the same as a server that prefers the
+            # classical one, so it is asked what it picks for a client that offers both.
+            new_groups = [group for group in self.new_client_groups if group in supported_groups]
+            if new_groups and negotiated_group != "unknown" and not is_post_quantum(negotiated_group):
+                phase_name = "new client group probe"
+                phase_started = time.perf_counter()
+                choice = await probe_negotiated(
+                    target.hostname, target.port, self.timeout, target.protocol, self._perform_starttls,
+                    profile_groups=self.groups, also_offer=new_groups,
+                )
+                new_client_group = choice.group
+                new_client_group_not_observed = choice.group is None
+                self._debug_phase("new_client_group_probe", phase_started)
 
             # Below TLS 1.3 a server on finite-field DHE names no group: it sends its own
             # prime. The probe above offers ECDHE only, so it learns nothing from such a

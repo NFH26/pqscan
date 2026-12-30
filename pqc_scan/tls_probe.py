@@ -679,6 +679,7 @@ async def probe_negotiated(
     starttls_prelude: Prelude | None = None,
     profile_groups: list[str] | None = None,
     chose_tls12: bool = False,
+    also_offer: list[str] | None = None,
 ) -> ProbeResult:
     """The group a post-quantum client gets from this server: by the key shares such a client
     sends, and where that hello has no valid answer, by one with a share for X25519 alone.
@@ -690,10 +691,14 @@ async def probe_negotiated(
 
     `chose_tls12` says that the server took TLS 1.2 from a client that offered TLS 1.3. Then the
     large hello is left out: it has nothing to find, and its time is needed for TLS 1.2.
+
+    `also_offer` names groups to put after all the others, with no key share. A server that picks
+    one of them does it by its own preference: neither the client's order nor a share favours it.
     """
     groups = tls_groups()
     default_groups = default_client_groups()
     offered = _client_hello_group_codes(profile_groups, "TLSv1.3")
+    offered += [groups[name] for name in also_offer or [] if name in groups and groups[name] not in offered]
     shares = [
         (groups[name], size) for name, size in CLIENT_KEY_SHARE_SIZES.items()
         if name in default_groups and groups.get(name) in offered

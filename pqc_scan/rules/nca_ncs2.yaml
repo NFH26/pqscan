@@ -385,6 +385,10 @@ tls:
   # NCS2-4-3-1: TLS 1.3 is recommended and TLS 1.2 is accepted for legacy systems.
   # NCS2-4-3-2-1: older TLS and SSL versions are disabled.
   approved_versions: ["TLSv1.3", "TLSv1.2"]
+  # The advice says to put this group first. No browser offers it yet (see Remediation), so an
+  # ordinary handshake cannot show that a server did. The scan asks such a server once more, with
+  # this group offered last.
+  new_client_groups: ["SecP384r1MLKEM1024"]
   # The signature a TLS 1.2 server makes in the handshake. RSA uses PSS. An ECDSA scheme takes the
   # worse of its class here and the class of its hash; the curve in its name does not identify the
   # certificate key's curve, which is checked separately. All are classical (NCS2-4-1-2, NCS2-2-5).
@@ -1385,6 +1389,7 @@ controls:
   "tls_signature_not_accepted": "NCS2-2-4-1-7, NCS2-3-8"
   "tls_signature_not_accepted.ed25519": "NCS2-2-4-3"             # Curve25519 is not in the list
   "tls_signature_not_post_quantum": "NCS2-4-1-2, NCS2-2-5"
+  "key_exchange_waits_for_clients": "NCS2-2-5-2, NCS2-2-5-4-2"
   "symmetric_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
   "cipher_suite_not_accepted": "NCS2-4-3-3, NCS2-4-3-5"
   "cbc_without_encrypt_then_mac": "NCS2-4-3-3"
@@ -1639,6 +1644,11 @@ remediation:
       effort: "certificate"
       action: "Reissue the certificate with a P-384 key. Public CAs issue P-384 certificates and browsers accept them."
       why: "NCS2-5-1-5-1 lists P-384, P-521, Curve448, BrainpoolP384r1 and BrainpoolP512r1. P-256 and Ed25519 are not on it."
+    "key_exchange_waits_for_clients":
+      priority: 5
+      effort: "vendor"
+      action: "Change nothing in the TLS group list: this server already puts SecP384r1MLKEM1024 first. Keep P-384 after it for clients that do not offer the hybrid yet."
+      why: "Chrome and Firefox do not offer SecP384r1MLKEM1024 yet, so their traffic still uses P-384 and can be decrypted once a large quantum computer exists. It moves to the hybrid when they offer it."
     "capability_exceeds_default_negotiation":
       priority: 1
       effort: "config"

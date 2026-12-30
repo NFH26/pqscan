@@ -177,6 +177,7 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
             list(engine.rules["tls"]["approved_versions"]) if engine.check_on("tls.accepted_versions") else None
         ),
         safe_prime_check=engine.check_on("tls.dh_safe_prime"),
+        new_client_groups=(engine.rules.get("tls") or {}).get("new_client_groups"),
     )
     observation = await collector.collect_tls(target)
     # On the obsolete-TLS path the handshake never completes, so tls_version is None while
@@ -393,6 +394,10 @@ async def probe_tls(target: Target, context: ProbeContext) -> HostFinding:
                 if observation.key_exchange_not_observed and negotiated_group in (None, "", "unknown") else {}
             ),
             **({"post_quantum_support_not_observed": pq_unheard} if pq_unheard else {}),
+            # Only where the profile names groups new to clients and the server supports one: what
+            # it picks for a client that offers it.
+            **({"new_client_group": observation.new_client_group} if observation.new_client_group else {}),
+            **({"new_client_group_not_observed": True} if observation.new_client_group_not_observed else {}),
             # --deep: the suites whose single-suite offer got no answer, and whether none did.
             **(
                 {"accepted_suites_not_observed": unanswered_suites, "accepted_suites_none_answered": none_answered}

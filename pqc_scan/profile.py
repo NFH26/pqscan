@@ -296,6 +296,15 @@ def _semantic_problems(rules: dict[str, Any], scoring: dict[str, Any]) -> list[s
     for key in (scoring.get("authentication") or {}).get("tls_signature_points") or {}:
         if key not in common()["tls12_signature_schemes"]:
             problems.append(f"scoring authentication.tls_signature_points.{key}: not a scheme in common.yaml (tls12_signature_schemes)")
+    tls_blocks = [("tls", rules.get("tls") or {})]
+    tls_blocks += [(f"levels.{level}.tls", overlay.get("tls") or {})
+                   for level, overlay in (rules.get("levels") or {}).items()]
+    for where, block in tls_blocks:
+        for name in block.get("new_client_groups") or []:
+            if name not in common()["tls_groups"] or not is_post_quantum(name):
+                problems.append(f"{where}.new_client_groups: {name} is not a post-quantum group in common.yaml (tls_groups)")
+            elif name in common()["default_client_groups"]:
+                problems.append(f"{where}.new_client_groups: {name} is in default_client_groups, so every client is asked with it")
     role_tables = [("certificates", rules.get("certificates") or {})]
     role_tables += [(f"levels.{level}.certificates", overlay.get("certificates") or {})
                     for level, overlay in (rules.get("levels") or {}).items()]

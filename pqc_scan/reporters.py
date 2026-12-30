@@ -233,6 +233,19 @@ class Reporter:
     }
 
     @staticmethod
+    def _waits_for_clients(finding: HostFinding) -> bool:
+        """Does this server prefer a hybrid that today's browsers do not offer? Its state is that of
+        the hybrid, so wherever states are counted the report says what browsers get."""
+        return any(
+            item.startswith("key_exchange_waits_for_clients") and "(not observed" not in item
+            for item in finding.rule_findings
+        )
+
+    def _tile_note(self, tile: dict[str, str], keys: dict[int, str]) -> str:
+        waiting = sum(keys.get(id(f)) == tile["key"] and self._waits_for_clients(f) for f in self.findings)
+        return f"{tile['note']}; {waiting} only with clients that offer it, which today's browsers do not" if waiting else tile["note"]
+
+    @staticmethod
     def _endpoint_cell(finding: HostFinding) -> str:
         """Host, port and service. Four SSH listeners on one host differ only by port, and a
         row that shows the port alone reads as the same row printed four times."""
@@ -460,6 +473,11 @@ class Reporter:
             for group in self.verdict_order
             if counts[group] and group != self.top_verdict
         ]
+        if waiting := sum(self._waits_for_clients(finding) for finding in self.findings):
+            meanings.append(
+                f"[bold]{waiting} of {total}[/bold] {'puts' if waiting == 1 else 'put'} a post-quantum hybrid first that "
+                "today's browsers do not offer, so browsers still get a classical key exchange"
+            )
         if meanings:
             console.print("[dim]" + "\n".join(meanings) + "[/dim]")
 
@@ -908,7 +926,7 @@ class Reporter:
                 "readiness_rows": readiness_rows,
                 # One summary tile per state the profile declares, in its order.
                 "readiness_tiles": [
-                    {**tile, "count": sum(k == tile["key"] for k in keys.values())}
+                    {**tile, "note": self._tile_note(tile, keys), "count": sum(k == tile["key"] for k in keys.values())}
                     for tile in self.readiness_tiles
                 ],
                 "distributions": distributions,

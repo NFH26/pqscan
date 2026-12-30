@@ -197,6 +197,10 @@ _TLS = Struct({}, {
     "symmetric": TABLE,
     # TLS 1.2 ServerKeyExchange signature scheme -> profile classification.
     "signature_schemes": TABLE,
+    # Post-quantum groups the profile's advice asks for and today's browsers do not offer. Where a
+    # server supports one and gives an ordinary client a classical group, the scan asks which it
+    # picks for a client that offers it.
+    "new_client_groups": Seq(STR),
     # TLS version -> the cipher suites accepted on it, by IANA name. A version with no list
     # has no accepted suite. Read by the check tls.cipher_suites.
     "cipher_suites": Map(Seq(STR)),

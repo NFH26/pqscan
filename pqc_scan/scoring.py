@@ -553,6 +553,18 @@ class Scorer:
         return finding.negotiated_group not in (None, "", "unknown")
 
     @staticmethod
+    def _waits_for_clients(finding: HostFinding, engine: RuleEngine) -> str | None:
+        """The post-quantum group this server prefers and today's clients do not offer, or None.
+
+        Only where the group today's clients get is accepted too: a server that gives them one
+        the profile rejects has a change left to make."""
+        group = finding.observations.get("new_client_group")
+        if not group or engine.is_not_accepted(engine.classify_key_exchange(finding.negotiated_group)):
+            return None
+        state = engine.readiness_of(engine.classify_key_exchange(str(group)))
+        return str(group) if engine.is_post_quantum_state(state) else None
+
+    @staticmethod
     def _cite_item(engine: RuleEngine, key: str, name: str) -> str:
         """A group or signature scheme a finding names, with the reference that rules it out where
         the profile gives one (`controls`, under "<finding key>.<name>")."""
@@ -1173,6 +1185,11 @@ class Scorer:
             if note not in finding.rule_findings:
                 finding.rule_findings.append(note)
         self._note_groups_not_heard(finding, engine)
+        if finding.observations.get("new_client_group_not_observed"):
+            note = (f"{engine.cite('key_exchange_waits_for_clients')} (not observed: the probe that offers the "
+                    "new hybrid got no answer, so whether the server prefers it is not known)")
+            if note not in finding.rule_findings:
+                finding.rule_findings.append(note)
         if finding.observations.get("dh_prime_status") == "not_observed":
             why = finding.observations.get("dh_prime_reason") or "the server's prime was not read"
             note = f"{engine.cite('dh_prime')} (not observed: {why})"
@@ -1393,8 +1410,9 @@ class Scorer:
         # Only a STRONGER capability is a finding. ffdhe2048 and x25519 are both
         # NOT_APPROVED_AFTER_2030, so "supports ffdhe2048 as well as x25519" tells a reader
         # nothing and previously produced misleading advice.
+        waits_for_clients = self._waits_for_clients(finding, engine)
         if (
-            engine.check_on("tls.capability")
+            engine.check_on("tls.capability") and not waits_for_clients
             and finding.best_supported_group and finding.best_supported_group != finding.negotiated_group
         ):
             best = engine.preference(engine.classify_key_exchange(finding.best_supported_group))
@@ -1477,6 +1495,14 @@ class Scorer:
 
             finding.confidentiality_score = min(conf_weights["cap"], scaled(conf_score, conf_multiplier))
             finding.confidentiality_explanation = "\n    ".join(ex) + f"\n    subtotal {conf_score} x criticality {criticality} {conf_multiplier} = {finding.confidentiality_score}"
+            if waits_for_clients:
+                # The score is about the traffic of today's clients, so it stays. The state, the band
+                # and the advice are about the server, and it has nothing left to change here.
+                finding.pq_readiness = engine.readiness_of(engine.classify_key_exchange(waits_for_clients))
+                finding.rule_findings.append(
+                    f"{engine.cite('key_exchange_waits_for_clients', 'informational')}: picks {waits_for_clients} for a "
+                    f"client that offers it; today's browsers do not offer it and get {finding.negotiated_group}"
+                )
 
         if finding.obsolete_tls_only:
             finding.chain_classification = engine.unknown_class
