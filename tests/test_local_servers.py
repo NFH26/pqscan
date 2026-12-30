@@ -184,6 +184,27 @@ def test_a_killed_self_test_leaves_no_keys_and_ends_as_the_signal_does(tmp_path,
 
 
 @_ASKED_FIRST
+@pytest.mark.parametrize("name, code", [("SIGTERM", -15), ("SIGHUP", -1), ("SIGINT", 130)])
+def test_a_signal_that_another_thread_takes_ends_the_run_at_once(tmp_path, name, code):
+    """The system picks the thread. The main one slept on, for up to the 30 seconds of --timeout."""
+    change = f"""
+import threading
+def silent(connection):
+    time.sleep(1)               # by now the main thread waits for the answer
+    print("sent", flush=True)
+    signal.pthread_kill(threading.get_ident(), signal.{name})
+    time.sleep(60)
+"""
+    ended = subprocess.run(
+        [sys.executable, "-c", _KILLED.replace("CHANGE", change)], capture_output=True, text=True, timeout=20,
+        cwd=Path(__file__).parent.parent, env={**os.environ, "TMPDIR": str(tmp_path)},
+    )
+    assert "sent" in ended.stdout.splitlines()
+    assert ended.returncode == code, ended.stderr
+    assert not list(tmp_path.glob("pqscan-selftest-*"))
+
+
+@_ASKED_FIRST
 @pytest.mark.parametrize("name, code", [("SIGTERM", -15), ("SIGHUP", -1)])
 def test_a_signal_while_the_servers_close_leaves_no_keys(tmp_path, name, code):
     """Ctrl+C ends the run, and the signal comes just as the first close begins."""

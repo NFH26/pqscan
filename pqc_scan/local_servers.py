@@ -7,6 +7,7 @@ port the system picks, with a key made for the run, and ends with it.
 """
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import datetime
 import ipaddress
@@ -174,6 +175,38 @@ KINDS: dict[str, Callable[[_Certificates], Callable[[socket.socket], None]]] = {
 TRUSTED = frozenset({"wrong_host"})
 
 
+@contextlib.contextmanager
+def _woken_by_signals() -> Iterator[None]:
+    """Inside the block a signal wakes the event loop at once. Python runs a handler in the main thread
+    only, and a signal that another thread takes, or that comes just before the main thread waits for the
+    network, does not end that wait: the handler ran when the wait was over, up to `--timeout` later.
+
+    Does nothing without a loop, in another thread, where the wake-up is already in use, and on Windows,
+    whose loop does this itself."""
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+    if loop is None or os.name == "nt" or threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    woken, wake = socket.socketpair()
+    with woken, wake:
+        woken.setblocking(False)
+        wake.setblocking(False)
+        before = signal.set_wakeup_fd(wake.fileno(), warn_on_full_buffer=False)
+        if before != -1:
+            signal.set_wakeup_fd(before)
+            yield
+            return
+        loop.add_reader(woken, woken.recv, 4096)
+        try:
+            yield
+        finally:
+            signal.set_wakeup_fd(-1)
+            loop.remove_reader(woken)
+
+
 class LocalServers:
     """The servers of one self-test run, each started when its case is first run."""
 
@@ -286,7 +319,8 @@ class LocalServers:
                     if number is not None and signal.getsignal(number) == signal.SIG_DFL:
                         mine.append(number)
                         signal.signal(number, end)
-            yield
+            with _woken_by_signals():
+                yield
         finally:
             try:
                 self.close()

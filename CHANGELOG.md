@@ -57,6 +57,10 @@ without any code changing.
   expects a certificate verdict was not reached then, whatever else on the row was wrong. What was read is
   now judged first.
 
+- **A killed self-test ends at once.** Now and then SIGTERM, SIGHUP or Ctrl+C came just as the run began
+  to wait for a server, and was acted on only when that wait was over, up to `--timeout` later. The test
+  keys were removed then, not left behind.
+
 ### Rule profile: nca_ncs2 2026.12.5
 
 - `tls.signature_schemes`, at both levels: `ed448` is NOT_QUANTUM_SAFE (NCS2-2-4-3-2) and `ed25519`
