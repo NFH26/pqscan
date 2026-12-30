@@ -8,6 +8,8 @@ without any code changing.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-30
+
 ### Results that change
 
 - **The TLS 1.2 handshake signature of an Ed25519 or Ed448 key is read** under NCS-2. It read "not
