@@ -680,7 +680,9 @@ def _tries(monkeypatch, *rows, cases=1, timeout=10.0, hang=False, case=None):
     real = asyncio.sleep
     monkeypatch.setattr(selftest, "run_probe", probe)
     monkeypatch.setattr(selftest, "Scorer", NoScores)
-    monkeypatch.setattr(selftest.asyncio, "sleep", lambda _: real(0))
+    # A hang is timed, so it keeps a pause longer than a tick of the Windows clock (16 ms). With none, what
+    # was left of the last tick started every try that remained.
+    monkeypatch.setattr(selftest.asyncio, "sleep", lambda _: real(0.05 if hang else 0))
     results, found, _ = asyncio.run(selftest.run_cases_with_findings(
         [case or _ssh_case()] * cases, timeout=timeout, engine=RuleEngine("asd_ism")))
     return results, found, tries
