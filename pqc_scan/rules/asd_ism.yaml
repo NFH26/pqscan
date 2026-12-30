@@ -34,7 +34,8 @@ profile:
   # 2026.12.5, with PQScan 0.10.0: a hybrid certificate signature (composite ML-DSA, RFC 10073)
   # is judged by ISM-1996, as a hybrid key exchange is, and so is a hybrid SSH host key. Read
   # from the same ISM.
-  rules_version: "2026.12.5"
+  # 2026.12.6, with PQScan 0.11.0: the advice to turn off TLS 1.0 and 1.1 comes first. No rule changed.
+  rules_version: "2026.12.6"
   source_document: "ASD ISM, Guidelines for cryptography (December 2026)"
   source_url: "https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/ism/cyber-security-guidelines/guidelines-for-cryptography"
   source_published: "December 2026"
@@ -991,6 +992,7 @@ remediation:
       effort: "config"
       action: "Disable TLS 1.0 and 1.1 immediately and enable TLS 1.3."
       why: "These versions are long superseded and cannot be assessed against the profile."
+      leads: true
     "no_tls_offered":
       priority: 1
       effort: "config"

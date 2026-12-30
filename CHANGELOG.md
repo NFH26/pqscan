@@ -61,8 +61,20 @@ without any code changing.
   to wait for a server, and was acted on only when that wait was over, up to `--timeout` later. The test
   keys were removed then, not left behind.
 
+- **A server that speaks nothing newer than TLS 1.1 is told to turn that off, first of all**, under both
+  profiles. The advice was there and was never given: the finding was added only when a table was shown,
+  so the first advice was to enable post-quantum, which such a server cannot do. `obsolete_tls` is now in
+  the JSON, SARIF and Markdown too, once. No score and no band changes.
+- **A TLS 1.2 server that takes only RC4, 3DES or NULL no longer shows `obsolete_tls (TLSv1.2)`** among its
+  findings. What is wrong there is the cipher, which has a finding of its own.
+
+### Rule profile: asd_ism 2026.12.6
+
+- The advice for `obsolete_tls` comes first. No rule changed.
+
 ### Rule profile: nca_ncs2 2026.12.5
 
+- The advice for `obsolete_tls` comes first.
 - `tls.signature_schemes`, at both levels: `ed448` is NOT_QUANTUM_SAFE (NCS2-2-4-3-2) and `ed25519`
   NOT_ACCEPTED (Curve25519 is not in NCS2-2-4-3).
 - `tls_signature_not_accepted` names the scheme, and cites NCS2-2-4-3 for Ed25519 only. Its advice

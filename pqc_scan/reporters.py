@@ -82,8 +82,9 @@ def _display_findings(finding: HostFinding) -> list[str]:
     copies a validation failure into rule_findings, which printed no_tls_offered twice.
     """
     items = _dedupe(finding.rule_findings or finding.validation_failures)
-    if finding.obsolete_tls_only and not any("obsolete_tls" in item for item in items):
-        items.append(f"obsolete_tls ({finding.max_supported_tls})")
+    # The scorer lists it. A scan saved by an older version does not have it there.
+    if finding.obsolete_tls and finding.obsolete_tls not in items:
+        items.insert(0, finding.obsolete_tls)
     return items
 
 

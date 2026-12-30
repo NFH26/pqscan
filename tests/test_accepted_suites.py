@@ -185,6 +185,6 @@ def test_turn_on_tls_leads_with_one_host_and_hides_nothing(capsys, monkeypatch):
 
 
 @pytest.mark.parametrize("name", ["asd_ism", "nca_ncs2"])
-def test_only_turn_on_tls_leads(name):
+def test_only_turn_on_tls_and_turn_off_old_tls_lead(name):
     findings = RuleEngine(name).rules["remediation"]["findings"]
-    assert [key for key, entry in findings.items() if entry.get("leads")] == ["no_tls_offered"]
+    assert {key for key, entry in findings.items() if entry.get("leads")} == {"no_tls_offered", "obsolete_tls"}

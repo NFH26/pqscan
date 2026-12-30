@@ -1435,6 +1435,10 @@ class Scorer:
             )
             finding.rule_findings.append(engine.cite("no_tls_offered"))
         elif finding.obsolete_tls_only:
+            # First on the row: no other change helps before the server speaks a current version. It is
+            # what the advice, SARIF, JSON and Markdown read, so it is listed here and not when shown.
+            if finding.obsolete_tls and finding.obsolete_tls not in finding.rule_findings:
+                finding.rule_findings.insert(0, finding.obsolete_tls)
             worst = engine.worst_class
             conf_score = conf_weights["no_pq_group_offered"] + conf_weights["key_exchange"][worst] + protocol_penalty
             finding.confidentiality_score = min(conf_weights["cap"], scaled(conf_score, conf_multiplier))

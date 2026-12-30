@@ -149,3 +149,12 @@ class HostFinding(BaseModel):
     readiness_band_name: str | None = None
     confidentiality_explanation: str = ""
     authentication_explanation: str = ""
+
+    @property
+    def obsolete_tls(self) -> str | None:
+        """The finding of a server that speaks nothing newer than TLS 1.1. `obsolete_tls_only` is also
+        set for a TLS 1.2 server that takes only RC4, 3DES or NULL. There the cipher is the finding, and
+        the advice to turn off TLS 1.0 and 1.1 would be wrong."""
+        if self.obsolete_tls_only and self.max_supported_tls in ("SSLv3", "TLSv1", "TLSv1.1"):
+            return f"obsolete_tls ({self.max_supported_tls})"
+        return None
